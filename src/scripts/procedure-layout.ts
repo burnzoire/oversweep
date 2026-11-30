@@ -1,67 +1,59 @@
 /**
  * Anchored panel layout for procedures.
  *
- * Two columns: a main slot on the left and a supporting column on the right.
- * A panel that carries over from the previous step keeps its slot, so familiar
- * panels do not jump around; the step's active panel takes the main slot when
- * it is free (moving over from the supporting column if need be), and every
- * other new panel joins the supporting column, which shares its
- * height between however many panels it holds. A main panel that has no
- * supporting panels for its whole run (the consecutive steps it holds the main
- * slot) spans both columns, so large panels get the full width without changing
- * size mid-run. A wide, shallow main panel (sidewall, FUEL) spans the top
- * instead, at its own height, with the supporting panels side by side below.
- * Worked out once for the whole procedure, so stepping back gives
- * the same layout as stepping forward.
+ * Panels sit in one row in a fixed left-to-right order for the whole procedure
+ * (the cockpit's own order: left console, left auxiliary, instrument panel,
+ * right auxiliary, right console), so a panel never jumps sideways when another
+ * appears. Every panel in the row shares one height: the standard height when
+ * the row fits, else the height at which it just fits.
  */
-export interface Slots { main?: string; side: string[]; wide?: boolean }
+export interface Slots { main?: string; side: string[] }
 
-export function anchoredSlots(steps: { panels: string[] }[]): Slots[] {
-  const out: Slots[] = [];
-  let prev: Slots = { side: [] };
-  for (const s of steps) {
-    const panels = [...new Set(s.panels)];
-    const main = prev.main && panels.includes(prev.main) ? prev.main : panels[0];
-    const side = prev.side.filter(p => panels.includes(p) && p !== main);
-    for (const p of panels) if (p !== main && !side.includes(p)) side.push(p);
-    prev = { main, side };
-    out.push(prev);
-  }
-  for (let i = 0; i < out.length;) {
-    let j = i;
-    while (j < out.length && out[j].main && out[j].main === out[i].main) j++;
-    if (j === i) { i++; continue; }
-    const wide = out.slice(i, j).every(s => !s.side.length);
-    for (let k = i; k < j; k++) out[k].wide = wide;
-    i = j;
-  }
-  return out;
+/** `rank` orders panels left to right (lower first); panels it does not list go last, in step order. */
+export function anchoredSlots(steps: { panels: string[] }[], rank: Record<string, number> = {}): Slots[] {
+  return steps.map(s => {
+    const panels = [...new Set(s.panels)]
+      .map((id, i) => ({ id, i }))
+      .sort((a, b) => (rank[a.id] ?? 1e6) - (rank[b.id] ?? 1e6) || a.i - b.i)
+      .map(p => p.id);
+    return { main: panels[0], side: panels.slice(1) };
+  });
 }
 
-/** Width-to-height ratio from which a main panel counts as wide and shallow. */
-const SHALLOW = 1.6;
+/** The tallest a row of panels grows, in rem, and the least it shrinks to before it overflows. */
+const MAX_H = 36, MIN_H = 16;
 
-/**
- * Place a step's panels in one row (main panel first, then the supporting panels in their kept order). Each panel's
- * share of the row follows its shape (--r), so the row's panels share a height; --sum sets how wide the row may grow.
- */
+/** Place a step's panels in one row, in order, at one shared height. Each panel's width follows its shape (--r). */
 export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Slots) {
   const order = [slots.main, ...slots.side].filter((id): id is string => !!id);
-  let sum = 0;
+  const shown: { el: HTMLElement; r: number }[] = [];
   for (const p of panels) {
     const k = order.indexOf(p.dataset.procPanel!);
     p.style.order = k >= 0 ? String(k) : '';
-    const ratio = Number(getComputedStyle(p.querySelector('.cockpit-panel') ?? p).getPropertyValue('--ratio')) || 1;
-    p.style.setProperty('--r', String(ratio));
-    if (k >= 0) sum += ratio;
+    const r = Number(getComputedStyle(p.querySelector('.cockpit-panel') ?? p).getPropertyValue('--ratio')) || 1;
+    p.style.setProperty('--r', String(r));
+    if (k >= 0) shown[k] = { el: p, r };
   }
-  layout.style.setProperty('--sum', String(sum || 1));
-  layout.style.setProperty('--n', String(order.length || 1));
+  const row = shown.filter(Boolean);
+  if (!row.length) return;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  const cs = getComputedStyle(row[0].el);
+  const chrome = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  const gap = parseFloat(getComputedStyle(layout).columnGap) || 20;
+  const sum = row.reduce((t, p) => t + p.r, 0);
+  const cap = Math.min(MAX_H * rem, Math.max(MIN_H * rem, window.innerHeight - 19 * rem));
+  const fit = (layout.clientWidth - row.length * chrome - (row.length - 1) * gap) / sum;
+  const h = Math.max(MIN_H * rem * 0.6, Math.min(cap, fit));
+  for (const p of row) p.el.style.width = `${Math.floor(p.r * h + chrome)}px`;
 }
 
 /** Lay out a step's panels and tell the cockpit locator which panels the step shows. */
+let resizeTimer = 0;
 export function showStep(root: HTMLElement, panels: HTMLElement[], ids: string[], slots: Slots | undefined, finished: boolean) {
   const layout = root.querySelector<HTMLElement>('.cockpit-layout');
-  if (layout && slots && !finished) applySlots(layout, panels, slots);
+  if (layout && slots && !finished) {
+    applySlots(layout, panels, slots);
+    window.onresize = () => { clearTimeout(resizeTimer); resizeTimer = window.setTimeout(() => applySlots(layout, panels, slots), 80); };
+  }
   root.dispatchEvent(new CustomEvent('procedure:step', { detail: { panels: finished ? [] : ids } }));
 }
