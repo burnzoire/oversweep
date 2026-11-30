@@ -24,6 +24,7 @@ const first = locator.regions[0];
 <section class="locator" data-locator aria-label="Cockpit locator">
   <figure class="locator-region">
     <h3 data-locator-region aria-live="polite">{first.title}</h3>
+    <p class="locator-panel" data-locator-panel></p>
     <div class="locator-frame">
       <img data-region-image src={assetPath(first.image)} alt={`${first.title} panel locations`} decoding="async" />
       <svg data-region-svg viewBox={`0 0 ${first.width} ${first.height}`} aria-hidden="true"><g data-outlines></g></svg>
@@ -34,31 +35,36 @@ const first = locator.regions[0];
   <script type="application/json" data-locator-data set:html={JSON.stringify(data)} />
 </section>
 <style>
-.locator{display:grid;grid-template-columns:minmax(0,1fr) minmax(7rem,max-content);gap:.6rem;align-items:start;padding:.45rem;margin-bottom:.75rem;border:1px solid var(--color-divider);background:var(--color-page)}
-.locator figure{margin:0;min-width:0}
+.locator{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:.6rem;align-items:start;padding:.45rem .6rem .6rem;margin-bottom:.75rem;border:1px solid var(--color-divider);background:var(--color-page)}
+.locator figure{display:contents}
+.locator h3{grid-row:2;grid-column:1}
+.locator-panel{grid-row:1;grid-column:1;margin:0;font-size:1.05rem;font-weight:700;align-self:center}
+.locator-frame{grid-row:3;grid-column:1}
+.locator figcaption{grid-row:4;grid-column:1}
+.locator-legend{grid-row:1;grid-column:1;justify-self:end;align-self:center}
 /* The drawing sits in a fixed box: the image (contain) and its overlay (meet) fit the same centred rectangle. */
 .locator h3{margin:0 0 .25rem;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text)}
-.locator-frame{position:relative;height:9rem;background:#fff;border:1px solid var(--color-divider)}
+.locator-frame{position:relative;min-height:13rem;background:transparent}
 .locator-frame img,.locator-frame svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.locator-frame img{object-fit:contain}
+.locator-frame img{object-fit:contain;opacity:0;transition:opacity .2s ease}
+.locator-frame img.ready{opacity:1}
 .locator-frame :global(polygon){fill:color-mix(in srgb,var(--color-accent) 22%,transparent);stroke:var(--color-accent);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .locator figcaption{margin-top:.2rem;font-size:.75rem;line-height:1.2;color:var(--color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .locator figcaption:empty{display:none}
-.locator-legend{display:flex;flex-direction:column;gap:.25rem;max-width:12rem;padding-top:1.25rem}
-.locator-legend :global(button){display:block;width:100%;min-height:2.25rem;padding:.2rem .5rem;text-align:left;font:inherit;font-size:.85rem;line-height:1.2;color:var(--color-text);background:var(--color-page);border:1px solid var(--color-divider);border-left:4px solid var(--color-divider);cursor:pointer}
-.locator-legend :global(button:hover){border-color:var(--color-outline)}
-.locator-legend :global(button[aria-pressed="true"]){border-color:var(--color-outline);border-left-color:var(--color-accent);background:var(--color-surface);font-weight:700}
-.locator-legend :global(button:focus-visible){outline:3px solid var(--color-focus);outline-offset:2px}
+.locator-legend{display:flex;gap:.1rem}
+.locator-legend[hidden]{display:none}
+.locator-legend :global(button){width:2.25rem;height:2.25rem;padding:0;font:inherit;font-size:1.5rem;line-height:1;color:var(--color-muted);background:none;border:0;cursor:pointer}
+.locator-legend :global(button:hover){color:var(--color-text);background:var(--color-surface)}
+.locator-legend :global(button:focus-visible){outline:3px solid var(--color-focus);outline-offset:-2px}
 /* Line drawings are black on white: invert them for dark themes. */
-:root[data-theme="dark"] .locator-frame{background:#1a1a1a}
+:root[data-theme="dark"] .locator-frame{background:transparent}
 :root[data-theme="dark"] .locator-frame img{filter:invert(.9)}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .locator-frame{background:#1a1a1a}
+  :root:not([data-theme="light"]) .locator-frame{background:transparent}
   :root:not([data-theme="light"]) .locator-frame img{filter:invert(.9)}
 }
 @media(max-width:57.99rem){
   .locator{gap:.4rem;padding:.4rem;margin-bottom:.45rem}
   .locator-frame{height:7rem}
-  .locator-legend{max-width:9.5rem}
 }
 </style>

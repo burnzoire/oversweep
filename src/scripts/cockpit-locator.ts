@@ -34,17 +34,21 @@ export function startLocator(root: HTMLElement) {
   let lastRegion = data.regions[0].id;
   const base = (id: string) => id.split(':')[0];
 
+  const nameOf = (id: string) => generic.has(id) ? either.get(id)!.title : data.panels[id]?.title ?? id;
+  const panelName = host.querySelector<HTMLElement>('[data-locator-panel]')!;
+
+  /** Small previous / next arrows step through the step's panels (hidden when the step has a single panel). */
   function legend() {
-    legendBox.replaceChildren(...step.map((id, i) => {
-      const info = data.panels[id];
+    const arrow = (label: string, text: string, dir: number) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.dataset.panel = id;
-      if (i === 0) { b.dataset.active = ''; b.setAttribute('aria-current', 'step'); }
-      b.textContent = generic.has(id) ? either.get(id)!.title : info?.title ?? id;
-      b.addEventListener('click', () => select(id));
+      b.textContent = text;
+      b.setAttribute('aria-label', label);
+      b.addEventListener('click', () => select(step[(step.indexOf(selected) + dir + step.length) % step.length]));
       return b;
-    }));
+    };
+    legendBox.replaceChildren(arrow('Previous location', '\u2039', -1), arrow('Next location', '\u203a', 1));
+    legendBox.hidden = step.length < 2;
   }
 
   function update() {
@@ -53,14 +57,17 @@ export function startLocator(root: HTMLElement) {
     const r = regions.get(info?.region ?? lastRegion)!;
     lastRegion = r.id;
     const here = !!info?.region;
-    if (img.getAttribute('src') !== r.image) img.src = r.image;
+    // Show the map only once its image has loaded, so it never visibly swaps in.
+    const show = () => img.classList.add('ready');
+    if (img.getAttribute('src') !== r.image) { img.classList.remove('ready'); img.onload = show; img.src = r.image; }
+    else if (img.complete && img.naturalWidth) show(); else img.onload = show;
     img.alt = here ? `${r.title} with the ${info!.title} highlighted` : `${r.title} panel locations`;
     svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
     const shapes = !here ? [] : generic.has(selected) ? either.get(selected)!.ids.map(i => data.panels[i]?.outline).filter(Boolean) as string[] : [info!.outline!];
     outlines.replaceChildren(...shapes.map(points => { const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon'); poly.setAttribute('points', points); return poly; }));
     heading.textContent = r.title;
     note.textContent = !step.length ? 'No cockpit panel on this step.' : here ? '' : `${info?.title ?? 'This panel'} is not on the map yet.`;
-    for (const b of legendBox.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.panel === selected));
+    panelName.textContent = selected ? nameOf(selected) : '';
     for (const p of panels()) {
       const id = base(p.dataset.procPanel!);
       p.toggleAttribute('data-view', id === selected);
