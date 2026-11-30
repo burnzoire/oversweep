@@ -131,10 +131,22 @@ const GBU_HUD = {
   ...levelHud(GROUND.pitch), 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -17, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint': 4, 'hud.steerpoint-distance': 10, 'hud.slant-range': 10, 'hud.ttg': 75,
 };
 /** One frame of the CCRP run-in on its own cue page `carrier`: the steering line `sl` degrees off the marker, `ttr` seconds to release (gone once `released`). */
-const ccrpFrame = (carrier: string, sl: number, ttr: number, released = false): Pages => ({
-  x: { 'hud.harm-cues': carrier }, r: { 'hud.ttg': Math.max(0, Math.round(ttr)) },
+const ccrpFrame = (carrier: string, sl: number, ttr: number, released = false, hud: Record<string, number> = {}): Pages => ({
+  x: { 'hud.harm-cues': carrier }, r: { 'hud.ttg': Math.max(0, Math.round(ttr)), ...hud },
   artwork: { 'hud.harm-cues': released ? '' : renderHudCue(hudFont, ccrpCue({ id: carrier, sl, ttr, tll: '20' })) },
 });
+// Centring the steering line: roll into a right bank, hold it while the line closes, then roll the wings level as it reaches the marker.
+const STEER_LINE = 2.4, STEER_BANK = 22, STEER_ROLL = { in: 1.2, hold: 3.2, out: 1.4 };
+const steerBank = (s: number) => {
+  const { in: a, hold: h, out: o } = STEER_ROLL;
+  return STEER_BANK * Math.max(0, Math.min(s / a, 1, (a + h + o - s) / o));
+};
+const steerTurned = (s: number, step = 0.05) => { let t = 0; for (let k = 0; k < s; k += step) t += steerBank(k + step / 2) * Math.min(step, s - k); return t; };
+const STEER_TOTAL = steerTurned(STEER_ROLL.in + STEER_ROLL.hold + STEER_ROLL.out);
+const steerFrame = (s: number): Pages => {
+  const left = STEER_LINE * (1 - steerTurned(s) / STEER_TOTAL);
+  return ccrpFrame('ccrp-steer', Math.max(0, left), 34 - s, false, { 'hud.roll': +steerBank(s).toFixed(1), 'hud.heading': 30 + (STEER_LINE - left) });
+};
 const SCENARIOS: Record<string, Scenario> = {
   // F-16C air-to-air radar (mfd-fcr.ts): the FCR on the left MFD; a CAP at 28,000 ft heading 360°, the CAP point 10 NM ahead.
   'fcr-tws': {
@@ -387,8 +399,8 @@ const SCENARIOS: Record<string, Scenario> = {
     scans: [
       // Fly the marker onto the steering line: the line starts 2.4° right and closes as the jet turns, with the time to release running down.
       {
-        step: 'steer', secs: [0, 6], ms: 3500, caption: 'of playback', prompt: 'Turn so the flight path marker comes onto the steering line. Replay it or drag through it below.',
-        sample: s => ccrpFrame('ccrp-steer', Math.max(0, 2.4 * (1 - s / 4)), 34 - s),
+        step: 'steer', secs: [0, 6], ms: 6000, caption: 'of playback', prompt: 'Bank right until the flight path marker is nearly on the steering line, then level the wings. Replay it or drag through it below.',
+        sample: steerFrame,
       },
       // The solution cue falls in the last 10 s, and the bomb goes when it reaches the marker.
       {
