@@ -5,10 +5,15 @@
  * A panel that carries over from the previous step keeps its slot, so familiar
  * panels do not jump around; a new active panel takes the main slot when it is
  * free, and every other new panel joins the supporting column, which shares its
- * height between however many panels it holds. Worked out once for the whole
- * procedure, so stepping back gives the same layout as stepping forward.
+ * height between however many panels it holds. A main panel that has no
+ * supporting panels for its whole run (the consecutive steps it holds the main
+ * slot) spans both columns, so large panels get the full width without changing
+ * size mid-run. A wide, shallow main panel (sidewall, FUEL) spans the top
+ * instead, at its own height, with the supporting panels side by side below.
+ * Worked out once for the whole procedure, so stepping back gives
+ * the same layout as stepping forward.
  */
-export interface Slots { main?: string; side: string[] }
+export interface Slots { main?: string; side: string[]; wide?: boolean }
 
 export function anchoredSlots(steps: { panels: string[] }[]): Slots[] {
   const out: Slots[] = [];
@@ -21,17 +26,39 @@ export function anchoredSlots(steps: { panels: string[] }[]): Slots[] {
     prev = { main, side };
     out.push(prev);
   }
+  for (let i = 0; i < out.length;) {
+    let j = i;
+    while (j < out.length && out[j].main && out[j].main === out[i].main) j++;
+    if (j === i) { i++; continue; }
+    const wide = out.slice(i, j).every(s => !s.side.length);
+    for (let k = i; k < j; k++) out[k].wide = wide;
+    i = j;
+  }
   return out;
 }
 
+/** Width-to-height ratio from which a main panel counts as wide and shallow. */
+const SHALLOW = 1.6;
+
 /** Place a step's panels in their slots (grid placement only; showing and hiding stays with the procedure). */
 export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Slots) {
+  const mainEl = panels.find(p => p.dataset.procPanel === slots.main);
+  const ratio = mainEl ? Number(getComputedStyle(mainEl.querySelector('.cockpit-panel') ?? mainEl).getPropertyValue('--ratio')) || 1 : 1;
+  const top = ratio >= SHALLOW;
+  layout.dataset.layout = top ? 'top' : 'split';
+  layout.style.setProperty('--main-ratio', String(ratio));
+  layout.style.setProperty('--cols', String(top ? Math.max(2, slots.side.length) : 2));
   layout.style.setProperty('--side-rows', String(Math.max(1, slots.side.length)));
   layout.toggleAttribute('data-main-empty', !slots.main);
   for (const p of panels) {
     const id = p.dataset.procPanel!;
-    const row = slots.side.indexOf(id);
-    p.style.gridColumn = id === slots.main ? '1' : row >= 0 ? '2' : '';
-    p.style.gridRow = id === slots.main ? '1 / -1' : row >= 0 ? String(row + 1) : '';
+    const k = slots.side.indexOf(id);
+    if (top) {
+      p.style.gridColumn = id === slots.main ? '1 / -1' : k >= 0 ? String(k + 1) : '';
+      p.style.gridRow = id === slots.main ? '1' : k >= 0 ? '2' : '';
+    } else {
+      p.style.gridColumn = id === slots.main ? (slots.wide ? '1 / -1' : '1') : k >= 0 ? '2' : '';
+      p.style.gridRow = id === slots.main ? '1 / -1' : k >= 0 ? String(k + 1) : '';
+    }
   }
 }
