@@ -3,8 +3,9 @@
  *
  * Two columns: a main slot on the left and a supporting column on the right.
  * A panel that carries over from the previous step keeps its slot, so familiar
- * panels do not jump around; a new active panel takes the main slot when it is
- * free, and every other new panel joins the supporting column, which shares its
+ * panels do not jump around; the step's active panel takes the main slot when
+ * it is free (moving over from the supporting column if need be), and every
+ * other new panel joins the supporting column, which shares its
  * height between however many panels it holds. A main panel that has no
  * supporting panels for its whole run (the consecutive steps it holds the main
  * slot) spans both columns, so large panels get the full width without changing
@@ -20,7 +21,7 @@ export function anchoredSlots(steps: { panels: string[] }[]): Slots[] {
   let prev: Slots = { side: [] };
   for (const s of steps) {
     const panels = [...new Set(s.panels)];
-    const main = prev.main && panels.includes(prev.main) ? prev.main : panels[0] && !prev.side.includes(panels[0]) ? panels[0] : undefined;
+    const main = prev.main && panels.includes(prev.main) ? prev.main : panels[0];
     const side = prev.side.filter(p => panels.includes(p) && p !== main);
     for (const p of panels) if (p !== main && !side.includes(p)) side.push(p);
     prev = { main, side };

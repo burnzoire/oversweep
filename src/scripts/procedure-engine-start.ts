@@ -196,7 +196,8 @@ export function startEngineModel(root: HTMLElement, cfg: Config) {
       later(12000, () => {
         eng.jfsRun = true;
         say('RUN light on. Engine RPM rising.');
-        spool(20, 0, 8000, () => next(), k => { if (k >= 0.75) eng.secCleared = true; });
+        next();
+        spool(20, 0, 8000, undefined, k => { if (k >= 0.75) eng.secCleared = true; });
       });
       return;
     }
