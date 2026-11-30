@@ -57,7 +57,10 @@ export function startLocator(root: HTMLElement) {
     const r = regions.get(info?.region ?? lastRegion)!;
     lastRegion = r.id;
     const here = !!info?.region;
-    if (img.getAttribute('src') !== r.image) img.src = r.image;
+    // Show the map only once its image has loaded, so it never visibly swaps in.
+    const show = () => img.classList.add('ready');
+    if (img.getAttribute('src') !== r.image) { img.classList.remove('ready'); img.onload = show; img.src = r.image; }
+    else if (img.complete && img.naturalWidth) show(); else img.onload = show;
     img.alt = here ? `${r.title} with the ${info!.title} highlighted` : `${r.title} panel locations`;
     svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
     const shapes = !here ? [] : generic.has(selected) ? either.get(selected)!.ids.map(i => data.panels[i]?.outline).filter(Boolean) as string[] : [info!.outline!];
