@@ -307,7 +307,9 @@ if (root && configEl) {
 .ws-anchored .procedure-step[data-step]{grid-column:1 / 3;grid-row:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;column-gap:1.25rem;margin:0}
 .ws-anchored .procedure-step[data-step][hidden]{display:none}
 .ws-anchored .procedure-kicker{grid-column:1 / -1;min-height:2.4rem;display:flex;align-items:center}
-.ws-anchored .procedure-controls{grid-column:1 / 3;grid-row:1;justify-self:end;align-self:end;z-index:2;margin:0 1.25rem 1.25rem 0;display:flex;gap:.75rem}
+.ws-anchored .procedure-controls{grid-column:1 / 3;grid-row:1;justify-self:stretch;align-self:end;z-index:2;margin:0 1.25rem 1.25rem;display:flex;justify-content:flex-start;gap:.75rem;pointer-events:none}
+.ws-anchored .procedure-controls > *{pointer-events:auto}
+.ws-anchored .procedure-controls [data-confirm],.ws-anchored .procedure-controls [data-restart]{margin-left:auto}
 .ws-anchored .procedure-step[data-step]{padding-bottom:4.25rem}
 .ws-anchored .procedure-controls[hidden]{display:none}
 .ws-anchored .procedure-controls button{min-width:9rem}
