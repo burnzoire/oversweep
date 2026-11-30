@@ -12,13 +12,12 @@ const dir = '/images/cockpit/f16c/locator';
 
 export const f16cLocator: CockpitLocator = {
   airframe: 'f-16c',
-  seated: { image: `${dir}/seated-view.webp`, width: 1650, height: 928, alt: 'Line drawing of the DCS F-16C cockpit viewed from the seat' },
   regions: [
-    { id: 'left-console', title: 'Left console', image: `${dir}/left-console.png`, width: 806, height: 294, overview: [[274, 697], [550, 667], [517, 918], [184, 918]] },
-    { id: 'left-aux-console', title: 'Left auxiliary console', image: `${dir}/left-aux-console.png`, width: 385, height: 368, overview: [] },
-    { id: 'instrument-panel', title: 'Instrument panel', image: `${dir}/instrument-panel.png`, width: 372, height: 378, overview: [[1063, 35], [1188, 149], [1192, 247], [1128, 239], [1054, 117]] },
-    { id: 'right-aux-console', title: 'Right auxiliary console', image: `${dir}/right-aux-console.png`, width: 386, height: 364, overview: [[1070, 428], [1184, 419], [1209, 547], [1073, 559]] },
-    { id: 'right-console', title: 'Right console', image: `${dir}/right-console.png`, width: 780, height: 294, overview: [] },
+    { id: 'left-console', title: 'Left console', image: `${dir}/left-console.png`, width: 806, height: 294 },
+    { id: 'left-aux-console', title: 'Left auxiliary console', image: `${dir}/left-aux-console.png`, width: 385, height: 368 },
+    { id: 'instrument-panel', title: 'Instrument panel', image: `${dir}/instrument-panel.png`, width: 372, height: 378 },
+    { id: 'right-aux-console', title: 'Right auxiliary console', image: `${dir}/right-aux-console.png`, width: 386, height: 364 },
+    { id: 'right-console', title: 'Right console', image: `${dir}/right-console.png`, width: 780, height: 294 },
   ],
   panels: {
     'elec': { region: 'left-console', outline: [[342.62, 72.76], [422.3, 67.81], [429.23, 127.2], [350.54, 138.59]] },
