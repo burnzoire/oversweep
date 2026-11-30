@@ -74,10 +74,10 @@ const rich = (t:string) => esc(t)
 ---
 <SiteLayout title={guide.title} activeSection="manual" activeSubject="aircraft-procedures"
  description={guide.description}>
-  <section class="status-panel">
-    <p><Fragment set:html={rich(guide.intro)} /></p>
-  </section>
   <div class="procedure-workspace" data-procedure>
+    <section class="status-panel">
+      <p><Fragment set:html={rich(guide.intro)} /></p>
+    </section>
     <div class="procedure-guide">
       <p class="procedure-progress" role="status" aria-live="polite" data-progress>Review the steps below; JavaScript enables step navigation.</p>
       <ol class="procedure-steps">
@@ -269,9 +269,18 @@ if (root && configEl) {
 .procedure-visual[hidden]{display:none}
 .procedure-feedback{min-height:1.5em;margin:0 0 .5rem;font-weight:600}
 .procedure-feedback.retry{color:var(--color-error)}
-/* Intro box spans the same width as the panels below. */
-.status-panel{max-width:none}
-.status-panel p{max-width:none}
+/* The scenario sits in the workspace so that, on wide screens, it can share a row with the locator. */
+.procedure-workspace > .status-panel{grid-column:1 / -1;max-width:none;margin:0}
+.procedure-workspace > .status-panel p{max-width:none}
+@media(min-width:58rem){
+.procedure-workspace:has(.anchored){grid-template-rows:auto auto 1fr;align-items:start}
+.procedure-workspace:has(.anchored) > .status-panel{grid-column:1;grid-row:1;align-self:stretch}
+.procedure-workspace:has(.anchored) > .procedure-guide{grid-column:1;grid-row:2 / span 2}
+.procedure-visual:has(.anchored){display:contents}
+.procedure-visual:has(.anchored) > :global([data-locator]){grid-column:2;grid-row:1;margin:0}
+.procedure-visual:has(.anchored) > .cockpit-layout{grid-column:2;grid-row:2}
+.procedure-visual:has(.anchored) > .procedure-player{grid-column:2;grid-row:3}
+}
 /* Anchored layout: the step text is the only instruction; status lines stay for screen readers, wrong-control warnings stay visible. */
 .procedure-visual:has(.anchored) .procedure-feedback:not(.retry){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cockpit-layout{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:flex-start}
