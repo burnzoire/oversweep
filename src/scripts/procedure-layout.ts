@@ -21,7 +21,7 @@ export function anchoredSlots(steps: { panels: string[] }[], rank: Record<string
 }
 
 /** The tallest a row of panels grows, in rem, and the least it shrinks to before it overflows. */
-const MAX_H = 36, MIN_H = 16;
+const MAX_H = 36, MIN_H = 16, MAX_W = 44;
 
 /** Place a step's panels in one row, in order, at one shared height. Each panel's width follows its shape (--r). */
 export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Slots) {
@@ -43,7 +43,8 @@ export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Sl
   const sum = row.reduce((t, p) => t + p.r, 0);
   const cap = Math.min(MAX_H * rem, Math.max(MIN_H * rem, window.innerHeight - 19 * rem));
   const fit = (layout.clientWidth - row.length * chrome - (row.length - 1) * gap) / sum;
-  const h = Math.max(MIN_H * rem * 0.6, Math.min(cap, fit));
+  const widest = Math.max(...row.map(p => p.r));
+  const h = Math.max(MIN_H * rem * 0.6, Math.min(cap, fit, (MAX_W * rem - chrome) / widest));
   for (const p of row) p.el.style.width = `${Math.floor(p.r * h + chrome)}px`;
 }
 
