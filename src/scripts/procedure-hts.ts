@@ -12,12 +12,12 @@ import { showStep, type Slots } from './procedure-layout';
 
 import { HAD_SLEW, HADH, HADX } from '../data/cockpit/f16c/mfd-had';
 import { MAV_D_SLEW3, MAV_D_SLEW7, MAV_SLEW } from '../data/cockpit/f16c/mfd-maverick';
-import { TGP_SLEW_B, TGP_SLEW_T } from '../data/cockpit/f16c/mfd-tgp';
+import { TGP_SLEW_B, TGP_SLEW_G, TGP_SLEW_T, gbImpactPage } from '../data/cockpit/f16c/mfd-tgp';
 import { AIM_SLEW, FCR_SLEW, aimFcr } from '../data/cockpit/f16c/mfd-fcr';
 import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
-import { aimCue, boreAwayCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
+import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -125,6 +125,28 @@ const takeoffPages = (seconds: number, nws: boolean): Pages => {
 };
 const rollScan = (step: string, from: number, to: number, nws: boolean, caption: string, prompt: string): Scan => ({ step, secs: [from, to], ms: (to - from) * 1000, caption, prompt, sample: s => takeoffPages(s, nws) });
 const FRAME0 = takeoffAt(0);
+// GBU-12 run-in: level at 15,000 ft (13,700 ft above the target) at 400 knots on a 030 heading, steerpoint 4 the depot's junction 10 NM ahead.
+const GBU_HUD = {
+  'hud.altitude': 15000, 'hud.velocity': 400, 'hud.mach': 0.78, 'hud.heading': 30, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': 13700,
+  ...levelHud(GROUND.pitch), 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -17, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint': 4, 'hud.steerpoint-distance': 10, 'hud.slant-range': 10, 'hud.ttg': 75,
+};
+/** One frame of the CCRP run-in on its own cue page `carrier`: the steering line `sl` degrees off the marker, `ttr` seconds to release (gone once `released`). */
+const ccrpFrame = (carrier: string, sl: number, ttr: number, released = false, hud: Record<string, number> = {}): Pages => ({
+  x: { 'hud.harm-cues': carrier }, r: { 'hud.ttg': Math.max(0, Math.round(ttr)), ...hud },
+  artwork: { 'hud.harm-cues': released ? '' : renderHudCue(hudFont, ccrpCue({ id: carrier, sl, ttr, tll: '20' })) },
+});
+// Centring the steering line: roll into a right bank, hold it while the line closes, then roll the wings level as it reaches the marker.
+const STEER_LINE = 2.4, STEER_BANK = 22, STEER_ROLL = { in: 1.2, hold: 3.2, out: 1.4 };
+const steerBank = (s: number) => {
+  const { in: a, hold: h, out: o } = STEER_ROLL;
+  return STEER_BANK * Math.max(0, Math.min(s / a, 1, (a + h + o - s) / o));
+};
+const steerTurned = (s: number, step = 0.05) => { let t = 0; for (let k = 0; k < s; k += step) t += steerBank(k + step / 2) * Math.min(step, s - k); return t; };
+const STEER_TOTAL = steerTurned(STEER_ROLL.in + STEER_ROLL.hold + STEER_ROLL.out);
+const steerFrame = (s: number): Pages => {
+  const left = STEER_LINE * (1 - steerTurned(s) / STEER_TOTAL);
+  return ccrpFrame('ccrp-steer', Math.max(0, left), 34 - s, false, { 'hud.roll': +steerBank(s).toFixed(1), 'hud.heading': 30 + (STEER_LINE - left) });
+};
 const SCENARIOS: Record<string, Scenario> = {
   // F-16C air-to-air radar (mfd-fcr.ts): the FCR on the left MFD; a CAP at 28,000 ft heading 360°, the CAP point 10 NM ahead.
   'fcr-tws': {
@@ -349,6 +371,53 @@ const SCENARIOS: Record<string, Scenario> = {
     slew: { step: 'slew', on: 'wpn-mav-pre', free: 'wpn-mav-pre', done: 'wpn-mav-pre', display: 'left', what: 'tank', ...MAV_SLEW },
     // The 3-minute warm-up (guide p. 675), compressed.
     warm: { step: 'power', secs: 180, ms: 6000, label: 'Warming up…', busy: 'The Mavericks are warming up: 3 minutes in the jet, a few seconds here.', ready: 'The 3 minutes are up: the Mavericks are in standby, ready to use. Continue.', after: { left: 'sms-ag65' } },
+  },
+  // GBU-12 laser delivery (CCRP) on the way to a fuel depot: the pod on the right MFD, the SMS on the left (mfd-sms-bomb.ts, mfd-tgp.ts).
+  'gbu12-tgp': {
+    initial: {
+      left: 'sms-gb12-ccip', mfd: 'gb-slave', ded: 'cni',
+      x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'on', 'hud.laser': 'none', 'hud.slant-range-source': 'b' },
+      r: GBU_HUD,
+    },
+    after: {
+      'lasr-rtn': { ded: 'cni' },
+      'a-g': { x: { 'hud.master-mode': 'ccip' } },
+      'sub-mode': { left: 'sms-gb12-ccrp', x: { 'hud.master-mode': 'ccrp', 'hud.harm-cues': 'ccrp-off' } },
+      'master-arm': { left: 'sms-gb12-rdy', x: { 'hud.master-arm': 'arm' } },
+      'laser-arm': { mfd: 'gb-armed', x: { 'hud.laser': 'l' } },
+      'tgp-soi': { mfd: 'gb-soi', x: { 'hud.soi': 'off' } },
+      track: { mfd: 'gb-trk', x: { 'hud.slant-range-source': 't' } },
+      narrow: { mfd: 'gb-narrow' },
+      hold: { x: { 'hud.harm-cues': 'ccrp-fall', 'hud.slant-range-source': 'l' }, r: { 'hud.ttg': 10 }, artwork: {} },
+      lase: { mfd: 'gb-lase', artwork: {} },
+      bda: { mfd: 'gb-bda', artwork: {} },
+      safe: { mfd: 'gb-off', left: 'sms-gb12-away', artwork: {}, x: { 'hud.master-arm': 'none', 'hud.laser': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none' } },
+    },
+    // Closer to the target, 34 s from the release point.
+    enter: { 'ccrp-look': { mfd: 'gb-run', artwork: {}, x: { 'hud.harm-cues': 'ccrp-off' }, r: { 'hud.slant-range': 9, 'hud.steerpoint-distance': 9, 'hud.ttg': 34 } } },
+    slew: { step: 'tgp-slew', on: 'gb-soi', free: 'gb-slew', done: 'gb-slew', freeOnMove: true, ...TGP_SLEW_G },
+    scans: [
+      // Fly the marker onto the steering line: the line starts 2.4° right and closes as the jet turns, with the time to release running down.
+      {
+        step: 'steer', secs: [0, 6], ms: 6000, caption: 'of playback', prompt: 'Bank right until the flight path marker is nearly on the steering line, then level the wings. Replay it or drag through it below.',
+        sample: steerFrame,
+      },
+      // The solution cue falls in the last 10 s, and the bomb goes when it reaches the marker.
+      {
+        step: 'release', secs: [0, 10], ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.',
+        sample: s => ({ ...ccrpFrame('ccrp-run', 0, 10 - s, s >= 10), left: s >= 10 ? 'sms-gb12-away' : 'sms-gb12-rdy' }),
+      },
+      // The jet flies straight on after the release, the pod tracking: seconds counted from the release.
+      {
+        step: 'turn', secs: [0, 38], ms: 7000, caption: 'after the release', prompt: 'Fly straight on with the pod tracking. Replay it or drag through it below.',
+        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s)) } }),
+      },
+      // The laser is on from 12 s before the hit; the picture turns over as the jet passes the target, and the bomb hits just after.
+      {
+        step: 'impact', secs: [38, 54], ms: 8000, caption: 'after the release', prompt: 'Watch the pod flip as you pass the target, and the hit just after. Replay it or drag through it below.',
+        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s)) } }),
+      },
+    ],
   },
   'maverick-handoff': {
     // The pod is on the right MFD, slaved to steerpoint 3; the left MFD shows the SMS format, AG65 (D) selected; NAV, master arm off.

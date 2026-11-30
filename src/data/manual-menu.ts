@@ -123,7 +123,7 @@ const weapons = group('f16c-weapons', 'Weapons and tactics', [
     { ...group('weapon-aim-120', 'AIM-120 AMRAAM', [{ ...proc('aim120-single-target'), title: 'Single-target shot (SAM, STT)' }, plan('Two-target shot (DT SAM, DTT)'), plan('Several-target shot (TWS)'), { ...proc('aim120-bore', 'Visual shot (BORE)'), title: 'Visual shot (BORE)' }], `${F16C_HREF}weapons-and-tactics/air-to-air/aim-120/`, 'The active radar missile for shots beyond visual range: how it guides, its launch modes and symbols, and firing it.'), article: true },
   ], `${F16C_HREF}weapons-and-tactics/air-to-air/`, 'Missiles and the gun for fighting other aircraft.'),
   group('weapons-air-to-ground', 'Air-to-ground weapons', [
-    plan('GBU-12 Paveway II', ['TGP laser delivery']),
+    group('weapon-gbu-12', 'GBU-12 Paveway II', [{ ...proc('gbu-12-tgp'), title: 'TGP laser delivery' }], `${F16C_HREF}weapons-and-tactics/air-to-ground/gbu-12/`, 'The 500 lb laser-guided bomb, lased by the targeting pod.'),
     plan('GBU-31/38 JDAM', ['Pre-planned and TOO']),
     { ...group('weapon-agm-65', 'AGM-65 Maverick', [{ ...proc('maverick-pre'), title: 'PRE shot' }, { ...proc('maverick-handoff'), title: 'Boresight and TGP handoff shot' }, plan('VIS shot'), plan('BORE shot'), plan('Ripple fire'), plan('Force correlate'), plan('Automatic power-on')], `${F16C_HREF}weapons-and-tactics/air-to-ground/agm-65/`, 'The TV- and infrared-guided missile: how it works, its delivery modes, and firing it.'), article: true },
     plan('Unguided bombs, low and high drag', ['CCIP', 'CCRP', 'Offset pop-up', 'Loft (toss)']),

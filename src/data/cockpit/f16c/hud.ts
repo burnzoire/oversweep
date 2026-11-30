@@ -331,6 +331,30 @@ export const markCue = (id: string, at?: [number, number]) => at
 export const MARK_CUES = [markCue('mark-caged'), markCue('mark-free', FPM_AT), markCue('mark-on', MIDPOINT)];
 harmCues.pages.push(...MARK_CUES);
 harmCues.pages.push(...MRM_CUES);
+/**
+ * CCRP cues for a laser-guided bomb (guide pp. 633, 635-637): the steering line to fly the flight path marker onto, the
+ * solution cue that sits at the top of the line and falls to the marker in the last 10 seconds before release, the pull-up
+ * anticipation cue under the marker, and, with the target off the bottom of the glass, the target locator line from the
+ * boresight cross with its angle. The guide's figures were not traced, so the shapes and sizes are assumed; the marker is
+ * taken at the level-flight position (`FPM_AT`). `sl` is the line's offset from the marker in degrees, `ttr` seconds to release.
+ */
+export interface CcrpCue { id: string; sl: number; ttr: number; tll?: string }
+export function ccrpCue(o: CcrpCue) {
+  const x = FPM_AT[0] + o.sl * DEG, top = B[1] + 14, fpmY = FPM_AT[1];
+  const y = o.ttr >= 10 ? top : top + (1 - Math.max(0, o.ttr) / 10) * (fpmY - top);
+  const art = rel([[x, top - 8], [x, 425]], false) + rel([[x - 9, y], [x + 9, y]], false) + rel([[FPM_AT[0] + 16, fpmY + 46], [FPM_AT[0] + 34, fpmY + 46]], false) +
+    (o.tll ? rel([B, [B[0], B[1] + 86]], false) : '');
+  return { id: o.id, art, texts: o.tll ? [{ t: o.tll, at: r(B[0] + 8, B[1] + 90), anchor: 'start' as const }] : [], keepHeading: true };
+}
+export const CCRP_CUES = [
+  ccrpCue({ id: 'ccrp-off', sl: 2.4, ttr: 40, tll: '20' }),
+  ccrpCue({ id: 'ccrp-on', sl: 0, ttr: 20, tll: '20' }),
+  ccrpCue({ id: 'ccrp-fall', sl: 0, ttr: 10, tll: '20' }),
+  // Carriers for the playbacks, whose frames are drawn over them.
+  ccrpCue({ id: 'ccrp-steer', sl: 2.4, ttr: 34, tll: '20' }),
+  ccrpCue({ id: 'ccrp-run', sl: 0, ttr: 10, tll: '20' }),
+];
+harmCues.pages.push(...CCRP_CUES);
 const MODES = ['NAV', 'CCIP', 'CCRP', 'DTOS', 'LADD', 'MAN', 'VIS', 'PRE', 'BORE', 'STRF', 'HARM', 'HTS', 'AAM', 'MSL', 'DGFT', 'MRM', 'SRM', 'HOB', 'EEGS', 'JETT'];
 const num = (id: string, name: string, unit: string, rest: number, range: [number, number, number], description: string) =>
   ({ id, name, type: 'display' as const, unit, rest, range, description, source: src });
@@ -395,6 +419,7 @@ export const hud: PanelSpec = {
           { indicator: 'g', at: r(468.7, 135.8), anchor: 'middle', format: { decimals: 1 } },
           { indicator: 'soi', at: r(451.8, 121.8) },
           { indicator: 'master-arm', at: r(456.7, 275.4) },
+          { indicator: 'laser', at: r(492, 275.4) },
           { indicator: 'mach', at: r(456.7, 290), format: { decimals: 2 } },
           { indicator: 'max-g', at: r(440, 304.6), format: { decimals: 1 } },
           { indicator: 'align', at: r(440, 304.6) },
@@ -435,10 +460,11 @@ export const hud: PanelSpec = {
     word('soi', 'Sensor of interest marker', [{ id: 'off', label: '' }, { id: 'on', label: '*' }], 'off', 'An asterisk above the G readout while the HUD is the sensor of interest (guide p. 663 shows it). Blank when another display, such as the HAD, is the SOI.'),
     num('harm-asl', 'Azimuth steering line (position)', '°', 0, [-10, 10, 0.1], 'The azimuth steering line of the HARM launch cues: its offset from the boresight is how far you must turn to be on bearing to the target. Aligned through the flight path marker when on bearing (guide p. 663).'),
     word('master-arm', 'Master arm status', [{ id: 'none', label: '(blank)' }, { id: 'arm', label: 'ARM' }, { id: 'sim', label: 'SIM' }], 'arm', 'MASTER ARM switch: ARM, SIM (simulate) or blank (OFF).'),
+    word('laser', 'Laser status', [{ id: 'none', label: '(blank)' }, { id: 'l', label: 'L' }], 'none', 'LASER ARM switch at ARM and the targeting pod laser ready to fire in CMBT mode: L, to the right of the master arm status (guide p. 511).'),
     num('mach', 'Mach', 'M', 0.61, [0, 2.2, 0.01], 'Mach number to the hundredth.'),
     num('max-g', 'Maximum G', 'g', 5.7, [-9.9, 9.9, 0.1], 'Highest load factor of the flight; WARN RESET on the ICP resets it to 1.0.'),
     word('align', 'INS alignment cue (ALIGN)', [{ id: 'none', label: '(blank)' }, { id: 'align', label: 'ALIGN' }], 'none', 'ALIGN, in the place of the maximum G readout, while the INS alignment is usable for navigation (steady) and fully aligned (flashing); gone once the INS knob is in NAV. While it shows, the maximum G is not drawn.'),
-    word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (guide pp. 405-406). AGM-88: the POS launch cues (guide pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
+    word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (guide pp. 405-406). AGM-88: the POS launch cues (guide pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
     word('master-mode', 'Master mode', [...P(...MODES), { id: 'mrm4', label: '4 MRM' }, { id: 'mrm3', label: '3 MRM' }], 'nav', 'Master mode, air-to-air missile type or air-to-ground submode.'),
     num('bullseye-bearing', 'Bullseye bearing', '°', 324, [0, 359, 1], 'Ownship bearing from the bullseye, when bullseye is on and no fuel message shows.'),
     num('bullseye-range', 'Bullseye range', 'NM', 53, [0, 999, 1], 'Ownship range from the bullseye, nautical miles.'),
