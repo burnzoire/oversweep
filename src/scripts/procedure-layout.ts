@@ -35,6 +35,7 @@ export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Sl
     if (k >= 0) shown[k] = { el: p, r };
   }
   const row = shown.filter(Boolean);
+  layout.dataset.count = String(row.length);
   if (!row.length) return;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const cs = getComputedStyle(row[0].el);
