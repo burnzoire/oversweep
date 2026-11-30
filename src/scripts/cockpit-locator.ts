@@ -37,13 +37,17 @@ export function startLocator(root: HTMLElement) {
   const nameOf = (id: string) => generic.has(id) ? either.get(id)!.title : data.panels[id]?.title ?? id;
   const panelName = host.querySelector<HTMLElement>('[data-locator-panel]')!;
 
-  /** One "Next location" button steps through the step's panels (hidden when the step has a single panel). */
+  /** Small previous / next arrows step through the step's panels (hidden when the step has a single panel). */
   function legend() {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = 'Next location';
-    b.addEventListener('click', () => select(step[(step.indexOf(selected) + 1) % step.length]));
-    legendBox.replaceChildren(b);
+    const arrow = (label: string, text: string, dir: number) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.setAttribute('aria-label', label);
+      b.addEventListener('click', () => select(step[(step.indexOf(selected) + dir + step.length) % step.length]));
+      return b;
+    };
+    legendBox.replaceChildren(arrow('Previous location', '\u2039', -1), arrow('Next location', '\u203a', 1));
     legendBox.hidden = step.length < 2;
   }
 

@@ -35,13 +35,13 @@ const first = locator.regions[0];
   <script type="application/json" data-locator-data set:html={JSON.stringify(data)} />
 </section>
 <style>
-.locator{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:.6rem;align-items:start;padding:.45rem .6rem 1.25rem;margin-bottom:.75rem;border:1px solid var(--color-divider);background:var(--color-page)}
+.locator{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:.6rem;align-items:start;padding:.45rem .6rem .6rem;margin-bottom:.75rem;border:1px solid var(--color-divider);background:var(--color-page)}
 .locator figure{display:contents}
-.locator h3{grid-row:1}
-.locator-panel{grid-row:2;margin:0 0 .35rem;font-size:.95rem;font-weight:700}
-.locator-frame{grid-row:3}
-.locator figcaption{grid-row:4}
-.locator-legend{grid-row:5}
+.locator h3{grid-row:1;grid-column:1}
+.locator-panel{grid-row:2;grid-column:1;margin:0 0 .35rem;font-size:.95rem;font-weight:700}
+.locator-frame{grid-row:3;grid-column:1}
+.locator figcaption{grid-row:4;grid-column:1}
+.locator-legend{grid-row:2;grid-column:1;justify-self:end;align-self:center}
 /* The drawing sits in a fixed box: the image (contain) and its overlay (meet) fit the same centred rectangle. */
 .locator h3{margin:0 0 .25rem;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text)}
 .locator-frame{position:relative;min-height:13rem;background:transparent}
@@ -50,12 +50,11 @@ const first = locator.regions[0];
 .locator-frame :global(polygon){fill:color-mix(in srgb,var(--color-accent) 22%,transparent);stroke:var(--color-accent);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .locator figcaption{margin-top:.2rem;font-size:.75rem;line-height:1.2;color:var(--color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .locator figcaption:empty{display:none}
-.locator-legend{display:flex;justify-content:flex-end;margin-top:.5rem}
-.locator-legend :global(button){min-width:9rem}
+.locator-legend{display:flex;gap:.1rem}
 .locator-legend[hidden]{display:none}
-.locator-legend :global(button){min-height:2.75rem;padding:.45rem 1rem;font:inherit;color:var(--color-text);background:var(--color-page);border:1px solid var(--color-outline);cursor:pointer}
-.locator-legend :global(button:hover){background:var(--color-surface)}
-.locator-legend :global(button:focus-visible){outline:3px solid var(--color-focus);outline-offset:2px}
+.locator-legend :global(button){width:2.25rem;height:2.25rem;padding:0;font:inherit;font-size:1.5rem;line-height:1;color:var(--color-muted);background:none;border:0;cursor:pointer}
+.locator-legend :global(button:hover){color:var(--color-text);background:var(--color-surface)}
+.locator-legend :global(button:focus-visible){outline:3px solid var(--color-focus);outline-offset:-2px}
 /* Line drawings are black on white: invert them for dark themes. */
 :root[data-theme="dark"] .locator-frame{background:transparent}
 :root[data-theme="dark"] .locator-frame img{filter:invert(.9)}
