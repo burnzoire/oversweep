@@ -8,6 +8,7 @@
  * page, sent back with `cockpit:indicate`. Every step changes a display, so
  * each waits for the reader to confirm what it shows.
  */
+import { showStep, type Slots } from './procedure-layout';
 
 import { HAD_SLEW, HADH, HADX } from '../data/cockpit/f16c/mfd-had';
 import { MAV_D_SLEW3, MAV_D_SLEW7, MAV_SLEW } from '../data/cockpit/f16c/mfd-maverick';
@@ -27,7 +28,7 @@ import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
 interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
-interface Config { aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
+interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
 /** `pod`: ms of pod warm-up left (-1 off); `cur`: the HAD cursor while it is slewed by hand (page units); the rest name pages. */
 interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string> }
 type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit'>>;
@@ -550,6 +551,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       p.classList.toggle('acting', p.dataset.procPanel === s.panels[0]);
       p.style.order = String(s.panels.indexOf(p.dataset.procPanel!));
     }
+    showStep(root, panels, s.panels, cfg.slots?.[step], finished);
     if (finished) say('');
     else if (moves(s).length === 1) say(`${cap(instruction(moves(s)[0]))}.`);
     else if (moves(s).length) say(`Make these moves, in any order: ${moves(s).map(instruction).join('; ')}.`);

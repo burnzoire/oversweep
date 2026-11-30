@@ -10,7 +10,7 @@
  */
 interface Region { id: string; title: string; image: string; width: number; height: number }
 interface PanelInfo { title: string; area: string; region?: string; outline?: string }
-interface Data { regions: Region[]; panels: Record<string, PanelInfo> }
+interface Data { regions: Region[]; panels: Record<string, PanelInfo>; eitherOf?: { ids: string[]; title: string }[] }
 
 export function startLocator(root: HTMLElement) {
   const host = root.querySelector<HTMLElement>('[data-locator]');
@@ -21,12 +21,15 @@ export function startLocator(root: HTMLElement) {
   const legendBox = host.querySelector<HTMLElement>('[data-legend]')!;
   const img = host.querySelector<HTMLImageElement>('[data-region-image]')!;
   const svg = host.querySelector<SVGSVGElement>('[data-region-svg]')!;
-  const outline = svg.querySelector('[data-outline]')!;
+  const outlines = svg.querySelector('[data-outlines]')!;
   const note = host.querySelector<HTMLElement>('[data-locator-note]')!;
   const heading = host.querySelector<HTMLElement>('[data-locator-region]')!;
   const panels = () => [...root.querySelectorAll<HTMLElement>('[data-proc-panel]')];
 
+  /** Panels that are one of two interchangeable displays (the MFDs): shown as either, unless the step names a side. */
+  const either = new Map(data.eitherOf?.flatMap(e => e.ids.map(id => [id, e] as const)));
   let step: string[] = [];
+  let generic = new Set<string>();
   let selected = '';
   let lastRegion = data.regions[0].id;
   const base = (id: string) => id.split(':')[0];
@@ -38,7 +41,7 @@ export function startLocator(root: HTMLElement) {
       b.type = 'button';
       b.dataset.panel = id;
       if (i === 0) { b.dataset.active = ''; b.setAttribute('aria-current', 'step'); }
-      b.textContent = info?.title ?? id;
+      b.textContent = generic.has(id) ? either.get(id)!.title : info?.title ?? id;
       b.addEventListener('click', () => select(id));
       return b;
     }));
@@ -53,7 +56,8 @@ export function startLocator(root: HTMLElement) {
     if (img.getAttribute('src') !== r.image) img.src = r.image;
     img.alt = here ? `${r.title} with the ${info!.title} highlighted` : `${r.title} panel locations`;
     svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
-    outline.setAttribute('points', here ? info!.outline! : '');
+    const shapes = !here ? [] : generic.has(selected) ? either.get(selected)!.ids.map(i => data.panels[i]?.outline).filter(Boolean) as string[] : [info!.outline!];
+    outlines.replaceChildren(...shapes.map(points => { const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon'); poly.setAttribute('points', points); return poly; }));
     heading.textContent = r.title;
     note.textContent = !step.length ? 'No cockpit panel on this step.' : here ? '' : `${info?.title ?? 'This panel'} is not on the map yet.`;
     for (const b of legendBox.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.panel === selected));
@@ -62,6 +66,8 @@ export function startLocator(root: HTMLElement) {
       p.toggleAttribute('data-view', id === selected);
       p.toggleAttribute('data-inspect', id === selected && id !== step[0]);
       p.querySelector('[data-locate]')?.setAttribute('aria-pressed', String(id === selected));
+      const title = p.querySelector<HTMLElement>('.proc-title');
+      if (title) { title.dataset.title ??= title.textContent!; title.textContent = generic.has(id) ? either.get(id)!.title : title.dataset.title; }
     }
   }
 
@@ -74,6 +80,8 @@ export function startLocator(root: HTMLElement) {
   });
   root.addEventListener('procedure:step', e => {
     step = [...new Set((e as CustomEvent<{ panels: string[] }>).detail.panels.map(base))];
+    // An MFD step that names no side works on either display.
+    generic = new Set((root.querySelector<HTMLElement>('[data-step]:not([hidden])')?.dataset.generic ?? '').split(' ').filter(id => either.has(id)));
     selected = step[0] ?? '';
     legend();
     update();

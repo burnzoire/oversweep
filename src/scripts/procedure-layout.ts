@@ -62,3 +62,10 @@ export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Sl
     }
   }
 }
+
+/** Lay out a step's panels and tell the cockpit locator which panels the step shows. */
+export function showStep(root: HTMLElement, panels: HTMLElement[], ids: string[], slots: Slots | undefined, finished: boolean) {
+  const layout = root.querySelector<HTMLElement>('.cockpit-layout');
+  if (layout && slots && !finished) applySlots(layout, panels, slots);
+  root.dispatchEvent(new CustomEvent('procedure:step', { detail: { panels: finished ? [] : ids } }));
+}

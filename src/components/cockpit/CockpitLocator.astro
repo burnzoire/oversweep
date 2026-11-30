@@ -12,8 +12,9 @@ interface Props { cockpit: AircraftCockpit; locator: CockpitLocator; panels: str
 const { cockpit, locator, panels } = Astro.props;
 const areaOf = new Map(cockpit.areas.flatMap(a => a.panels.map(p => [p.id, { title: p.title, area: a.title }] as const)));
 const data = {
+  eitherOf: locator.eitherOf,
   regions: locator.regions.map(r => ({ ...r, image: assetPath(r.image) })),
-  panels: Object.fromEntries(panels.map(id => {
+  panels: Object.fromEntries([...new Set([...panels, ...(locator.eitherOf ?? []).flatMap(e => e.ids)])].map(id => {
     const where = locator.panels[id];
     return [id, { title: areaOf.get(id)?.title ?? id, area: where?.where ?? areaOf.get(id)?.area ?? '', region: where?.region, outline: where?.outline.map(p => p.join(',')).join(' ') }];
   })),
@@ -25,7 +26,7 @@ const first = locator.regions[0];
     <h3 data-locator-region aria-live="polite">{first.title}</h3>
     <div class="locator-frame">
       <img data-region-image src={assetPath(first.image)} alt={`${first.title} panel locations`} decoding="async" />
-      <svg data-region-svg viewBox={`0 0 ${first.width} ${first.height}`} aria-hidden="true"><polygon data-outline points="" /></svg>
+      <svg data-region-svg viewBox={`0 0 ${first.width} ${first.height}`} aria-hidden="true"><g data-outlines></g></svg>
     </div>
     <figcaption data-locator-note></figcaption>
   </figure>
@@ -40,8 +41,7 @@ const first = locator.regions[0];
 .locator-frame{position:relative;height:9rem;background:#fff;border:1px solid var(--color-divider)}
 .locator-frame img,.locator-frame svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .locator-frame img{object-fit:contain}
-.locator-frame polygon{fill:color-mix(in srgb,var(--color-accent) 22%,transparent);stroke:var(--color-accent);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
-.locator-frame polygon[points=""]{display:none}
+.locator-frame :global(polygon){fill:color-mix(in srgb,var(--color-accent) 22%,transparent);stroke:var(--color-accent);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .locator figcaption{margin-top:.2rem;font-size:.75rem;line-height:1.2;color:var(--color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .locator figcaption:empty{display:none}
 .locator-legend{display:flex;flex-direction:column;gap:.25rem;max-width:12rem;padding-top:1.25rem}

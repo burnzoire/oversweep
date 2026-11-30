@@ -11,7 +11,7 @@
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; hold?: number }
 interface Step { id: string; panels: string[]; do?: StepDo; confirm?: string }
-import { applySlots, type Slots } from './procedure-layout';
+import { showStep, type Slots } from './procedure-layout';
 
 interface Config { slots?: Slots[]; aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
 interface Engine { rpm: number; ftit: number; jfsStarted: boolean; jfsRun: boolean; secCleared: boolean; pressure: boolean; mainGen: boolean; caution: boolean; idle: boolean }
@@ -30,7 +30,6 @@ export function startEngineModel(root: HTMLElement, cfg: Config) {
   const visual = one<HTMLElement>('[data-visual]');
   const complete = one<HTMLElement>('[data-complete]');
   const panels = all<HTMLElement>('[data-proc-panel]');
-  const layout = one<HTMLElement>('.cockpit-layout');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   // Start cold: the scope's stored positions are replaced by the start state.
@@ -158,8 +157,7 @@ export function startEngineModel(root: HTMLElement, cfg: Config) {
       // Keep the step's panels in its order.
       p.style.order = String(s.panels.indexOf(p.dataset.procPanel!));
     }
-    if (cfg.slots && !finished) applySlots(layout, panels, cfg.slots[step]);
-    root.dispatchEvent(new CustomEvent('procedure:step', { detail: { panels: finished ? [] : s.panels } }));
+    showStep(root, panels, s.panels, cfg.slots?.[step], finished);
     if (finished) say('');
     else if (s.do) say(`${cap(instruction(s.do))}.`);
     else say(s.panels.length ? 'Check the indications, then confirm.' : 'Confirm when the area is clear.');

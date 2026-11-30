@@ -28,4 +28,6 @@ export interface CockpitLocator {
   regions: LocatorRegion[];
   /** Keyed by catalogue panel id. Panels not listed have no calibrated outline yet. */
   panels: Record<string, LocatorPanel>;
+  /** Panels that are interchangeable (the two MFDs): a step that names no side shows both, under `title`. */
+  eitherOf?: { ids: [string, string]; title: string }[];
 }

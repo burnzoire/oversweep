@@ -37,8 +37,15 @@ for (const id of usedPanels) for (const c of built.get(id)!.spec.controls) {
   for (const p of c.positions) labels[`${id}.${c.id}.${p.id}`] = `${c.name} to ${p.label}`;
 }
 // Anchored layout: panels keep their slot between steps, beside a cockpit locator (where one is drawn for the aircraft).
-const anchored = guide.layout === 'anchored';
-const locator = anchored ? [f16cLocator].find(l => l.airframe === guide.airframe) : undefined;
+const locator = [f16cLocator].find(l => l.airframe === guide.airframe);
+const anchored = !!locator;
+// An MFD step that names no side works on either display: the locator and the panel list say so.
+const SIDE = /\b(left|right)\b[^.;:]{0,14}\bMFD|\b[LR]MFD\b/i;
+const genericOf = (st: typeof steps[number]) => {
+  const ids = [...new Set(st.panels.map(baseOf))];
+  const text = [st.title, st.control, st.action, st.expect, st.caution ?? ''].join(' ');
+  return (locator?.eitherOf ?? []).flatMap(e => e.ids.filter(id => ids.includes(id) && !e.ids.every(i => ids.includes(i)) && !SIDE.test(text)).map(id => [id, e.title] as const));
+};
 const areaTitle = new Map(cockpit.areas.flatMap(a => a.panels.map(p => [p.id, a.title] as const)));
 const config = {slots: anchored ? anchoredSlots(steps) : undefined, aircraft:`${cockpit.id}:${scope}`, initial, labels, names, orders, model: guide.model, lamps: usedPanels.flatMap(id => built.get(id)!.spec.indicators.filter(i => i.type === 'lamp').map(i => `${id}.${i.id}`)), steps: steps.map(s => ({id:s.id, panels:s.panels, do:s.do, also:s.also, type:s.type, confirm:s.confirm, turn:s.turn, ask:s.ask, hints:s.hints}))};
 const recordLink = (l:{slug:string;anchor?:string}) => { const r = includedRecords.find(x => x.slug === l.slug); if (!r) throw new Error(`${guide.id}: no Encyclopedia record ${l.slug}`); return sitePath(recordRoute(r)) + (l.anchor ? '#' + l.anchor : ''); };
@@ -74,7 +81,7 @@ const rich = (t:string) => esc(t)
     <div class="procedure-guide">
       <p class="procedure-progress" role="status" aria-live="polite" data-progress>Review the steps below; JavaScript enables step navigation.</p>
       <ol class="procedure-steps">
-        {steps.map((s,i)=><li class="procedure-step" data-step={i} data-step-id={s.id}>
+        {steps.map((s,i)=><li class="procedure-step" data-step={i} data-step-id={s.id} data-generic={genericOf(s).map(g => g[0]).join(" ") || undefined}>
           <div class="procedure-kicker">{s.section} · {String(i+1).padStart(2,'0')} / {steps.length}</div>
           <h2 tabindex="-1">{s.title}</h2>
           <p><strong>Control</strong> · {s.control}</p>
@@ -84,7 +91,7 @@ const rich = (t:string) => esc(t)
           {s.links && <p class="procedure-panels">Encyclopedia: {s.links.map((l, k) => <>{k > 0 && ', '}<a href={recordLink(l)}>{l.label}</a></>)}</p>}
           {s.ask && <div class="procedure-ask" data-cross-check><p><strong>{s.ask.question}</strong></p><ul>{s.ask.options.map((o, k) => <li><button type="button" data-answer={k}>{o}</button></li>)}</ul></div>}
           <p class="procedure-cite">Evidence: {s.evidence}</p>
-          {s.panels.length > 0 && <p class="procedure-panels">Panels: {[...new Set(s.panels.map(baseOf))].map((id, k) => <>{k > 0 && ', '}<a href={sitePath(panelRoute(cockpit, id))}>{built.get(id)!.panel.title}</a></>)}</p>}
+          {s.panels.length > 0 && <p class="procedure-panels">Panels: {[...new Set(s.panels.map(baseOf))].map((id, k) => <>{k > 0 && ', '}<a href={sitePath(panelRoute(cockpit, id))}>{genericOf(s).find(g => g[0] === id)?.[1] ?? built.get(id)!.panel.title}</a></>)}</p>}
         </li>)}
       </ol>
       <h2 class="procedure-step" data-complete tabindex="-1" hidden><Fragment set:html={rich(guide.complete)} /></h2>
@@ -102,7 +109,7 @@ const rich = (t:string) => esc(t)
       <div class:list={['cockpit-layout', anchored && 'anchored']}>
         {used.map(id => <div class="proc-panel" data-proc-panel={id}>
           {locator
-            ? <h3><button type="button" class="proc-locate" data-locate={id} aria-pressed="false" title="Show on the cockpit locator">{built.get(baseOf(id))!.panel.title}<small>{locator.panels[baseOf(id)]?.where ?? areaTitle.get(baseOf(id))}</small></button></h3>
+            ? <h3><button type="button" class="proc-locate" data-locate={id} aria-pressed="false" title="Show on the cockpit locator"><span class="proc-title">{built.get(baseOf(id))!.panel.title}</span><small>{locator.panels[baseOf(id)]?.where ?? areaTitle.get(baseOf(id))}</small></button></h3>
             : <h3>{built.get(baseOf(id))!.panel.title}</h3>}
           {anchored
             ? <div class="proc-fit"><CockpitPanel cockpit={cockpit} spec={built.get(baseOf(id))!.spec} scope={scope} only={cardsOf(id)} /></div>
