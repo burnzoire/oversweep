@@ -140,7 +140,7 @@ const configEl = document.querySelector('[data-procedure-config]');
 const scenario = document.querySelector<HTMLDialogElement>('[data-scenario]');
 if (scenario) {
   const key = `scenario:${location.pathname}`;
-  const open = () => { scenario.showModal(); scenario.scrollTop = 0; };
+  const open = () => { scenario.showModal(); scenario.scrollTop = 0; scenario.querySelector<HTMLElement>('[data-scenario-close]')?.focus({ preventScroll: true }); };
   document.querySelectorAll('[data-scenario-open]').forEach(b => b.addEventListener('click', open));
   scenario.querySelector('[data-scenario-close]')?.addEventListener('click', () => scenario.close());
   scenario.addEventListener('click', e => { if (e.target === scenario) scenario.close(); });
