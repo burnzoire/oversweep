@@ -34,17 +34,17 @@ export function startLocator(root: HTMLElement) {
   let lastRegion = data.regions[0].id;
   const base = (id: string) => id.split(':')[0];
 
+  const nameOf = (id: string) => generic.has(id) ? either.get(id)!.title : data.panels[id]?.title ?? id;
+  const panelName = host.querySelector<HTMLElement>('[data-locator-panel]')!;
+
+  /** One "Next location" button steps through the step's panels (hidden when the step has a single panel). */
   function legend() {
-    legendBox.replaceChildren(...step.map((id, i) => {
-      const info = data.panels[id];
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.panel = id;
-      if (i === 0) { b.dataset.active = ''; b.setAttribute('aria-current', 'step'); }
-      b.textContent = generic.has(id) ? either.get(id)!.title : info?.title ?? id;
-      b.addEventListener('click', () => select(id));
-      return b;
-    }));
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Next location';
+    b.addEventListener('click', () => select(step[(step.indexOf(selected) + 1) % step.length]));
+    legendBox.replaceChildren(b);
+    legendBox.hidden = step.length < 2;
   }
 
   function update() {
@@ -60,7 +60,7 @@ export function startLocator(root: HTMLElement) {
     outlines.replaceChildren(...shapes.map(points => { const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon'); poly.setAttribute('points', points); return poly; }));
     heading.textContent = r.title;
     note.textContent = !step.length ? 'No cockpit panel on this step.' : here ? '' : `${info?.title ?? 'This panel'} is not on the map yet.`;
-    for (const b of legendBox.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.panel === selected));
+    panelName.textContent = selected ? nameOf(selected) : '';
     for (const p of panels()) {
       const id = base(p.dataset.procPanel!);
       p.toggleAttribute('data-view', id === selected);
