@@ -262,6 +262,8 @@ if (root && configEl) {
 .procedure-visual[hidden]{display:none}
 .procedure-feedback{min-height:1.5em;margin:0 0 .5rem;font-weight:600}
 .procedure-feedback.retry{color:var(--color-error)}
+/* Anchored layout: the step text is the only instruction; status lines stay for screen readers, wrong-control warnings stay visible. */
+.procedure-visual:has(.anchored) .procedure-feedback:not(.retry){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .cockpit-layout{display:flex;flex-wrap:wrap;gap:.75rem 1rem;align-items:flex-start}
 /* Keep the HUD at its roll-step size above the stick button and indicator. */
 .cockpit-layout:has(>[data-proc-panel="hud"].acting):has(>[data-proc-panel="stick:msl-step"]:not([hidden])):has(>[data-proc-panel="ar-nws-indicator"]:not([hidden])){
