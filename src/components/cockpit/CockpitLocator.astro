@@ -37,11 +37,11 @@ const first = locator.regions[0];
 <style>
 .locator{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:.6rem;align-items:start;padding:.45rem .6rem .6rem;margin-bottom:.75rem;border:1px solid var(--color-divider);background:var(--color-page)}
 .locator figure{display:contents}
-.locator h3{grid-row:1;grid-column:1}
-.locator-panel{grid-row:2;grid-column:1;margin:0 0 .35rem;font-size:.95rem;font-weight:700}
+.locator h3{grid-row:2;grid-column:1}
+.locator-panel{grid-row:1;grid-column:1;margin:0;font-size:1.05rem;font-weight:700;align-self:center}
 .locator-frame{grid-row:3;grid-column:1}
 .locator figcaption{grid-row:4;grid-column:1}
-.locator-legend{grid-row:2;grid-column:1;justify-self:end;align-self:center}
+.locator-legend{grid-row:1;grid-column:1;justify-self:end;align-self:center}
 /* The drawing sits in a fixed box: the image (contain) and its overlay (meet) fit the same centred rectangle. */
 .locator h3{margin:0 0 .25rem;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text)}
 .locator-frame{position:relative;min-height:13rem;background:transparent}
