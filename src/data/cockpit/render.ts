@@ -282,12 +282,13 @@ function mfdDisplay(d: MfdDisplay, ind: IndicatorDef | undefined, id: string, cu
 export function renderMfdPage(d: MfdDisplay, id: string, page?: MfdDisplay['pages'][number]) {
   if (!page) return '';
   const g = d.opening / 2 - d.inset, W = MFD_COLOURS.white;
-  const clip = page.video ? `mfd-video-${++videoClips}` : '';
+  const clip = page.video || page.scene ? `mfd-video-${++videoClips}` : '';
   // The video fills the glass, or is larger (`videoScale`) and slews under it: a panned picture moves opposite to the cursor.
   const vg = g * (page?.videoScale ?? 1), at = page?.pan && page.cursor ? page.cursor.at : [0, 0];
   const image = page?.video ? `<image data-video href="${page.video}" x="${n(-vg)}" y="${n(-vg)}" width="${n(2 * vg)}" height="${n(2 * vg)}" preserveAspectRatio="xMidYMid slice" opacity="0.9"/>` : '';
-  let body = page?.video ? `<clipPath id="${clip}"><rect x="${n(-g)}" y="${n(-g)}" width="${n(2 * g)}" height="${n(2 * g)}" rx="${n(Math.max(0, d.r - d.inset))}"/></clipPath><g clip-path="url(#${clip})">` +
-    (page.pan ? `<g data-pan="${id}" transform="translate(${n(-at[0])} ${n(-at[1])})">${image}</g>` : image) + '</g>' : '';
+  const picture = page?.scene ? `<g data-scene>${page.scene}</g>` : image;
+  let body = page?.video || page?.scene ? `<clipPath id="${clip}"><rect x="${n(-g)}" y="${n(-g)}" width="${n(2 * g)}" height="${n(2 * g)}" rx="${n(Math.max(0, d.r - d.inset))}"/></clipPath><g clip-path="url(#${clip})">` +
+    (page.pan ? `<g data-pan="${id}" transform="translate(${n(-at[0])} ${n(-at[1])})">${picture}</g>` : picture) + '</g>' : '';
   if (page?.fills) body += `<path d="${page.fills}" fill="${W}" stroke="none"/>`;
   for (const p of page?.paths ?? []) if (p.fill) body += `<path d="${p.d}" fill="${MFD_COLOURS[p.c]}" stroke="none"/>`;
   for (const w of page?.words ?? []) {

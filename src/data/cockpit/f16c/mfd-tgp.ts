@@ -3,6 +3,7 @@ import { tracer } from '../trace.ts';
 import { FRAME, hadBottom } from './mfd-had.ts';
 import { TGP_VIDEO_SA11, TGP_VIDEO_SA6, TGP_VIDEO_STPT } from './tgp-video.ts';
 import { IR, underIn, TGP_IR_B, TGP_IR_T } from './maverick-video.ts';
+import { FOV, STEERPOINT, TARGET, jetAt, podPoint, tgpScene, type PodView, type SceneOptions } from './tgp-scene.ts';
 
 /**
  * F-16C Targeting Pod (TGP) MFD format, A-G mode, for the shared MFD (`mfd.ts`). Traced from the guide's p. 495
@@ -123,6 +124,91 @@ const tgpD: Page[] = [
   ...['1', '2', 'T', 'C'].map(l => tgp(`tgp-t-${l}`, STPT5, true, false, { mbc: l, next: '7', ...PT1, cz: true })),
   tgp('tgp-t-3', STPT5, true, false, { mbc: 'S', next: '3', ...PT1, cz: true }),
 ];
+/* ------------------------------------------------------- GBU-12 laser delivery: pod pictures drawn from shapes (tgp-scene.ts) */
+
+/**
+ * The GBU-12 scenario: a fuel depot with its steerpoint on a road junction west of it, 10 NM ahead on a 030 track at
+ * 13,700 ft above it, closing to 7.2 NM at the release (all illustrative). The pod starts slaved to the steerpoint in WIDE,
+ * is slewed onto the bowser in the depot's yard and area-tracked, narrowed, and lases from the release. The picture is
+ * drawn, so it is redrawn rather than panned except while slewing.
+ */
+const GB_HEADING = 30, GB_AGL = 13700;
+const JET_FAR = jetAt(TARGET, 10, GB_HEADING, GB_AGL), JET_NEAR = jetAt(TARGET, 7.2, GB_HEADING, GB_AGL);
+const VIEWS = {
+  slave: { jet: JET_FAR, aim: STEERPOINT, fov: FOV.wide },
+  wide: { jet: JET_FAR, aim: TARGET, fov: FOV.wide },
+  narrow: { jet: JET_FAR, aim: TARGET, fov: FOV.narrow },
+  run: { jet: JET_NEAR, aim: TARGET, fov: FOV.narrow },
+  runWide: { jet: JET_NEAR, aim: TARGET, fov: FOV.wide },
+} satisfies Record<string, PodView>;
+interface Gb {
+  view: PodView; scene?: SceneOptions; soi: boolean; laser: 'off' | 'armed' | 'firing'; track?: boolean; cz?: boolean;
+  /** Slewable: the picture pans under the cursor, which starts at `pan`. */
+  pan?: [number, number];
+  /** The pod's SPI: the steerpoint (with its confidence word) or the tracked target. */
+  spi: 'stpt' | 'target'; range: string; nm: number;
+}
+const GB_SPI = { stpt: { lat: '036:41.275', lon: '037:22.610', elv: '+1310' }, target: { lat: '036:41.342', lon: '037:22.744', elv: '+1306' } };
+const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(3, '0')}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+/** One GBU-12 pod page: the symbology of `tgp()` with the laser status row and the drawn scene. */
+export function gbTgpPage(id: string, g: Gb): Page {
+  const narrow = g.view.fov === FOV.narrow, spi = GB_SPI[g.spi];
+  const meter = Math.round((1139 * g.nm) / 44.1 / (narrow ? FOV.wide / FOV.narrow : 1));
+  const words: Word[] = [
+    w('A-G', 186, 117.5), w('PTR', 258, 117.5), w(narrow ? 'NARO' : 'WIDE', 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 478, 117.5),
+    sm(spi.lat, 180, 140, 'start'), sm(spi.lon, 180, 153.5, 'start'), sm(spi.elv, 272.5, 170, 'end'),
+    ...(g.spi === 'stpt' ? [sm('HQ', 190, 181, 'start')] : []),
+    w('1.0X', 332.5, 144), w('WHOT', 551.5, 186, 'end'),
+    ...stack('LST', 117, 185), ...stack('MT', 117, 330.5), ...stack('NT', 547, 259.5), ...stack('SP', 547, 330.5), ...(g.cz ? stack('CZ', 547, 402.5) : []), ...stack('TGT', 547, 472),
+    sm('18600', 531, 144, 'end'), sm(String(meter), 441.5, 313.5, 'start'), sm(g.range, 167.5, 511, 'start'), sm(clock((g.nm / 480) * 3600), 520, 492.5, 'end'),
+    ...(g.laser !== 'off' ? [sm('CMBT', 232, 511, 'start'), sm('1564', 288, 511, 'start')] : []),
+    ...(g.laser === 'armed' ? [sm('L', 340, 511, 'start')] : []),
+    ...(g.track ? [sm('IR AREA', 344, 482, 'middle')] : []),
+    ...hadBottom('TGP'),
+  ];
+  const picture = `<g transform="translate(${+mm(X[0] - SC[0]).toFixed(3)} ${+mm(X[1] - SC[1]).toFixed(3)})">${tgpScene(g.view, g.scene)}</g>`;
+  return {
+    id, words, marks: (g.track ? CROSS_SMALL : CROSS) + (narrow ? '' : BRACKETS) + NORTH, fills: NORTH_FILL, fine: g.soi ? FRAME : '',
+    paths: [{ d: ARS, c: 'cyan' }, ...(g.laser === 'firing' ? [{ d: poly([[340, 506], [340, 516], [348, 516]]), c: 'white' as const, blink: true }] : [])],
+    scene: picture,
+    ...(g.pan ? { pan: true, cursor: { d: '', at: g.pan } } : {}),
+  };
+}
+/** The pod slewed from the steerpoint to the bowser: the cursor's start, the target's offset in the picture, and its speed. */
+export const TGP_SLEW_G = (() => {
+  const target = podPoint(VIEWS.slave, TARGET);
+  return { start: [0, 0] as [number, number], target, reach: mm(7), speed: Math.max(mm(110), Math.hypot(target[0], target[1]) / 3), box: [mm(-1500), mm(-1500), mm(1500), mm(1500)] as [number, number, number, number], what: 'depot yard' };
+})();
+const GB: Gb = { view: VIEWS.slave, soi: false, laser: 'off', spi: 'stpt', range: 'E10.0', nm: 10 };
+const gbT = (view: PodView, nm: number, range: string): Gb => ({ ...GB, view, soi: true, laser: 'armed', track: true, cz: true, spi: 'target', range, nm });
+const gbD: Page[] = [
+  gbTgpPage('gb-slave', GB), gbTgpPage('gb-armed', { ...GB, laser: 'armed' }),
+  gbTgpPage('gb-soi', { ...GB, laser: 'armed', soi: true, pan: [0, 0] }), gbTgpPage('gb-slew', { ...GB, laser: 'armed', soi: true, cz: true, pan: [0, 0] }),
+  gbTgpPage('gb-trk', gbT(VIEWS.wide, 10, 'T10.0')), gbTgpPage('gb-narrow', gbT(VIEWS.narrow, 10, 'T10.0')),
+  gbTgpPage('gb-run', gbT(VIEWS.run, 7.2, 'T7.2')), gbTgpPage('gb-lase', { ...gbT(VIEWS.run, 7.2, 'L7.2'), laser: 'firing' }),
+  gbTgpPage('gb-impact', { ...gbT(VIEWS.run, 7.2, 'L7.2'), laser: 'firing' }),
+  gbTgpPage('gb-bda', { ...gbT(VIEWS.runWide, 7.2, 'T7.2'), scene: { aftermath: 'burning', since: 14 } }),
+  gbTgpPage('gb-off', { ...gbT(VIEWS.runWide, 7.2, 'T7.2'), laser: 'off', scene: { aftermath: 'burning', since: 16 } }),
+];
+/** The pod in the last seconds: `t` seconds from impact (negative before it); the laser is firing. */
+export const gbImpactPage = (t: number): Page => gbTgpPage('gb-impact', {
+  ...gbT(VIEWS.run, 7.2, 'L7.2'), laser: 'firing',
+  scene: t < 0 ? undefined : t < 1.5 ? { aftermath: 'blast', since: t } : { aftermath: 'burning', since: t - 1.5 },
+});
+const gbLabels: Record<string, string> = {
+  'gb-slave': 'TGP format, A-G: WIDE, slaved to the steerpoint (a road junction)',
+  'gb-armed': 'TGP format: slaved to the steerpoint, laser armed (CMBT, code 1564, L)',
+  'gb-soi': 'TGP format, SOI: slaved to the steerpoint, laser armed',
+  'gb-slew': 'TGP format, SOI: slewed by hand toward the depot, CZ shown',
+  'gb-trk': 'TGP format, SOI: area track on the bowser, WIDE',
+  'gb-narrow': 'TGP format, SOI: area track on the bowser, NARO, 10 NM',
+  'gb-run': 'TGP format, SOI: area track on the bowser, NARO, 7.2 NM',
+  'gb-lase': 'TGP format, SOI: laser firing (L flashing)',
+  'gb-impact': 'TGP format: the last seconds before impact, then the hit',
+  'gb-bda': 'TGP format: WIDE after the hit, fire at the bowser',
+  'gb-off': 'TGP format: laser armed off',
+};
+
 // Fixed, reframed view of a fictional airfield. Keep the image under the shared symbology.
 const base = ((import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').replace(/\/+$/, '');
 const RUNWAY: Spi = {
@@ -136,9 +222,10 @@ const runwayPage: Page = {
 export const tgpPages: Page[] = [
   runwayPage,
   tgp('tgp', SPI.stpt, false), tgp('tgp-soi', SPI.stpt, true),
-  tgp('tgp-sa6', SPI.sa6, false), tgp('tgp-sa6-near', SPI.sa6Near, false), tgp('tgp-sa11', SPI.sa11, false), tgp('tgp-sa11-near', SPI.sa11Near, false), tgp('tgp-sa11-soi', SPI.sa11Near, true), tgp('tgp-sa11-track', SPI.sa11Track, true, true), ...tgpD,
+  tgp('tgp-sa6', SPI.sa6, false), tgp('tgp-sa6-near', SPI.sa6Near, false), tgp('tgp-sa11', SPI.sa11, false), tgp('tgp-sa11-near', SPI.sa11Near, false), tgp('tgp-sa11-soi', SPI.sa11Near, true), tgp('tgp-sa11-track', SPI.sa11Track, true, true), ...tgpD, ...gbD,
 ];
 export const tgpPageLabels: Record<string, string> = {
+  ...gbLabels,
   'tgp-mark-runway': 'TGP format: thermal view of the runway checkpoint in point track',
   tgp: 'TGP format: Slave, on the selected steerpoint',
   'tgp-soi': 'TGP format, SOI: Slave, on the selected steerpoint',

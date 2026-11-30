@@ -154,6 +154,25 @@ const HTS_PAGES: SPage[] = [
 ];
 
 /**
+ * LASR page (guide p. 503: TGP code, LST code, A-G laser mode, laser start time, the selected steerpoint), for the GBU-12
+ * procedure. The guide's figure was not traced: the order is the guide's numbered key (items 1-5), the rows and columns
+ * are assumed. The pod's code starts at 1688 (assumed) and is typed over like an HTS entry (highlighted, right-aligned).
+ * LASER ST TIME is 0: no automatic lasing (p. 511), so the pilot lases by hand.
+ */
+const lasrLines = (tgp: string, typing = false) => [
+  '        LASR         4^',
+  ' TGP CODE  ' + (typing ? `{*${tgp}*}` : `{*}${tgp}{*}`),
+  ' LST CODE   1688',
+  ' A-G MODE   CMBT',
+  ' LASER ST TIME  0',
+];
+const LASR_PAGES: SPage[] = [
+  { id: 'lasr', label: 'LASR page: TGP code 1688, asterisks on it', lines: lasrLines('1688') },
+  ...['1', '15', '156', '1564'].map((t, i) => ({ id: `lasr-t${i + 1}`, label: `LASR page: typing ${t} as the TGP code`, lines: lasrLines(t.padStart(4), true) })),
+  { id: 'lasr-done', label: 'LASR page: TGP code 1564', lines: lasrLines('1564') },
+];
+
+/**
  * MARK page states for the markpoint procedure, laid out as the guide's MARK figures show them (p. 219 figure, 550 x
  * 209 px, pitch 20.9 px, first cell centre x 33; p. 220 with the highlighted STPT; p. 225 OFLY, before and after the
  * store): line 1 MARK, the sensor option in a four-cell field between its asterisk cells (cols 6-11), the displayed
@@ -298,6 +317,7 @@ export const ded: PanelSpec = {
         ...STPT_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...INS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...HTS_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...LASR_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MARK_PAGES.map(({ id, lines }) => ({ id, lines })),
       ],
     } },
@@ -314,6 +334,7 @@ export const ded: PanelSpec = {
         ...STPT_PAGES.map(({ id, label }) => ({ id, label })),
         ...INS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),
+        ...LASR_PAGES.map(({ id, label }) => ({ id, label })),
         ...MARK_PAGES.map(({ id, label }) => ({ id, label }))],
       restNote: 'blank',
       description: 'Five lines of 24 characters. The CNI page (communications, navigation, IFF) is the home page: UHF and VHF frequencies or channels, the selected steerpoint number, the wind direction (magnetic) and speed, the system time (Zulu), the hack time when one is set, the IFF/transponder modes and Mode 3 code (not implemented in DCS), and the TACAN channel and band. The ICP override buttons and, from the CNI page, the priority function keys call up other pages; DCS RTN returns to CNI. The STPT page (key 4) shows the selected steerpoint\'s position, elevation and time over steerpoint, and edits them. The T-ILS page (key 1) sets the TACAN mode, channel and band and the ILS frequency and course. Asterisks mark the field that new data goes into.',
