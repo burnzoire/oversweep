@@ -8,12 +8,13 @@
  * HUD and EHSI picture for the selected steerpoint, sent back with
  * `cockpit:indicate`.
  */
+import { showStep, type Slots } from './procedure-layout';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release' }
 /** Keys pressed in order on one field; `pages[i]` is the DED page after key i. */
 interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; do?: StepDo; type?: Typing; confirm?: string; turn?: { control: string; to: number; per: number } }
-interface Config { aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
+interface Config { slots?: Slots[];  aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
 interface State { ded: string; selected: 4 | 5; course: number }
 
 // The scenario (illustrative): heading 197°, 391 kt over the ground. Steerpoint 4 is 19 NM away on 195°; steerpoint 5,
@@ -101,6 +102,7 @@ export function startSteerpointModel(root: HTMLElement, cfg: Config) {
       p.classList.toggle('acting', p.dataset.procPanel === s.panels[0]);
       p.style.order = String(s.panels.indexOf(p.dataset.procPanel!));
     }
+    showStep(root, panels, s.panels, cfg.slots?.[step], finished);
     if (finished) say('');
     else if (s.type) say(`Press ${keyText(s.type.keys[0])} (key 1 of ${s.type.keys.length}).`);
     else if (s.do) say(`${cap(instruction(s.do))}.`);

@@ -7,11 +7,12 @@
  * DED pages per step, and an illustrative EHSI model (heading, steerpoint and
  * station bearings, range, course deviation) sent back with `cockpit:indicate`.
  */
+import { showStep, type Slots } from './procedure-layout';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release' }
 interface Ask { question: string; options: string[]; answer: number; right: string; wrong: string }
 interface Step { id: string; panels: string[]; do?: StepDo; confirm?: string; turn?: { control: string; to: number; per: number }; ask?: Ask }
-interface Config { aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
+interface Config { slots?: Slots[];  aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
 interface State { ded: string; mode: 'nav' | 'nav-pls' | 'tcn'; course: number; notice: string }
 
 // The scenario (illustrative): heading 060°, the steerpoint 100° at 54.3 NM, Incirlik's TACAN 075° at 38.4 NM.
@@ -97,6 +98,7 @@ export function startTacanModel(root: HTMLElement, cfg: Config) {
       p.classList.toggle('acting', p.dataset.procPanel === s.panels[0]);
       p.style.order = String(s.panels.indexOf(p.dataset.procPanel!));
     }
+    showStep(root, panels, s.panels, cfg.slots?.[step], finished);
     if (finished) say('');
     else if (s.do) say(`${cap(instruction(s.do))}.`);
     else if (s.turn) say(`Turn the ${name(s.turn.control)} until the course reads ${String(s.turn.to).padStart(3, '0')}°.`);

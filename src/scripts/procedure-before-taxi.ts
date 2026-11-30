@@ -12,10 +12,11 @@
  * The Before Takeoff procedure runs on the same model (`model: 'before-takeoff'`),
  * starting where Before Taxi ends: INS in NAV, altimeter set, trim centred.
  */
+import { showStep, type Slots } from './procedure-layout';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; hold?: number }
 interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; turn?: { control: string; to: number; per: number } }
-interface Config { aircraft: string; model?: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; lamps: string[]; steps: Step[] }
+interface Config { slots?: Slots[];  aircraft: string; model?: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; lamps: string[]; steps: Step[] }
 /** `ins`: the alignment stage (-1 not started, 0–4 up the INS DED pages); `flash`: the fine-alignment flash is in its off half; `bit`: the FLCS BIT is running; `dte`: the left MFD shows the DTE page; `pitch`/`roll`: the trim applied, in indicator dots (nose up, left wing down positive). */
 interface State { /** Speedbrakes open at any angle (they stay where SPD BRK left them). */ sb: boolean; rpm: number; noz: number; ins: number; flash: boolean; baro: number; mode: 'pneu' | 'elec'; bit: boolean; dte: boolean; pitch: number; roll: number }
 
@@ -184,6 +185,7 @@ export function startBeforeTaxiModel(root: HTMLElement, cfg: Config) {
       p.classList.toggle('acting', p.dataset.procPanel === s.panels[0]);
       p.style.order = String(s.panels.indexOf(p.dataset.procPanel!));
     }
+    showStep(root, panels, s.panels, cfg.slots?.[step], finished);
     if (finished) say('');
     else if (s.turn) say(`Turn the ${name(s.turn.control)} until the setting reads ${s.turn.to.toFixed(2)}.`);
     else if (s.id === 'spd-brk' || moves(s).length === 1) say(`${cap(instruction(moves(s)[0]))}.`);

@@ -11,7 +11,9 @@
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; hold?: number }
 interface Step { id: string; panels: string[]; do?: StepDo; confirm?: string }
-interface Config { aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
+import { showStep, type Slots } from './procedure-layout';
+
+interface Config { slots?: Slots[]; aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
 interface Engine { rpm: number; ftit: number; jfsStarted: boolean; jfsRun: boolean; secCleared: boolean; pressure: boolean; mainGen: boolean; caution: boolean; idle: boolean }
 
 const cold = (): Engine => ({ rpm: 0, ftit: 0, jfsStarted: false, jfsRun: false, secCleared: false, pressure: false, mainGen: false, caution: false, idle: false });
@@ -89,7 +91,9 @@ export function startEngineModel(root: HTMLElement, cfg: Config) {
       'fuel-flow.fuel-flow': fuelFlow, 'hyd-pressure.hyd-a': hyd, 'hyd-pressure.hyd-b': hyd,
     } } }));
     const id = stepId();
-    const wait = id === 'sec' ? eng.rpm < 20 || !eng.secCleared : id === 'generator' ? eng.rpm < 60 : id.startsWith('idle-') ? !eng.idle : false;
+    const s = cfg.steps[step];
+    // A step with an action and a confirm waits for the action first.
+    const wait = (!!s?.do && !!s.confirm && !done) || (id === 'sec' ? eng.rpm < 20 || !eng.secCleared : id === 'generator' ? eng.rpm < 60 : id.startsWith('idle-') ? !eng.idle : false);
     if (!confirm.hidden && confirm.disabled !== wait) {
       confirm.disabled = wait;
       if (id === 'generator') say(wait ? 'Watch RPM rise; ENGINE goes out at about 60%.' : 'Check the indications, then confirm.');
@@ -153,6 +157,7 @@ export function startEngineModel(root: HTMLElement, cfg: Config) {
       // Keep the step's panels in its order.
       p.style.order = String(s.panels.indexOf(p.dataset.procPanel!));
     }
+    showStep(root, panels, s.panels, cfg.slots?.[step], finished);
     if (finished) say('');
     else if (s.do) say(`${cap(instruction(s.do))}.`);
     else say(s.panels.length ? 'Check the indications, then confirm.' : 'Confirm when the area is clear.');
@@ -191,7 +196,8 @@ export function startEngineModel(root: HTMLElement, cfg: Config) {
       later(12000, () => {
         eng.jfsRun = true;
         say('RUN light on. Engine RPM rising.');
-        spool(20, 0, 8000, () => next(), k => { if (k >= 0.75) eng.secCleared = true; });
+        next();
+        spool(20, 0, 8000, undefined, k => { if (k >= 0.75) eng.secCleared = true; });
       });
       return;
     }
@@ -202,7 +208,9 @@ export function startEngineModel(root: HTMLElement, cfg: Config) {
     }
     if (id === 'master-caution') { eng.caution = false; indicate(); later(1000, () => go(cfg.steps.length)); return; }
     indicate();
-    next();
+    // A step with a confirm stays put until the reader confirms what they see.
+    if (cfg.steps[step].confirm) say('Check the indications, then confirm.');
+    else next();
   }
 
   addEventListener('cockpit:change', e => {
