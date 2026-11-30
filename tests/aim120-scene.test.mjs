@@ -115,3 +115,11 @@ test('the BORE playback layers the shared growing trail over its selected HUD vi
   assert.notEqual(mid.scene, end.scene);
   assert.ok(renderPanel(hud).includes(end.scene));
 });
+
+test('sampled heading stays within 0-360 through the crank', () => {
+  const { crank } = SCENE_MOTIONS;
+  for (let i = 0; i <= 20; i++) {
+    const h = at(crank, i / 20).aircraft.heading;
+    assert.ok(h >= 0 && h < 360, `heading ${h}`);
+  }
+});

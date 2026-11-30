@@ -133,6 +133,7 @@ export function sceneView({ aircraft, view }: SceneFrame): MrmView {
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const relativeBearing = (bearing: number, heading: number) => ((bearing - heading + 540) % 360) - 180;
+const wrap = (deg: number) => ((deg % 360) + 360) % 360;
 const mixAngle = (a: number, b: number, t: number) => a + relativeBearing(b, a) * t;
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -174,7 +175,7 @@ export function sampleScene(motion: SceneMotion, seconds: number, start = motion
   else if (next === keys.length - 1) t = 1 - (1 - progress) ** 2 * (1 + progress);
   const from = a.aircraft, to = b.aircraft;
   const aircraft: AircraftState = {
-    heading: mixAngle(from.heading, to.heading, t),
+    heading: wrap(mixAngle(from.heading, to.heading, t)),
     bank: mix(from.bank, to.bank, t) + (motion.bank ?? 0) * bankAmount(progress),
     pitch: mix(from.pitch, to.pitch, t),
     range: mix(from.range, to.range, t),
