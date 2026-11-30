@@ -384,9 +384,13 @@ if (root && configEl) {
 .anchored .proc-fit :global(.cockpit-panel){width:100%;max-width:none}
 }
 @media(max-width:57.99rem){
-/* Phones: one panel at a time (the locator's chips switch between them). */
-.anchored > .proc-panel:not([data-view]){display:none}
+/* Phones: every panel of the step is shown, stacked, so a control (HOTAS switch, joystick pad) and the display it moves are on screen together. Several panels share the height. */
 .anchored > .proc-panel{--proc-s:46svh;width:100%}
+.anchored[data-count="2"] > .proc-panel{--proc-s:28svh}
+/* Control plus display: the display stays pinned at the top while the control scrolls beneath it, so you see the result as you drag. */
+.anchored[data-count="2"] > .proc-panel:not([data-proc-panel^="stick"],[data-proc-panel^="throttle"]){position:sticky;top:0;z-index:5;background:var(--color-page);padding-bottom:.3rem;border-bottom:1px solid var(--color-divider)}
+.anchored[data-count="2"]:has(> [data-proc-panel^="stick"]:not([hidden]),> [data-proc-panel^="throttle"]:not([hidden])) > .proc-panel:not([data-proc-panel^="stick"],[data-proc-panel^="throttle"]){--proc-s:26svh}
+.anchored:is([data-count="3"],[data-count="4"]) > .proc-panel{--proc-s:20svh}
 .anchored > .proc-panel :global(.cockpit-panel){margin-inline:auto}
 .procedure-step{padding:.55rem}
 .procedure-step h2{font-size:1.15rem}
