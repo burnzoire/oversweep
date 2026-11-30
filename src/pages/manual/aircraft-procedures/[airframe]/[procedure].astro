@@ -298,7 +298,6 @@ if (root && configEl) {
 /* Wide, shallow main panel: full width across the top at its own height, supporting panels side by side below. */
 .procedure-visual:has(.anchored){container-type:inline-size}
 .cockpit-layout.anchored[data-layout="top"]{grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));grid-template-rows:min(calc(100cqw / var(--main-ratio) + 3.5rem),62%) minmax(0,1fr)}
-.cockpit-layout.anchored[data-main-empty]::before{content:"No panel to operate on this step";grid-area:1 / 1 / -1 / 2;display:grid;place-items:center;padding:1rem;text-align:center;border:1px dashed var(--color-divider);color:var(--color-muted);font-size:.9rem}
 .anchored .proc-fit{flex:1;min-height:0;container-type:size;display:grid;place-items:center}
 .anchored .proc-fit :global(.cockpit-panel){width:min(100cqw,calc(100cqh * var(--ratio)))}
 }

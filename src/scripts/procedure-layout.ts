@@ -49,7 +49,6 @@ export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Sl
   layout.style.setProperty('--main-ratio', String(ratio));
   layout.style.setProperty('--cols', String(top ? Math.max(2, slots.side.length) : 2));
   layout.style.setProperty('--side-rows', String(Math.max(1, slots.side.length)));
-  layout.toggleAttribute('data-main-empty', !slots.main);
   for (const p of panels) {
     const id = p.dataset.procPanel!;
     const k = slots.side.indexOf(id);
