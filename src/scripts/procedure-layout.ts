@@ -56,6 +56,7 @@ export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Sl
     if (k >= 0) sum += ratio;
   }
   layout.style.setProperty('--sum', String(sum || 1));
+  layout.style.setProperty('--n', String(order.length || 1));
 }
 
 /** Lay out a step's panels and tell the cockpit locator which panels the step shows. */
