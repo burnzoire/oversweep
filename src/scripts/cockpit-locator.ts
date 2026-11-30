@@ -23,6 +23,7 @@ export function startLocator(root: HTMLElement) {
   const svg = host.querySelector<SVGSVGElement>('[data-region-svg]')!;
   const outline = svg.querySelector('[data-outline]')!;
   const note = host.querySelector<HTMLElement>('[data-locator-note]')!;
+  const heading = host.querySelector<HTMLElement>('[data-locator-region]')!;
   const panels = () => [...root.querySelectorAll<HTMLElement>('[data-proc-panel]')];
 
   let step: string[] = [];
@@ -56,7 +57,8 @@ export function startLocator(root: HTMLElement) {
     img.alt = here ? `${r.title} with the ${info!.title} highlighted` : `${r.title} panel locations`;
     svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
     outline.setAttribute('points', here ? info!.outline! : '');
-    note.textContent = !step.length ? 'No cockpit panel on this step.' : here ? r.title : `${info?.title ?? 'This panel'} is not on the map yet.`;
+    heading.textContent = r.title;
+    note.textContent = !step.length ? 'No cockpit panel on this step.' : here ? '' : `${info?.title ?? 'This panel'} is not on the map yet.`;
     for (const b of legendBox.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.panel === selected));
     for (const p of panels()) {
       const id = base(p.dataset.procPanel!);

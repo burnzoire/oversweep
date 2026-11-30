@@ -22,11 +22,12 @@ const first = locator.regions[0];
 ---
 <section class="locator" data-locator aria-label="Cockpit locator">
   <figure class="locator-region">
+    <h3 data-locator-region aria-live="polite">{first.title}</h3>
     <div class="locator-frame">
       <img data-region-image src={assetPath(first.image)} alt={`${first.title} panel locations`} decoding="async" />
       <svg data-region-svg viewBox={`0 0 ${first.width} ${first.height}`} aria-hidden="true"><polygon data-outline points="" /></svg>
     </div>
-    <figcaption data-locator-note aria-live="polite"></figcaption>
+    <figcaption data-locator-note></figcaption>
   </figure>
   <div class="locator-legend" data-legend role="group" aria-label="Panels on this step"></div>
   <script type="application/json" data-locator-data set:html={JSON.stringify(data)} />
@@ -35,6 +36,7 @@ const first = locator.regions[0];
 .locator{display:grid;grid-template-columns:clamp(11rem,18vw,16rem) minmax(0,1fr);gap:.6rem;align-items:start;padding:.45rem;margin-bottom:.75rem;border:1px solid var(--color-divider);background:var(--color-page)}
 .locator figure{margin:0;min-width:0}
 /* The drawing sits in a fixed box: the image (contain) and its overlay (meet) fit the same centred rectangle. */
+.locator h3{margin:0 0 .25rem;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text)}
 .locator-frame{position:relative;height:7.5rem;background:#fff;border:1px solid var(--color-divider)}
 .locator-frame img,.locator-frame svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .locator-frame img{object-fit:contain}
