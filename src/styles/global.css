@@ -792,6 +792,36 @@ h2 {
   }
 }
 
+/* Manual pages: the menu is a slim button that opens over the page, so the page uses the full width. */
+.page-layout.with-subject-nav.slim-nav {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.slim-nav > .subject-nav {
+  position: relative;
+  top: auto;
+  z-index: 30;
+  width: max-content;
+  max-width: 100%;
+  max-height: none;
+  overflow: visible;
+}
+
+.slim-nav > .subject-nav .section-menu > nav {
+  position: absolute;
+  top: 100%;
+  left: -1px;
+  box-sizing: border-box;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: min(34rem, 70vh);
+  overflow-y: auto;
+  padding-top: 0.4rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-page);
+  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 0.18);
+}
+
 .button [aria-hidden="true"] {
   margin-left: 0.35rem;
 }

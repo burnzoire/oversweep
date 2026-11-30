@@ -204,10 +204,10 @@ const pageTitle = isHomePage ? `Oversweep · ${title}` : `${title} | Oversweep`;
           <h1>{title}</h1>
         </header>
       )}
-      <div class:list={["page-layout", { "with-subject-nav": activeSection === "manual" || activeSection === "encyclopedia" }]}>
+      <div class:list={["page-layout", { "with-subject-nav": activeSection === "manual" || activeSection === "encyclopedia", "slim-nav": activeSection === "manual" }]}>
         {activeSection === "manual" && (
           <aside class="subject-nav" aria-label="Manual menu">
-            <ManualMenu route={route} compact={compactSubjectNav} />
+            <ManualMenu route={route} compact={true} />
           </aside>
         )}
         {activeSection === "encyclopedia" && (
