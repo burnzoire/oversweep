@@ -307,13 +307,12 @@ if (root && configEl) {
 .ws-anchored .procedure-step[data-step]{grid-column:1 / 3;grid-row:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;column-gap:1.25rem;margin:0}
 .ws-anchored .procedure-step[data-step][hidden]{display:none}
 .ws-anchored .procedure-kicker{grid-column:1 / -1;min-height:2.4rem;display:flex;align-items:center}
-.ws-anchored .procedure-controls{grid-column:1 / 3;grid-row:1;justify-self:end;align-self:end;z-index:2;margin:0 1.25rem 1.25rem 0;display:flex;gap:.5rem}
-.ws-anchored .procedure-step[data-step]{padding-bottom:4.25rem}
+.ws-anchored .procedure-controls{grid-column:1 / -1;grid-row:3;justify-self:end;margin:0;display:flex;gap:.75rem}
 .ws-anchored .procedure-controls[hidden]{display:none}
 .procedure-visual:has(.anchored) > :global([data-locator]){grid-column:3;grid-row:1;margin:0}
 .procedure-visual:has(.anchored) > .cockpit-layout{grid-column:1 / -1;grid-row:2}
-.procedure-visual:has(.anchored) > .procedure-player{grid-column:1 / -1;grid-row:3}
-.ws-anchored .proc-after{grid-column:1 / -1;grid-row:4}
+.procedure-visual:has(.anchored) > .procedure-player{grid-column:1 / -1;grid-row:4}
+.ws-anchored .proc-after{grid-column:1 / -1;grid-row:5}
 }
 /* Anchored layout: the step text is the only instruction; status lines stay for screen readers, wrong-control warnings stay visible. */
 .procedure-visual:has(.anchored) .procedure-feedback:not(.retry){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
