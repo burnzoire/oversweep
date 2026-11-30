@@ -132,14 +132,21 @@ const tgpD: Page[] = [
  * is slewed onto the bowser in the depot's yard and area-tracked, narrowed, and lases from the release. The picture is
  * drawn, so it is redrawn rather than panned except while slewing.
  */
-const GB_HEADING = 30, GB_AGL = 13700;
-const JET_FAR = jetAt(TARGET, 10, GB_HEADING, GB_AGL), JET_NEAR = jetAt(TARGET, 7.2, GB_HEADING, GB_AGL);
+const GB_HEADING = 30, GB_AGL = 13700, TRACK_OFFSET_FT = 600, KNOTS = 400;
+const NM_PER_S = KNOTS / 3600, RELEASE_NM = 5.2, HIT_S = 50, LASE_S = 12;
+/** The jet on its straight track `range` NM short of the target (negative once past it), passing 600 ft to one side so the pod never looks exactly straight down. */
+const onTrack = (range: number): [number, number, number] => {
+  const j = jetAt(TARGET, range, GB_HEADING, GB_AGL), h = (GB_HEADING * Math.PI) / 180;
+  return [j[0] + Math.cos(h) * TRACK_OFFSET_FT, j[1] - Math.sin(h) * TRACK_OFFSET_FT, j[2]];
+};
+const JET_FAR = onTrack(10), JET_LOOK = onTrack(9), JET_LASE = onTrack(1.0), JET_PAST = onTrack(-1.2);
 const VIEWS = {
   slave: { jet: JET_FAR, aim: STEERPOINT, fov: FOV.wide },
   wide: { jet: JET_FAR, aim: TARGET, fov: FOV.wide },
   narrow: { jet: JET_FAR, aim: TARGET, fov: FOV.narrow },
-  run: { jet: JET_NEAR, aim: TARGET, fov: FOV.narrow },
-  runWide: { jet: JET_NEAR, aim: TARGET, fov: FOV.wide },
+  run: { jet: JET_LOOK, aim: TARGET, fov: FOV.narrow },
+  lase: { jet: JET_LASE, aim: TARGET, fov: FOV.narrow },
+  past: { jet: JET_PAST, aim: TARGET, fov: FOV.wide },
 } satisfies Record<string, PodView>;
 interface Gb {
   view: PodView; scene?: SceneOptions; soi: boolean; laser: 'off' | 'armed' | 'firing'; track?: boolean; cz?: boolean;
@@ -185,16 +192,24 @@ const gbD: Page[] = [
   gbTgpPage('gb-slave', GB), gbTgpPage('gb-armed', { ...GB, laser: 'armed' }),
   gbTgpPage('gb-soi', { ...GB, laser: 'armed', soi: true, pan: [0, 0] }), gbTgpPage('gb-slew', { ...GB, laser: 'armed', soi: true, cz: true, pan: [0, 0] }),
   gbTgpPage('gb-trk', gbT(VIEWS.wide, 10, 'T10.0')), gbTgpPage('gb-narrow', gbT(VIEWS.narrow, 10, 'T10.0')),
-  gbTgpPage('gb-run', gbT(VIEWS.run, 7.2, 'T7.2')), gbTgpPage('gb-lase', { ...gbT(VIEWS.run, 7.2, 'L7.2'), laser: 'firing' }),
-  gbTgpPage('gb-impact', { ...gbT(VIEWS.run, 7.2, 'L7.2'), laser: 'firing' }),
-  gbTgpPage('gb-bda', { ...gbT(VIEWS.runWide, 7.2, 'T7.2'), scene: { aftermath: 'burning', since: 14 } }),
-  gbTgpPage('gb-off', { ...gbT(VIEWS.runWide, 7.2, 'T7.2'), laser: 'off', scene: { aftermath: 'burning', since: 16 } }),
+  gbTgpPage('gb-run', gbT(VIEWS.run, 9, 'T9.0')), gbTgpPage('gb-lase', { ...gbT(VIEWS.lase, 1, 'L1.0'), laser: 'firing' }),
+  gbTgpPage('gb-impact', gbT(VIEWS.run, 5.2, 'T5.2')),
+  gbTgpPage('gb-bda', { ...gbT(VIEWS.past, 1.2, 'T1.2'), scene: { aftermath: 'burning', since: 14 } }),
+  gbTgpPage('gb-off', { ...gbT(VIEWS.past, 1.2, 'T1.2'), laser: 'off', scene: { aftermath: 'burning', since: 16 } }),
 ];
-/** The pod in the last seconds: `t` seconds from impact (negative before it); the laser is firing. */
-export const gbImpactPage = (t: number): Page => gbTgpPage('gb-impact', {
-  ...gbT(VIEWS.run, 7.2, 'L7.2'), laser: 'firing',
-  scene: t < 0 ? undefined : t < 1.5 ? { aftermath: 'blast', since: t } : { aftermath: 'burning', since: t - 1.5 },
-});
+/**
+ * The pod `s` seconds after the release, as the jet flies straight on over the target: the picture turns over as the jet
+ * passes it, the laser comes on 12 s before the hit, and the bomb hits `HIT_S` seconds after the release, just after the flip.
+ */
+export function gbImpactPage(s: number): Page {
+  const range = RELEASE_NM - NM_PER_S * s, since = s - HIT_S, lasing = s >= HIT_S - LASE_S;
+  const tag = `${lasing ? 'L' : 'T'}${Math.abs(range).toFixed(1)}`;
+  const view: PodView = { jet: onTrack(range), aim: TARGET, fov: FOV.narrow };
+  return gbTgpPage('gb-impact', {
+    ...gbT(view, Math.max(0.1, Math.abs(range)), tag), laser: lasing ? 'firing' : 'armed',
+    scene: since < 0 ? undefined : since < 1.5 ? { aftermath: 'blast', since } : { aftermath: 'burning', since: since - 1.5 },
+  });
+}
 const gbLabels: Record<string, string> = {
   'gb-slave': 'TGP format, A-G: WIDE, slaved to the steerpoint (a road junction)',
   'gb-armed': 'TGP format: slaved to the steerpoint, laser armed (CMBT, code 1564, L)',

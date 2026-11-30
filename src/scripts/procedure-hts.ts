@@ -382,7 +382,7 @@ const SCENARIOS: Record<string, Scenario> = {
       safe: { mfd: 'gb-off', left: 'sms-gb12-away', artwork: {}, x: { 'hud.master-arm': 'none', 'hud.laser': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none' } },
     },
     // Closer to the target, 34 s from the release point.
-    enter: { 'ccrp-look': { mfd: 'gb-run', artwork: {}, x: { 'hud.harm-cues': 'ccrp-off' }, r: { 'hud.slant-range': 7.2, 'hud.steerpoint-distance': 7, 'hud.ttg': 34 } } },
+    enter: { 'ccrp-look': { mfd: 'gb-run', artwork: {}, x: { 'hud.harm-cues': 'ccrp-off' }, r: { 'hud.slant-range': 9, 'hud.steerpoint-distance': 9, 'hud.ttg': 34 } } },
     slew: { step: 'tgp-slew', on: 'gb-soi', free: 'gb-slew', done: 'gb-slew', freeOnMove: true, ...TGP_SLEW_G },
     scans: [
       // Fly the marker onto the steering line: the line starts 2.4° right and closes as the jet turns, with the time to release running down.
@@ -395,10 +395,15 @@ const SCENARIOS: Record<string, Scenario> = {
         step: 'release', secs: [0, 10], ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.',
         sample: s => ({ ...ccrpFrame('ccrp-run', 0, 10 - s, s >= 10), left: s >= 10 ? 'sms-gb12-away' : 'sms-gb12-rdy' }),
       },
-      // The last seconds: the fall of the bomb is counted from the release (about 35 s here); the laser is on from 12 s out, the hit comes at 12 s.
+      // The jet flies straight on after the release, the pod tracking: seconds counted from the release.
       {
-        step: 'impact', secs: [0, 26], ms: 9000, caption: 'of playback', prompt: 'Watch the pod: the laser is on the target to the end. Replay it or drag through it below.',
-        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s - 12)) } }),
+        step: 'turn', secs: [0, 38], ms: 7000, caption: 'after the release', prompt: 'Fly straight on with the pod tracking. Replay it or drag through it below.',
+        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s)) } }),
+      },
+      // The laser is on from 12 s before the hit; the picture turns over as the jet passes the target, and the bomb hits just after.
+      {
+        step: 'impact', secs: [38, 54], ms: 8000, caption: 'after the release', prompt: 'Watch the pod flip as you pass the target, and the hit just after. Replay it or drag through it below.',
+        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s)) } }),
       },
     ],
   },
