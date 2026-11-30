@@ -328,6 +328,12 @@ if (root && configEl) {
 .procedure-visual:has(.anchored) > .cockpit-layout{grid-column:1 / -1;grid-row:2}
 .procedure-visual:has(.anchored) > .procedure-player{grid-column:1 / -1;grid-row:3}
 .ws-anchored .proc-after{grid-column:1 / -1;grid-row:4}
+/* Finished: the completion message and summary take the step card's place, buttons at its foot. */
+.ws-anchored.procedure-finished .proc-after{grid-column:1 / -1;grid-row:1;border:1px solid var(--color-border);border-top:4px solid var(--color-outline);padding:1.25rem 1.25rem 4.25rem}
+.ws-anchored .proc-after .procedure-step{border:0;padding:0;margin:0}
+.ws-anchored.procedure-finished .procedure-visual > .cockpit-layout,.ws-anchored.procedure-finished .procedure-visual > :global([data-locator]){display:none}
+.ws-anchored.procedure-finished .procedure-controls{grid-column:1 / -1}
+.ws-anchored .proc-after h2{margin-top:0}
 }
 /* Anchored layout: the step text is the only instruction; status lines stay for screen readers, wrong-control warnings stay visible. */
 .procedure-visual:has(.anchored) .procedure-feedback:not(.retry){position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -348,7 +354,7 @@ if (root && configEl) {
 /* Lamp-only panels shown for reading (caution panel, eyebrows) are smaller, so they sit side by side. */
 .proc-panel:is([data-proc-panel="caution"],[data-proc-panel="left-eyebrow"],[data-proc-panel="right-eyebrow"]):not(.acting){--proc-h:22svh}
 .proc-panel :global(.cp-status){display:none}
-.procedure-workspace.procedure-finished{grid-template-columns:minmax(0,1fr)}
+.procedure-workspace:not(.ws-anchored).procedure-finished{grid-template-columns:minmax(0,1fr)}
 @media(min-width:58rem){.procedure-workspace{grid-template-columns:minmax(0,24rem) minmax(0,1fr)}.procedure-visual{position:sticky;top:1rem}}
 /* While the tall TEST panel is acting, the panels it lights (eyebrows, caution panel, EPU, ELEC) stack in a column beside it rather than below it. */
 @media(min-width:58rem){.cockpit-layout:not(.anchored):has(> [data-proc-panel="test"].acting){display:grid;grid-template-columns:auto auto;justify-content:start;align-items:start}.cockpit-layout > [data-proc-panel="test"].acting{grid-row:span 4}}
