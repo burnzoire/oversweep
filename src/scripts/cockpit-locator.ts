@@ -38,10 +38,7 @@ export function startLocator(root: HTMLElement) {
       b.type = 'button';
       b.dataset.panel = id;
       if (i === 0) { b.dataset.active = ''; b.setAttribute('aria-current', 'step'); }
-      const name = document.createElement('strong'), area = document.createElement('small');
-      name.textContent = info?.title ?? id;
-      area.textContent = info?.area ?? '';
-      b.append(name, area);
+      b.textContent = info?.title ?? id;
       b.addEventListener('click', () => select(id));
       return b;
     }));
