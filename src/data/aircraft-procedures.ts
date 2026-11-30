@@ -64,6 +64,8 @@ export interface AircraftProcedure {
   steps: ProcedureStep[];
   /** Cockpit positions at the start, where they differ from each control's cold-and-dark `initial`. */
   initial?: Record<string, string>;
+  /** `anchored`: panels keep their slot from step to step (main slot + supporting column) beside a cockpit locator. */
+  layout?: 'anchored';
 }
 export const sourceUrl = 'https://www.digitalcombatsimulator.com/en/downloads/documentation/dcs-viper_early_access_manual_en/';
 export const procedures: AircraftProcedure[] = [{
@@ -76,6 +78,7 @@ export const procedures: AircraftProcedure[] = [{
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'engine-start',
+  layout: 'anchored',
   intro: 'Initial state: cold-and-dark F-16C on the ground, canopy open, throttle at cutoff. Ground crew and area must be clear before cranking. The cockpit panels beside the steps are a teaching simulation, not connected to DCS.',
   description: 'Illustrated DCS F-16C engine-start procedure on interactive cockpit panels.',
   complete: 'Engine start complete',

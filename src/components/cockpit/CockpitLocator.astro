@@ -1,0 +1,139 @@
+---
+/**
+ * Cockpit locator for a procedure: shows where the step's panels sit in the jet.
+ * A compact view sits above the panels and an expanded map opens in a dialog;
+ * both are driven by src/scripts/cockpit-locator.ts from the step the procedure shows.
+ */
+import type { AircraftCockpit } from '../../data/cockpit/types';
+import type { CockpitLocator } from '../../data/cockpit/locator';
+import { assetPath } from '../../lib/paths';
+interface Props { cockpit: AircraftCockpit; locator: CockpitLocator; panels: string[] }
+const { cockpit, locator, panels } = Astro.props;
+const areaOf = new Map(cockpit.areas.flatMap(a => a.panels.map(p => [p.id, { title: p.title, area: a.title }] as const)));
+const data = {
+  regions: locator.regions.map(r => ({ ...r, image: assetPath(r.image) })),
+  panels: Object.fromEntries(panels.map(id => {
+    const where = locator.panels[id];
+    return [id, { title: areaOf.get(id)?.title ?? id, area: where?.where ?? areaOf.get(id)?.area ?? '', region: where?.region, outline: where?.outline.map(p => p.join(',')).join(' ') }];
+  })),
+};
+const first = locator.regions[0];
+const seated = locator.seated;
+---
+<section class="locator" data-locator aria-label="Cockpit locator">
+  <div class="locator-body" data-locator-view>
+    <figure class="locator-region">
+      <div class="locator-frame" style={`aspect-ratio:${first.width}/${first.height}`}>
+        <img data-region-image src={assetPath(first.image)} alt={`${first.title} panel locations`} width={first.width} height={first.height} decoding="async" />
+        <svg data-region-svg viewBox={`0 0 ${first.width} ${first.height}`} aria-hidden="true"><polygon data-outline points="" /></svg>
+      </div>
+    </figure>
+    <div class="locator-side">
+      <div class="locator-tools">
+        <select data-region aria-label="Cockpit region">{locator.regions.map(r => <option value={r.id}>{r.title}</option>)}</select>
+        <button type="button" class="locator-open" data-map-open aria-haspopup="dialog"><span class="wide">Expand map</span><span class="narrow">Cockpit map</span></button>
+      </div>
+      <p class="locator-current" data-locator-current aria-live="polite"></p>
+      <p class="locator-note" data-locator-note></p>
+      <div class="locator-legend" data-legend role="group" aria-label="Panels on this step"></div>
+    </div>
+  </div>
+  <dialog class="locator-dialog" data-map-dialog aria-labelledby="locator-dialog-h">
+    <div class="locator-dialog-head">
+      <h2 id="locator-dialog-h">Cockpit locator</h2>
+      <form method="dialog"><button type="submit" data-map-close>Close</button></form>
+    </div>
+    <div class="locator-dialog-body" data-locator-view>
+      <figure class="locator-seated">
+        <figcaption>Seated view</figcaption>
+        <div class="locator-frame" style={`aspect-ratio:${seated.width}/${seated.height}`}>
+          <img src={assetPath(seated.image)} alt={seated.alt} decoding="async" loading="lazy" />
+          <svg viewBox={`0 0 ${seated.width} ${seated.height}`} preserveAspectRatio="none" aria-hidden="true"><polygon data-overview points="" /></svg>
+        </div>
+      </figure>
+      <figure class="locator-region">
+        <figcaption><select data-region aria-label="Cockpit region">{locator.regions.map(r => <option value={r.id}>{r.title}</option>)}</select></figcaption>
+        <div class="locator-frame" style={`aspect-ratio:${first.width}/${first.height}`}>
+          <img data-region-image src={assetPath(first.image)} alt="" decoding="async" loading="lazy" />
+          <svg data-region-svg viewBox={`0 0 ${first.width} ${first.height}`} aria-hidden="true"><polygon data-outline points="" /></svg>
+        </div>
+      </figure>
+      <div class="locator-side">
+        <p class="locator-note" data-locator-note></p>
+        <div class="locator-legend" data-legend role="group" aria-label="Panels on this step"></div>
+      </div>
+    </div>
+  </dialog>
+  <script type="application/json" data-locator-data set:html={JSON.stringify(data)} />
+</section>
+<style>
+.locator{border:1px solid var(--color-divider);background:var(--color-page);margin-bottom:.75rem}
+.locator button,.locator select,.locator-legend :global(button){font:inherit;color:var(--color-text);background:var(--color-page);border:1px solid var(--color-outline);cursor:pointer}
+.locator-tools{display:flex;flex-wrap:wrap;gap:.4rem}
+.locator-tools select{flex:1 1 9rem;min-width:0}
+.locator-current{margin:0;font-size:.9rem;line-height:1.25}
+.locator-current :global(small){display:block;color:var(--color-muted);font-size:.8rem}
+.locator-current:empty{display:none}
+.locator-open{flex:none;min-height:2.25rem;padding:.2rem .7rem;font-size:.85rem}
+.locator-open .narrow{display:none}
+.locator :is(button,select):focus-visible,.locator-legend :global(button:focus-visible){outline:3px solid var(--color-focus);outline-offset:2px}
+.locator-body{display:grid;grid-template-columns:auto minmax(10rem,1fr);gap:.6rem;padding:.45rem;align-items:start}
+/* On wide screens the panel headings locate their panels, so the compact view needs no legend. */
+@media(min-width:58rem){.locator-body .locator-legend{display:none}}
+.locator figure{margin:0;min-width:0}
+.locator select{min-height:2.25rem;padding:.15rem .3rem;font-size:.85rem}
+.locator-dialog select{width:100%}
+.locator-frame{position:relative;width:100%;margin:0 auto;background:#fff;border:1px solid var(--color-divider)}
+/* Region drawings sit in a fixed box: the image (contain) and its overlay (meet) fit the same centred rectangle. */
+.locator-region .locator-frame{aspect-ratio:auto !important;height:7.5rem}
+.locator-dialog-body .locator-region .locator-frame{height:min(60svh,26rem)}
+.locator-body .locator-region{width:clamp(12rem,22vw,20rem)}
+.locator-frame img,.locator-frame svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.locator-frame img{object-fit:contain}
+/* The overlay sits on the drawing's own pixel box, which fills the frame (same aspect ratio). */
+.locator-frame polygon{fill:color-mix(in srgb,var(--color-accent) 22%,transparent);stroke:var(--color-accent);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round;filter:drop-shadow(0 0 1px #5a4300)}
+.locator-frame polygon[points=""]{display:none}
+.locator-side{min-width:0;display:flex;flex-direction:column;gap:.35rem}
+.locator-note{margin:0;font-size:.85rem;color:var(--color-muted);min-height:1.2em}
+.locator-note:empty,.locator-body .locator-note{display:none}
+.locator-legend{display:grid;gap:.25rem}
+.locator-legend{grid-template-columns:repeat(auto-fill,minmax(9rem,1fr))}
+.locator-legend :global(button){display:block;width:100%;text-align:left;padding:.25rem .45rem;border-color:var(--color-divider);border-left:4px solid var(--color-divider);min-height:2.75rem}
+.locator-legend :global(button[data-active]){border-left-color:var(--color-accent)}
+.locator-legend :global(button[aria-pressed="true"]){border-color:var(--color-outline);border-left-color:var(--color-accent);background:var(--color-surface)}
+.locator-legend :global(button:not([data-active])[aria-pressed="true"]){border-left-color:var(--color-focus)}
+.locator-legend :global(strong){display:block;font-size:.88rem;line-height:1.2}
+.locator-legend :global(small){display:block;font-size:.75rem;line-height:1.2;color:var(--color-muted)}
+.locator-dialog{width:min(62rem,calc(100vw - 2rem));max-height:calc(100svh - 2rem);padding:0;color:var(--color-text);background:var(--color-page);border:1px solid var(--color-border)}
+.locator-dialog::backdrop{background:rgb(17 26 36 / .55)}
+.locator-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem .75rem;border-bottom:1px solid var(--color-divider);position:sticky;top:0;background:var(--color-page);z-index:1}
+.locator-dialog-head h2{margin:0;font-size:1.1rem}
+.locator-dialog-head button{min-height:2.5rem;padding:.3rem 1rem}
+.locator-dialog-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.75rem;padding:.75rem;align-items:start}
+.locator-dialog-body .locator-side{grid-column:1 / -1}
+.locator-dialog-body figcaption{min-height:2.25rem;margin-bottom:.3rem;display:flex;align-items:center}
+.locator-seated figcaption{font-size:.8rem;font-weight:700;color:var(--color-muted)}
+/* Line drawings are black on white: invert them for dark themes. */
+:root[data-theme="dark"] .locator-frame{background:#1a1a1a}
+:root[data-theme="dark"] .locator-frame img{filter:invert(.9)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .locator-frame{background:#1a1a1a}
+  :root:not([data-theme="light"]) .locator-frame img{filter:invert(.9)}
+}
+@media(max-width:57.99rem){
+  .locator{margin-bottom:.45rem}
+  .locator-open .wide{display:none}
+  .locator-open .narrow{display:inline}
+  .locator-body{display:block;padding:.4rem}
+  .locator-body .locator-region,.locator-body .locator-current,.locator-body select{display:none}
+  .locator-body .locator-side{display:flex;flex-direction:row-reverse;align-items:flex-start;gap:.4rem}
+  .locator-body .locator-tools{flex:none}
+  .locator-body .locator-legend{flex:1;min-width:0}
+  .locator-body .locator-legend{display:flex;flex-wrap:wrap;gap:.35rem}
+  .locator-body .locator-legend :global(button){width:auto;flex:0 1 auto;min-height:2.75rem}
+  .locator-body .locator-legend :global(small){display:none}
+  .locator-dialog-body{grid-template-columns:1fr}
+  .locator-seated .locator-frame{max-width:16rem;margin:0}
+  .locator-dialog-body .locator-region .locator-frame{height:min(42svh,17rem)}
+}
+</style>
