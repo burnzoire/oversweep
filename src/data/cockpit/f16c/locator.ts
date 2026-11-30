@@ -3,7 +3,9 @@ import type { CockpitLocator } from '../locator';
 /**
  * DCS F-16C locator drawings, traced from the Eagle Dynamics guide's cockpit
  * views (instrument panel p. 20, left auxiliary p. 25, right auxiliary p. 27,
- * left console p. 29, right console p. 34). ELEC, TEST, right eyebrow and caution
+ * left console p. 29, right console p. 34). Labels are removed (too small to
+ * read at locator size). The left console is redrawn as vector cells snapped to
+ * shared edges; the outlines here are those cells. Right eyebrow and caution
  * outlines come with the reviewed drawings; the others follow the drawn panel
  * edges. The throttle is a landmark, so the sidewall controls (throttle travel
  * and canopy handle) are located by it.
@@ -13,17 +15,17 @@ const dir = '/images/cockpit/f16c/locator';
 export const f16cLocator: CockpitLocator = {
   airframe: 'f-16c',
   regions: [
-    { id: 'left-console', title: 'Left console', image: `${dir}/left-console.png`, width: 806, height: 294 },
+    { id: 'left-console', title: 'Left console', image: `${dir}/left-console.svg`, width: 806, height: 294 },
     { id: 'left-aux-console', title: 'Left auxiliary console', image: `${dir}/left-aux-console.png`, width: 385, height: 368 },
     { id: 'instrument-panel', title: 'Instrument panel', image: `${dir}/instrument-panel.png`, width: 372, height: 378 },
     { id: 'right-aux-console', title: 'Right auxiliary console', image: `${dir}/right-aux-console.png`, width: 386, height: 364 },
     { id: 'right-console', title: 'Right console', image: `${dir}/right-console.png`, width: 780, height: 294 },
   ],
   panels: {
-    'elec': { region: 'left-console', outline: [[342.62, 72.76], [422.3, 67.81], [429.23, 127.2], [350.54, 138.59]] },
-    'test': { region: 'left-console', outline: [[49.11, 46.03], [110.48, 43.06], [103.06, 130.67], [38.22, 132.15]] },
-    'fuel': { region: 'left-console', outline: [[340, 37], [227, 43], [226, 85], [341, 78]] },
-    'eng-jet-start': { region: 'left-console', outline: [[546, 60], [539, 55], [422, 68], [429, 126], [553, 111]] },
+    'elec': { region: 'left-console', outline: [[422, 67.5], [341.8, 75.2], [349.4, 137.5], [428.1, 126.5]] },
+    'test': { region: 'left-console', outline: [[109.5, 43], [49, 46], [38, 131.5], [102.5, 133.8]] },
+    'fuel': { region: 'left-console', outline: [[340.5, 36.5], [225.5, 41], [225.5, 85.5], [341.8, 75.2]] },
+    'eng-jet-start': { region: 'left-console', outline: [[546.5, 60.5], [540, 55], [422, 67.5], [428.2, 127.9], [553, 112.5]] },
     'sidewall-controls': { region: 'left-console', where: 'Left sidewall, beside the throttle', outline: [[608, 41], [607, 46], [617, 69], [632, 83], [651, 95], [667, 109], [677, 128], [683, 152], [692, 161], [705, 164], [716, 158], [718, 146], [727, 148], [729, 156], [741, 159], [748, 156], [753, 144], [765, 146], [781, 137], [787, 128], [787, 116], [768, 110], [758, 101], [732, 93], [705, 81], [675, 61], [668, 52], [675, 38], [675, 33], [671, 26], [664, 24], [648, 25], [641, 21], [636, 21], [616, 31]] },
     'landing-gear': { region: 'left-aux-console', outline: [[95, 125], [85, 151], [267, 215], [337, 60], [337, 55], [215, 30], [156, 72]] },
     'right-eyebrow': { region: 'instrument-panel', where: 'Instrument panel, right eyebrow', outline: [[308.73, 146.57], [315.04, 140.96], [346.6, 178.83], [340.99, 185.84]] },
