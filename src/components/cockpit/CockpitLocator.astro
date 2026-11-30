@@ -34,11 +34,15 @@ const first = locator.regions[0];
   <script type="application/json" data-locator-data set:html={JSON.stringify(data)} />
 </section>
 <style>
-.locator{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:.6rem;align-items:start;padding:.45rem;margin-bottom:.75rem;border:1px solid var(--color-divider);background:var(--color-page)}
-.locator figure{margin:0;min-width:0;display:flex;flex-direction:column}
+.locator{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;gap:.6rem;align-items:start;padding:.45rem;margin-bottom:.75rem;border:1px solid var(--color-divider);background:var(--color-page)}
+.locator figure{display:contents}
+.locator h3{grid-row:1}
+.locator-legend{grid-row:2}
+.locator-frame{grid-row:3}
+.locator figcaption{grid-row:4}
 /* The drawing sits in a fixed box: the image (contain) and its overlay (meet) fit the same centred rectangle. */
 .locator h3{margin:0 0 .25rem;font-size:.8rem;letter-spacing:.04em;text-transform:uppercase;color:var(--color-text)}
-.locator-frame{position:relative;flex:1;min-height:13rem;background:transparent}
+.locator-frame{position:relative;min-height:13rem;background:transparent}
 .locator-frame img,.locator-frame svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .locator-frame img{object-fit:contain}
 .locator-frame :global(polygon){fill:color-mix(in srgb,var(--color-accent) 22%,transparent);stroke:var(--color-accent);stroke-width:3px;vector-effect:non-scaling-stroke;stroke-linejoin:round}
