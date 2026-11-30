@@ -41,26 +41,21 @@ export function anchoredSlots(steps: { panels: string[] }[]): Slots[] {
 /** Width-to-height ratio from which a main panel counts as wide and shallow. */
 const SHALLOW = 1.6;
 
-/** Place a step's panels in their slots (grid placement only; showing and hiding stays with the procedure). */
+/**
+ * Place a step's panels in one row (main panel first, then the supporting panels in their kept order). Each panel's
+ * share of the row follows its shape (--r), so the row's panels share a height; --sum sets how wide the row may grow.
+ */
 export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Slots) {
-  const mainEl = panels.find(p => p.dataset.procPanel === slots.main);
-  const ratio = mainEl ? Number(getComputedStyle(mainEl.querySelector('.cockpit-panel') ?? mainEl).getPropertyValue('--ratio')) || 1 : 1;
-  const top = ratio >= SHALLOW;
-  layout.dataset.layout = top ? 'top' : 'split';
-  layout.style.setProperty('--main-ratio', String(ratio));
-  layout.style.setProperty('--cols', String(top ? Math.max(2, slots.side.length) : 2));
-  layout.style.setProperty('--side-rows', String(Math.max(1, slots.side.length)));
+  const order = [slots.main, ...slots.side].filter((id): id is string => !!id);
+  let sum = 0;
   for (const p of panels) {
-    const id = p.dataset.procPanel!;
-    const k = slots.side.indexOf(id);
-    if (top) {
-      p.style.gridColumn = id === slots.main ? '1 / -1' : k >= 0 ? String(k + 1) : '';
-      p.style.gridRow = id === slots.main ? '1' : k >= 0 ? '2' : '';
-    } else {
-      p.style.gridColumn = id === slots.main ? (slots.wide ? '1 / -1' : '1') : k >= 0 ? '2' : '';
-      p.style.gridRow = id === slots.main ? '1 / -1' : k >= 0 ? String(k + 1) : '';
-    }
+    const k = order.indexOf(p.dataset.procPanel!);
+    p.style.order = k >= 0 ? String(k) : '';
+    const ratio = Number(getComputedStyle(p.querySelector('.cockpit-panel') ?? p).getPropertyValue('--ratio')) || 1;
+    p.style.setProperty('--r', String(ratio));
+    if (k >= 0) sum += ratio;
   }
+  layout.style.setProperty('--sum', String(sum || 1));
 }
 
 /** Lay out a step's panels and tell the cockpit locator which panels the step shows. */
