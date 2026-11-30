@@ -92,7 +92,9 @@ export function startEngineModel(root: HTMLElement, cfg: Config) {
       'fuel-flow.fuel-flow': fuelFlow, 'hyd-pressure.hyd-a': hyd, 'hyd-pressure.hyd-b': hyd,
     } } }));
     const id = stepId();
-    const wait = id === 'sec' ? eng.rpm < 20 || !eng.secCleared : id === 'generator' ? eng.rpm < 60 : id.startsWith('idle-') ? !eng.idle : false;
+    const s = cfg.steps[step];
+    // A step with an action and a confirm waits for the action first.
+    const wait = (!!s?.do && !!s.confirm && !done) || (id === 'sec' ? eng.rpm < 20 || !eng.secCleared : id === 'generator' ? eng.rpm < 60 : id.startsWith('idle-') ? !eng.idle : false);
     if (!confirm.hidden && confirm.disabled !== wait) {
       confirm.disabled = wait;
       if (id === 'generator') say(wait ? 'Watch RPM rise; ENGINE goes out at about 60%.' : 'Check the indications, then confirm.');
@@ -208,7 +210,9 @@ export function startEngineModel(root: HTMLElement, cfg: Config) {
     }
     if (id === 'master-caution') { eng.caution = false; indicate(); later(1000, () => go(cfg.steps.length)); return; }
     indicate();
-    next();
+    // A step with a confirm stays put until the reader confirms what they see.
+    if (cfg.steps[step].confirm) say('Check the indications, then confirm.');
+    else next();
   }
 
   addEventListener('cockpit:change', e => {
