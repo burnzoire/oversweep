@@ -9,6 +9,7 @@ import { MANUAL_MARK_KEYS } from './cockpit/f16c/ded';
 import { fcrBox } from './cockpit/f16c/mfd-fcr';
 import { smsBox } from './cockpit/f16c/mfd-sms-aa';
 import { twoCata, twoLines, twoSpot } from './cockpit/f16c/mfd-fcr-two';
+import { unguidedProcedures } from './aircraft-procedures-unguided';
 
 export interface ProcedureStep {
   id: string;
@@ -49,7 +50,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'engine-start' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff';
+  model: 'engine-start' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -1112,6 +1113,7 @@ const takeoff: AircraftProcedure = {
 };
 procedures.push(takeoff);
 
+procedures.push(...unguidedProcedures);
 export const visibleProcedures = procedures.filter(p => p.status === 'public-preview' || reviewTrainers);
 export const procedureRoute = (p: AircraftProcedure) => `manual/aircraft-procedures/${p.airframe}/${p.slug}/`;
 export const airframes = [{slug:'f-16c',title:'F-16C Viper'}];

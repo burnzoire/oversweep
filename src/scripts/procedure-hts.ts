@@ -17,7 +17,7 @@ import { AIM_SLEW, FCR_SLEW, aimFcr } from '../data/cockpit/f16c/mfd-fcr';
 import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
-import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
+import { aimCue, boreAwayCue, ccipCue, ccrpCue, hudFont, markCue, popCue } from '../data/cockpit/f16c/hud';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -517,6 +517,98 @@ const SCENARIOS: Record<string, Scenario> = {
     },
   },
 };
+
+// Unguided bombs (CCIP, CCRP, offset pop-up, loft): the SMS page on the left MFD, the HUD cues on its own pages (hud.ts).
+const BOMB_HUD = {
+  'hud.altitude': 9500, 'hud.velocity': 450, 'hud.mach': 0.7, 'hud.heading': 90, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': 8000,
+  ...levelHud(GROUND.pitch), 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -40, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint': 4, 'hud.steerpoint-distance': 4, 'hud.slant-range': 4, 'hud.ttg': 32,
+};
+/** A dive of `deg` degrees: the flight path marker stays at its angle-of-attack place and the bars show the attitude. */
+const diveHud = (deg: number) => ({ 'hud.pitch': +(GROUND.pitch - deg).toFixed(2), 'hud.fpm-elevation': -GROUND.pitch });
+const LOW_HUD = { ...BOMB_HUD, 'hud.altitude': 1500, 'hud.velocity': 480, 'hud.mach': 0.74, 'hud.radar-alt': 500, 'hud.slant-range': 7, 'hud.steerpoint-distance': 7, 'hud.ttg': 52 };
+const BOMB_X = { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'on', 'hud.laser': 'none', 'hud.slant-range-source': 'b' };
+const bombAfter = (key: string, sub: 'ccip' | 'ccrp', hud: Record<string, number> = BOMB_HUD): Record<string, Pages> => ({
+  'a-g': { x: { 'hud.master-mode': 'ccip' } },
+  ...(sub === 'ccrp' ? { 'sub-mode': { left: `sms-${key}-ccrp`, x: { 'hud.master-mode': 'ccrp', 'hud.harm-cues': 'ccrp-off' } } } : {}),
+  'master-arm': { left: `sms-${key}-${sub}-rdy`, x: { 'hud.master-arm': 'arm' } },
+  ...(sub === 'ccrp' ? { hold: { x: { 'hud.harm-cues': 'ccrp-fall' }, r: { 'hud.ttg': 10 }, artwork: {} }, release: { left: `sms-${key}-ccrp-away`, x: { 'hud.harm-cues': 'none' }, artwork: {} } } : {}),
+  safe: { left: `sms-${key}-${sub}-away`, x: { 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none' }, r: { 'hud.altitude': hud['hud.altitude'], 'hud.velocity': hud['hud.velocity'], 'hud.radar-alt': hud['hud.radar-alt'], 'hud.roll': 0, ...levelHud(GROUND.pitch) } },
+});
+const CCRP_HUD = { ...BOMB_HUD, 'hud.altitude': 10000, 'hud.radar-alt': 8500, 'hud.heading': 30, 'hud.slant-range': 4.5, 'hud.steerpoint-distance': 5 };
+const CCIP_RUN = 8;
+const ccipFrame = (s: number): Pages => {
+  const k = Math.min(s / CCIP_RUN, 1);
+  const cue = ccipCue({ id: 'ccip-run', pip: 150 - 40 * k, target: 70 + 40 * k });
+  return { x: { 'hud.harm-cues': 'ccip-run' }, r: { ...diveHud(15), 'hud.slant-range': +(2.2 - 0.9 * k).toFixed(1), 'hud.altitude': Math.round(9500 - 1300 * k), 'hud.radar-alt': Math.round(8000 - 1300 * k) }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, cue) } };
+};
+const bombRelease = (key: string, sub: 'ccip' | 'ccrp', hud: (s: number) => Record<string, number>, step = 'release'): Scan => ({
+  step, secs: [0, 10], ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.',
+  sample: s => ({ ...ccrpFrame('ccrp-run', 0, 10 - s, s >= 10, hud(s)), left: `sms-${key}-${sub}-${s >= 10 ? 'away' : 'rdy'}` }),
+});
+const steerScan: Scan = { step: 'steer', secs: [0, 6], ms: 6000, caption: 'of playback', prompt: 'Bank right until the flight path marker is nearly on the steering line, then level the wings. Replay it or drag through it below.', sample: steerFrame };
+const popFrame = (carrier: string, hud: Record<string, number>, cue: Parameters<typeof popCue>[0]): Pages =>
+  ({ x: { 'hud.harm-cues': carrier }, r: hud, artwork: { 'hud.harm-cues': renderHudCue(hudFont, popCue({ ...cue, id: carrier })) } });
+Object.assign(SCENARIOS, {
+  'unguided-ccip': {
+    initial: { left: 'sms-m82-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: BOMB_HUD },
+    after: {
+      ...bombAfter('m82', 'ccip'),
+      'master-arm': { left: 'sms-m82-ccip-rdy', x: { 'hud.master-arm': 'arm', 'hud.harm-cues': 'ccip-tdc' }, r: diveHud(8) },
+      dive: { x: { 'hud.harm-cues': 'ccip-short' }, r: { ...diveHud(15), 'hud.slant-range': 2.2 }, artwork: {} },
+      track: { x: { 'hud.harm-cues': 'ccip-on' }, r: { ...diveHud(15), 'hud.slant-range': 1.3, 'hud.altitude': 8200, 'hud.radar-alt': 6700 }, artwork: {} },
+      release: { left: 'sms-m82-ccip-away', x: { 'hud.harm-cues': 'ccip-on' } },
+      'pull-up': { x: { 'hud.harm-cues': 'none' }, r: { ...levelHud(GROUND.pitch), 'hud.altitude': 9000, 'hud.radar-alt': 7500, 'hud.slant-range': 4 } },
+      'pd-tdc': { x: { 'hud.harm-cues': 'ccip-tdc' }, r: diveHud(8) },
+      'pd-hold': { x: { 'hud.harm-cues': 'ccrp-fall' }, r: { 'hud.ttg': 10 }, artwork: {} },
+      'pd-release': { left: 'sms-m82-ccip-away', x: { 'hud.harm-cues': 'none' }, artwork: {} },
+    },
+    slew: [],
+    scans: [
+      { step: 'track', secs: [0, CCIP_RUN], ms: 6000, caption: 'of playback', prompt: 'Hold the dive and let the pipper climb the line onto the truck. Replay it or drag through it below.', sample: ccipFrame },
+      bombRelease('m82', 'ccip', () => diveHud(8), 'pd-release'),
+    ],
+  },
+  'unguided-ccrp': {
+    initial: { left: 'sms-m82-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: CCRP_HUD },
+    after: { ...bombAfter('m82', 'ccrp', CCRP_HUD), 'pull-up': { r: { 'hud.altitude': 10300, 'hud.radar-alt': 8800, 'hud.pitch': 15 } } },
+    enter: { 'ccrp-look': { x: { 'hud.harm-cues': 'ccrp-off' }, r: { 'hud.slant-range': 4.2, 'hud.steerpoint-distance': 4, 'hud.ttg': 34 }, artwork: {} } },
+    slew: [],
+    scans: [steerScan, bombRelease('m82', 'ccrp', () => levelHud(GROUND.pitch))],
+  },
+  'unguided-popup': {
+    initial: { left: 'sms-m82a-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: LOW_HUD },
+    after: {
+      ...bombAfter('m82a', 'ccrp', LOW_HUD),
+      'sub-mode': { left: 'sms-m82a-ccrp', x: { 'hud.master-mode': 'ccrp', 'hud.harm-cues': 'pop-ingress' } },
+      'to-pup': { x: { 'hud.harm-cues': 'pop-pup' }, artwork: {} },
+      pop: { x: { 'hud.harm-cues': 'pop-apex' }, r: { 'hud.altitude': 3000, 'hud.radar-alt': 2000, 'hud.velocity': 420, 'hud.pitch': 26, 'hud.fpm-elevation': -GROUND.pitch }, artwork: {} },
+      apex: { x: { 'hud.harm-cues': 'pop-down' }, r: { 'hud.altitude': 4000, 'hud.radar-alt': 3000, 'hud.velocity': 330, ...diveHud(20) }, artwork: {} },
+      'td-box': { x: { 'hud.harm-cues': 'ccrp-steer' }, r: { 'hud.altitude': 3500, 'hud.radar-alt': 2500, 'hud.velocity': 380, ...diveHud(20), 'hud.slant-range': 1.6, 'hud.ttg': 14 }, artwork: {} },
+      align: { x: { 'hud.harm-cues': 'ccrp-fall' }, r: { 'hud.ttg': 10 }, artwork: {} },
+      'pull-off': { x: { 'hud.harm-cues': 'none' }, r: { 'hud.altitude': 2500, 'hud.radar-alt': 1500, 'hud.pitch': 20 }, artwork: {} },
+    },
+    slew: [],
+    scans: [
+      { step: 'to-pup', secs: [0, 6], ms: 5000, caption: 'of playback', prompt: 'Stay low and let the circle come down to the marker. Replay it or drag through it below.', sample: s => popFrame('pop-ingress', { 'hud.ttg': Math.round(40 - s * 5) }, { id: '', pup: [0, 7 - (7 - 3.74) * (s / 6)], oa: [4, 5], sl: 1.2 * (1 - s / 6) }) },
+      { step: 'align', secs: [0, 4], ms: 4000, caption: 'of playback', prompt: 'Roll upright and bring the marker onto the line. Replay it or drag through it below.', sample: s => ccrpFrame('ccrp-steer', 2.4 * (1 - s / 4), 14 - s, false, diveHud(20)) },
+      bombRelease('m82a', 'ccrp', () => diveHud(20)),
+    ],
+  },
+  'unguided-toss': {
+    initial: { left: 'sms-m82-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: LOW_HUD },
+    after: {
+      ...bombAfter('m82', 'ccrp', LOW_HUD),
+      'sub-mode': { left: 'sms-m82-ccrp', x: { 'hud.master-mode': 'ccrp', 'hud.harm-cues': 'pop-toss' } },
+      'pull-up': { x: { 'hud.harm-cues': 'ccrp-fall' }, r: { 'hud.altitude': 2200, 'hud.radar-alt': 1200, 'hud.velocity': 450, 'hud.pitch': 30, 'hud.fpm-elevation': -GROUND.pitch, 'hud.ttg': 10 }, artwork: {} },
+      'turn-away': { x: { 'hud.harm-cues': 'none' }, r: { 'hud.altitude': 2800, 'hud.radar-alt': 1800, 'hud.pitch': 20, 'hud.roll': 70 }, artwork: {} },
+    },
+    slew: [],
+    scans: [
+      steerScan,
+      bombRelease('m82', 'ccrp', t => ({ 'hud.pitch': 30, 'hud.fpm-elevation': -GROUND.pitch, 'hud.altitude': Math.round(2200 + 120 * t), 'hud.radar-alt': Math.round(1200 + 120 * t) })),
+    ],
+  },
+} satisfies Record<string, Scenario>);
 
 const NO_SLEW: Slew = { step: '', on: '', free: '', done: '', target: [0, 0], start: [0, 0], reach: 0, speed: 0, box: [0, 0, 0, 0] };
 

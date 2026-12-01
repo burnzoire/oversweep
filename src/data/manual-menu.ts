@@ -126,7 +126,7 @@ const weapons = group('f16c-weapons', 'Weapons and tactics', [
     group('weapon-gbu-12', 'GBU-12 Paveway II', [{ ...proc('gbu-12-tgp'), title: 'TGP laser delivery' }], `${F16C_HREF}weapons-and-tactics/air-to-ground/gbu-12/`, 'The 500 lb laser-guided bomb, lased by the targeting pod.'),
     plan('GBU-31/38 JDAM', ['Pre-planned and TOO']),
     { ...group('weapon-agm-65', 'AGM-65 Maverick', [{ ...proc('maverick-pre'), title: 'PRE shot' }, { ...proc('maverick-handoff'), title: 'Boresight and TGP handoff shot' }, plan('VIS shot'), plan('BORE shot'), plan('Ripple fire'), plan('Force correlate'), plan('Automatic power-on')], `${F16C_HREF}weapons-and-tactics/air-to-ground/agm-65/`, 'The TV- and infrared-guided missile: how it works, its delivery modes, and firing it.'), article: true },
-    plan('Unguided bombs, low and high drag', ['CCIP', 'CCRP', 'Offset pop-up', 'Loft (toss)']),
+    group('weapon-unguided-bombs', 'Unguided bombs, low and high drag', [{ ...proc('unguided-ccip'), title: 'CCIP' }, { ...proc('unguided-ccrp'), title: 'CCRP' }, { ...proc('unguided-popup'), title: 'Offset pop-up' }, { ...proc('unguided-toss'), title: 'Loft (toss)' }], `${F16C_HREF}weapons-and-tactics/air-to-ground/unguided-bombs/`, 'Mk-82 bombs, plain or retarded, released by eye in CCIP or by the computer in CCRP.'),
     plan('Rockets', ['CCIP']),
     plan('Cluster munitions', ['CBU-87 CCIP', 'CBU-105 CCRP']),
     plan('AGM-154 JSOW', ['Pre-planned delivery']),

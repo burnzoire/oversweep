@@ -366,6 +366,49 @@ export const CCRP_CUES = [
   ccrpCue({ id: 'ccrp-run', sl: 0, ttr: 10, tll: '20' }),
 ];
 harmCues.pages.push(...CCRP_CUES);
+/**
+ * CCIP cues for an unguided bomb (guide pp. 623-626): the bomb fall line down from the flight path marker, the pipper on it
+ * (a ring with a dot) where the bomb would land, and the pull-up anticipation cue under the marker. With the impact point below
+ * the glass the pipper is not drawn and a short time delay cue crosses the line instead. The guide's figures were not traced, so
+ * the shapes and sizes are assumed. `pip` is the pipper's distance below the marker in HUD px; `target` the same for the target
+ * seen through the glass, drawn as a dark block, when it is in view.
+ */
+export interface CcipCue { id: string; pip: number; target?: number; tdc?: boolean }
+export function ccipCue(o: CcipCue) {
+  const [x, y0] = FPM_AT, pipY = y0 + o.pip;
+  const art = rel([[x, y0 + 8], [x, o.tdc ? 424 : pipY - 7]], false) + rel([[x + 16, y0 + 46], [x + 34, y0 + 46]], false) +
+    (o.tdc ? rel([[x - 8, 410], [x + 8, 410]], false) : ringAt([x, pipY], 6, 24) + ringAt([x, pipY], 1.1, 10));
+  const scene = o.target === undefined ? undefined
+    : `<path d="${rel([[x - 9, y0 + o.target - 4], [x + 9, y0 + o.target - 4], [x + 9, y0 + o.target + 4], [x - 9, y0 + o.target + 4]])}" fill="#2a303b" stroke="none"/>`;
+  return { id: o.id, art, texts: [], keepHeading: true, ...(scene ? { scene } : {}) };
+}
+export const CCIP_CUES = [
+  ccipCue({ id: 'ccip-tdc', pip: 0, tdc: true }),
+  ccipCue({ id: 'ccip-short', pip: 150, target: 70 }),
+  ccipCue({ id: 'ccip-on', pip: 110, target: 110 }),
+  ccipCue({ id: 'ccip-run', pip: 150, target: 70 }),
+];
+harmCues.pages.push(...CCIP_CUES);
+/**
+ * Pop-up attack cues (guide pp. 343-346, 349): the pull-up point circle, the offset aimpoint triangle that marks the pull-down point,
+ * and the target designator box over the target, each `[right of, below the boresight cross]` in degrees. Sizes and shapes are assumed.
+ */
+export interface PopCue { id: string; pup?: [number, number]; oa?: [number, number]; td?: [number, number]; /** The steering line, degrees right of the marker. */ sl?: number }
+export function popCue(o: PopCue) {
+  const at = ([az, dn]: [number, number]): [number, number] => [B[0] + az * DEG, B[1] + dn * DEG];
+  const art = (o.sl === undefined ? '' : ccrpCue({ id: o.id, sl: o.sl, ttr: 40 }).art) + (o.pup ? ringAt(at(o.pup), 7, 24) : '') +
+    (o.oa ? (([x, y]) => rel([[x, y - 8], [x + 7, y + 5], [x - 7, y + 5]]))(at(o.oa)) : '') +
+    (o.td ? (([x, y]) => rel([[x - 8, y - 8], [x + 8, y - 8], [x + 8, y + 8], [x - 8, y + 8]]))(at(o.td)) : '');
+  return { id: o.id, art, texts: [], keepHeading: true };
+}
+export const POP_CUES = [
+  popCue({ id: 'pop-ingress', pup: [0, 7], oa: [4, 5], sl: 1.2 }),
+  popCue({ id: 'pop-pup', pup: [0, 3.74], oa: [4, 5], sl: 0.6 }),
+  popCue({ id: 'pop-apex', oa: [1.5, 6.5] }),
+  popCue({ id: 'pop-down', td: [0, 6.5] }),
+  popCue({ id: 'pop-toss', pup: [0, 7], sl: 1.2 }),
+];
+harmCues.pages.push(...POP_CUES);
 const MODES = ['NAV', 'CCIP', 'CCRP', 'DTOS', 'LADD', 'MAN', 'VIS', 'PRE', 'BORE', 'STRF', 'HARM', 'HTS', 'AAM', 'MSL', 'DGFT', 'MRM', 'SRM', 'HOB', 'EEGS', 'JETT'];
 const num = (id: string, name: string, unit: string, rest: number, range: [number, number, number], description: string) =>
   ({ id, name, type: 'display' as const, unit, rest, range, description, source: src });
@@ -475,7 +518,7 @@ export const hud: PanelSpec = {
     num('mach', 'Mach', 'M', 0.61, [0, 2.2, 0.01], 'Mach number to the hundredth.'),
     num('max-g', 'Maximum G', 'g', 5.7, [-9.9, 9.9, 0.1], 'Highest load factor of the flight; WARN RESET on the ICP resets it to 1.0.'),
     word('align', 'INS alignment cue (ALIGN)', [{ id: 'none', label: '(blank)' }, { id: 'align', label: 'ALIGN' }], 'none', 'ALIGN, in the place of the maximum G readout, while the INS alignment is usable for navigation (steady) and fully aligned (flashing); gone once the INS knob is in NAV. While it shows, the maximum G is not drawn.'),
-    word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...TGP_CUES.map(c => ({ id: c.id, label: ({ mask: 'TGP mask warning: MASK TGP', tisl: 'TGP laser spot track: TISL box on the detected spot', 'ptr-fire': 'TGP IR pointer firing: flashing P' } as Record<string, string>)[c.id] })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (guide pp. 405-406). AGM-88: the POS launch cues (guide pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
+    word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...TGP_CUES.map(c => ({ id: c.id, label: ({ mask: 'TGP mask warning: MASK TGP', tisl: 'TGP laser spot track: TISL box on the detected spot', 'ptr-fire': 'TGP IR pointer firing: flashing P' } as Record<string, string>)[c.id] })), ...CCIP_CUES.map(c => ({ id: c.id, label: `CCIP: ${c.id.slice(5)} (bomb fall line, pipper, pull-up anticipation cue)` })), ...POP_CUES.map(c => ({ id: c.id, label: `Pop-up: ${c.id.slice(4)} (pull-up point circle, offset aimpoint triangle, target designator box)` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (guide pp. 405-406). AGM-88: the POS launch cues (guide pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
     word('master-mode', 'Master mode', [...P(...MODES), { id: 'mrm4', label: '4 MRM' }, { id: 'mrm3', label: '3 MRM' }], 'nav', 'Master mode, air-to-air missile type or air-to-ground submode.'),
     num('bullseye-bearing', 'Bullseye bearing', '°', 324, [0, 359, 1], 'Ownship bearing from the bullseye, when bullseye is on and no fuel message shows.'),
     num('bullseye-range', 'Bullseye range', 'NM', 53, [0, 999, 1], 'Ownship range from the bullseye, nautical miles.'),
