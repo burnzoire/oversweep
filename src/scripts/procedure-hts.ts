@@ -535,12 +535,12 @@ const span = (step: string, t0: number, t1: number, frameAt: (t: number) => Page
   step, secs: [0, +(t1 - t0).toFixed(2)], ms: o.ms, caption: o.caption, prompt: o.prompt, ...(o.hold ? { hold: o.hold, holdPrompt: o.holdPrompt } : {}), sample: s => frameAt(t0 + s),
 });
 const HOLD_RELEASE = { hold: { control: 'stick.weapon-release', to: 'in' }, holdPrompt: 'The release button is up. Press and hold it: the jet releases only while you hold it, so the run waits.' } as const;
-const AWAY_PROMPT = 'Pull up and turn away. Replay it or drag through it below.';
+const AWAY_PROMPT = 'Level out and roll into the turn away. Replay it or drag through it below.';
 /** The release run: the last 10 s to the bomb coming off, gated on the button. */
 const releaseRun = (key: string, sub: 'ccip' | 'ccrp', tRel: number, frameAt: (t: number) => StrikeFrame, step = 'release', from = 'rdy', to = 'away'): Scan =>
   span(step, tRel - 10, tRel, t => flown(frameAt(t), { left: `sms-${key}-${sub}-${t >= tRel - 0.001 ? to : from}` }), { ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE });
 const awayRun = (step: string, key: string, sub: 'ccip' | 'ccrp', frameAt: (s: number) => StrikeFrame, last = 'away'): Scan =>
-  span(step, 0, 9, s => flown(frameAt(s), { left: `sms-${key}-${sub}-${last}` }), { ms: 8000, caption: 'after the release', prompt: AWAY_PROMPT });
+  span(step, 0, 5, s => flown(frameAt(s), { left: `sms-${key}-${sub}-${last}` }), { ms: 5000, caption: 'after the release', prompt: AWAY_PROMPT });
 const bombAfter = (key: string, sub: 'ccip' | 'ccrp', last: 'away' | 'empty' = 'away'): Record<string, Pages> => ({
   'a-g': { x: { 'hud.master-mode': 'ccip' } },
   'master-arm': { left: `sms-${key}-${sub}-rdy`, x: { 'hud.master-arm': 'arm' } },

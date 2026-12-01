@@ -34,9 +34,9 @@ const frame = (r: Record<string, number>, cue: { id: string } | undefined, carri
   x: { 'hud.harm-cues': cue ? carrier : 'none' }, r, artwork: { 'hud.harm-cues': cue ? renderHudCue(hudFont, { ...(cue as Parameters<typeof renderHudCue>[1]), id: carrier }) : '' },
 });
 
-/** The pull away after a release: the jet pulls up at `gam` degrees and banks right, the bomb falls and, if it lands, bursts. */
+/** The pull away after a release: the jet levels out near `climb` degrees and rolls to `bank` right, the bomb falls and, if it lands, bursts. */
 const away = (path: (t: number) => Fl, tRel: number, drag: number, ref: number, ridge: boolean, climb: number, bank: number) => {
-  const f0 = path(tRel), after = fromRelease(path, tRel, [[0, f0.gam], [2.5, climb], [20, climb]], [[0, f0.roll], [1.6, bank], [20, bank]]), fall = bomb(f0, drag).t;
+  const f0 = path(tRel), after = fromRelease(path, tRel, [[0, f0.gam], [3, climb], [20, climb]], [[0, f0.roll], [2.5, bank], [20, bank]]), fall = bomb(f0, drag).t;
   return (s: number): Frame => {
     const fl = after(s), b = bombAt(f0, drag, s);
     return frame(readings(fl, ref, ridge, { 'sg.since': s - fall >= 0 ? s - fall : -1, ...(b ? { 'sg.bomb': 1, 'sg.bx': b[0], 'sg.by': b[1], 'sg.bz': b[2] } : {}) }), undefined, '');
@@ -70,8 +70,8 @@ export const ccip = {
   frame: (t: number) => ccipFrame(dive1, t),
   frame2: (t: number) => ccipFrame(dive2, t),
   hold2: (t: number) => ccrpFrame(dive2, 12, t, 90),
-  away: away(dive1, 5, SLICK, 90, false, 20, 70),
-  away2: away(dive2, 12, SLICK, 90, false, 20, 70),
+  away: away(dive1, 5, SLICK, 90, false, 3, 30),
+  away2: away(dive2, 12, SLICK, 90, false, 3, 30),
   start: () => readings(dive1(0), 90, false),
 };
 
@@ -96,7 +96,7 @@ const ccrpPath = (() => {
 export const ccrp = {
   tRel: 34, tHold: 24, steerEnd: STEER.in + STEER.hold + STEER.out,
   frame: (t: number) => ccrpFrame(ccrpPath, 34, t, 30),
-  away: away(ccrpPath, 34, SLICK, 30, false, 15, 70),
+  away: away(ccrpPath, 34, SLICK, 30, false, 3, 30),
   start: () => readings(ccrpPath(0), 30, false),
 };
 
@@ -132,7 +132,7 @@ const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: 
 export const popup = {
   rp: -(POP_RP[1] - -20500) / 810, t2: popPath.t2, tD: popPath.tD, tRel: popPath.tRel,
   frame: popFrame,
-  away: away(popPath.path, popPath.tRel, AIR, 90, true, 20, 70),
+  away: away(popPath.path, popPath.tRel, AIR, 90, true, 3, 30),
   releaseFrame: (t: number) => ccrpFrame(popPath.path, popPath.tRel, t, 90, true),
   start: () => readings(popPath.path(-16), 90, true),
 };
@@ -152,7 +152,7 @@ const tossFrame = (t: number): Frame => {
 export const toss = {
   tRel: 12, tHold: 2, frame: tossFrame,
   releaseFrame: (t: number) => ccrpFrame(tossPath, 12, t, 90, true),
-  away: away(tossPath, 12, SLICK, 90, true, 20, 70),
+  away: away(tossPath, 12, SLICK, 90, true, 3, 30),
   start: () => readings(tossPath(-10), 90, true),
 };
 export type { Keys };
