@@ -134,6 +134,10 @@ const tgpD: Page[] = [
  */
 const GB_HEADING = 30, GB_AGL = 13700, TRACK_OFFSET_FT = 600, KNOTS = 400;
 const NM_PER_S = KNOTS / 3600, RELEASE_NM = 5.2, HIT_S = 50, LASE_S = 12;
+/** Seconds after the release when the trigger is pulled (12 s before the hit) and when the playback ends (4 s after it). */
+export const GB_LASE_S = HIT_S - LASE_S, GB_STOP_S = HIT_S + 4;
+/** The jet's range to the target in NM, `s` seconds after the release. */
+export const gbRange = (s: number) => Math.max(0.1, +Math.abs(RELEASE_NM - NM_PER_S * s).toFixed(1));
 /** The jet on its straight track `range` NM short of the target (negative once past it), passing 600 ft to one side so the pod never looks exactly straight down. */
 const onTrack = (range: number): [number, number, number] => {
   const j = jetAt(TARGET, range, GB_HEADING, GB_AGL), h = (GB_HEADING * Math.PI) / 180;
@@ -195,14 +199,15 @@ const gbD: Page[] = [
   gbTgpPage('gb-run', gbT(VIEWS.run, 9, 'T9.0')), gbTgpPage('gb-lase', { ...gbT(VIEWS.lase, 1, 'L1.0'), laser: 'firing' }),
   gbTgpPage('gb-impact', gbT(VIEWS.run, 5.2, 'T5.2')),
   gbTgpPage('gb-bda', { ...gbT(VIEWS.past, 1.2, 'T1.2'), scene: { aftermath: 'burning', since: 14 } }),
+  { ...gbImpactPage(GB_STOP_S, false), id: 'gb-stop' },
   gbTgpPage('gb-off', { ...gbT(VIEWS.past, 1.2, 'T1.2'), laser: 'off', scene: { aftermath: 'burning', since: 16 } }),
 ];
 /**
  * The pod `s` seconds after the release, as the jet flies straight on over the target: the picture turns over as the jet
  * passes it, the laser comes on 12 s before the hit, and the bomb hits `HIT_S` seconds after the release, just after the flip.
  */
-export function gbImpactPage(s: number): Page {
-  const range = RELEASE_NM - NM_PER_S * s, since = s - HIT_S, lasing = s >= HIT_S - LASE_S;
+export function gbImpactPage(s: number, lasing = s >= GB_LASE_S): Page {
+  const range = RELEASE_NM - NM_PER_S * s, since = s - HIT_S;
   const tag = `${lasing ? 'L' : 'T'}${Math.abs(range).toFixed(1)}`;
   const view: PodView = { jet: onTrack(range), aim: TARGET, fov: FOV.narrow };
   return gbTgpPage('gb-impact', {
@@ -221,6 +226,7 @@ const gbLabels: Record<string, string> = {
   'gb-lase': 'TGP format, SOI: laser firing (L flashing)',
   'gb-impact': 'TGP format: the last seconds before impact, then the hit',
   'gb-bda': 'TGP format: WIDE after the hit, fire at the bowser',
+  'gb-stop': 'TGP format: trigger let go after the hit, laser armed',
   'gb-off': 'TGP format: laser armed off',
 };
 
