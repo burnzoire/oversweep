@@ -31,7 +31,7 @@ export function makePath(plan: Plan): (t: number) => Fl {
   for (let i = 1; i <= SPAN / STEP; i++) {
     const p = states[i - 1], t = (i - 1) * STEP;
     const gam = plan.gam ? ramp(plan.gam, t) : p.gam, roll = plan.roll ? ramp(plan.roll, t) : p.roll;
-    const hdg = p.hdg + ((G * Math.tan(roll * RAD)) / p.v) * STEP / RAD;
+    const hdg = p.hdg + (Math.abs(roll) <= 60 ? ((G * Math.tan(roll * RAD)) / p.v) * STEP / RAD : 0);
     const vh = p.v * Math.cos(gam * RAD), mid = (p.hdg + hdg) / 2 * RAD;
     states.push({ x: p.x + vh * Math.sin(mid) * STEP, y: p.y + vh * Math.cos(mid) * STEP, h: p.h + p.v * Math.sin(gam * RAD) * STEP, hdg, gam, roll, v: p.v });
   }

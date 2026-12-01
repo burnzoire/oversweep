@@ -181,6 +181,47 @@ const LASR_PAGES: SPage[] = [
 ];
 
 /**
+ * Pop-up planning pages (guide pp. 347-348 figures for TGT-TO-VRP and TGT-TO-PUP, p. 214 figures for DEST OA1): the
+ * numbers are the briefing card of the offset pop-up procedure (illustrative). TGT-TO-VRP and TGT-TO-PUP show the title
+ * between asterisks (the text highlighted once the mode is enabled), then TGT with the up/down arrow, TBRG, RNG and
+ * ELEV; DEST OA1 shows the steerpoint with its arrow, then RNG, BRG and ELEV. The guide does not show every state:
+ * the focus asterisks on a value are drawn like the STPT page's, and the P3> / P1> page tag is left off.
+ */
+type PopPage = 'vrp' | 'pup';
+const popValue = (label: string, value: string, focus: boolean) => `   ${label.padEnd(5)}` + (focus ? `{*}${value.padStart(9)}{*}` : `${value.padStart(10)} `);
+const popLines = (page: PopPage, v: { brg: string; rng: string; elev: string }, mode: { on?: boolean; focus?: 'title' | 'brg' | 'rng' | 'elev' }) => {
+  const name = page === 'vrp' ? 'TGT-TO-VRP' : 'TGT-TO-PUP';
+  return [
+    '    ' + (mode.on ? `{*${name}*}` : mode.focus === 'title' ? `{*}${name}{*}` : ` ${name} `),
+    '   TGT   4 ^',
+    popValue('TBRG', v.brg, mode.focus === 'brg'),
+    popValue('RNG', v.rng, mode.focus === 'rng'),
+    popValue('ELEV', v.elev, mode.focus === 'elev'),
+  ];
+};
+const oaLines = (v: { rng: string; brg: string; elev: string }, focus?: 'rng' | 'brg' | 'elev') => [
+  'DEST OA1{*} 4{*}^',
+  popValue('RNG', v.rng, focus === 'rng'),
+  popValue('BRG', v.brg, focus === 'brg'),
+  popValue('ELEV', v.elev, focus === 'elev'),
+];
+const NONE = { brg: '0.0°', rng: '0FT', elev: '0FT' };
+const VRP_DATA = { brg: '270.0°', rng: '25500FT', elev: '0FT' }, PUP_DATA = { brg: '270.0°', rng: '20500FT', elev: '0FT' };
+const OA_NONE = { rng: '0 FT', brg: '0.0°', elev: '0FT' }, OA_RNG = { ...OA_NONE, rng: '14000FT' }, OA_BRG = { ...OA_RNG, brg: '268.0°' }, OA_ALL = { ...OA_BRG, elev: '1500FT' };
+const POP_PAGES: SPage[] = [
+  { id: 'oa1-0', label: 'DEST OA1 page: steerpoint 4, nothing entered', lines: oaLines(OA_NONE) },
+  { id: 'oa1-rng-done', label: 'DEST OA1: range 14000 ft entered', lines: oaLines(OA_RNG) },
+  { id: 'oa1-brg-done', label: 'DEST OA1: bearing 268.0° entered', lines: oaLines(OA_BRG) },
+  { id: 'oa1-done', label: 'DEST OA1: elevation 1500 ft entered', lines: oaLines(OA_ALL) },
+  { id: 'vrp-0', label: 'TGT-TO-VRP page: target 4, nothing entered', lines: popLines('vrp', NONE, {}) },
+  { id: 'vrp-set', label: 'TGT-TO-VRP: reference point entered, VRP off', lines: popLines('vrp', VRP_DATA, {}) },
+  { id: 'vrp-on', label: 'TGT-TO-VRP: VRP enabled', lines: popLines('vrp', VRP_DATA, { on: true }) },
+  { id: 'pup-0', label: 'TGT-TO-PUP page: target 4, nothing entered', lines: popLines('pup', NONE, {}) },
+  { id: 'pup-set', label: 'TGT-TO-PUP: pull-up point entered, PUP off', lines: popLines('pup', PUP_DATA, {}) },
+  { id: 'pup-on', label: 'TGT-TO-PUP: PUP enabled', lines: popLines('pup', PUP_DATA, { on: true }) },
+];
+
+/**
  * MARK page states for the markpoint procedure, laid out as the guide's MARK figures show them (p. 219 figure, 550 x
  * 209 px, pitch 20.9 px, first cell centre x 33; p. 220 with the highlighted STPT; p. 225 OFLY, before and after the
  * store): line 1 MARK, the sensor option in a four-cell field between its asterisk cells (cols 6-11), the displayed
@@ -326,6 +367,7 @@ export const ded: PanelSpec = {
         ...INS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...HTS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...LASR_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...POP_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MARK_PAGES.map(({ id, lines }) => ({ id, lines })),
       ],
     } },
@@ -343,6 +385,7 @@ export const ded: PanelSpec = {
         ...INS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),
         ...LASR_PAGES.map(({ id, label }) => ({ id, label })),
+        ...POP_PAGES.map(({ id, label }) => ({ id, label })),
         ...MARK_PAGES.map(({ id, label }) => ({ id, label }))],
       restNote: 'blank',
       description: 'Five lines of 24 characters. The CNI page (communications, navigation, IFF) is the home page: UHF and VHF frequencies or channels, the selected steerpoint number, the wind direction (magnetic) and speed, the system time (Zulu), the hack time when one is set, the IFF/transponder modes and Mode 3 code (not implemented in DCS), and the TACAN channel and band. The ICP override buttons and, from the CNI page, the priority function keys call up other pages; DCS RTN returns to CNI. The STPT page (key 4) shows the selected steerpoint\'s position, elevation and time over steerpoint, and edits them. The T-ILS page (key 1) sets the TACAN mode, channel and band and the ILS frequency and course. Asterisks mark the field that new data goes into.',

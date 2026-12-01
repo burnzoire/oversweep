@@ -100,13 +100,13 @@ export const ccrp = {
   start: () => readings(ccrpPath(0), 30, false),
 };
 
-// ---- Pop-up and toss: a low run-in at 500 ft; the pull-up point is where the clock starts. ----
+// ---- Pop-up and toss: a low run-in at 200 ft; the pull-up point is where the clock starts. ----
 const POP_RP: [number, number] = [0, -25500];
 const POP_ERR: [number, number] = [190, 130];
 const popPath = (() => {
   const make = (hold: number) => {
     const t2 = 2 + hold, tD = t2 + 4;
-    const plan: Plan = { start: { x: 0, y: -20500, h: 500, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]], roll: [[0, 0]] };
+    const plan: Plan = { start: { x: 0, y: -20500, h: 200, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]], roll: [[0, 0], [t2 - 0.5, 0], [t2 + 1.5, 135], [tD, 135], [tD + 2.5, 0], [60, 0]] };
     const tRel = tD + 12, f = makePath(plan)(tRel), [ix, iy] = impact(f, AIR);
     return { plan, t2, tD, tRel, miss: iy * Math.cos(f.hdg * Math.PI / 180) + ix * Math.sin(f.hdg * Math.PI / 180) };
   };
@@ -138,7 +138,7 @@ export const popup = {
 };
 export const POP_ROAD = POP_RP;
 
-const tossPath = solved({ start: { x: 0, y: -23000, h: 500, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 20], [60, 20]], roll: [[0, 0]] }, 12, SLICK);
+const tossPath = solved({ start: { x: 0, y: -23000, h: 200, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 20], [60, 20]], roll: [[0, 0]] }, 12, SLICK);
 const tossFrame = (t: number): Frame => {
   const fl = tossPath(t), pitch = fl.gam + AOA, y0 = tossPath(0).y;
   const pup = onHud(fl, pitch, [0, y0, 0]), tgt = onHud(fl, pitch, [0, 0, 0]), edge = !inGlass(pup);

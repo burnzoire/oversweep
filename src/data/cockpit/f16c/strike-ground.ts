@@ -1,4 +1,4 @@
-import type { Fl } from './strike-flight.ts';
+import { AOA as AOA_DEG, type Fl } from './strike-flight.ts';
 
 /**
  * The country seen through the HUD in the unguided bomb procedures: grass, tilled fields, dirt, roads, tree lines,
@@ -171,6 +171,7 @@ export function onHud(fl: Fl, pitch: number, [x, y, z]: P3): [number, number] | 
   const hz = dx * Math.sin(yaw) + dy * Math.cos(yaw), rr = dx * Math.cos(yaw) - dy * Math.sin(yaw);
   const pf = hz * Math.cos(th) + dz * Math.sin(th), pu = -hz * Math.sin(th) + dz * Math.cos(th);
   if (pf < NEAR) return undefined;
-  return [Math.atan2(rr, pf) * 180 / Math.PI, -Math.atan2(pu, pf) * 180 / Math.PI];
+  const az = Math.atan2(rr, pf) * 180 / Math.PI, up = AOA_DEG - -Math.atan2(pu, pf) * 180 / Math.PI, bank = fl.roll * Math.PI / 180;
+  return [az * Math.cos(bank) - up * Math.sin(bank), AOA_DEG - (az * Math.sin(bank) + up * Math.cos(bank))];
 }
 export const RIDGE = { front: RIDGE_Y[0], top: RIDGE_Y[1] };
