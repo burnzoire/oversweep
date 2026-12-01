@@ -402,7 +402,7 @@ const SCENARIOS: Record<string, Scenario> = {
       lase: { mfd: 'gb-lase', artwork: {}, x: { 'hud.slant-range-source': 'l' }, r: { 'hud.slant-range': gbRange(GB_LASE_S) } },
       'lase-stop': { mfd: 'gb-stop', artwork: {}, x: { 'hud.slant-range-source': 't' }, r: { 'hud.slant-range': gbRange(GB_STOP_S) } },
       bda: { mfd: 'gb-bda', artwork: {} },
-      safe: { mfd: 'gb-off', left: 'sms-gb12-away', artwork: {}, x: { 'hud.master-arm': 'none', 'hud.laser': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none' } },
+      safe: { mfd: 'gb-off', left: 'sms-gb12-away', artwork: {}, x: { 'hud.laser': 'none' } },
     },
     // Closer to the target, 34 s from the release point.
     enter: { 'ccrp-look': { mfd: 'gb-run', artwork: {}, x: { 'hud.harm-cues': 'ccrp-off' }, r: { 'hud.slant-range': 9, 'hud.steerpoint-distance': 9, 'hud.ttg': 34 } } },
@@ -495,13 +495,13 @@ const SCENARIOS: Record<string, Scenario> = {
       'tgp-soi': { mfd: 'tgp-b-soi' }, 'wpn-soi': { mfd: 'tgp-b-on', left: 'wpn-d-b' },
       lock: { left: 'wpn-d-b-track' }, break: { left: 'wpn-d-b-slaved' },
       step: { left: 'wpn-d-b7', mfd: 'tgp-b-on7' }, lock7: { left: 'wpn-d-b7-track' }, break7: { left: 'wpn-d-b7-slaved' },
-      'cz-soi': { mfd: 'tgp-b-on7-soi', left: 'wpn-d-b7-notsoi' }, cz: { mfd: 'tgp-b-cz', left: 'wpn-d-b7-cz' }, sms: { left: 'sms-d-pre7' }, 'power-off': { left: 'sms-d-pre-off' }, reset: { x: { 'hud.master-arm': 'none', 'hud.master-mode': 'nav' } },
-      rearm: { x: { 'hud.master-arm': 'arm', 'hud.master-mode': 'pre' } }, 'power-on': { left: 'sms-d-pre-on' },
+      'cz-soi': { mfd: 'tgp-b-on7-soi', left: 'wpn-d-b7-notsoi' }, cz: { mfd: 'tgp-b-cz', left: 'wpn-d-b7-cz' }, sms: { left: 'sms-d-pre7' }, 'power-off': { left: 'sms-d-pre-off' },
+      'power-on': { left: 'sms-d-pre-on' },
       wpn2: { left: 'wpn-d-t-wide' }, fov2: { left: 'wpn-d-t' }, 'tgp-soi2': { mfd: 'tgp-t-soi' },
       release: { left: 'wpn-d-t-3', mfd: 'tgp-t-3' },
     },
     // Steerpoint 5 selected on the way to the target: the pod slews to it.
-    enter: { rearm: { mfd: 'tgp-t' } },
+    enter: { 'power-on': { mfd: 'tgp-t' } },
     slew: [
       { step: 'tgp-slew', on: 'tgp-b-soi', free: 'tgp-b-soi-cz', done: 'tgp-b-soi-cz', freeOnMove: true, ...TGP_SLEW_B },
       { step: 'mav-slew', on: 'wpn-d-b', free: 'wpn-d-b', done: 'wpn-d-b', display: 'left', ...MAV_D_SLEW3 },
@@ -541,10 +541,9 @@ const releaseRun = (key: string, sub: 'ccip' | 'ccrp', tRel: number, frameAt: (t
   span(step, tRel - 10, tRel, t => flown(frameAt(t), { left: `sms-${key}-${sub}-${t >= tRel - 0.001 ? to : from}` }), { ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE });
 const awayRun = (step: string, key: string, sub: 'ccip' | 'ccrp', frameAt: (s: number) => StrikeFrame, last = 'away'): Scan =>
   span(step, 0, 5, s => flown(frameAt(s), { left: `sms-${key}-${sub}-${last}` }), { ms: 5000, caption: 'after the release', prompt: AWAY_PROMPT });
-const bombAfter = (key: string, sub: 'ccip' | 'ccrp', last: 'away' | 'empty' = 'away'): Record<string, Pages> => ({
+const bombAfter = (key: string, sub: 'ccip' | 'ccrp'): Record<string, Pages> => ({
   'a-g': { x: { 'hud.master-mode': 'ccip' } },
   'master-arm': { left: `sms-${key}-${sub}-rdy`, x: { 'hud.master-arm': 'arm' } },
-  safe: { left: `sms-${key}-${sub}-${last}`, x: { 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none' }, r: { 'hud.roll': 0, 'sg.roll': 0, 'sg.bomb': 0, 'sg.since': -1, 'hud.pitch': GROUND.pitch, 'sg.pitch': GROUND.pitch, 'hud.fpm-elevation': -GROUND.pitch }, artwork: {} },
 });
 const ccrpModeAfter = (key: string, cue: Pages): Pages => ({ ...cue, left: `sms-${key}-ccrp`, x: { ...cue.x, 'hud.master-mode': 'ccrp' } });
 Object.assign(SCENARIOS, {
@@ -552,7 +551,7 @@ Object.assign(SCENARIOS, {
     ground: groundOf,
     initial: { left: 'sms-m82-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...ccip.start() } },
     after: {
-      ...bombAfter('m82', 'ccip', 'empty'),
+      ...bombAfter('m82', 'ccip'),
       'master-arm': flown(ccip.frame(0), { left: 'sms-m82-ccip-rdy', x: { 'hud.master-arm': 'arm' } }),
       release: flown(ccip.frame(ccip.tRel), { left: 'sms-m82-ccip-away' }),
       'pd-hold': flown(ccip.hold2(2)),

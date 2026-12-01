@@ -51,14 +51,6 @@ const masterArm = (arm: string) => ({
   do: { control: 'misc.master-arm', to: 'arm' }, confirm: 'ARM, RDY',
 });
 
-const safe = (remaining: string) => ({
-  id: 'safe', section: 'Make safe', title: 'Switches back', control: 'MISC panel; ICP, A-G',
-  action: 'Set MASTER ARM to OFF, then press A-G on the [ICP](term:icp) to go back to NAV.',
-  expect: `The [HUD](term:hud) is back in {{NAV|0}} and shows no master arm status. ${remaining}`,
-  evidence: G + ' 47, 99', hints: ['hud.master-mode'], panels: ['misc', 'icp', 'hud'],
-  do: { control: 'misc.master-arm', to: 'off' }, also: [{ control: 'icp.a-g', to: 'in' }], confirm: 'NAV, master arm off',
-});
-
 const hold = (extra: string) => ({
   id: 'hold', section: 'Release', title: 'Press and hold the release button', control: 'Weapon release button',
   action: 'When the solution cue starts down the line, about 10 seconds before the release, press and hold the {{weapon release button|0}} on the stick.',
@@ -99,7 +91,7 @@ const ccip: AircraftProcedure = {
   model: 'unguided-ccip',
   intro: `Scenario: a daytime attack on a truck parked by a road in the Syria map. You have rolled in at about 6,400 ft (4,900 ft above the ground) in a 30° dive at 450 knots on a 090° heading, about 1.6 NM short of the truck, with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page, the master arm switch is OFF and nothing is designated: CCIP needs no designation, only your eye. ${SIM}`,
   description: 'Illustrated DCS F-16C unguided bomb delivery in CCIP: A-G and the SMS bomb page, master arm, the bomb fall line, pipper and pull-up anticipation cue, flying the pipper onto the target, release, and the post-designate technique.',
-  complete: 'CCIP delivered: one bomb dropped with the pipper on the truck, a second with the post-designate technique, and the jet is safe again',
+  complete: 'CCIP delivered: one bomb dropped with the pipper on the truck, a second with the post-designate technique',
   summary: [
     'CCIP shows where a bomb would land if released now: put the pipper on the target and press the release button.',
     'The pipper climbs the bomb fall line toward the flight path marker as you close; keep the marker above the pull-up anticipation cue or the bomb will be a dud.',
@@ -157,7 +149,6 @@ const ccip: AircraftProcedure = {
     { id: 'pd-pull-up', section: 'Post-designate CCIP', title: 'Pull up and break away', control: 'Stick',
       action: 'Pull up at once and take evasive action.', expect: 'The jet levels out and banks away from the target; the bomb has gone to the spot you designated.',
       caution: 'Fly away immediately to avoid the bomb’s fragments and enemy fire.', evidence: G + ' 627', panels: ['hud', 'left-mfd'], confirm: 'Clear of the target' },
-    safe('Both bombs are away.'),
   ],
 };
 
@@ -174,7 +165,7 @@ const ccrp: AircraftProcedure = {
   model: 'unguided-ccrp',
   intro: `Scenario: a daytime attack on a fictional ammunition store in the Syria map. Steerpoint 4, the target, was set before flight. You are level at 4,500 ft (3,000 ft above the ground) at 450 knots on a 030° track, about 5.8 NM short of the target, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page (the guide puts it on the right MFD; either works) and the master arm switch is OFF. ${SIM}`,
   description: 'Illustrated DCS F-16C unguided bomb delivery in CCRP: A-G, the CCRP sub-mode and the SMS bomb page, master arm, the steering line, solution cue and time to release, flying the marker onto the line, press and hold, and the automatic release.',
-  complete: 'CCRP delivered: the bomb has come off at the computed release point and the jet is safe again',
+  complete: 'CCRP delivered: the bomb has come off at the computed release point and the jet has pulled off',
   summary: [
     'CCRP computes the release point for a designated target, here the selected steerpoint, and releases the bombs for you.',
     'Fly the flight path marker onto the steering line, press and hold the release button when the solution cue starts down, and keep both until the bombs come off.',
@@ -199,7 +190,6 @@ const ccrp: AircraftProcedure = {
     { id: 'pull-up', section: 'Release', title: 'Pull up and break away', control: 'Stick',
       action: 'Pull up at once and take evasive action.', expect: 'The jet levels out and banks away from the target; the bomb falls to the point the computer chose.',
       caution: 'Fly away immediately to avoid the bomb’s fragments and enemy fire.', evidence: G + ' 630', panels: ['hud'], confirm: 'Clear of the target' },
-    safe('One bomb is still on station 7.'),
   ],
 };
 
@@ -216,7 +206,7 @@ const popup: AircraftProcedure = {
   model: 'unguided-popup',
   intro: `Scenario: a daytime attack on a fictional fuel depot in the Syria map, hidden behind a ridge. Steerpoint 4 is the target. The visual reference point (VRP), a road junction short of the ridge, a pull-up point (PUP) and an offset aimpoint (OA1), a hilltop that marks the pull-down point, were planned before flight on the TGT-TO-VRP and TGT-TO-PUP DED pages and the DEST OA1 page, with VRP and PUP enabled. You are at 1,500 ft (500 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 AIR retarded bombs on stations 3 and 7. The master arm is OFF. ${SIM} The pull-up and pull-down are shown by what the HUD shows at each stage, not flown.`,
   description: 'Illustrated DCS F-16C offset pop-up attack with unguided retarded bombs: CCRP and the VRP and PUP sighting symbols, overflying the reference point, the pull-up point, the apex, pull-down onto the target and the release.',
-  complete: 'Pop-up delivered: the retarded bomb was released in the dive and the jet has pulled off and made safe',
+  complete: 'Pop-up delivered: the retarded bomb was released in the dive and the jet has pulled off',
   summary: [
     'A pop-up from low altitude gives you time to see the target; the pull-up point tells you where to start it.',
     'Overfly the visual reference point and press TMS forward (short) to shift the target, pull-up point and offset aimpoints so that the HUD symbols match the ground.',
@@ -269,7 +259,6 @@ const popup: AircraftProcedure = {
     { id: 'pull-off', section: 'Release', title: 'Pull off the target', control: 'Stick',
       action: 'Pull off the target.', expect: 'The retarded bomb falls behind the jet; the ballute slows it so the jet is clear of the blast.',
       caution: 'Pull off at once to avoid weapon effects and enemy fire, and watch the minimum safe altitude.', evidence: G + ' 288, 630', panels: ['hud'], confirm: 'Clear of the target' },
-    safe('One bomb is still on station 7.'),
   ],
 };
 
@@ -286,7 +275,7 @@ const toss: AircraftProcedure = {
   model: 'unguided-toss',
   intro: `Scenario: a daytime attack on a fictional radar site in the Syria map. Steerpoint 4, the target, was set before flight and a pull-up point (PUP) was planned short of it, with VRP and PUP enabled on the TGT-TO-VRP and TGT-TO-PUP DED pages (an assumption: the guide gives no toss procedure). You are at 1,500 ft (500 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The master arm is OFF. ${SIM} The climb is shown by what the HUD shows at each stage, not flown.`,
   description: 'Illustrated DCS F-16C toss (loft) bombing with unguided bombs in CCRP: the low-level run-in, the pull-up point, releasing in the climb along the steering line, and turning away.',
-  complete: 'Toss delivered: the bomb was released in the climb and the jet has turned away and made safe',
+  complete: 'Toss delivered: the bomb was released in the climb and the jet has turned away',
   summary: [
     'Toss bombing releases the bomb in a climb, which adds range to the bomb’s ballistic path.',
     'CCRP does the computing: fly the marker on the steering line, keep the release button held, and the bombs come off at the computed point, in the climb.',
@@ -318,7 +307,6 @@ const toss: AircraftProcedure = {
       action: 'Roll away and level off once the bomb has gone.',
       expect: 'The jet turns away from the target area and goes back to low level. The bomb flies on to the target.',
       caution: 'Turn away at once after the release to avoid enemy weapons in the target area.', evidence: G + ' 289', panels: ['hud'], confirm: 'Turned away' },
-    safe('One bomb is still on station 7.'),
   ],
 };
 
