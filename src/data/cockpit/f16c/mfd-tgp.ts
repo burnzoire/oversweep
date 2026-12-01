@@ -124,6 +124,12 @@ const tgpD: Page[] = [
   ...['1', '2', 'T', 'C'].map(l => tgp(`tgp-t-${l}`, STPT5, true, false, { mbc: l, next: '7', ...PT1, cz: true })),
   tgp('tgp-t-3', STPT5, true, false, { mbc: 'S', next: '3', ...PT1, cz: true }),
 ];
+/** Block letters L, T, P and R for status words that flash (words cannot): 7 px wide, 10 high, from the top left, 10 px apart. */
+const GLYPHS: Record<string, P[][]> = {
+  L: [[[0, 0], [0, 10], [7, 10]]], T: [[[0, 0], [7, 0]], [[3.5, 0], [3.5, 10]]],
+  P: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]]], R: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]], [[3, 5], [7, 10]]],
+};
+const glyph = (t: string, x: number, y: number) => [...t].map((c, i) => GLYPHS[c].map(line => poly(line.map(([u, v]) => [x + i * 10 + u, y + v] as P))).join('')).join('');
 /* ------------------------------------------------------- GBU-12 laser delivery: pod pictures drawn from shapes (tgp-scene.ts) */
 
 /**
@@ -180,7 +186,7 @@ export function gbTgpPage(id: string, g: Gb): Page {
   const picture = `<g transform="translate(${+mm(X[0] - SC[0]).toFixed(3)} ${+mm(X[1] - SC[1]).toFixed(3)})">${tgpScene(g.view, g.scene)}</g>`;
   return {
     id, words, marks: (g.track ? CROSS_SMALL : CROSS) + (narrow ? '' : BRACKETS) + NORTH, fills: NORTH_FILL, fine: g.soi ? FRAME : '',
-    paths: [{ d: ARS, c: 'cyan' }, ...(g.laser === 'firing' ? [{ d: poly([[340, 506], [340, 516], [348, 516]]), c: 'white' as const, blink: true }] : [])],
+    paths: [{ d: ARS, c: 'cyan' }, ...(g.laser === 'firing' ? [{ d: glyph('L', 340, 506), c: 'white' as const, blink: true }] : [])],
     scene: picture,
     ...(g.pan ? { pan: true, cursor: { d: '', at: g.pan } } : {}),
   };
@@ -268,12 +274,6 @@ const PIP_HALF = GLASS / 2;
 const inv = (t: string, x: number, y: number, a: Word['a'] = 'middle'): Word => w(t, x, y, a, true);
 const stackInv = (t: string, x: number, y: number, on: boolean) => [...t].map((ch, k) => w(ch, x, y + (k - (t.length - 1) / 2) * 17, undefined, on));
 
-/** Block letters L, T, P and R for status words that flash (words cannot): 7 px wide, 10 high, from the top left, 10 px apart. */
-const GLYPHS: Record<string, P[][]> = {
-  L: [[[0, 0], [0, 10], [7, 10]]], T: [[[0, 0], [7, 0]], [[3.5, 0], [3.5, 10]]],
-  P: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]]], R: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]], [[3, 5], [7, 10]]],
-};
-const glyph = (t: string, x: number, y: number) => [...t].map((c, i) => GLYPHS[c].map(line => poly(line.map(([u, v]) => [x + i * 10 + u, y + v] as P))).join('')).join('');
 export function tgPage(id: string, g: Tg): Page {
   const mode = g.mode ?? 'A-G', stby = mode === 'STBY', air = mode === 'A-A', sensor = g.sensor ?? 'whot';
   const trk = g.trackMode, spi = GB_SPI[g.spi], lst = g.lst, laserMode = g.laserMode ?? 'CMBT';
