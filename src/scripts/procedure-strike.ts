@@ -106,7 +106,10 @@ const POP_ERR: [number, number] = [190, 130];
 const popPath = (() => {
   const make = (hold: number) => {
     const t2 = 2 + hold, tD = t2 + 4;
-    const plan: Plan = { start: { x: 0, y: -20500, h: 200, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]], roll: [[0, 0], [t2 - 0.5, 0], [t2 + 1.5, 135], [tD, 135], [tD + 2.5, 0], [60, 0]] };
+    const planFor = (hdg: number): Plan => ({ start: { x: 0, y: -20500, h: 200, hdg, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]], roll: [[0, 0], [t2 - 0.5, 0], [t2 + 1.5, 135], [tD, 135], [tD + 2.5, 0], [60, 0]] });
+    let lo = -6, hi = 2;
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (makePath(planFor(m))(tD + 12).x > 0) hi = m; else lo = m; }
+    const plan = planFor((lo + hi) / 2);
     const tRel = tD + 12, f = makePath(plan)(tRel), [ix, iy] = impact(f, AIR);
     return { plan, t2, tD, tRel, miss: iy * Math.cos(f.hdg * Math.PI / 180) + ix * Math.sin(f.hdg * Math.PI / 180) };
   };
