@@ -116,11 +116,14 @@ const popPath = (() => {
   return { ...best, path: makePath(best.plan) };
 })();
 const OA: [number, number] = (() => { const f = popPath.path(popPath.t2 + 1); return [f.x + 650, f.y]; })();
-const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: number): Frame => {
+const popSymbols = (t: number, designated: boolean) => {
   const fl = popPath.path(t), pitch = fl.gam + AOA, e = designated ? [0, 0] : POP_ERR;
   const sym = (x: number, y: number) => onHud(fl, pitch, [x + e[0], y + e[1], 0]);
   const pup = sym(0, -20500), oa = sym(OA[0], OA[1]), tgt = sym(0, 0);
-  const edge = !inGlass(pup);
+  return { fl, pup, oa, tgt, edge: !inGlass(pup) };
+};
+const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: number): Frame => {
+  const { fl, pup, oa, tgt, edge } = popSymbols(t, designated);
   const ttr = ttrNow ?? clamp(tRel - t, 0, 40);
   const cue = popCue({
     id: 'pop-run', sl: tgt ? clamp(tgt[0], -9, 9) : 0, ttr,
@@ -130,8 +133,9 @@ const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: 
   return frame(readings(fl, 90, true), cue, 'pop-toss');
 };
 export const popup = {
-  rp: -(POP_RP[1] - -20500) / 810, t2: popPath.t2, tD: popPath.tD, tRel: popPath.tRel,
+  rp: (POP_RP[1] + 20500) / 810, t2: popPath.t2, tD: popPath.tD, tRel: popPath.tRel,
   frame: popFrame,
+  symbols: popSymbols,
   away: away(popPath.path, popPath.tRel, AIR, 90, true, 3, 30),
   releaseFrame: (t: number) => ccrpFrame(popPath.path, popPath.tRel, t, 90, true),
   start: () => readings(popPath.path(-16), 90, true),

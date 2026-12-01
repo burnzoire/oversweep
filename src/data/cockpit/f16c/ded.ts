@@ -184,42 +184,53 @@ const LASR_PAGES: SPage[] = [
  * Pop-up planning pages (guide pp. 347-348 figures for TGT-TO-VRP and TGT-TO-PUP, p. 214 figures for DEST OA1): the
  * numbers are the briefing card of the offset pop-up procedure (illustrative). TGT-TO-VRP and TGT-TO-PUP show the title
  * between asterisks (the text highlighted once the mode is enabled), then TGT with the up/down arrow, TBRG, RNG and
- * ELEV; DEST OA1 shows the steerpoint with its arrow, then RNG, BRG and ELEV. The guide does not show every state:
- * the focus asterisks on a value are drawn like the STPT page's, and the P3> / P1> page tag is left off.
+ * ELEV; DEST OA1 shows the steerpoint with its arrow, then RNG, BRG and ELEV. A field being typed is highlighted whole
+ * with its asterisks and shows the digits typed so far, which the guide does not show (as on the STPT page). The
+ * first DEST page is drawn from the guide's UTM DEST figure, whose steerpoint there is 21; the P1>, P2> tags are kept
+ * only where the figures show them.
  */
-type PopPage = 'vrp' | 'pup';
-const popValue = (label: string, value: string, focus: boolean) => `   ${label.padEnd(5)}` + (focus ? `{*}${value.padStart(9)}{*}` : `${value.padStart(10)} `);
-const popLines = (page: PopPage, v: { brg: string; rng: string; elev: string }, mode: { on?: boolean; focus?: 'title' | 'brg' | 'rng' | 'elev' }) => {
-  const name = page === 'vrp' ? 'TGT-TO-VRP' : 'TGT-TO-PUP';
+type PopKind = 'oa1' | 'vrp' | 'pup';
+type PopVals = Record<string, string>;
+const popValue = (label: string, value: string, focus: boolean, typed?: string) =>
+  `   ${label.padEnd(5)}` + (typed !== undefined ? `{*${typed.padStart(9)}*}` : focus ? `{*}${value.padStart(9)}{*}` : `${value.padStart(10)} `);
+const popRender = (kind: PopKind) => (v: PopVals, focus?: string, typed?: string, on = false) => {
+  if (kind === 'oa1') {
+    return ['DEST OA1{*} 4{*}^', ...['rng', 'brg', 'elev'].map(f => popValue(f.toUpperCase(), v[f], focus === f, focus === f ? typed : undefined))];
+  }
+  const name = kind === 'vrp' ? 'TGT-TO-VRP' : 'TGT-TO-PUP';
   return [
-    '    ' + (mode.on ? `{*${name}*}` : mode.focus === 'title' ? `{*}${name}{*}` : ` ${name} `),
+    '    ' + (on ? `{*${name}*}` : focus === 'title' ? `{*}${name}{*}` : ` ${name} `),
     '   TGT   4 ^',
-    popValue('TBRG', v.brg, mode.focus === 'brg'),
-    popValue('RNG', v.rng, mode.focus === 'rng'),
-    popValue('ELEV', v.elev, mode.focus === 'elev'),
+    ...['brg', 'rng', 'elev'].map(f => popValue(f === 'brg' ? 'TBRG' : f.toUpperCase(), v[f], focus === f, focus === f ? typed : undefined)),
   ];
 };
-const oaLines = (v: { rng: string; brg: string; elev: string }, focus?: 'rng' | 'brg' | 'elev') => [
-  'DEST OA1{*} 4{*}^',
-  popValue('RNG', v.rng, focus === 'rng'),
-  popValue('BRG', v.brg, focus === 'brg'),
-  popValue('ELEV', v.elev, focus === 'elev'),
-];
-const NONE = { brg: '0.0°', rng: '0FT', elev: '0FT' };
-const VRP_DATA = { brg: '270.0°', rng: '25500FT', elev: '0FT' }, PUP_DATA = { brg: '270.0°', rng: '20500FT', elev: '0FT' };
-const OA_NONE = { rng: '0 FT', brg: '0.0°', elev: '0FT' }, OA_RNG = { ...OA_NONE, rng: '14000FT' }, OA_BRG = { ...OA_RNG, brg: '268.0°' }, OA_ALL = { ...OA_BRG, elev: '1500FT' };
-const POP_PAGES: SPage[] = [
-  { id: 'oa1-0', label: 'DEST OA1 page: steerpoint 4, nothing entered', lines: oaLines(OA_NONE) },
-  { id: 'oa1-rng-done', label: 'DEST OA1: range 14000 ft entered', lines: oaLines(OA_RNG) },
-  { id: 'oa1-brg-done', label: 'DEST OA1: bearing 268.0° entered', lines: oaLines(OA_BRG) },
-  { id: 'oa1-done', label: 'DEST OA1: elevation 1500 ft entered', lines: oaLines(OA_ALL) },
-  { id: 'vrp-0', label: 'TGT-TO-VRP page: target 4, nothing entered', lines: popLines('vrp', NONE, {}) },
-  { id: 'vrp-set', label: 'TGT-TO-VRP: reference point entered, VRP off', lines: popLines('vrp', VRP_DATA, {}) },
-  { id: 'vrp-on', label: 'TGT-TO-VRP: VRP enabled', lines: popLines('vrp', VRP_DATA, { on: true }) },
-  { id: 'pup-0', label: 'TGT-TO-PUP page: target 4, nothing entered', lines: popLines('pup', NONE, {}) },
-  { id: 'pup-set', label: 'TGT-TO-PUP: pull-up point entered, PUP off', lines: popLines('pup', PUP_DATA, {}) },
-  { id: 'pup-on', label: 'TGT-TO-PUP: PUP enabled', lines: popLines('pup', PUP_DATA, { on: true }) },
-];
+const fmtBrg = (d: string) => `${d.slice(0, 3)}.${d.slice(3)}°`;
+/** The pages while one field is entered: asterisks on it (`-0`), the digits typed so far (`-1`…), then accepted (`-done`). */
+const popField = (kind: PopKind, field: string, digits: string, before: PopVals, format: (d: string) => string): { pages: SPage[]; after: PopVals } => {
+  const draw = popRender(kind), name = field === 'brg' && kind !== 'oa1' ? 'bearing' : { rng: 'range', brg: 'bearing', elev: 'elevation' }[field]!;
+  const pages: SPage[] = [{ id: `${kind}-${field}-0`, label: `${kind.toUpperCase()}: asterisks on the ${name}`, lines: draw(before, field) }];
+  [...digits].forEach((_, n) => pages.push({ id: `${kind}-${field}-${n + 1}`, label: `${kind.toUpperCase()}: typing the ${name} (key ${n + 1} of ${digits.length})`, lines: draw(before, field, digits.slice(0, n + 1)) }));
+  const after = { ...before, [field]: format(digits) };
+  pages.push({ id: `${kind}-${field}-done`, label: `${kind.toUpperCase()}: ${name} accepted`, lines: draw(after, field) });
+  return { pages, after };
+};
+const POP_PAGES: SPage[] = (() => {
+  const out: SPage[] = [
+    { id: 'dest-utm', label: 'DEST page 1: steerpoint 4 selected', lines: ['UTM DEST{*} 4{*}^', '   GRID  31N   CNVRT', '   SQUARE  AA', 'EAST/NORTH', '  66021/00000    P1>'] },
+    { id: 'dest-dir', label: 'DEST DIR page: steerpoint 4', lines: ['DEST DIR{*} 4{*}^', `    LAT ${SP4.lat}`, `    LNG ${SP4.lon}`, `   ELEV ${SP4.elev}`, `    TOS ${SP4.tos}  P2>`] },
+  ];
+  const oa0: PopVals = { rng: '0 FT', brg: '0.0°', elev: '0FT' }, none: PopVals = { brg: '0.0°', rng: '0FT', elev: '0FT' };
+  out.push({ id: 'oa1-0', label: 'DEST OA1 page: steerpoint 4, nothing entered', lines: popRender('oa1')(oa0) });
+  const rng = popField('oa1', 'rng', '14000', oa0, d => `${d} FT`), brg = popField('oa1', 'brg', '2680', rng.after, fmtBrg), elev = popField('oa1', 'elev', '1500', brg.after, d => `${d}FT`);
+  out.push(...rng.pages, ...brg.pages, ...elev.pages);
+  for (const [kind, range] of [['vrp', '25500'], ['pup', '20500']] as const) {
+    const draw = popRender(kind), tb = popField(kind, 'brg', '2700', none, fmtBrg), rg = popField(kind, 'rng', range, tb.after, d => `${d}FT`);
+    out.push({ id: `${kind}-0`, label: `TGT-TO-${kind.toUpperCase()} page: target 4, nothing entered`, lines: draw(none) }, ...tb.pages, ...rg.pages,
+      { id: `${kind}-title`, label: `TGT-TO-${kind.toUpperCase()}: asterisks on the title`, lines: draw(rg.after, 'title') },
+      { id: `${kind}-on`, label: `TGT-TO-${kind.toUpperCase()}: ${kind.toUpperCase()} enabled`, lines: draw(rg.after, undefined, undefined, true) });
+  }
+  return out;
+})();
 
 /**
  * MARK page states for the markpoint procedure, laid out as the guide's MARK figures show them (p. 219 figure, 550 x
