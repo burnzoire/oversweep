@@ -64,8 +64,12 @@ interface Scenario {
 interface Dial { step: string; control: string; page: string; ok: string[]; /** Positions where the thing looked for shows, but off `ok`. */ seen: string[]; display: 'left' | 'right'; prompt: string; near: string; done: string }
 /** A slew: from page `on` (drawn as `free` while slewed), ending on `done` once the cursor is within `reach` of `target`. Several may run, one per step. */
 interface Slew { /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean }
-/** `advance`: the step has no button; it moves on by itself when the playback ends. */
-interface ScanTiming { step: string; secs: number[]; ms: number; caption: string; display?: 'left' | 'right'; prompt?: string; advance?: boolean }
+/**
+ * `advance`: the step has no button; it moves on by itself when the playback ends.
+ * `hold`: the playback runs only while the reader holds this control (pausing when it is let go, with `holdPrompt`), and its
+ * Play button and scrubber stay off until it has played through.
+ */
+interface ScanTiming { step: string; secs: number[]; ms: number; caption: string; display?: 'left' | 'right'; prompt?: string; advance?: boolean; hold?: { control: string; to: string }; holdPrompt?: string }
 /** Whether a control is at a position now (the trigger the reader is still holding). */
 type Held = (control: string, to: string) => boolean;
 type Scan = ScanTiming & (
@@ -418,7 +422,8 @@ const SCENARIOS: Record<string, Scenario> = {
       },
       // The laser is on from 12 s before the hit; the picture turns over as the jet passes the target, and the bomb hits just after.
       {
-        step: 'impact', secs: [GB_LASE_S, GB_STOP_S], ms: 8000, advance: true, caption: 'after the release', prompt: 'Watch the pod flip as you pass the target, and the hit just after. Replay it or drag through it below.',
+        step: 'impact', secs: [GB_LASE_S, GB_STOP_S], ms: 8000, advance: true, caption: 'after the release', prompt: 'Keep the trigger held and watch the pod flip as you pass the target, and the hit just after.',
+        hold: { control: 'stick.trigger', to: 'first' }, holdPrompt: 'The laser is off. Pull the trigger to the first detent and hold it: the bomb needs the laser until the hit, so the run waits.',
         sample: (s, held) => {
           const lasing = held('stick.trigger', 'first');
           return { mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s, lasing)) }, x: { 'hud.slant-range-source': lasing ? 'l' : 't' }, r: { 'hud.slant-range': gbRange(s) } };
@@ -771,6 +776,9 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     scrub.setAttribute('aria-valuetext', `${mmss(t)} ${caption}`);
   }
   const redrawFrame = () => seek(t);
+  const holdOf = () => (scanning ? scanOf()?.hold : undefined);
+  const holding = () => { const h = holdOf(); return !h || pos[h.control] === h.to; };
+  const syncPlayer = () => { playBtn.disabled = scrub.disabled = !!holdOf(); };
   function setPlaying(on: boolean) {
     cancelAnimationFrame(frame);
     playBtn.dataset.state = on ? 'pause' : t >= +scrub.max ? 'replay' : 'play';
@@ -781,6 +789,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     const rate = (+scrub.max - +scrub.min) / duration;
     lastFrame = performance.now();
     const tick = (now: number) => {
+      if (!holding()) { setPlaying(false); redrawFrame(); say(scanOf()!.holdPrompt!, true); return; }
       seek(t + (now - lastFrame) * rate); lastFrame = now;
       if (t >= +scrub.max) {
         setPlaying(false);
@@ -799,6 +808,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
    */
   function scanDone() {
     scanning = false;
+    syncPlayer();
     render();
     const next = cfg.steps[step + 1]?.do;
     if (!scanOf()?.advance || cfg.steps[step].confirm) return;
@@ -818,19 +828,20 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     scrub.max = String(secs[secs.length - 1]);
     scrub.step = continuous ? '0.01' : '1';
     player.hidden = false;
-    scanning = true; render();
+    scanning = true; render(); syncPlayer();
     seek(+scrub.min);
-    if (reduced.matches) { seek(+scrub.max); setPlaying(false); scanDone(); return; }
+    if (!holding()) { setPlaying(false); say(scanOf()!.holdPrompt!, true); return; }
+    if (reduced.matches && !holdOf()) { seek(+scrub.max); setPlaying(false); scanDone(); return; }
     setPlaying(true);
   }
   playBtn.addEventListener('click', () => {
-    if (player.hidden) return;
+    if (player.hidden || holdOf()) return;
     if (playBtn.dataset.state === 'pause') { setPlaying(false); return; }
     if (t >= +scrub.max) seek(+scrub.min);
     setPlaying(true);
   });
   scrub.addEventListener('input', () => {
-    if (player.hidden) return;
+    if (player.hidden || holdOf()) return;
     cancelAnimationFrame(frame); seek(+scrub.value); setPlaying(false);
     if (scanning && t >= +scrub.max) scanDone();
   });
@@ -904,6 +915,11 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     const before = pos[key];
     pos[key] = d.position;
     // A control let go during a playback (the trigger held through the impact): redraw the frame for the new state.
+    const gate = holdOf();
+    if (gate && key === gate.control) {
+      if (d.phase === 'release') { setPlaying(false); redrawFrame(); say(scanOf()!.holdPrompt!, true); return; }
+      if (d.position === gate.to) { redrawFrame(); say(scanOf()!.prompt ?? ''); setPlaying(true); return; }
+    }
     if (scanning && scanOf()?.sample && d.phase === 'release') { redrawFrame(); return; }
     // Let go before a long press counted: in the jet that was a short press, which does something else.
     if (longPress && d.phase === 'release' && key === longPress.control) {
