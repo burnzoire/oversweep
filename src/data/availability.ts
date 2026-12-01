@@ -20,6 +20,7 @@ export interface Entry {
   trainer?: { title: string; href: string; experience: Experience };
   module?: Module;
   procedureStatus?: (typeof visibleProcedures)[number]['status'];
+  procedureAddedAt?: string;
   // A subject can split its modules into groups (Flight Fundamentals: fixed
   // and rotor wing); the subject page lists each group under its own heading.
   group?: string;
@@ -57,7 +58,7 @@ export const manualEntries: Entry[] = [
   })),
   ...visibleProcedures.map(p => ({
     id: p.id, title: p.title, objective: p.objective, applicability: p.applicability,
-    procedureStatus: p.status, href: procedureRoute(p), subject: 'aircraft-procedures', group: 'F-16C Viper',
+    procedureStatus: p.status, procedureAddedAt: p.addedAt, href: procedureRoute(p), subject: 'aircraft-procedures', group: 'F-16C Viper',
   })),
 ];
 

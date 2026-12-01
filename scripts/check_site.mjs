@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import { createServer } from "vite";
 import { fileURLToPath } from "node:url";
 import { loadExperiences } from "./check_experiences.mjs";
 import { loadModules } from "./check_modules.mjs";
@@ -108,17 +109,31 @@ for (const [filename, html] of pages) {
 
 const links = (html) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((match) => match[1]);
 const manualHome = pages.get(pageFile("manual"));
-const recentModules = manualHome.match(/<section[^>]* aria-labelledby="recent-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+const recentlyAdded = manualHome.match(/<section[^>]* aria-labelledby="recent-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1];
 const featuredAircraft = manualHome.match(/<section[^>]* aria-labelledby="aircraft-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1];
 const featuredModules = manualHome.match(/<section[^>]* aria-labelledby="featured-heading"[^>]*>([\s\S]*?)<\/main>/)?.[1];
-assert.ok(recentModules && featuredAircraft && featuredModules, "the Manual index should render all three homepage sections");
+assert.ok(recentlyAdded && featuredAircraft && featuredModules, "the Manual index should render all three homepage sections");
 const [modules, experiences] = await Promise.all([loadModules(), loadExperiences()]);
-const latestModuleLinks = [...modules, ...experiences.filter(({ module }) => module)]
+const vite = await createServer({
+  root,
+  configFile: false,
+  appType: "custom",
+  optimizeDeps: { noDiscovery: true, include: [] },
+  server: { middlewareMode: true, watch: null, ws: false },
+});
+const { procedures, procedureRoute } = await vite.ssrLoadModule("/src/data/aircraft-procedures.ts")
+  .finally(() => vite.close());
+const publicProcedures = procedures
+  .filter(({ status }) => status === "public-preview")
+  .map((procedure) => ({ id: procedure.id, addedAt: procedure.addedAt, route: procedureRoute(procedure) }));
+const publishedModules = [...modules, ...experiences.filter(({ module }) => module)]
   .filter(({ publication }) => publication === "published")
+  .map(({ id, addedAt, subject, slug }) => ({ id, addedAt, route: `manual/${subject}/${slug}/` }));
+const latestLinks = [...publishedModules, ...publicProcedures]
   .sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.id.localeCompare(b.id))
   .slice(0, 3)
-  .map(({ subject, slug }) => `${base}manual/${subject}/${slug}/`);
-assert.deepEqual(links(recentModules), latestModuleLinks, "the Manual index should link to the three latest published modules in order");
+  .map(({ route }) => base + route);
+assert.deepEqual(links(recentlyAdded), latestLinks, "the Manual index should link to the three latest published modules and procedures in order");
 assert.match(featuredAircraft, /<img\b/, "the featured aircraft should have a photo");
 assert.equal(links(featuredAircraft).length, 1, "the featured aircraft should link to its guide");
 assert.equal(new Set(links(featuredModules).filter((href) => href.startsWith(`${base}manual/`))).size, 3,
