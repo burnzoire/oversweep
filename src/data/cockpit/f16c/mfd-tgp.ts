@@ -262,6 +262,12 @@ const PIP_HALF = GLASS / 2;
 const inv = (t: string, x: number, y: number, a: Word['a'] = 'middle'): Word => w(t, x, y, a, true);
 const stackInv = (t: string, x: number, y: number, on: boolean) => [...t].map((ch, k) => w(ch, x, y + (k - (t.length - 1) / 2) * 17, undefined, on));
 
+/** Block letters L, T, P and R for status words that flash (words cannot): 7 px wide, 10 high, from the top left, 10 px apart. */
+const GLYPHS: Record<string, P[][]> = {
+  L: [[[0, 0], [0, 10], [7, 10]]], T: [[[0, 0], [7, 0]], [[3.5, 0], [3.5, 10]]],
+  P: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]]], R: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]], [[3, 5], [7, 10]]],
+};
+const glyph = (t: string, x: number, y: number) => [...t].map((c, i) => GLYPHS[c].map(line => poly(line.map(([u, v]) => [x + i * 10 + u, y + v] as P))).join('')).join('');
 export function tgPage(id: string, g: Tg): Page {
   const mode = g.mode ?? 'A-G', stby = mode === 'STBY', air = mode === 'A-A', sensor = g.sensor ?? 'whot';
   const trk = g.trackMode, spi = GB_SPI[g.spi], lst = g.lst, laserMode = g.laserMode ?? 'CMBT';
@@ -270,7 +276,7 @@ export function tgPage(id: string, g: Tg): Page {
   const meter = Math.round((1139 * g.nm) / 44.1 * (fov / FOV.wide) / zoom);
   const fovWord = g.fov ?? (wide ? 'WIDE' : narrow ? 'NARO' : 'TV');
   const polWord = g.polarity ?? { whot: 'WHOT', bhot: 'BHOT', tv: 'TV' }[sensor];
-  const range = [sm(g.range, 167.5, 511, 'start'), ...(quiet ? [] : [sm(String(meter), 441.5, 313.5, 'start')]), sm('18600', 531, 144, 'end')];
+  const range = [sm(g.range, 167.5, 511, 'start'), ...(quiet ? [] : [sm(String(meter), 441.5, 313.5, 'start')]), sm('13700', 531, 144, 'end')];
   const words: Word[] = [
     w(mode, 186, 117.5), ...(stby ? [] : [w('PTR', 258, 117.5, undefined, !!g.ptr), w(fovWord, 332, 117.5)]), w('OVRD', 405, 117.5, undefined, !!g.ovrd), w('CNTL', 478, 117.5),
     ...(stby ? [] : [w(`${zoom.toFixed(1)}X`, 332.5, 144), w(polWord, 551.5, 186, 'end')]),
@@ -282,9 +288,9 @@ export function tgPage(id: string, g: Tg): Page {
       ...range, sm(clock((g.nm / 480) * 3600), 520, 492.5, 'end'),
     ]),
     ...(g.laser && g.laser !== 'off' ? [sm(laserMode, 232, 511, 'start'), ...(laserMode === 'CMBT' ? [sm('1564', 288, 511, 'start')] : []), ...(g.laser === 'armed' ? [sm(laserMode === 'CMBT' ? 'L' : 'T', 340, 511, 'start')] : [])] : []),
-    ...(trk && !quiet && !lst ? [sm(`IR ${trk}`, 344, 482, 'middle')] : []),
+    ...(trk && !quiet && !lst ? [sm(`${sensor === 'tv' ? 'TV' : 'IR'} ${trk}`, 344, 482, 'middle')] : []),
     ...(lst ? [sm({ search: 'LSRCH', detect: 'DETECT', track: 'LTRACK' }[lst], 344, 482, 'middle')] : []),
-    ...(g.ptr && !quiet ? [sm('PTR', 344, 497, 'middle')] : []),
+    ...(g.ptr === 'on' && !quiet ? [sm('PTR', 344, 497, 'middle')] : []),
     ...(xr ? [w(`${narrow ? 'N' : 'W'}-XR`, 551.5, 215, 'end')] : []),
     ...(g.mask === 'masked' ? [w('M', 332, 372)] : []),
     ...hadBottom('TGP'),
@@ -294,11 +300,11 @@ export function tgPage(id: string, g: Tg): Page {
   const crossShown = stby || quiet ? '' : cross;
   const boxes = g.mt && !quiet ? g.mt.targets.map((t, i) => { const p = glassPx(podPoint(view, t)); return i === g.mt!.selected ? circleAt(p, 11) : squareAt(p, 7); }).join('') : '';
   const marks = (g.mask === 'warn' ? '' : crossShown) + (trk === 'POINT' && !quiet ? TRACK_BOX : '') + (wide && zoom === 1 && !stby && !air ? BRACKETS : '') +
-    (stby || air ? '' : NORTH) + (xr ? XR_BOX : '') + boxes + (g.sai && !stby ? SAI_BOX + squareAt([SAI_AT[0] + g.sai[0] * 10, SAI_AT[1] + g.sai[1] * 10], 2) : '');
+    (stby || air ? '' : NORTH) + (xr === 'done' ? XR_BOX : '') + boxes + (g.sai && !stby ? SAI_BOX + squareAt([SAI_AT[0] + g.sai[0] * 10, SAI_AT[1] + g.sai[1] * 10], 2) : '');
   let scene = '';
   if (!g.blank && !stby && g.mask !== 'masked' && lst !== 'search' && lst !== 'detect') {
     scene = recolour(g.picture ?? tgpScene(view, g.scene), sensor);
-    if (g.pip) scene += `<clipPath id="tgp-pip"><rect x="${-PIP_HALF}" y="${-PIP_HALF}" width="${2 * PIP_HALF}" height="${2 * PIP_HALF}"/></clipPath><g clip-path="url(#tgp-pip)">${recolour(tgpScene({ ...g.view, fov: 0.5 }, g.scene), 'tv')}</g>` +
+    if (g.pip) scene += `<clipPath id="tgp-pip"><rect x="${-PIP_HALF}" y="${-PIP_HALF}" width="${2 * PIP_HALF}" height="${2 * PIP_HALF}"/></clipPath><g clip-path="url(#tgp-pip)"><g transform="scale(0.5)">${recolour(tgpScene({ ...g.view, fov: 0.5 }, g.scene), 'tv')}</g></g>` +
       `<rect x="${-PIP_HALF}" y="${-PIP_HALF}" width="${2 * PIP_HALF}" height="${2 * PIP_HALF}" fill="none" stroke="#ffffff" stroke-width="0.35"/>`;
     if (g.spot) scene += laserSpot(g.spot);
     if (xr === 'proc') scene = `<filter id="tgp-soft"><feGaussianBlur stdDeviation="0.7"/></filter><g filter="url(#tgp-soft)">${scene}</g>`;
@@ -307,7 +313,7 @@ export function tgPage(id: string, g: Tg): Page {
   return {
     id, words, marks, fills: stby || air ? '' : NORTH_FILL, fine: g.soi ? FRAME : '',
     ...(g.mask === 'warn' ? { flash: crossShown } : xr === 'proc' ? { flash: XR_BOX } : {}),
-    paths: [{ d: ARS, c: 'cyan' }, ...(g.laser === 'firing' || g.ptr === 'firing' ? [{ d: poly([[340, 506], [340, 516], [348, 516]]), c: 'white' as const, blink: true }] : [])],
+    paths: [{ d: ARS, c: 'cyan' }, ...(g.laser === 'firing' ? [{ d: glyph(laserMode === 'CMBT' ? 'L' : 'T', 340, 506), c: 'white' as const, blink: true }] : []), ...(g.ptr === 'firing' ? [{ d: glyph('PTR', 330, 492), c: 'white' as const, blink: true }] : [])],
     ...(picture ? { scene: picture } : {}),
     ...(g.pan ? { pan: true, cursor: { d: '', at: g.pan } } : {}),
   };

@@ -429,7 +429,7 @@ const SCENARIOS: Record<string, Scenario> = {
     after: {
       power: { mfd: 'tg-ibit' }, menu: { mfd: 'tg-menu' }, ag: { mfd: 'tg-slave' }, ovrd: { mfd: 'tg-ovrd' }, 'ovrd-off': { mfd: 'tg-slave' },
       soi: { mfd: 'tg-soi', x: { 'hud.soi': 'off' } },
-      area: { mfd: 'tg-area', x: { 'hud.slant-range-source': 't' } }, narrow: { mfd: 'tg-narrow' }, point: { mfd: 'tg-point' }, wt: { mfd: 'tg-point-wt' }, inr: { mfd: 'tg-inr' },
+      area: { mfd: 'tg-area', x: { 'hud.slant-range-source': 't' } }, narrow: { mfd: 'tg-narrow' }, point: { mfd: 'tg-point' }, wt: { mfd: 'tg-point-wt' }, inr: { mfd: 'tg-inr' }, reacquire: { mfd: 'tg-point-wt' },
       bhot: { mfd: 'tg-bhot' }, tv: { mfd: 'tg-tv' }, 'pip-1': { mfd: 'tg-tv-wide' }, pip: { mfd: 'tg-pip' }, whot: { mfd: 'tg-whot' },
       'xr-on': { mfd: 'tg-xr-proc' }, 'xr-off': { mfd: 'tg-point-wt' }, declutter: { mfd: 'tg-declutter' }, 'declutter-release': { mfd: 'tg-point-wt' },
       cntl: { mfd: 'tg-cntl' }, mgc: { mfd: 'tg-cntl-mgc' }, 'cntl-back': { mfd: 'tg-point-wt' },
@@ -439,7 +439,8 @@ const SCENARIOS: Record<string, Scenario> = {
       'mt-on': { mfd: 'tg-mt-on' }, 'mt-add': { mfd: 'tg-mt-1' }, 'mt-cycle': { mfd: 'tg-mt-3' }, 'mt-off': { mfd: 'tg-n-point' },
       'slave-back': { mfd: 'tg-n-slave', x: { 'hud.slant-range-source': 'b' } }, cz: { mfd: 'tg-n-zero' },
       'lst-on': { mfd: 'tg-lst-1' }, 'lst-off': { mfd: 'tg-lst-off', x: { 'hud.harm-cues': 'none' } }, 'lst-point': { mfd: 'tg-n-point', x: { 'hud.slant-range-source': 't' } },
-      'ptr-on': { mfd: 'tg-ptr', x: { 'hud.laser': 'p' } }, 'ptr-fire': { mfd: 'tg-ptr-fire' }, 'ptr-release': { mfd: 'tg-n-point', x: { 'hud.laser': 'none' } },
+      'ptr-on': { mfd: 'tg-ptr', x: { 'hud.laser': 'p' } }, 'ptr-fire': { mfd: 'tg-ptr-fire', x: { 'hud.laser': 'none', 'hud.harm-cues': 'ptr-fire' } }, 'ptr-release': { mfd: 'tg-ptr', x: { 'hud.laser': 'p', 'hud.harm-cues': 'none' } },
+      'ptr-off': { mfd: 'tg-n-point', x: { 'hud.laser': 'none' } },
       mask: { mfd: 'tg-n-point', x: { 'hud.harm-cues': 'none' } },
       'aa-menu': { mfd: 'tg-menu' }, 'aa-select': { mfd: 'tg-aa' }, 'aa-track': { mfd: 'tg-aa-point' }, 'aa-menu2': { mfd: 'tg-menu' }, 'aa-back': { mfd: 'tg-n-zero' },
       stow: { mfd: 'tg-ovrd' }, 'power-off': { mfd: 'tg-off' },
@@ -461,7 +462,7 @@ const SCENARIOS: Record<string, Scenario> = {
       { step: 'xr-wait', secs: [0, 2, 4], ms: 1800, caption: 'of processing', prompt: 'Watch the picture while the XR processing runs. Replay it or drag through it below.', pages: [{ mfd: 'tg-xr-proc' }, { mfd: 'tg-xr-proc' }, { mfd: 'tg-xr-done' }] },
       {
         step: 'lst-scan', secs: [0, 2, 4, 6, 8], ms: 1600, caption: 'of searching', prompt: 'Watch the search, detection and track. Replay it or drag through it below.',
-        pages: [{ mfd: 'tg-lst-1' }, { mfd: 'tg-lst-2' }, { mfd: 'tg-lst-1' }, { mfd: 'tg-lst-det' }, { mfd: 'tg-lst-trk', x: { 'hud.harm-cues': 'tisl' } }],
+        pages: [{ mfd: 'tg-lst-1', x: { 'hud.harm-cues': 'none' } }, { mfd: 'tg-lst-2', x: { 'hud.harm-cues': 'none' } }, { mfd: 'tg-lst-1', x: { 'hud.harm-cues': 'none' } }, { mfd: 'tg-lst-det', x: { 'hud.harm-cues': 'none' } }, { mfd: 'tg-lst-trk', x: { 'hud.harm-cues': 'tisl' } }],
       },
       {
         step: 'mask', secs: [0, 5, 10], ms: 2200, caption: 'of the turn', prompt: 'Watch the pod as the turret reaches the fuselage. Replay it or drag through it below.',
