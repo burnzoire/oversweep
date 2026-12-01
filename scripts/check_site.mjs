@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadExperiences } from "./check_experiences.mjs";
+import { loadModules } from "./check_modules.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(root, "dist");
@@ -104,10 +106,27 @@ for (const [filename, html] of pages) {
   }
 }
 
+const links = (html) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((match) => match[1]);
+const manualHome = pages.get(pageFile("manual"));
+const recentModules = manualHome.match(/<section[^>]* aria-labelledby="recent-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+const featuredAircraft = manualHome.match(/<section[^>]* aria-labelledby="aircraft-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+const featuredModules = manualHome.match(/<section[^>]* aria-labelledby="featured-heading"[^>]*>([\s\S]*?)<\/main>/)?.[1];
+assert.ok(recentModules && featuredAircraft && featuredModules, "the Manual index should render all three homepage sections");
+const [modules, experiences] = await Promise.all([loadModules(), loadExperiences()]);
+const latestModuleLinks = [...modules, ...experiences.filter(({ module }) => module)]
+  .filter(({ publication }) => publication === "published")
+  .sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.id.localeCompare(b.id))
+  .slice(0, 3)
+  .map(({ subject, slug }) => `${base}manual/${subject}/${slug}/`);
+assert.deepEqual(links(recentModules), latestModuleLinks, "the Manual index should link to the three latest published modules in order");
+assert.match(featuredAircraft, /<img\b/, "the featured aircraft should have a photo");
+assert.equal(links(featuredAircraft).length, 1, "the featured aircraft should link to its guide");
+assert.equal(new Set(links(featuredModules).filter((href) => href.startsWith(`${base}manual/`))).size, 3,
+  "the Manual index should link to three distinct featured modules");
+
 // The compact index links every category. Only the current category is inlined
 // on a destination page; the other category trees are fetched on expansion.
 const encyclopediaMenu = (html) => html?.match(/<nav aria-label="Encyclopedia menu">([\s\S]*?)<\/nav>/)?.[1];
-const links = (html) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((match) => match[1]);
 const indexMenu = encyclopediaMenu(pages.get(pageFile("encyclopedia")));
 assert.ok(indexMenu, "the Encyclopedia index should have a menu");
 assert.deepEqual(links(indexMenu), encyclopediaCategories.map((route) => base + route));
