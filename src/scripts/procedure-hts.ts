@@ -25,7 +25,7 @@ import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/
 import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
-interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
+interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
 interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
@@ -440,15 +440,14 @@ const SCENARIOS: Record<string, Scenario> = {
       'slave-back': { mfd: 'tg-n-slave', x: { 'hud.slant-range-source': 'b' } }, cz: { mfd: 'tg-n-zero' },
       'lst-on': { mfd: 'tg-lst-1' }, 'lst-off': { mfd: 'tg-lst-off', x: { 'hud.harm-cues': 'none' } }, 'lst-point': { mfd: 'tg-n-point', x: { 'hud.slant-range-source': 't' } },
       'ptr-on': { mfd: 'tg-ptr', x: { 'hud.laser': 'p' } }, 'ptr-fire': { mfd: 'tg-ptr-fire', x: { 'hud.laser': 'none', 'hud.harm-cues': 'ptr-fire' } },       'ptr-off': { mfd: 'tg-n-point', x: { 'hud.laser': 'none' } },
+      'declutter-release': { mfd: 'tg-point-wt' }, 'fire-stop': { mfd: 'tg-n-trng', x: { 'hud.slant-range-source': 't' } },
+      'ptr-release': { mfd: 'tg-ptr', x: { 'hud.laser': 'p', 'hud.harm-cues': 'none' } },
       mask: { mfd: 'tg-n-point', x: { 'hud.harm-cues': 'none' } },
       'aa-menu': { mfd: 'tg-menu' }, 'aa-select': { mfd: 'tg-aa' }, 'aa-track': { mfd: 'tg-aa-point' }, 'aa-menu2': { mfd: 'tg-menu' }, 'aa-back': { mfd: 'tg-n-zero' },
       stow: { mfd: 'tg-ovrd' }, 'power-off': { mfd: 'tg-off' },
     },
     // Airborne from step 3; the jet closes to 7.2 NM for the laser.
     enter: {
-      'declutter-release': { mfd: 'tg-point-wt' },
-      'fire-stop': { mfd: 'tg-n-trng', x: { 'hud.slant-range-source': 't' } },
-      'ptr-release': { mfd: 'tg-ptr', x: { 'hud.laser': 'p', 'hud.harm-cues': 'none' } },
       'lasr-open': { mfd: 'tg-n-point', r: { 'hud.slant-range': 7.2, 'hud.steerpoint-distance': 7, 'hud.ttg': 54 } },
     },
     slew: { step: 'tgp-slew', on: 'tg-soi', free: 'tg-slew', done: 'tg-slew', freeOnMove: true, ...TGP_SLEW_G },
@@ -879,10 +878,10 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (t && d.phase === 'release') { indicate(); return; }
     const before = pos[key];
     pos[key] = d.position;
-    // Let go before a long press counted (TMS forward for a spotlight): in the jet that was a short press.
+    // Let go before a long press counted: in the jet that was a short press, which does something else.
     if (longPress && d.phase === 'release' && key === longPress.control) {
       clearTimeout(longPress.timer); longPress = null;
-      say('That was a short press: in the jet it bugs the contact in SAM. Hold TMS forward for the spotlight, then let go on the contact.', true);
+      say('That was a short press. Press it again and hold it for more than half a second, then let go.', true);
       indicate();
       return;
     }
@@ -899,11 +898,11 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
           return;
         }
       }
-      // A press whose next step lets go of the same switch is a long press (over 0.5 s, p. 84): it counts once held.
+      // A press that needs holding (`hold`), whose next step lets go of the same switch: it counts once held.
       const next = cfg.steps[step + 1]?.do;
-      if (d.phase === 'press' && next?.on === 'release' && next.control === want.control && next.to === want.to) {
+      if (d.phase === 'press' && want.hold && next?.on === 'release' && next.control === want.control && next.to === want.to) {
         const at = step;
-        longPress = { control: key, timer: setTimeout(() => { longPress = null; if (step === at && !finished && pos[key] === want.to) acted(want); }, 500) };
+        longPress = { control: key, timer: setTimeout(() => { longPress = null; if (step === at && !finished && pos[key] === want.to) acted(want); }, want.hold) };
         indicate();
         return;
       }
