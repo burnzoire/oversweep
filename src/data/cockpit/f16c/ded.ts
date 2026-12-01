@@ -170,6 +170,14 @@ const LASR_PAGES: SPage[] = [
   { id: 'lasr', label: 'LASR page: TGP code 1688, asterisks on it', lines: lasrLines('1688') },
   ...['1', '15', '156', '1564'].map((t, i) => ({ id: `lasr-t${i + 1}`, label: `LASR page: typing ${t} as the TGP code`, lines: lasrLines(t.padStart(4), true) })),
   { id: 'lasr-done', label: 'LASR page: TGP code 1564', lines: lasrLines('1564') },
+  ...(['lst', 'mode', 'trng'] as const).map(on => ({
+    id: `lasr-${on}`,
+    label: { lst: 'LASR page: asterisks on the LST code', mode: 'LASR page: asterisks on the A-G laser mode, CMBT', trng: 'LASR page: A-G laser mode TRNG' }[on],
+    lines: [
+      '        LASR         4^', ' TGP CODE  1564', on === 'lst' ? ' LST CODE  {*}1688{*}' : ' LST CODE   1688',
+      on === 'lst' ? ' A-G MODE   CMBT' : ` A-G MODE  {*}${on === 'trng' ? 'TRNG' : 'CMBT'}{*}`, ' LASER ST TIME  0',
+    ],
+  })),
 ];
 
 /**
