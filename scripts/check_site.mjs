@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import ts from "typescript";
+import { createServer } from "vite";
 import { fileURLToPath } from "node:url";
 import { loadExperiences } from "./check_experiences.mjs";
 import { loadModules } from "./check_modules.mjs";
@@ -114,28 +114,18 @@ const featuredAircraft = manualHome.match(/<section[^>]* aria-labelledby="aircra
 const featuredModules = manualHome.match(/<section[^>]* aria-labelledby="featured-heading"[^>]*>([\s\S]*?)<\/main>/)?.[1];
 assert.ok(recentlyAdded && featuredAircraft && featuredModules, "the Manual index should render all three homepage sections");
 const [modules, experiences] = await Promise.all([loadModules(), loadExperiences()]);
-const procedureFile = "src/data/aircraft-procedures.ts";
-const procedureSource = ts.createSourceFile(procedureFile, await readFile(path.join(root, procedureFile), "utf8"), ts.ScriptTarget.Latest);
-const registry = procedureSource.statements
-  .filter(ts.isVariableStatement)
-  .flatMap((statement) => [...statement.declarationList.declarations])
-  .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === "procedures")?.initializer;
-assert.ok(registry && ts.isArrayLiteralExpression(registry), "the procedure registry should be an array");
-const publicProcedures = registry.elements.flatMap((record) => {
-  assert.ok(ts.isObjectLiteralExpression(record), "each procedure should be a registry object");
-  const fields = new Map();
-  for (const property of record.properties) {
-    if (ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
-      && ts.isStringLiteral(property.initializer)) fields.set(property.name.text, property.initializer.text);
-  }
-  if (fields.get("status") !== "public-preview") return [];
-  const id = fields.get("id");
-  const slug = fields.get("slug");
-  const airframe = fields.get("airframe");
-  const addedAt = fields.get("addedAt");
-  assert.ok(id && slug && airframe && addedAt, "each public procedure should have route and publication metadata");
-  return [{ id, addedAt, route: `manual/aircraft-procedures/${airframe}/${slug}/` }];
+const vite = await createServer({
+  root,
+  configFile: false,
+  appType: "custom",
+  optimizeDeps: { noDiscovery: true, include: [] },
+  server: { middlewareMode: true, watch: null, ws: false },
 });
+const { procedures, procedureRoute } = await vite.ssrLoadModule("/src/data/aircraft-procedures.ts")
+  .finally(() => vite.close());
+const publicProcedures = procedures
+  .filter(({ status }) => status === "public-preview")
+  .map((procedure) => ({ id: procedure.id, addedAt: procedure.addedAt, route: procedureRoute(procedure) }));
 const publishedModules = [...modules, ...experiences.filter(({ module }) => module)]
   .filter(({ publication }) => publication === "published")
   .map(({ id, addedAt, subject, slug }) => ({ id, addedAt, route: `manual/${subject}/${slug}/` }));
