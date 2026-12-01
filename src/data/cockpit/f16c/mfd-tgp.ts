@@ -3,7 +3,7 @@ import { tracer } from '../trace.ts';
 import { FRAME, hadBottom } from './mfd-had.ts';
 import { TGP_VIDEO_SA11, TGP_VIDEO_SA6, TGP_VIDEO_STPT } from './tgp-video.ts';
 import { IR, underIn, TGP_IR_B, TGP_IR_T } from './maverick-video.ts';
-import { FOV, STEERPOINT, TARGET, jetAt, podPoint, tgpScene, type PodView, type SceneOptions } from './tgp-scene.ts';
+import { FOV, GLASS, STEERPOINT, TARGET, jetAt, laserSpot, podPoint, recolour, skyScene, tgpScene, type P3, type PodView, type SceneOptions, type Sensor } from './tgp-scene.ts';
 
 /**
  * F-16C Targeting Pod (TGP) MFD format, A-G mode, for the shared MFD (`mfd.ts`). Traced from the guide's p. 495
@@ -224,6 +224,185 @@ const gbLabels: Record<string, string> = {
   'gb-off': 'TGP format: laser armed off',
 };
 
+/* ------------------------------------------------------- TGP familiarization: every pod state, drawn from shapes */
+
+/**
+ * One pod page for the TGP procedure: the symbology of `tgp()` and `gbTgpPage()` with the other sensors (FLIR black-hot, TV,
+ * the TV picture-in-picture), zoom and XR, every track mode, laser spot track, the IR pointer, multi-target boxes, the mask
+ * warning and the A-A and standby modes. Placements not drawn in the guide's p. 495 trace (the XR indicator, the situational
+ * awareness indicator, the tick marks, the LST code and status, the A-A format) are assumed.
+ */
+export interface Tg {
+  view: PodView; soi: boolean; spi: 'stpt' | 'target'; range: string; nm: number;
+  mode?: 'A-G' | 'A-A' | 'STBY';
+  sensor?: Sensor;
+  /** Words under OSB 3 and OSB 6 when the view does not give them (the TV fields of view). */
+  fov?: string; polarity?: string;
+  zoom?: number; xr?: 'proc' | 'done';
+  trackMode?: 'AREA' | 'POINT' | 'INR'; nt?: 'NT' | 'WT' | 'BT';
+  laser?: 'off' | 'armed' | 'firing'; laserMode?: 'CMBT' | 'TRNG';
+  lst?: 'search' | 'detect' | 'track'; ptr?: 'on' | 'firing';
+  mt?: { targets: P3[]; selected: number };
+  sp?: boolean; cz?: boolean; declutter?: boolean; mask?: 'warn' | 'masked'; pip?: boolean;
+  /** A picture in place of the depot (the sky), and a laser spot (glass mm about the crosshairs). */
+  picture?: string; spot?: [number, number];
+  sai?: [number, number]; blank?: boolean; ovrd?: boolean;
+  pan?: [number, number]; scene?: SceneOptions;
+}
+const glassPx = (p: [number, number]): P => [X[0] + p[0] * PX, X[1] + p[1] * PX];
+const CROSS_FULL = poly([[111, X[1]], [X[0] - 10, X[1]]]) + poly([[X[0] + 10, X[1]], [553, X[1]]]) + poly([[X[0], 108], [X[0], X[1] - 10]]) + poly([[X[0], X[1] + 10], [X[0], 548]]);
+const PTR_TICKS = [-98, -66, 66, 98].map(d => poly([[X[0] + d, X[1] - 6], [X[0] + d, X[1] + 6]]) + poly([[X[0] - 6, X[1] + d], [X[0] + 6, X[1] + d]])).join('');
+const XR_BOX = poly([[539, 228], [549, 228], [549, 292], [539, 292]]);
+const SAI_AT: P = [150, 238];
+const SAI_BOX = poly([[SAI_AT[0] - 14, SAI_AT[1] - 14], [SAI_AT[0] + 14, SAI_AT[1] - 14], [SAI_AT[0] + 14, SAI_AT[1] + 14], [SAI_AT[0] - 14, SAI_AT[1] + 14]], true) +
+  poly([[SAI_AT[0] - 14, SAI_AT[1]], [SAI_AT[0] + 14, SAI_AT[1]]]) + poly([[SAI_AT[0], SAI_AT[1] - 14], [SAI_AT[0], SAI_AT[1] + 14]]);
+const squareAt = ([x, y]: P, r: number) => poly([[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]], true);
+const circleAt = ([x, y]: P, r: number) => { const d = +mm(r).toFixed(3); return `M${q([x - r, y])}a${d} ${d} 0 1 0 ${2 * d} 0a${d} ${d} 0 1 0 ${-2 * d} 0`; };
+const PIP_HALF = GLASS / 2;
+const inv = (t: string, x: number, y: number, a: Word['a'] = 'middle'): Word => w(t, x, y, a, true);
+const stackInv = (t: string, x: number, y: number, on: boolean) => [...t].map((ch, k) => w(ch, x, y + (k - (t.length - 1) / 2) * 17, undefined, on));
+
+/** Block letters L, T, P and R for status words that flash (words cannot): 7 px wide, 10 high, from the top left, 10 px apart. */
+const GLYPHS: Record<string, P[][]> = {
+  L: [[[0, 0], [0, 10], [7, 10]]], T: [[[0, 0], [7, 0]], [[3.5, 0], [3.5, 10]]],
+  P: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]]], R: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]], [[3, 5], [7, 10]]],
+};
+const glyph = (t: string, x: number, y: number) => [...t].map((c, i) => GLYPHS[c].map(line => poly(line.map(([u, v]) => [x + i * 10 + u, y + v] as P))).join('')).join('');
+export function tgPage(id: string, g: Tg): Page {
+  const mode = g.mode ?? 'A-G', stby = mode === 'STBY', air = mode === 'A-A', sensor = g.sensor ?? 'whot';
+  const trk = g.trackMode, spi = GB_SPI[g.spi], lst = g.lst, laserMode = g.laserMode ?? 'CMBT';
+  const xr = g.xr, zoom = xr ? 3 : g.zoom ?? 1, fov = g.view.fov;
+  const wide = fov === FOV.wide, narrow = fov === FOV.narrow, quiet = !!g.declutter || xr === 'done';
+  const meter = Math.round((1139 * g.nm) / 44.1 * (fov / FOV.wide) / zoom);
+  const fovWord = g.fov ?? (wide ? 'WIDE' : narrow ? 'NARO' : 'TV');
+  const polWord = g.polarity ?? { whot: 'WHOT', bhot: 'BHOT', tv: 'TV' }[sensor];
+  const range = [sm(g.range, 167.5, 511, 'start'), ...(quiet ? [] : [sm(String(meter), 441.5, 313.5, 'start')]), sm('13700', 531, 144, 'end')];
+  const words: Word[] = [
+    w(mode, 186, 117.5), ...(stby ? [] : [w('PTR', 258, 117.5, undefined, !!g.ptr), w(fovWord, 332, 117.5)]), w('OVRD', 405, 117.5, undefined, !!g.ovrd), w('CNTL', 478, 117.5),
+    ...(stby ? [] : [w(`${zoom.toFixed(1)}X`, 332.5, 144), w(polWord, 551.5, 186, 'end')]),
+    ...(stby ? [] : air ? [...stack(g.nt ?? 'NT', 547, 259.5), ...range] : [
+      sm(spi.lat, 180, 140, 'start'), sm(spi.lon, 180, 153.5, 'start'), sm(spi.elv, 272.5, 170, 'end'),
+      ...(g.spi === 'stpt' ? [sm('HQ', 190, 181, 'start')] : []),
+      ...stackInv('LST', 117, 185, !!lst), ...(lst ? [sm('1688', 134, 185, 'start')] : []), ...stackInv('MT', 117, 330.5, !!g.mt),
+      ...stack(g.nt ?? 'NT', 547, 259.5), ...stackInv('SP', 547, 330.5, !!g.sp), ...(g.cz ? stack('CZ', 547, 402.5) : []), ...stack('TGT', 547, 472),
+      ...range, sm(clock((g.nm / 480) * 3600), 520, 492.5, 'end'),
+    ]),
+    ...(g.laser && g.laser !== 'off' ? [sm(laserMode, 232, 511, 'start'), ...(laserMode === 'CMBT' ? [sm('1564', 288, 511, 'start')] : []), ...(g.laser === 'armed' ? [sm(laserMode === 'CMBT' ? 'L' : 'T', 340, 511, 'start')] : [])] : []),
+    ...(trk && !quiet && !lst ? [sm(`${sensor === 'tv' ? 'TV' : 'IR'} ${trk}`, 344, 482, 'middle')] : []),
+    ...(lst ? [sm({ search: 'LSRCH', detect: 'DETECT', track: 'LTRACK' }[lst], 344, 482, 'middle')] : []),
+    ...(g.ptr === 'on' && !quiet ? [sm('PTR', 344, 497, 'middle')] : []),
+    ...(xr ? [w(`${narrow ? 'N' : 'W'}-XR`, 551.5, 215, 'end')] : []),
+    ...(g.mask === 'masked' ? [w('M', 332, 372)] : []),
+    ...hadBottom('TGP'),
+  ];
+  const view = { ...g.view, fov: fov / zoom };
+  const cross = (lst ? CROSS_FULL : trk || xr === 'proc' ? CROSS_SMALL : CROSS) + (g.ptr ? PTR_TICKS : '');
+  const crossShown = stby || quiet ? '' : cross;
+  const boxes = g.mt && !quiet ? g.mt.targets.map((t, i) => { const p = glassPx(podPoint(view, t)); return i === g.mt!.selected ? circleAt(p, 11) : squareAt(p, 7); }).join('') : '';
+  const marks = (g.mask === 'warn' ? '' : crossShown) + (trk === 'POINT' && !quiet ? TRACK_BOX : '') + (wide && zoom === 1 && !stby && !air ? BRACKETS : '') +
+    (stby || air ? '' : NORTH) + (xr === 'done' ? XR_BOX : '') + boxes + (g.sai && !stby ? SAI_BOX + squareAt([SAI_AT[0] + g.sai[0] * 10, SAI_AT[1] + g.sai[1] * 10], 2) : '');
+  let scene = '';
+  if (!g.blank && !stby && g.mask !== 'masked' && lst !== 'search' && lst !== 'detect') {
+    scene = recolour(g.picture ?? tgpScene(view, g.scene), sensor);
+    if (g.pip) scene += `<clipPath id="tgp-pip"><rect x="${-PIP_HALF}" y="${-PIP_HALF}" width="${2 * PIP_HALF}" height="${2 * PIP_HALF}"/></clipPath><g clip-path="url(#tgp-pip)"><g transform="scale(0.5)">${recolour(tgpScene({ ...g.view, fov: 0.5 }, g.scene), 'tv')}</g></g>` +
+      `<rect x="${-PIP_HALF}" y="${-PIP_HALF}" width="${2 * PIP_HALF}" height="${2 * PIP_HALF}" fill="none" stroke="#ffffff" stroke-width="0.35"/>`;
+    if (g.spot) scene += laserSpot(g.spot);
+    if (xr === 'proc') scene = `<filter id="tgp-soft"><feGaussianBlur stdDeviation="0.7"/></filter><g filter="url(#tgp-soft)">${scene}</g>`;
+  }
+  const picture = scene ? `<g transform="translate(${+mm(X[0] - SC[0]).toFixed(3)} ${+mm(X[1] - SC[1]).toFixed(3)})">${scene}</g>` : '';
+  return {
+    id, words, marks, fills: stby || air ? '' : NORTH_FILL, fine: g.soi ? FRAME : '',
+    ...(g.mask === 'warn' ? { flash: crossShown } : xr === 'proc' ? { flash: XR_BOX } : {}),
+    paths: [{ d: ARS, c: 'cyan' }, ...(g.laser === 'firing' ? [{ d: glyph(laserMode === 'CMBT' ? 'L' : 'T', 340, 506), c: 'white' as const, blink: true }] : []), ...(g.ptr === 'firing' ? [{ d: glyph('PTR', 330, 492), c: 'white' as const, blink: true }] : [])],
+    ...(picture ? { scene: picture } : {}),
+    ...(g.pan ? { pan: true, cursor: { d: '', at: g.pan } } : {}),
+  };
+}
+
+const NEAR = onTrack(7.2);
+const V = {
+  slave: VIEWS.slave, wide: VIEWS.wide, narrow: VIEWS.narrow,
+  tv: { ...VIEWS.narrow, fov: 0.5 }, nearSlave: { jet: NEAR, aim: STEERPOINT, fov: FOV.wide }, nearNarrow: { jet: NEAR, aim: TARGET, fov: FOV.narrow },
+  nearWide: { jet: NEAR, aim: TARGET, fov: FOV.wide },
+} satisfies Record<string, PodView>;
+const T0: Tg = { view: V.slave, soi: false, spi: 'stpt', range: 'E10.0', nm: 10 };
+const TK = (view: PodView, over: Partial<Tg> = {}): Tg => ({ view, soi: true, spi: 'target', range: 'T10.0', nm: 10, trackMode: 'POINT', cz: true, ...over });
+/** Two vehicles in the yard besides the bowser, for the multi-target boxes. */
+const YARD: P3[] = [[20, 60, 4], [62, 20, 4], [95, 52, 4]];
+/** The zoom knob's positions (MAN RNG, p. 87): 0 to 100 percent of travel is 1x to 4x. */
+const ZOOM_POS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+const withBase = (id: string, over: Partial<Page>, base: Page = tgPage('x', TK(V.narrow))): Page => ({ ...base, id, ...over });
+const cntlWords = (mgc: boolean): Word[] => [
+  w('A-G', 186, 117.5), w('WIDE', 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 478, 117.5, undefined, true), w('1.0X', 332.5, 144),
+  w('GRAY', 117, 176, 'start'), w('OFF', 117, 194, 'start'), ...stack('N/M', 117, 258), ...(mgc ? [w('MGC', 117, 330.5, 'start'), w('3G', 122, 146, 'start'), w('4L', 126, 430, 'start')] : [w('AGC', 117, 330.5, 'start')]),
+  w('TV', 551.5, 178, 'end'), w('ON', 551.5, 194, 'end'), w('FOCUS', 551.5, 259.5, 'end'), w('V/INST', 551.5, 330.5, 'end'),
+  w('FLIR', 551.5, 394, 'end'), w('CAL', 551.5, 410, 'end'), w('AUTO', 551.5, 464, 'end'), w('BORE', 551.5, 480, 'end'), ...hadBottom('TGP'),
+];
+export const tgD: Page[] = [
+  { id: 'tg-off', words: [w('TGP', 332, 290), w('OFF', 332, 322), ...hadBottom('TGP')], paths: [{ d: ARS, c: 'cyan' }] },
+  { id: 'tg-ibit', words: [w('NOT TIMED OUT', 332, 215), sm('IBIT', 300, 252, 'end'), sm('37', 345, 252, 'end'), sm('% CMP', 350, 252, 'start'), ...hadBottom('TGP')], paths: [{ d: ARS, c: 'cyan' }] },
+  tgPage('tg-stby', { ...T0, mode: 'STBY', blank: true, soi: false }),
+  tgPage('tg-ovrd', { ...T0, mode: 'STBY', blank: true, ovrd: true, soi: true }),
+  { id: 'tg-menu', words: [w('STBY', 186, 117.5), w('WIDE', 332, 117.5), w('OVRD', 405, 117.5), w('A-A', 117, 185, 'start'), w('A-G', 551.5, 186, 'end'), inv('STBY', 551.5, 472, 'end'), ...hadBottom('TGP')], fine: FRAME, paths: [{ d: ARS, c: 'cyan' }] },
+  tgPage('tg-slave', { ...T0, sai: [0.3, -0.2] }),
+  tgPage('tg-soi', { ...T0, soi: true, pan: [0, 0] }), tgPage('tg-slew', { ...T0, soi: true, cz: true, pan: [0, 0] }),
+  tgPage('tg-area', TK(V.wide, { trackMode: 'AREA' })), tgPage('tg-narrow', TK(V.narrow, { trackMode: 'AREA' })),
+  tgPage('tg-point', TK(V.narrow)), tgPage('tg-point-wt', TK(V.narrow, { nt: 'WT' })), tgPage('tg-inr', TK(V.narrow, { trackMode: 'INR', nt: 'WT' })),
+  tgPage('tg-bhot', TK(V.narrow, { sensor: 'bhot', nt: 'WT' })),
+  tgPage('tg-tv', TK(V.tv, { sensor: 'tv', fov: 'TV', nt: 'WT' })),
+  tgPage('tg-tv-wide', TK(V.wide, { fov: 'TV WIDE', polarity: 'TV', nt: 'WT' })),
+  tgPage('tg-pip', TK(V.narrow, { sensor: 'whot', pip: true, fov: 'TV PIP', polarity: 'TV', nt: 'WT' })),
+  tgPage('tg-whot', TK(V.narrow, { nt: 'WT' })),
+  ...ZOOM_POS.map(v => tgPage(`tg-zoom-p${v}`, TK(V.narrow, { nt: 'WT', zoom: 1 + (3 * v) / 100 }))),
+  tgPage('tg-xr-proc', TK(V.narrow, { nt: 'WT', xr: 'proc' })), tgPage('tg-xr-done', TK(V.narrow, { nt: 'WT', xr: 'done' })),
+  tgPage('tg-declutter', TK(V.narrow, { nt: 'WT', declutter: true })),
+  withBase('tg-cntl', { words: cntlWords(false), marks: CROSS_SMALL, fills: '' }), withBase('tg-cntl-mgc', { words: cntlWords(true), marks: CROSS_SMALL, fills: '' }),
+  tgPage('tg-n-point', TK(V.nearNarrow, { nt: 'WT', range: 'T7.2', nm: 7.2 })),
+  tgPage('tg-n-trng', TK(V.nearNarrow, { nt: 'WT', range: 'T7.2', nm: 7.2, laser: 'armed', laserMode: 'TRNG' })),
+  tgPage('tg-n-fire', TK(V.nearNarrow, { nt: 'WT', range: 'L7.2', nm: 7.2, laser: 'firing', laserMode: 'TRNG' })),
+  tgPage('tg-n-slave', { ...T0, view: V.nearNarrow, soi: true, spi: 'target', range: 'E7.2', nm: 7.2, cz: true, sai: [0.3, -0.2] }),
+  tgPage('tg-n-zero', { ...T0, view: V.nearSlave, soi: true, range: 'E7.2', nm: 7.2, sai: [0.3, -0.2] }),
+  tgPage('tg-lst-1', { ...T0, view: V.nearSlave, soi: true, range: 'E7.2', nm: 7.2, lst: 'search', sai: [0.15, -0.2] }),
+  tgPage('tg-lst-2', { ...T0, view: V.nearSlave, soi: true, range: 'E7.2', nm: 7.2, lst: 'search', sai: [0.45, -0.2] }),
+  tgPage('tg-lst-det', { ...T0, view: V.nearSlave, soi: true, range: 'E7.2', nm: 7.2, lst: 'detect', sai: [0.3, -0.2] }),
+  tgPage('tg-lst-trk', { ...T0, view: V.nearWide, soi: true, spi: 'target', range: 'T7.2', nm: 7.2, lst: 'track', spot: [0, 0], sai: [0.3, -0.2] }),
+  tgPage('tg-lst-off', { ...T0, view: V.nearWide, soi: true, spi: 'target', range: 'T7.2', nm: 7.2 }),
+  tgPage('tg-ptr', TK(V.nearNarrow, { nt: 'WT', range: 'T7.2', nm: 7.2, ptr: 'on' })),
+  tgPage('tg-ptr-fire', TK(V.nearNarrow, { nt: 'WT', range: 'T7.2', nm: 7.2, ptr: 'firing' })),
+  tgPage('tg-mask-warn', TK(V.nearNarrow, { nt: 'WT', range: 'T7.2', nm: 7.2, mask: 'warn' })),
+  tgPage('tg-mask', TK(V.nearNarrow, { nt: 'WT', range: 'T7.2', nm: 7.2, mask: 'masked' })),
+  tgPage('tg-aa', { view: V.slave, soi: true, spi: 'target', range: 'E6.0', nm: 6, mode: 'A-A', picture: skyScene({ fov: FOV.wide, range: 6, at: [8, -6] }), sai: [0.1, -0.5] }),
+  tgPage('tg-aa-point', { view: V.slave, soi: true, spi: 'target', range: 'T6.0', nm: 6, mode: 'A-A', trackMode: 'POINT', picture: skyScene({ fov: FOV.wide, range: 6 }), sai: [0.1, -0.5] }),
+  tgPage('tg-aa-narrow', { view: { ...V.slave, fov: FOV.narrow }, soi: true, spi: 'target', range: 'T6.0', nm: 6, mode: 'A-A', trackMode: 'POINT', picture: skyScene({ fov: FOV.narrow, range: 6 }), sai: [0.1, -0.5] }),
+  tgPage('tg-mt-on', TK(V.nearWide, { trackMode: 'AREA', range: 'T7.2', nm: 7.2, mt: { targets: [], selected: 0 } })),
+  tgPage('tg-mt-1', TK(V.nearNarrow, { range: 'T7.2', nm: 7.2, mt: { targets: [YARD[0]], selected: 0 } })),
+  tgPage('tg-mt-3', TK(V.nearNarrow, { range: 'T7.2', nm: 7.2, mt: { targets: YARD, selected: 1 } })),
+  tgPage('tg-sp', { ...T0, view: V.nearSlave, soi: true, range: 'E7.2', nm: 7.2, sp: true, sai: [0.3, -0.2] }),
+];
+export const tgLabels: Record<string, string> = {
+  'tg-off': 'TGP format: TGP OFF', 'tg-ibit': 'TGP format: initializing, NOT TIMED OUT then the IBIT percentage complete',
+  'tg-stby': 'TGP format: STBY, sensor stowed', 'tg-ovrd': 'TGP format: standby override on (OVRD highlighted), SOI',
+  'tg-menu': 'TGP mode menu: A-A, A-G or STBY', 'tg-slave': 'TGP format, A-G: WIDE, Slave on the steerpoint, situational awareness indicator at left',
+  'tg-soi': 'TGP format, SOI: Slave', 'tg-slew': 'TGP format, SOI: slewed by hand toward the depot, CZ shown',
+  'tg-area': 'TGP format, SOI: area track on the bowser, WIDE', 'tg-narrow': 'TGP format, SOI: area track, NARO',
+  'tg-point': 'TGP format, SOI: point track on the bowser, NARO', 'tg-point-wt': 'TGP format, SOI: point track, white track (WT)',
+  'tg-inr': 'TGP format, SOI: inertial track (IR INR)', 'tg-bhot': 'TGP format: FLIR black-hot (BHOT)',
+  'tg-tv': 'TGP format: TV camera, full-screen', 'tg-tv-wide': 'TGP format: TV selected, FLIR wide picture (TV WIDE)',
+  'tg-pip': 'TGP format: TV picture-in-picture over the narrow FLIR', 'tg-whot': 'TGP format: FLIR white-hot again',
+  ...Object.fromEntries(ZOOM_POS.map(v => [`tg-zoom-p${v}`, `TGP format: variable zoom ${(1 + (3 * v) / 100).toFixed(1)}X`])),
+  'tg-xr-proc': 'TGP format: XR zoom processing (soft picture, XR indicator flashing)', 'tg-xr-done': 'TGP format: XR zoom enhanced, centre symbology removed',
+  'tg-declutter': 'TGP format: centre symbology decluttered (TMS aft held)', 'tg-cntl': 'TGP control page: automatic gain', 'tg-cntl-mgc': 'TGP control page: manual gain, gain and level shown',
+  'tg-n-point': 'TGP format: point track, 7.2 NM', 'tg-n-trng': 'TGP format: laser armed in TRNG mode (T)', 'tg-n-fire': 'TGP format: laser firing in TRNG, range L',
+  'tg-n-slave': 'TGP format, SOI: back in Slave, still slewed, CZ shown', 'tg-n-zero': 'TGP format, SOI: slews zeroed, back on the steerpoint',
+  'tg-lst-1': 'TGP format: laser spot track searching (LSRCH)', 'tg-lst-2': 'TGP format: laser spot track searching, turret scanning', 'tg-lst-det': 'TGP format: laser spot detected (DETECT)',
+  'tg-lst-off': 'TGP format: laser spot track off, the pod aligned with the target',
+  'tg-lst-trk': 'TGP format: laser spot tracked (LTRACK)', 'tg-ptr': 'TGP format: IR pointer enabled (PTR)', 'tg-ptr-fire': 'TGP format: IR pointer firing',
+  'tg-mask-warn': 'TGP format: mask warning, crosshairs flash', 'tg-mask': 'TGP format: masked by the fuselage (M), video blank',
+  'tg-aa': 'TGP format, A-A: an aircraft off the crosshairs', 'tg-aa-point': 'TGP format, A-A: point track on the aircraft', 'tg-aa-narrow': 'TGP format, A-A: NARO',
+  'tg-mt-on': 'TGP format: multi-target track on, no targets', 'tg-mt-1': 'TGP format: one target in the multi-target list', 'tg-mt-3': 'TGP format: three targets, the second selected (circle)',
+  'tg-sp': 'TGP format: Snowplow on (SP highlighted)',
+};
+
 // Fixed, reframed view of a fictional airfield. Keep the image under the shared symbology.
 const base = ((import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').replace(/\/+$/, '');
 const RUNWAY: Spi = {
@@ -237,10 +416,10 @@ const runwayPage: Page = {
 export const tgpPages: Page[] = [
   runwayPage,
   tgp('tgp', SPI.stpt, false), tgp('tgp-soi', SPI.stpt, true),
-  tgp('tgp-sa6', SPI.sa6, false), tgp('tgp-sa6-near', SPI.sa6Near, false), tgp('tgp-sa11', SPI.sa11, false), tgp('tgp-sa11-near', SPI.sa11Near, false), tgp('tgp-sa11-soi', SPI.sa11Near, true), tgp('tgp-sa11-track', SPI.sa11Track, true, true), ...tgpD, ...gbD,
+  tgp('tgp-sa6', SPI.sa6, false), tgp('tgp-sa6-near', SPI.sa6Near, false), tgp('tgp-sa11', SPI.sa11, false), tgp('tgp-sa11-near', SPI.sa11Near, false), tgp('tgp-sa11-soi', SPI.sa11Near, true), tgp('tgp-sa11-track', SPI.sa11Track, true, true), ...tgpD, ...gbD, ...tgD,
 ];
 export const tgpPageLabels: Record<string, string> = {
-  ...gbLabels,
+  ...gbLabels, ...tgLabels,
   'tgp-mark-runway': 'TGP format: thermal view of the runway checkpoint in point track',
   tgp: 'TGP format: Slave, on the selected steerpoint',
   'tgp-soi': 'TGP format, SOI: Slave, on the selected steerpoint',

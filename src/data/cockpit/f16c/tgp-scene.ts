@@ -4,14 +4,14 @@
  * angle onto the MFD glass (mm about the crosshairs). Infrared, white hot: warm things light, vegetation dark.
  *
  * Not from the guide or the map data: the depot, its roads and fields are an illustration (the fields come from a
- * seeded generator). The fields of view are assumed: WIDE 4.5 degrees, NARO 1 degree (the guide's WIDE brackets,
- * p. 495 item 18, mark the NARO area; their ratio is about one fifth). Vehicles are drawn at their real size.
+ * seeded generator). The fields of view are the guide's p. 492 figures: WIDE 3.6 degrees, NARO 1 degree (the guide's WIDE brackets,
+ * p. 495 item 18, mark the NARO area). Vehicles are drawn at their real size.
  */
-type P3 = [number, number, number];
+export type P3 = [number, number, number];
 
 /** Glass half-width in mm (the MFD opening less its inset, on the guide's 4.8 px a mm figure). */
 export const GLASS = (519 / 2 - 15) / 4.8;
-export const FOV = { wide: 4.5, narrow: 1 } as const;
+export const FOV = { wide: 3.6, narrow: 1 } as const;
 const FT_NM = 6076.12;
 const n = (v: number) => +v.toFixed(2);
 
@@ -160,5 +160,57 @@ export function tgpScene(view: PodView, opts: SceneOptions = {}) {
   out += '</g>';
   // The blast washes the glass out: the screen goes white, then clears to the fire.
   if (opts.aftermath === 'blast') out += `<rect x="-400" y="-400" width="800" height="800" fill="#ffffff" fill-opacity="${n(Math.max(0, 1 - since * 0.8))}"/>`;
+  return out;
+}
+
+/* ---------------------------------------------------------------- other sensors and the sky */
+
+export type Sensor = 'whot' | 'bhot' | 'tv';
+const hex = (c: string) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+/** Daylight colours by how bright the infrared grey is: shadow and trees, fields, soil, concrete, metal. */
+const DAYLIGHT: [number, number[]][] = [
+  [0.1, [30, 44, 24]], [0.2, [70, 98, 46]], [0.28, [128, 134, 76]], [0.36, [150, 134, 92]], [0.45, [138, 136, 130]], [0.65, [182, 178, 164]], [1, [240, 236, 224]],
+];
+function daylight(l: number) {
+  const hi = DAYLIGHT.findIndex(([at]) => l <= at);
+  if (hi <= 0) return DAYLIGHT[Math.max(0, hi)][1];
+  const [a, ca] = DAYLIGHT[hi - 1], [b, cb] = DAYLIGHT[hi], t = (l - a) / (b - a);
+  return ca.map((v, i) => Math.round(v + (cb[i] - v) * t));
+}
+const toHex = (c: number[]) => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+
+/** The white-hot picture seen by another sensor: black-hot swaps hot and cold, the TV camera paints daylight colours. */
+export function recolour(scene: string, sensor: Sensor) {
+  if (sensor === 'whot') return scene;
+  return scene.replace(/#[0-9a-f]{6}/gi, c => {
+    const rgb = hex(c);
+    return sensor === 'bhot' ? toHex(rgb.map(v => 70 + (255 - v) * 0.5)) : toHex(daylight((rgb[0] + rgb[1] + rgb[2]) / 765));
+  });
+}
+
+/** The laser spot on the target: a bright star with a halo, `at` in glass mm about the crosshairs. */
+export const laserSpot = ([x, y]: [number, number]) =>
+  `<circle cx="${n(x)}" cy="${n(y)}" r="3.4" fill="#ffffff" fill-opacity="0.35"/><circle cx="${n(x)}" cy="${n(y)}" r="1.5" fill="#ffffff"/>` +
+  `<path d="M${n(x - 5)} ${n(y)}H${n(x + 5)}M${n(x)} ${n(y - 5)}V${n(y + 5)}" stroke="#ffffff" stroke-width="0.4" fill="none"/>`;
+
+/**
+ * An aircraft seen through the pod's air-to-air mode: a hot-engined shape against dark sky, nose-on at an angle, its
+ * contrail streaming behind. `at` is the offset from the crosshairs in glass mm; `wingspan` is drawn from the real
+ * size (ft) at `range` NM for a field of view of `fov` degrees. Illustrative.
+ */
+export function skyScene(opts: { fov: number; range: number; at?: [number, number]; wingspan?: number; sensor?: Sensor }) {
+  const [cx, cy] = opts.at ?? [0, 0];
+  const deg = (opts.wingspan ?? 48) / (opts.range * FT_NM) * (180 / Math.PI);
+  const w = Math.max(3, deg * ((2 * GLASS) / opts.fov)), u = w / 10;
+  const P = (pts: [number, number][]) => `M${pts.map(([x, y]) => `${n(cx + x * u)} ${n(cy + y * u)}`).join('L')}Z`;
+  const hot = opts.sensor === 'bhot' ? '#101010' : '#f4f4f0', body = opts.sensor === 'bhot' ? '#4a4a48' : '#8e8e88';
+  let out = `<g stroke="none"><rect x="-400" y="-400" width="800" height="800" fill="#2a2a28"/>` +
+    `<rect x="-400" y="${n(cy + 24)}" width="800" height="400" fill="#383835"/><rect x="-400" y="${n(cy + 20)}" width="800" height="5" fill="#33332f"/>`;
+  out += `<path d="${P([[-4, -0.3], [-60, -22], [-62, -18], [-4, 0.6]])}" fill="#b4b4ae" fill-opacity="0.45"/>` +
+    `<path d="${P([[-4, 0.4], [-120, -40], [-124, -35], [-4, 1.2]])}" fill="#b4b4ae" fill-opacity="0.22"/>`;
+  out += `<path d="${P([[-5, 0], [-1, -0.8], [6, -0.4], [9, 0.2], [6, 0.9], [-1, 1], [-5, 0.8]])}" fill="${body}"/>` +
+    `<path d="${P([[1, 0.4], [-3, -4.6], [-1.6, -4.6], [3, 0.2]])}" fill="${body}"/><path d="${P([[1, 0.6], [-3, 5.6], [-1.6, 5.6], [3, 0.8]])}" fill="${body}"/>` +
+    `<path d="${P([[-4, 0.3], [-5.4, -1.8], [-4.6, -1.8], [-3.4, 0.2]])}" fill="${body}"/>` +
+    `<circle cx="${n(cx - 5.2 * u)}" cy="${n(cy + 0.4 * u)}" r="${n(Math.max(0.6, 0.7 * u))}" fill="${hot}"/></g>`;
   return out;
 }

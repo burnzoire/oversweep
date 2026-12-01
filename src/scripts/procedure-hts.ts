@@ -25,7 +25,7 @@ import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/
 import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
-interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
+interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
 interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
@@ -416,6 +416,58 @@ const SCENARIOS: Record<string, Scenario> = {
       {
         step: 'impact', secs: [38, 54], ms: 8000, caption: 'after the release', prompt: 'Watch the pod flip as you pass the target, and the hit just after. Replay it or drag through it below.',
         sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s)) } }),
+      },
+    ],
+  },
+  // Targeting pod familiarization on the right MFD: power, modes, tracking, sensors, laser, LST, IR pointer, A-A (mfd-tgp.ts).
+  tgp: {
+    initial: {
+      left: 'sms-gb12-ccip', mfd: 'tg-off', ded: 'cni',
+      x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'on', 'hud.laser': 'none', 'hud.slant-range-source': 'b' },
+      r: GBU_HUD,
+    },
+    after: {
+      power: { mfd: 'tg-ibit' }, menu: { mfd: 'tg-menu' }, ag: { mfd: 'tg-slave' }, ovrd: { mfd: 'tg-ovrd' }, 'ovrd-off': { mfd: 'tg-slave' },
+      soi: { mfd: 'tg-soi', x: { 'hud.soi': 'off' } },
+      area: { mfd: 'tg-area', x: { 'hud.slant-range-source': 't' } }, narrow: { mfd: 'tg-narrow' }, point: { mfd: 'tg-point' }, wt: { mfd: 'tg-point-wt' }, inr: { mfd: 'tg-inr' }, reacquire: { mfd: 'tg-point-wt' },
+      bhot: { mfd: 'tg-bhot' }, tv: { mfd: 'tg-tv' }, 'pip-1': { mfd: 'tg-tv-wide' }, pip: { mfd: 'tg-pip' }, whot: { mfd: 'tg-whot' },
+      'xr-on': { mfd: 'tg-xr-proc' }, 'xr-off': { mfd: 'tg-point-wt' }, declutter: { mfd: 'tg-declutter' }, 
+      cntl: { mfd: 'tg-cntl' }, mgc: { mfd: 'tg-cntl-mgc' }, 'cntl-back': { mfd: 'tg-point-wt' },
+      'lasr-field-1': { ded: 'lasr-lst' }, 'lasr-field': { ded: 'lasr-mode' }, 'lasr-trng': { ded: 'lasr-trng' }, 'lasr-rtn': { ded: 'cni' },
+      'laser-arm': { mfd: 'tg-n-trng' }, fire: { mfd: 'tg-n-fire', x: { 'hud.slant-range-source': 'l' } },
+      'laser-off': { mfd: 'tg-n-point', x: { 'hud.laser': 'none' } },
+      'mt-on': { mfd: 'tg-mt-on' }, 'mt-add': { mfd: 'tg-mt-1' }, 'mt-cycle': { mfd: 'tg-mt-3' }, 'mt-off': { mfd: 'tg-n-point' },
+      'slave-back': { mfd: 'tg-n-slave', x: { 'hud.slant-range-source': 'b' } }, cz: { mfd: 'tg-n-zero' },
+      'lst-on': { mfd: 'tg-lst-1' }, 'lst-off': { mfd: 'tg-lst-off', x: { 'hud.harm-cues': 'none' } }, 'lst-point': { mfd: 'tg-n-point', x: { 'hud.slant-range-source': 't' } },
+      'ptr-on': { mfd: 'tg-ptr', x: { 'hud.laser': 'p' } }, 'ptr-fire': { mfd: 'tg-ptr-fire', x: { 'hud.laser': 'none', 'hud.harm-cues': 'ptr-fire' } },       'ptr-off': { mfd: 'tg-n-point', x: { 'hud.laser': 'none' } },
+      'declutter-release': { mfd: 'tg-point-wt' }, 'fire-stop': { mfd: 'tg-n-trng', x: { 'hud.slant-range-source': 't' } },
+      'ptr-release': { mfd: 'tg-ptr', x: { 'hud.laser': 'p', 'hud.harm-cues': 'none' } },
+      mask: { mfd: 'tg-n-point', x: { 'hud.harm-cues': 'none' } },
+      'aa-menu': { mfd: 'tg-menu' }, 'aa-select': { mfd: 'tg-aa' }, 'aa-track': { mfd: 'tg-aa-point' }, 'aa-menu2': { mfd: 'tg-menu' }, 'aa-back': { mfd: 'tg-n-zero' },
+      stow: { mfd: 'tg-ovrd' }, 'power-off': { mfd: 'tg-off' },
+    },
+    // Airborne from step 3; the jet closes to 7.2 NM for the laser.
+    enter: {
+      'lasr-open': { mfd: 'tg-n-point', r: { 'hud.slant-range': 7.2, 'hud.steerpoint-distance': 7, 'hud.ttg': 54 } },
+    },
+    slew: { step: 'tgp-slew', on: 'tg-soi', free: 'tg-slew', done: 'tg-slew', freeOnMove: true, ...TGP_SLEW_G },
+    // 12 minutes of initialization, compressed (guide p. 486, 504).
+    warm: { step: 'power', secs: 720, ms: 7000, label: 'Initializing…', busy: 'The pod is initializing: about 12 minutes in the jet, a few seconds here.', ready: 'Initialization is complete: the pod is in standby. Continue.', after: { mfd: 'tg-stby' } },
+    dial: {
+      step: 'zoom', control: 'throttle.man-rng', page: 'tg-zoom-{pos}', ok: ['p50', 'p60', 'p70', 'p80', 'p90', 'p100'], seen: ['p10', 'p20', 'p30', 'p40'], display: 'right',
+      prompt: 'Press and drag on the MAN RNG knob to turn it up and enlarge the picture.',
+      near: 'The picture is only a little larger. Turn the knob further.',
+      done: 'The picture is enlarged: the zoom setting at the top reads above 2X.',
+    },
+    scans: [
+      { step: 'xr-wait', secs: [0, 2, 4], ms: 1800, caption: 'of processing', prompt: 'Watch the picture while the XR processing runs. Replay it or drag through it below.', pages: [{ mfd: 'tg-xr-proc' }, { mfd: 'tg-xr-proc' }, { mfd: 'tg-xr-done' }] },
+      {
+        step: 'lst-scan', secs: [0, 2, 4, 6, 8], ms: 1600, caption: 'of searching', prompt: 'Watch the search, detection and track. Replay it or drag through it below.',
+        pages: [{ mfd: 'tg-lst-1', x: { 'hud.harm-cues': 'none' } }, { mfd: 'tg-lst-2', x: { 'hud.harm-cues': 'none' } }, { mfd: 'tg-lst-1', x: { 'hud.harm-cues': 'none' } }, { mfd: 'tg-lst-det', x: { 'hud.harm-cues': 'none' } }, { mfd: 'tg-lst-trk', x: { 'hud.harm-cues': 'tisl' } }],
+      },
+      {
+        step: 'mask', secs: [0, 5, 10], ms: 2200, caption: 'of the turn', prompt: 'Watch the pod as the turret reaches the fuselage. Replay it or drag through it below.',
+        pages: [{ mfd: 'tg-n-point', x: { 'hud.harm-cues': 'none' } }, { mfd: 'tg-mask-warn', x: { 'hud.harm-cues': 'mask' } }, { mfd: 'tg-mask', x: { 'hud.harm-cues': 'mask' } }],
       },
     ],
   },
@@ -826,10 +878,10 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (t && d.phase === 'release') { indicate(); return; }
     const before = pos[key];
     pos[key] = d.position;
-    // Let go before a long press counted (TMS forward for a spotlight): in the jet that was a short press.
+    // Let go before a long press counted: in the jet that was a short press, which does something else.
     if (longPress && d.phase === 'release' && key === longPress.control) {
       clearTimeout(longPress.timer); longPress = null;
-      say('That was a short press: in the jet it bugs the contact in SAM. Hold TMS forward for the spotlight, then let go on the contact.', true);
+      say('That was a short press. Press it again and hold it for more than half a second, then let go.', true);
       indicate();
       return;
     }
@@ -846,11 +898,11 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
           return;
         }
       }
-      // A press whose next step lets go of the same switch is a long press (over 0.5 s, p. 84): it counts once held.
+      // A press that needs holding (`hold`), whose next step lets go of the same switch: it counts once held.
       const next = cfg.steps[step + 1]?.do;
-      if (d.phase === 'press' && next?.on === 'release' && next.control === want.control && next.to === want.to) {
+      if (d.phase === 'press' && want.hold && next?.on === 'release' && next.control === want.control && next.to === want.to) {
         const at = step;
-        longPress = { control: key, timer: setTimeout(() => { longPress = null; if (step === at && !finished && pos[key] === want.to) acted(want); }, 500) };
+        longPress = { control: key, timer: setTimeout(() => { longPress = null; if (step === at && !finished && pos[key] === want.to) acted(want); }, want.hold) };
         indicate();
         return;
       }
