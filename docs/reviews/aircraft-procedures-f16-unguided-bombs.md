@@ -36,3 +36,4 @@ pages: 47; 83-87; 91; 99; 288-289; 342-350; 617-630
 
 ## Reviews
 - Fresh-context aviation SME review pending; not yet requested.
+- SME review of head d874683 (2026-12-01): BLOCKED on one finding, the pull-up point circle outside the field of view (guide p. 346: drawn on the edge of the HUD symbology with a mark, not hidden). Fixed, with the non-blocking findings on the target locator line and designator box in the pop-up, the pop-up and toss sub-mode text, the SMS defaults wording, the MFD side and the toss prerequisites. A fresh review of the new head is pending the owner's go-ahead.

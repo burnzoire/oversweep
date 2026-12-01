@@ -20,7 +20,7 @@ const smsCheck = (model: 'm82' | 'm82a') => {
   return {
     id: 'sms-check', section: 'Set up the attack', title: 'Check the bomb page', control: 'Left MFD, SMS',
     action: 'Look at the {{weapon|0}}, {{profile|1}}, {{fuze option|2}}, {{single or pair setting|3}}, {{release interval|4}} and {{release pulses|5}} on the [SMS](term:sms) page.',
-    expect: `${weapon} is selected, two bombs. PROF1 holds the profile’s settings: NSTL (nose and tail fuzes), SGL (one bomb at a time, from station 3 first), a 50 ft release interval and one release pulse. Press the OSB beside any of them to change it; the jet keeps what you set in the profile.`,
+    expect: `${weapon} is selected, two bombs. PROF1 holds the profile’s settings; here NSTL (nose and tail fuzes), SGL (one bomb at a time), a 50 ft release interval and one release pulse, as an example (the guide does not give the defaults). Press the OSB beside any of them to change it; the jet keeps what you set in the profile.`,
     caution: air
       ? 'The Mk-82 AIR drops retarded, its ballute opening to slow it, when the fuze option is nose and tail or tail; with nose only it drops as a slick. Retarded is what lets a low release get away from its own blast. PAIR would drop stations 3 and 7 together; the interval does nothing while a single bomb or pair goes.'
       : 'PAIR would drop stations 3 and 7 together. The interval (10 to 999 ft) spaces a ripple and does nothing while one bomb or pair is released at a time; the pulses are how many bombs or pairs come off at one press (a setting of 4 is a ripple). Changes are kept for later in the profile selected.',
@@ -35,10 +35,11 @@ const aG = (weapon: string) => ({
   evidence: G + ' 99, 618', hints: ['hud.master-mode', L(500, 170, 556, 198)], panels: ['icp', 'hud', 'left-mfd'], do: { control: 'icp.a-g', to: 'in' }, confirm: `A-G, CCIP, 2${weapon}`,
 });
 
+const ccrpModeStep = (expect: string) => ({ ...ccrpMode, expect });
 const ccrpMode = {
   id: 'sub-mode', section: 'Set up the attack', title: 'Select CCRP', control: 'Missile step button',
   action: 'Press the {{missile step button|0}} on the stick to step the delivery sub-mode from CCIP to CCRP.',
-  expect: 'The [SMS](term:sms) page and the [HUD](term:hud) show {{CCRP|1}}: the jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows 2.4° right of the flight path marker, and the {{target locator line|3}} points down to the target, below the glass; the number is its angle off the nose, in tens of degrees.',
+  expect: 'The [SMS](term:sms) page and the [HUD](term:hud) show {{CCRP|1}}: the jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows 2.4° right of the flight path marker, and the {{target locator line|3}} points down to the target, below the glass; the number is its angle off the nose, rounded to the nearest 10°.',
   caution: 'You can also press OSB 2 to open the sub-mode list and pick CCRP. CCRP needs a target to build its solution from: the selected steerpoint, here 4, until you designate another. The sub-modes in the guide’s list are CCIP, CCRP, DTOS, LADD and MAN.',
   evidence: G + ' 619–620, 628', hints: ['stick.msl-step', L(230, 100, 290, 132) + ',hud.master-mode', SL, TLL], panels: ['stick:msl-step', 'left-mfd', 'hud'],
   do: { control: 'stick.msl-step', to: 'in' }, confirm: 'CCRP, steering line on the HUD',
@@ -170,7 +171,7 @@ const ccrp: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'unguided-ccrp',
-  intro: `Scenario: a daytime attack on a fictional ammunition store in the Syria map. Steerpoint 4, the target, was set before flight. You are level at 10,000 ft (8,500 ft above the ground) at 450 knots on a 030° track, about 4.5 NM short of the target, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page and the master arm switch is OFF. ${SIM}`,
+  intro: `Scenario: a daytime attack on a fictional ammunition store in the Syria map. Steerpoint 4, the target, was set before flight. You are level at 10,000 ft (8,500 ft above the ground) at 450 knots on a 030° track, about 4.5 NM short of the target, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page (the guide puts it on the right MFD; either works) and the master arm switch is OFF. ${SIM}`,
   description: 'Illustrated DCS F-16C unguided bomb delivery in CCRP: A-G, the CCRP sub-mode and the SMS bomb page, master arm, the steering line, solution cue and time to release, flying the marker onto the line, press and hold, and the automatic release.',
   complete: 'CCRP delivered: the bomb has come off at the computed release point and the jet is safe again',
   summary: [
@@ -224,13 +225,13 @@ const popup: AircraftProcedure = {
   sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Low Altitude Pop-Up Dive Bombing” p. 288 (Air-to-Ground tactics); sighting points and offset aimpoints pp. 342–344; VRP and VIP sighting modes, the TGT-TO-VRP and TGT-TO-PUP DED pages and designating the RP by overflight pp. 344–350; “Unguided Bombs CCRP Attack” pp. 628–630; Mk-82 AIR p. 617; SMS page pp. 618–622; MISC panel p. 47; HOTAS pp. 83–87; master modes p. 99.',
   steps: [
     aG('M82AIR'),
-    { ...ccrpMode, caution: 'VRP sighting mode is used with a pre-planned sub-mode such as CCRP. You can also press OSB 2 to open the sub-mode list. The jet is steered to the target steerpoint, 4, because it is selected.' },
+    { ...ccrpModeStep('The [SMS](term:sms) page and the [HUD](term:hud) show {{CCRP|1}}: the jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows a little right of the flight path marker.'), caution: 'VRP sighting mode is used with a pre-planned sub-mode such as CCRP. You can also press OSB 2 to open the sub-mode list. The jet is steered to the target steerpoint, 4, because it is selected.' },
     smsCheck('m82a'),
     masterArm('Arm only when you are ready to employ weapons.'),
     { id: 'vrp-look', section: 'Run in', title: 'Read the pop-up symbols', control: 'HUD',
       action: 'Look at the {{pull-up point circle|0}} and the {{offset aimpoint triangle|1}} on the HUD, and the {{steering line|2}} toward the target.',
       expect: 'With VRP sighting mode on, all the sighting point symbols and the pull-up point show on the HUD, whichever one is selected. The circle is where to start the pop-up; the triangle is the offset aimpoint, here marking the pull-down point. The jet is steering you to the target, 4.',
-      caution: 'The circle is outside the field of view when it is not shown; if the PUP is not enabled it is not drawn.',
+      caution: 'If the circle is outside the HUD’s field of view it is drawn on the edge of the HUD symbology with a mark over it; it is not drawn at all only when the PUP is not enabled.',
       evidence: G + ' 344–346', hints: [PB(0, 7), PB(4, 5), SLP], panels: ['hud'], confirm: 'Circle, triangle and steering line' },
     { id: 'rp-overfly', section: 'Run in', title: 'Overfly the reference point and designate it', control: 'TMS forward (short)',
       action: 'Fly the flight path marker over the road junction and press the {{TMS forward|0}}, briefly, as you pass over it.',
@@ -282,7 +283,7 @@ const toss: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'unguided-toss',
-  intro: `Scenario: a daytime attack on a fictional radar site in the Syria map. Steerpoint 4, the target, was set before flight and a pull-up point (PUP) was planned short of it. You are at 1,500 ft (500 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The master arm is OFF. ${SIM} The climb is shown by what the HUD shows at each stage, not flown.`,
+  intro: `Scenario: a daytime attack on a fictional radar site in the Syria map. Steerpoint 4, the target, was set before flight and a pull-up point (PUP) was planned short of it, with VRP and PUP enabled on the TGT-TO-VRP and TGT-TO-PUP DED pages (an assumption: the guide gives no toss procedure). You are at 1,500 ft (500 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The master arm is OFF. ${SIM} The climb is shown by what the HUD shows at each stage, not flown.`,
   description: 'Illustrated DCS F-16C toss (loft) bombing with unguided bombs in CCRP: the low-level run-in, the pull-up point, releasing in the climb along the steering line, and turning away.',
   complete: 'Toss delivered: the bomb was released in the climb and the jet has turned away and made safe',
   summary: [
@@ -293,7 +294,7 @@ const toss: AircraftProcedure = {
   sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Toss Bombing” and “Low Altitude Pop-Up Toss Bombing” pp. 288–289; pull-up points p. 346; “Unguided Bombs CCRP Attack”, which may be flown from a dive, wings level or nose high, pp. 628–630; “Unguided/Laser Guided Bombs SMS Page” pp. 618–622; MISC panel p. 47; HUD master arm p. 91; HOTAS pp. 83–87; master modes p. 99.',
   steps: [
     aG('MK82'),
-    ccrpMode,
+    ccrpModeStep('The [SMS](term:sms) page and the [HUD](term:hud) show {{CCRP|1}}: the jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows a little right of the flight path marker.'),
     smsCheck('m82'),
     masterArm('Arm only when you are ready to employ weapons.'),
     { id: 'run-in', section: 'Run in', title: 'Fly the low-level run-in', control: 'HUD',

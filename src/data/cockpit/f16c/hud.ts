@@ -407,6 +407,7 @@ export const POP_CUES = [
   popCue({ id: 'pop-apex', oa: [1.5, 6.5] }),
   popCue({ id: 'pop-down', td: [0, 6.5] }),
   popCue({ id: 'pop-toss', pup: [0, 7], sl: 1.2 }),
+  popCue({ id: 'pop-final', td: [0, 6.5], sl: 2.4 }),
 ];
 harmCues.pages.push(...POP_CUES);
 const MODES = ['NAV', 'CCIP', 'CCRP', 'DTOS', 'LADD', 'MAN', 'VIS', 'PRE', 'BORE', 'STRF', 'HARM', 'HTS', 'AAM', 'MSL', 'DGFT', 'MRM', 'SRM', 'HOB', 'EEGS', 'JETT'];
