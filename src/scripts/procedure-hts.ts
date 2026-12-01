@@ -390,6 +390,7 @@ const SCENARIOS: Record<string, Scenario> = {
       narrow: { mfd: 'gb-narrow' },
       hold: { x: { 'hud.harm-cues': 'ccrp-fall', 'hud.slant-range-source': 'l' }, r: { 'hud.ttg': 10 }, artwork: {} },
       lase: { mfd: 'gb-lase', artwork: {} },
+      'lase-stop': { mfd: 'gb-stop', artwork: {}, x: { 'hud.slant-range-source': 't' } },
       bda: { mfd: 'gb-bda', artwork: {} },
       safe: { mfd: 'gb-off', left: 'sms-gb12-away', artwork: {}, x: { 'hud.master-arm': 'none', 'hud.laser': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none' } },
     },
@@ -410,7 +411,7 @@ const SCENARIOS: Record<string, Scenario> = {
       // The jet flies straight on after the release, the pod tracking: seconds counted from the release.
       {
         step: 'turn', secs: [0, 38], ms: 7000, caption: 'after the release', prompt: 'Fly straight on with the pod tracking. Replay it or drag through it below.',
-        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s)) } }),
+        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s, false)) } }),
       },
       // The laser is on from 12 s before the hit; the picture turns over as the jet passes the target, and the bomb hits just after.
       {
