@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
+import ts from "typescript";
 import { fileURLToPath } from "node:url";
 import { loadExperiences } from "./check_experiences.mjs";
 import { loadModules } from "./check_modules.mjs";
@@ -108,17 +109,41 @@ for (const [filename, html] of pages) {
 
 const links = (html) => [...html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((match) => match[1]);
 const manualHome = pages.get(pageFile("manual"));
-const recentModules = manualHome.match(/<section[^>]* aria-labelledby="recent-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+const recentlyAdded = manualHome.match(/<section[^>]* aria-labelledby="recent-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1];
 const featuredAircraft = manualHome.match(/<section[^>]* aria-labelledby="aircraft-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1];
 const featuredModules = manualHome.match(/<section[^>]* aria-labelledby="featured-heading"[^>]*>([\s\S]*?)<\/main>/)?.[1];
-assert.ok(recentModules && featuredAircraft && featuredModules, "the Manual index should render all three homepage sections");
+assert.ok(recentlyAdded && featuredAircraft && featuredModules, "the Manual index should render all three homepage sections");
 const [modules, experiences] = await Promise.all([loadModules(), loadExperiences()]);
-const latestModuleLinks = [...modules, ...experiences.filter(({ module }) => module)]
+const procedureFile = "src/data/aircraft-procedures.ts";
+const procedureSource = ts.createSourceFile(procedureFile, await readFile(path.join(root, procedureFile), "utf8"), ts.ScriptTarget.Latest);
+const registry = procedureSource.statements
+  .filter(ts.isVariableStatement)
+  .flatMap((statement) => [...statement.declarationList.declarations])
+  .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === "procedures")?.initializer;
+assert.ok(registry && ts.isArrayLiteralExpression(registry), "the procedure registry should be an array");
+const publicProcedures = registry.elements.flatMap((record) => {
+  assert.ok(ts.isObjectLiteralExpression(record), "each procedure should be a registry object");
+  const fields = new Map();
+  for (const property of record.properties) {
+    if (ts.isPropertyAssignment(property) && (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name))
+      && ts.isStringLiteral(property.initializer)) fields.set(property.name.text, property.initializer.text);
+  }
+  if (fields.get("status") !== "public-preview") return [];
+  const id = fields.get("id");
+  const slug = fields.get("slug");
+  const airframe = fields.get("airframe");
+  const addedAt = fields.get("addedAt");
+  assert.ok(id && slug && airframe && addedAt, "each public procedure should have route and publication metadata");
+  return [{ id, addedAt, route: `manual/aircraft-procedures/${airframe}/${slug}/` }];
+});
+const publishedModules = [...modules, ...experiences.filter(({ module }) => module)]
   .filter(({ publication }) => publication === "published")
+  .map(({ id, addedAt, subject, slug }) => ({ id, addedAt, route: `manual/${subject}/${slug}/` }));
+const latestLinks = [...publishedModules, ...publicProcedures]
   .sort((a, b) => b.addedAt.localeCompare(a.addedAt) || a.id.localeCompare(b.id))
   .slice(0, 3)
-  .map(({ subject, slug }) => `${base}manual/${subject}/${slug}/`);
-assert.deepEqual(links(recentModules), latestModuleLinks, "the Manual index should link to the three latest published modules in order");
+  .map(({ route }) => base + route);
+assert.deepEqual(links(recentlyAdded), latestLinks, "the Manual index should link to the three latest published modules and procedures in order");
 assert.match(featuredAircraft, /<img\b/, "the featured aircraft should have a photo");
 assert.equal(links(featuredAircraft).length, 1, "the featured aircraft should link to its guide");
 assert.equal(new Set(links(featuredModules).filter((href) => href.startsWith(`${base}manual/`))).size, 3,

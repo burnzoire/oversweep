@@ -6,12 +6,15 @@ import { aircraftMenus } from "../../data/manual-menu";
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import { assetPath, sitePath } from "../../lib/paths";
 
-const publishedModules = manualEntries.flatMap((entry) => {
+const publishedEntries = manualEntries.flatMap((entry) => {
   const experience = entry.trainer?.experience;
   const module = entry.module ?? (experience?.module ? experience : undefined);
-  if (module?.publication !== "published") return [];
+  const isProcedure = entry.procedureStatus === "public-preview";
+  if (module?.publication !== "published" && !isProcedure) return [];
 
-  const addedAt = "addedAt" in module ? module.addedAt : undefined;
+  const addedAt = isProcedure
+    ? entry.procedureAddedAt
+    : module && "addedAt" in module ? module.addedAt : undefined;
   const timestamp = Date.parse(addedAt ?? "");
   if (!Number.isFinite(timestamp) || `${new Date(timestamp).toISOString().slice(0, -5)}Z` !== addedAt) {
     throw new Error(`Missing or invalid addedAt for ${entry.id}`);
@@ -19,7 +22,7 @@ const publishedModules = manualEntries.flatMap((entry) => {
   return [{ entry, addedAt, timestamp }];
 });
 
-const recent = publishedModules
+const recent = publishedEntries
   .sort((a, b) => b.timestamp - a.timestamp || a.entry.id.localeCompare(b.entry.id))
   .slice(0, 3);
 const dateFormat = new Intl.DateTimeFormat("en-AU", {
@@ -32,7 +35,7 @@ const featuredIds = [
   "experience.case-iii-tomcat",
 ];
 const featured = featuredIds
-  .map((id) => publishedModules.find(({ entry }) => entry.id === id)?.entry)
+  .map((id) => publishedEntries.find(({ entry }) => entry.id === id && !entry.procedureStatus)?.entry)
   .filter((entry) => entry !== undefined);
 
 const aircraft = aircraftMenus.find(({ id }) => id === "f16c");
@@ -46,12 +49,12 @@ const aircraftMedia = aircraft && cardMedia[aircraft.id];
 
     {recent.length > 0 && (
       <section class="home-section" aria-labelledby="recent-heading">
-        <h2 id="recent-heading">Recently added modules</h2>
+        <h2 id="recent-heading">Recently added</h2>
         <ol class="recent-grid" role="list">
           {recent.map(({ entry, addedAt, timestamp }) => (
             <li>
               <a class="recent-module" href={sitePath(entry.href)}>
-                <span class="entry-kicker">{subjectTitle(entry.subject)}</span>
+                <span class="entry-kicker">{entry.procedureStatus ? "Aircraft procedure" : subjectTitle(entry.subject)}</span>
                 <strong>{entry.title}</strong>
                 <time datetime={addedAt}>{dateFormat.format(timestamp)}</time>
               </a>

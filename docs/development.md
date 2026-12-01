@@ -119,7 +119,9 @@ above. A module that has a trainer stays in `experiences.json` under `module`.
 Set `addedAt` to the first public release timestamp in UTC (`YYYY-MM-DDTHH:mm:ssZ`)
 on each published module registry entry. For a module with a trainer, set it on the
 experience entry beside `publication`. The Manual homepage uses it to list
-recent modules. Keep the timestamp when revising an existing module.
+recent modules and procedures. Set the same field in `src/data/aircraft-procedures.ts` when
+a procedure first becomes `public-preview`. Historical timestamps come from
+the first public commit on main. Keep the timestamp when revising an entry.
 
 Setting an entry to `published` is an owner publication decision for the exact
 revision; record it in the PR. Publication does not change maturity: a Drafted
