@@ -434,7 +434,7 @@ const SCENARIOS: Record<string, Scenario> = {
       'xr-on': { mfd: 'tg-xr-proc' }, 'xr-off': { mfd: 'tg-point-wt' }, declutter: { mfd: 'tg-declutter' }, 
       cntl: { mfd: 'tg-cntl' }, mgc: { mfd: 'tg-cntl-mgc' }, 'cntl-back': { mfd: 'tg-point-wt' },
       'lasr-field-1': { ded: 'lasr-lst' }, 'lasr-field': { ded: 'lasr-mode' }, 'lasr-trng': { ded: 'lasr-trng' }, 'lasr-rtn': { ded: 'cni' },
-      'laser-arm': { mfd: 'tg-n-trng', x: { 'hud.laser': 'l' } }, fire: { mfd: 'tg-n-fire', x: { 'hud.slant-range-source': 'l' } },
+      'laser-arm': { mfd: 'tg-n-trng' }, fire: { mfd: 'tg-n-fire', x: { 'hud.slant-range-source': 'l' } },
       'laser-off': { mfd: 'tg-n-point', x: { 'hud.laser': 'none' } },
       'mt-on': { mfd: 'tg-mt-on' }, 'mt-add': { mfd: 'tg-mt-1' }, 'mt-cycle': { mfd: 'tg-mt-3' }, 'mt-off': { mfd: 'tg-n-point' },
       'slave-back': { mfd: 'tg-n-slave', x: { 'hud.slant-range-source': 'b' } }, cz: { mfd: 'tg-n-zero' },

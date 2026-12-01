@@ -13,7 +13,7 @@ pages: 47-48; 83-87; 330-331; 336-337; 341-342; 486-519
 ```
 
 ## Illustrative, not sourced
-- The scenario, the depot and every pod picture are drawn from shapes (`tgp-scene.ts`); fields of view are assumed (WIDE 4.5°, NARO 1°; the guide's p. 492 figure gives 3.6°, 1.0° and TV 0.5°, so the drawn WIDE is wider than the guide's). Ranges, times and the meterstick are illustrative.
+- The scenario, the depot and every pod picture are drawn from shapes (`tgp-scene.ts`); fields of view follow the guide's p. 492 figures (WIDE 3.6°, NARO 1.0°; TV 0.5° is not drawn). Ranges, times and the meterstick are illustrative.
 - The TV picture is the same scene recoloured in daylight colours, black-hot is the infrared picture inverted and compressed, and the PIP is the 0.5° TV picture in the middle half of the NARO one (p. 499 item 26).
 - Not drawn in the guide's images, so placed or sized by assumption: the XR indicator box and the flashing/soft picture while XR processes, the situational awareness indicator box, the IR pointer tick marks and the PTR word position, the LST code and LSRCH/DETECT/LTRACK placement and full-screen crosshairs (placed from the p. 513 images), the A-A format (symbology not given), the multi-target squares and circle, the MASK TGP text and TISL box positions on the HUD.
 - Not shown in the guide: how OSB 6 selects TV (assumed a full-screen TV picture); the TV fields-of-view words ("TV WIDE", "TV PIP"); the NOT TIMED OUT/IBIT layout (the p. 504 image is small); whether the HUD shows L in TRNG (shown as L); the HUD flashing of MASK TGP (shown steady).

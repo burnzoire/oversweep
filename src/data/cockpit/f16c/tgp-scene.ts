@@ -4,14 +4,14 @@
  * angle onto the MFD glass (mm about the crosshairs). Infrared, white hot: warm things light, vegetation dark.
  *
  * Not from the guide or the map data: the depot, its roads and fields are an illustration (the fields come from a
- * seeded generator). The fields of view are assumed: WIDE 4.5 degrees, NARO 1 degree (the guide's WIDE brackets,
- * p. 495 item 18, mark the NARO area; their ratio is about one fifth). Vehicles are drawn at their real size.
+ * seeded generator). The fields of view are the guide's p. 492 figures: WIDE 3.6 degrees, NARO 1 degree (the guide's WIDE brackets,
+ * p. 495 item 18, mark the NARO area). Vehicles are drawn at their real size.
  */
 export type P3 = [number, number, number];
 
 /** Glass half-width in mm (the MFD opening less its inset, on the guide's 4.8 px a mm figure). */
 export const GLASS = (519 / 2 - 15) / 4.8;
-export const FOV = { wide: 4.5, narrow: 1 } as const;
+export const FOV = { wide: 3.6, narrow: 1 } as const;
 const FT_NM = 6076.12;
 const n = (v: number) => +v.toFixed(2);
 
