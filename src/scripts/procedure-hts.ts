@@ -410,7 +410,7 @@ const SCENARIOS: Record<string, Scenario> = {
       // The jet flies straight on after the release, the pod tracking: seconds counted from the release.
       {
         step: 'turn', secs: [0, 38], ms: 7000, caption: 'after the release', prompt: 'Fly straight on with the pod tracking. Replay it or drag through it below.',
-        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s)) } }),
+        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s, false)) } }),
       },
       // The laser is on from 12 s before the hit; the picture turns over as the jet passes the target, and the bomb hits just after.
       {

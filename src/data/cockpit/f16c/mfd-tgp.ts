@@ -201,12 +201,12 @@ const gbD: Page[] = [
  * The pod `s` seconds after the release, as the jet flies straight on over the target: the picture turns over as the jet
  * passes it, the laser comes on 12 s before the hit, and the bomb hits `HIT_S` seconds after the release, just after the flip.
  */
-export function gbImpactPage(s: number): Page {
-  const range = RELEASE_NM - NM_PER_S * s, since = s - HIT_S, lasing = s >= HIT_S - LASE_S;
-  const tag = `${lasing ? 'L' : 'T'}${Math.abs(range).toFixed(1)}`;
+export function gbImpactPage(s: number, laserFiring = s >= HIT_S - LASE_S): Page {
+  const range = RELEASE_NM - NM_PER_S * s, since = s - HIT_S;
+  const tag = `${laserFiring ? 'L' : 'T'}${Math.abs(range).toFixed(1)}`;
   const view: PodView = { jet: onTrack(range), aim: TARGET, fov: FOV.narrow };
   return gbTgpPage('gb-impact', {
-    ...gbT(view, Math.max(0.1, Math.abs(range)), tag), laser: lasing ? 'firing' : 'armed',
+    ...gbT(view, Math.max(0.1, Math.abs(range)), tag), laser: laserFiring ? 'firing' : 'armed',
     scene: since < 0 ? undefined : since < 1.5 ? { aftermath: 'blast', since } : { aftermath: 'burning', since: since - 1.5 },
   });
 }

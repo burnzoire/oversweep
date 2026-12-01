@@ -125,6 +125,19 @@ test('HTS familiarization uses HAD and SEAD pages that exist and HOTAS controls 
   assert.doesNotMatch(data, /chuck/i);
 });
 
+test('GBU-12 laser fires only after the trigger step', async () => {
+  const script = await read('src/scripts/procedure-hts.ts');
+  const gbu12 = script.slice(script.indexOf("'gbu12-tgp':"), script.indexOf("'maverick-handoff':"));
+  assert.match(gbu12, /step: 'turn'[\s\S]*?gbImpactPage\(s, false\)/);
+  assert.match(gbu12, /step: 'impact'[\s\S]*?gbImpactPage\(s\)/);
+  if (!(process.features?.typescript || process.execArgv.includes('--experimental-strip-types'))) return;
+  const { gbImpactPage } = await import('../src/data/cockpit/f16c/mfd-tgp.ts');
+  const armedAtTrigger = gbImpactPage(38, false);
+  const firingAfterTrigger = gbImpactPage(38);
+  assert.equal(armedAtTrigger.paths.some(path => path.blink), false);
+  assert.equal(firingAfterTrigger.paths.some(path => path.blink), true);
+});
+
 test('HTS targeting uses pages that exist and controls that are built, and the basic HTS procedure leads to it', async () => {
   if (!(process.features?.typescript || process.execArgv.includes('--experimental-strip-types'))) return;
   const data = await read('src/data/aircraft-procedures.ts');
