@@ -12,7 +12,7 @@ import { showStep, type Slots } from './procedure-layout';
 
 import { HAD_SLEW, HADH, HADX } from '../data/cockpit/f16c/mfd-had';
 import { MAV_D_SLEW3, MAV_D_SLEW7, MAV_SLEW } from '../data/cockpit/f16c/mfd-maverick';
-import { TGP_SLEW_B, TGP_SLEW_G, TGP_SLEW_T, gbImpactPage } from '../data/cockpit/f16c/mfd-tgp';
+import { TGP_SLEW_B, TGP_SLEW_G, TGP_SLEW_T, GB_LASE_S, GB_STOP_S, gbImpactPage, gbRange } from '../data/cockpit/f16c/mfd-tgp';
 import { AIM_SLEW, FCR_SLEW, aimFcr } from '../data/cockpit/f16c/mfd-fcr';
 import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
@@ -64,11 +64,14 @@ interface Scenario {
 interface Dial { step: string; control: string; page: string; ok: string[]; /** Positions where the thing looked for shows, but off `ok`. */ seen: string[]; display: 'left' | 'right'; prompt: string; near: string; done: string }
 /** A slew: from page `on` (drawn as `free` while slewed), ending on `done` once the cursor is within `reach` of `target`. Several may run, one per step. */
 interface Slew { /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean }
-interface ScanTiming { step: string; secs: number[]; ms: number; caption: string; display?: 'left' | 'right'; prompt?: string }
+/** `advance`: the step has no button; it moves on by itself when the playback ends. */
+interface ScanTiming { step: string; secs: number[]; ms: number; caption: string; display?: 'left' | 'right'; prompt?: string; advance?: boolean }
+/** Whether a control is at a position now (the trigger the reader is still holding). */
+type Held = (control: string, to: string) => boolean;
 type Scan = ScanTiming & (
   | { pages: (string | Pages)[]; motion?: never; sample?: never }
   | { motion: SceneMotion; pages?: never; sample?: never }
-  | { sample: (seconds: number) => Pages; pages?: never; motion?: never }
+  | { sample: (seconds: number, held: Held) => Pages; pages?: never; motion?: never }
 );
 interface Warm { step: string; secs: number; ms: number; busy: string; ready: string; label: string; after?: Pages }
 
@@ -389,8 +392,8 @@ const SCENARIOS: Record<string, Scenario> = {
       track: { mfd: 'gb-trk', x: { 'hud.slant-range-source': 't' } },
       narrow: { mfd: 'gb-narrow' },
       hold: { x: { 'hud.harm-cues': 'ccrp-fall', 'hud.slant-range-source': 'l' }, r: { 'hud.ttg': 10 }, artwork: {} },
-      lase: { mfd: 'gb-lase', artwork: {} },
-      'lase-stop': { mfd: 'gb-stop', artwork: {}, x: { 'hud.slant-range-source': 't' } },
+      lase: { mfd: 'gb-lase', artwork: {}, x: { 'hud.slant-range-source': 'l' }, r: { 'hud.slant-range': gbRange(GB_LASE_S) } },
+      'lase-stop': { mfd: 'gb-stop', artwork: {}, x: { 'hud.slant-range-source': 't' }, r: { 'hud.slant-range': gbRange(GB_STOP_S) } },
       bda: { mfd: 'gb-bda', artwork: {} },
       safe: { mfd: 'gb-off', left: 'sms-gb12-away', artwork: {}, x: { 'hud.master-arm': 'none', 'hud.laser': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none' } },
     },
@@ -410,13 +413,16 @@ const SCENARIOS: Record<string, Scenario> = {
       },
       // The jet flies straight on after the release, the pod tracking: seconds counted from the release.
       {
-        step: 'turn', secs: [0, 38], ms: 7000, caption: 'after the release', prompt: 'Fly straight on with the pod tracking. Replay it or drag through it below.',
-        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s, false)) } }),
+        step: 'turn', secs: [0, GB_LASE_S], ms: 7000, caption: 'after the release', prompt: 'Fly straight on with the pod tracking. Replay it or drag through it below.',
+        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s, false)) }, x: { 'hud.slant-range-source': 't' }, r: { 'hud.slant-range': gbRange(s) } }),
       },
       // The laser is on from 12 s before the hit; the picture turns over as the jet passes the target, and the bomb hits just after.
       {
-        step: 'impact', secs: [38, 54], ms: 8000, caption: 'after the release', prompt: 'Watch the pod flip as you pass the target, and the hit just after. Replay it or drag through it below.',
-        sample: s => ({ mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s)) } }),
+        step: 'impact', secs: [GB_LASE_S, GB_STOP_S], ms: 8000, advance: true, caption: 'after the release', prompt: 'Watch the pod flip as you pass the target, and the hit just after. Replay it or drag through it below.',
+        sample: (s, held) => {
+          const lasing = held('stick.trigger', 'first');
+          return { mfd: 'gb-impact', artwork: { 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', gbImpactPage(s, lasing)) }, x: { 'hud.slant-range-source': lasing ? 'l' : 't' }, r: { 'hud.slant-range': gbRange(s) } };
+        },
       },
     ],
   },
@@ -530,6 +536,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const sc = SCENARIOS[cfg.model] ?? SCENARIOS.hts;
   const scanList = ([] as Scan[]).concat(sc.scans ?? []);
   const scanOf = () => scanList.find(x => x.step === stepId());
+  const held: Held = (control, to) => pos[control] === to;
   // A scenario with nothing to slew gets a slew no step or page matches.
   const slews = ([] as Slew[]).concat(sc.slew);
   if (!slews.length) slews.push(NO_SLEW);
@@ -714,7 +721,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     // A replay or scrub is a preview. Carry the completed scene forward.
     const scan = scanOf();
     if (scan?.motion && !player.hidden) st.scene = scan.motion.keyframes[scan.motion.keyframes.length - 1].frame;
-    if (scan?.sample && !player.hidden) apply(scan.sample(scan.secs[scan.secs.length - 1]));
+    if (scan?.sample && !player.hidden) apply(scan.sample(scan.secs[scan.secs.length - 1], held));
     timers.splice(0).forEach(clearTimeout);
     stopSlew(); stopPlayer();
     if (to >= cfg.steps.length) { finished = true; render(); complete.focus(); return; }
@@ -750,7 +757,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       st.scene = sampleScene(scan.motion, t, sceneStart);
       indicate();
     } else if (scan.sample) {
-      apply(scan.sample(t));
+      apply(scan.sample(t, held));
       indicate();
     } else {
       let k = 0;
@@ -763,6 +770,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     clock.textContent = `${mmss(t)} / ${mmss(end)} ${caption}`;
     scrub.setAttribute('aria-valuetext', `${mmss(t)} ${caption}`);
   }
+  const redrawFrame = () => seek(t);
   function setPlaying(on: boolean) {
     cancelAnimationFrame(frame);
     playBtn.dataset.state = on ? 'pause' : t >= +scrub.max ? 'replay' : 'play';
@@ -777,7 +785,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       if (t >= +scrub.max) {
         setPlaying(false);
         // The step's button comes once the reader has seen the whole run.
-        if (scanning) { scanning = false; render(); }
+        if (scanning) scanDone();
         return;
       }
       frame = requestAnimationFrame(tick);
@@ -785,6 +793,22 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     frame = requestAnimationFrame(tick);
   }
   function stopPlayer() { cancelAnimationFrame(frame); player.hidden = true; }
+  /**
+   * The playback has been seen to its end: offer the step's button, or, for an `advance` scan, move on. A trigger already let
+   * go during the playback counts as the next step's release.
+   */
+  function scanDone() {
+    scanning = false;
+    render();
+    const next = cfg.steps[step + 1]?.do;
+    if (!scanOf()?.advance || cfg.steps[step].confirm) return;
+    const at = step;
+    later(600, () => {
+      if (step !== at || finished) return;
+      go(step + 1);
+      if (next?.on === 'release' && pos[next.control] !== next.to) acted(next);
+    });
+  }
   /** The HTS scans: the picture refines one page per moment; the step's button is offered once it has played through. */
   function playScans() {
     const { secs, motion, sample } = scanOf()!;
@@ -796,7 +820,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     player.hidden = false;
     scanning = true; render();
     seek(+scrub.min);
-    if (reduced.matches) { seek(+scrub.max); scanning = false; setPlaying(false); render(); return; }
+    if (reduced.matches) { seek(+scrub.max); setPlaying(false); scanDone(); return; }
     setPlaying(true);
   }
   playBtn.addEventListener('click', () => {
@@ -808,7 +832,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   scrub.addEventListener('input', () => {
     if (player.hidden) return;
     cancelAnimationFrame(frame); seek(+scrub.value); setPlaying(false);
-    if (scanning && t >= +scrub.max) { scanning = false; render(); }
+    if (scanning && t >= +scrub.max) scanDone();
   });
 
   /** The pod's warm-up: the step that powers it counts the wait down on its button, then lets the reader on. */
@@ -879,6 +903,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (t && d.phase === 'release') { indicate(); return; }
     const before = pos[key];
     pos[key] = d.position;
+    // A control let go during a playback (the trigger held through the impact): redraw the frame for the new state.
+    if (scanning && scanOf()?.sample && d.phase === 'release') { redrawFrame(); return; }
     // Let go before a long press counted: in the jet that was a short press, which does something else.
     if (longPress && d.phase === 'release' && key === longPress.control) {
       clearTimeout(longPress.timer); longPress = null;
