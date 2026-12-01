@@ -198,6 +198,6 @@ test('unguided bomb procedures: four models run the shared panels and are listed
   }
   for (const id of ['track', 'pd-release', 'to-pup', 'align']) {
     assert.ok(data.includes(`id: '${id}'`), id);
-    assert.ok(script.includes(`step: '${id}'`) || script.includes(`'${id}')`), id);
+    assert.ok(script.includes(`step: '${id}'`) || script.includes(`'${id}',`), id);
   }
 });
