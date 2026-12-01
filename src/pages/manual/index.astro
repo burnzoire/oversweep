@@ -13,7 +13,7 @@ const publishedModules = manualEntries.flatMap((entry) => {
 
   const addedAt = "addedAt" in module ? module.addedAt : undefined;
   const timestamp = Date.parse(addedAt ?? "");
-  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().replace(".000Z", "Z") !== addedAt) {
+  if (!Number.isFinite(timestamp) || `${new Date(timestamp).toISOString().slice(0, -5)}Z` !== addedAt) {
     throw new Error(`Missing or invalid addedAt for ${entry.id}`);
   }
   return [{ entry, addedAt, timestamp }];
