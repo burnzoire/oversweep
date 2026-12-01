@@ -1,0 +1,158 @@
+/**
+ * The flown parts of the four unguided bomb procedures: for each, the jet's path (strike-flight.ts), what the HUD draws from it
+ * (the CCIP pipper, the CCRP steering line and target box, the pop-up symbols) and the country behind it (strike-ground.ts).
+ * Every frame comes from the same positions, so the cues, the ground, the bomb and the pull away agree. The paths and the
+ * numbers on the HUD are illustrative.
+ */
+import { ccipCue, ccrpCue, hudFont, popCue } from '../data/cockpit/f16c/hud';
+import { FPM_AT } from '../data/cockpit/f16c/hud-ground';
+import { renderHudCue } from '../data/cockpit/render';
+import { AOA, FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
+import { onHud, strikeGround } from '../data/cockpit/f16c/strike-ground';
+
+export interface Frame { x: Record<string, string>; r: Record<string, number>; artwork: Record<string, string> }
+const DEG = 25.9, B: [number, number] = [575, 52.4];
+const ELEVATION = 1500;
+const MACH = (v: number) => +(v / 1090).toFixed(2);
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const inGlass = (p?: [number, number]) => !!p && Math.abs(p[0]) < 10 && p[1] > -3 && p[1] < 13.5;
+
+/** The readings that put the jet on the HUD's tapes and the ground behind them. `ref` is the compass heading of the approach. */
+const readings = (fl: Fl, ref: number, ridge: boolean, extra: Record<string, number> = {}): Record<string, number> => ({
+  'hud.altitude': Math.round(fl.h + ELEVATION), 'hud.radar-alt': Math.round(fl.h), 'hud.velocity': Math.round(fl.v / FPS_PER_KT), 'hud.mach': MACH(fl.v),
+  'hud.heading': Math.round((((ref + fl.hdg) % 360) + 360) % 360), 'hud.pitch': +(fl.gam + AOA).toFixed(2), 'hud.fpm-elevation': -AOA, 'hud.roll': +fl.roll.toFixed(1),
+  'hud.slant-range': +(Math.hypot(ground(fl), fl.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(ground(fl) / 6076.12), 'hud.g': 1,
+  'sg.x': fl.x, 'sg.y': fl.y, 'sg.h': fl.h, 'sg.hdg': fl.hdg, 'sg.roll': fl.roll, 'sg.pitch': fl.gam + AOA, 'sg.ridge': ridge ? 1 : 0, 'sg.since': -1, 'sg.bomb': 0, 'sg.bx': 0, 'sg.by': 0, 'sg.bz': 0,
+  ...extra,
+});
+/** The country for a set of readings (the scenario's `ground`). */
+export const groundOf = (r: Record<string, number>) => r['sg.x'] === undefined ? '' : strikeGround({
+  fl: { x: r['sg.x'], y: r['sg.y'], h: r['sg.h'], hdg: r['sg.hdg'], gam: 0, roll: r['sg.roll'], v: 0 }, pitch: r['sg.pitch'], fpm: [0, AOA * 25.9 / 3], ridge: r['sg.ridge'] === 1,
+  ...(r['sg.bomb'] ? { bomb: [r['sg.bx'], r['sg.by'], r['sg.bz']] as [number, number, number] } : {}), ...(r['sg.since'] >= 0 ? { since: r['sg.since'] } : {}),
+});
+const frame = (r: Record<string, number>, cue: { id: string } | undefined, carrier: string): Frame => ({
+  x: { 'hud.harm-cues': cue ? carrier : 'none' }, r, artwork: { 'hud.harm-cues': cue ? renderHudCue(hudFont, { ...(cue as Parameters<typeof renderHudCue>[1]), id: carrier }) : '' },
+});
+
+/** The pull away after a release: the jet pulls up at `gam` degrees and banks right, the bomb falls and, if it lands, bursts. */
+const away = (path: (t: number) => Fl, tRel: number, drag: number, ref: number, ridge: boolean, climb: number, bank: number) => {
+  const f0 = path(tRel), after = fromRelease(path, tRel, [[0, f0.gam], [2.5, climb], [20, climb]], [[0, f0.roll], [1.6, bank], [20, bank]]), fall = bomb(f0, drag).t;
+  return (s: number): Frame => {
+    const fl = after(s), b = bombAt(f0, drag, s);
+    return frame(readings(fl, ref, ridge, { 'sg.since': s - fall >= 0 ? s - fall : -1, ...(b ? { 'sg.bomb': 1, 'sg.bx': b[0], 'sg.by': b[1], 'sg.bz': b[2] } : {}) }), undefined, '');
+  };
+};
+
+/** A path whose bomb lands on the target at `tRel`, its start moved along the approach. */
+const solved = (plan: Plan, tRel: number, drag: number) => makePath(solveStart(plan, tRel, drag));
+
+// ---- CCIP: a 30 degree dive, released at 3,000 ft; a second pass in a shallow dive, post-designate. ----
+const SLICK = 0.9, AIR = 0.75;
+const dive1 = solved({ start: { x: 0, y: -9000, h: 3000 + 380 * 5, hdg: 0, gam: -30, roll: 0, v: 760 }, gam: [[0, -30]], roll: [[0, 0]] }, 5, SLICK);
+const dive2 = solved({ start: { x: 0, y: -9000, h: 5000 + 197 * 12, hdg: 0, gam: -15, roll: 0, v: 760 }, gam: [[0, -15]], roll: [[0, 0]] }, 12, SLICK);
+const ccipFrame = (path: (t: number) => Fl, t: number, ref = 90): Frame => {
+  const fl = path(t), p = onHud(fl, fl.gam + AOA, [...impact(fl, SLICK), 0]), y = p ? B[1] + p[1] * DEG : Infinity;
+  return frame(readings(fl, ref, false), ccipCue({ id: 'ccip-run', pip: y - FPM_AT[1], tdc: !(y < 418) }), 'ccip-run');
+};
+const ccrpCueAt = (fl: Fl, tRel: number, t: number, target: [number, number], id: string) => {
+  const p = onHud(fl, fl.gam + AOA, [target[0], target[1], 0]), sl = p ? clamp(p[0], -9, 9) : 0;
+  return ccrpCue({ id, sl, ttr: tRel - t, ...(inGlass(p) ? { td: p! } : { tll: String(Math.min(90, Math.round(Math.hypot(...(p ?? [0, 30])) / 10) * 10)) }) });
+};
+const ccrpFrame = (path: (t: number) => Fl, tRel: number, t: number, ref: number, ridge = false, extra: Record<string, number> = {}): Frame => {
+  const fl = path(t);
+  return frame(readings(fl, ref, ridge, extra), ccrpCueAt(fl, tRel, t, [0, 0], 'ccrp-run'), 'ccrp-run');
+};
+/** First time the pipper is on the glass. */
+const pipperIn = (() => { for (let t = 0; t < 5; t += 0.1) { const fl = dive1(t), p = onHud(fl, fl.gam + AOA, [...impact(fl, SLICK), 0]); if (p && B[1] + p[1] * DEG < 405) return +t.toFixed(1); } return 1; })();
+
+export const ccip = {
+  t1: pipperIn, tRel: 5, tRel2: 12,
+  frame: (t: number) => ccipFrame(dive1, t),
+  frame2: (t: number) => ccipFrame(dive2, t),
+  hold2: (t: number) => ccrpFrame(dive2, 12, t, 90),
+  away: away(dive1, 5, SLICK, 90, false, 20, 70),
+  away2: away(dive2, 12, SLICK, 90, false, 20, 70),
+  start: () => readings(dive1(0), 90, false),
+};
+
+// ---- CCRP: a level run at 3,000 ft, steered by bank onto the line, released 34 s after the start. ----
+const STEER = { start: -2.4, in: 1.2, hold: 3.2, out: 1.4 };
+const ccrpPlan = (bank: number, y = -30000): Plan => ({ start: { x: 0, y, h: 3000, hdg: STEER.start, gam: 0, roll: 0, v: 760 }, gam: [[0, 0]], roll: [[0, 0], [STEER.in, bank], [STEER.in + STEER.hold, bank], [STEER.in + STEER.hold + STEER.out, 0]] });
+const ccrpPath = (() => {
+  let plan = ccrpPlan(20);
+  for (let k = 0; k < 4; k++) {
+    plan = solveStart(plan, 34, SLICK);
+    let lo = 4, hi = 40;
+    for (let i = 0; i < 40; i++) {
+      const m = (lo + hi) / 2, f = makePath(ccrpPlan(m, plan.start.y))(STEER.in + STEER.hold + STEER.out);
+      // Positive while the target is still right of the heading: more bank.
+      const rel = Math.atan2(-f.x, -f.y) * 180 / Math.PI - f.hdg;
+      if (rel > 0) lo = m; else hi = m;
+    }
+    plan = ccrpPlan((lo + hi) / 2, plan.start.y);
+  }
+  return makePath(plan);
+})();
+export const ccrp = {
+  tRel: 34, tHold: 24, steerEnd: STEER.in + STEER.hold + STEER.out,
+  frame: (t: number) => ccrpFrame(ccrpPath, 34, t, 30),
+  away: away(ccrpPath, 34, SLICK, 30, false, 15, 70),
+  start: () => readings(ccrpPath(0), 30, false),
+};
+
+// ---- Pop-up and toss: a low run-in at 500 ft; the pull-up point is where the clock starts. ----
+const POP_RP: [number, number] = [0, -25500];
+const POP_ERR: [number, number] = [190, 130];
+const popPath = (() => {
+  const make = (hold: number) => {
+    const t2 = 2 + hold, tD = t2 + 4;
+    const plan: Plan = { start: { x: 0, y: -20500, h: 500, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]], roll: [[0, 0]] };
+    const tRel = tD + 12, f = makePath(plan)(tRel), [ix, iy] = impact(f, AIR);
+    return { plan, t2, tD, tRel, miss: iy * Math.cos(f.hdg * Math.PI / 180) + ix * Math.sin(f.hdg * Math.PI / 180) };
+  };
+  let lo = 1, hi = 14;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (make(m).miss < 0) lo = m; else hi = m; }
+  const best = make((lo + hi) / 2);
+  return { ...best, path: makePath(best.plan) };
+})();
+const OA: [number, number] = (() => { const f = popPath.path(popPath.t2 + 1); return [f.x + 650, f.y]; })();
+const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: number): Frame => {
+  const fl = popPath.path(t), pitch = fl.gam + AOA, e = designated ? [0, 0] : POP_ERR;
+  const sym = (x: number, y: number) => onHud(fl, pitch, [x + e[0], y + e[1], 0]);
+  const pup = sym(0, -20500), oa = sym(OA[0], OA[1]), tgt = sym(0, 0);
+  const edge = !inGlass(pup);
+  const ttr = ttrNow ?? clamp(tRel - t, 0, 40);
+  const cue = popCue({
+    id: 'pop-run', sl: tgt ? clamp(tgt[0], -9, 9) : 0, ttr,
+    ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
+    ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: String(Math.min(90, Math.round(Math.hypot(...(tgt ?? [0, 40])) / 10) * 10)) }),
+  });
+  return frame(readings(fl, 90, true), cue, 'pop-toss');
+};
+export const popup = {
+  rp: -(POP_RP[1] - -20500) / 810, t2: popPath.t2, tD: popPath.tD, tRel: popPath.tRel,
+  frame: popFrame,
+  away: away(popPath.path, popPath.tRel, AIR, 90, true, 20, 70),
+  releaseFrame: (t: number) => ccrpFrame(popPath.path, popPath.tRel, t, 90, true),
+  start: () => readings(popPath.path(-16), 90, true),
+};
+export const POP_ROAD = POP_RP;
+
+const tossPath = solved({ start: { x: 0, y: -23000, h: 500, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 20], [60, 20]], roll: [[0, 0]] }, 12, SLICK);
+const tossFrame = (t: number): Frame => {
+  const fl = tossPath(t), pitch = fl.gam + AOA, y0 = tossPath(0).y;
+  const pup = onHud(fl, pitch, [0, y0, 0]), tgt = onHud(fl, pitch, [0, 0, 0]), edge = !inGlass(pup);
+  const cue = popCue({
+    id: 'pop-run', sl: tgt ? clamp(tgt[0], -9, 9) : 0, ttr: clamp(12 - t, 0, 40),
+    ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
+    tll: String(Math.min(90, Math.round(Math.hypot(...(tgt ?? [0, 40])) / 10) * 10)),
+  });
+  return frame(readings(fl, 90, true), cue, 'pop-toss');
+};
+export const toss = {
+  tRel: 12, tHold: 2, frame: tossFrame,
+  releaseFrame: (t: number) => ccrpFrame(tossPath, 12, t, 90, true),
+  away: away(tossPath, 12, SLICK, 90, true, 20, 70),
+  start: () => readings(tossPath(-10), 90, true),
+};
+export type { Keys };

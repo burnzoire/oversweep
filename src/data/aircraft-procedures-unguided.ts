@@ -6,11 +6,9 @@ import { hudSpotRef } from './cockpit/f16c/hud';
 const G = 'Eagle Dynamics pp.';
 const L = (x0: number, y0: number, x1: number, y1: number) => 'left-mfd.display' + hadSpot(x0, y0, x1, y1);
 const HC = (x0: number, y0: number, x1: number, y1: number) => 'hud.harm-cues' + hudSpotRef(x0, y0, x1, y1);
-const BX = 575, BY = 52.4, PXD = 25.9;
-const PB = (az: number, dn: number, h = 16) => HC(BX + az * PXD - h, BY + dn * PXD - h, BX + az * PXD + h, BY + dn * PXD + h);
-const SL = HC(626, 56, 648, 424), CUE = HC(626, 56, 648, 78), TLL = HC(560, 56, 600, 146);
+const SL = HC(626, 56, 648, 424), CUE = HC(626, 56, 648, 78);
 const SLP = HC(572, 56, 606, 424);
-const BFL = HC(561, 150, 571, 290), PUAC = HC(580, 181, 602, 193), TDC = HC(556, 402, 576, 418), PIP_SHORT = HC(552, 279, 580, 303), TGT_SHORT = HC(552, 203, 580, 219);
+const BFL = HC(569, 160, 581, 400), PUAC = HC(587, 185, 613, 205), TDC = HC(565, 404, 585, 416), TDB = HC(618, 258, 656, 294);
 const WEAPON = L(500, 170, 556, 198), PROFILE = L(500, 240, 556, 276), FUZE = L(108, 320, 166, 350), SGL = L(500, 320, 556, 350), RS = L(500, 398, 556, 430), RP = L(500, 476, 556, 508);
 const APPLICABILITY = 'DCS F-16C Block 50 (circa 2007) carrying two unguided bombs on stations 3 and 7; official guide edition 16 August 2026. In-simulator verification pending.';
 const SIM = 'The panels beside the steps are a teaching simulation, not connected to DCS: the terrain, ranges, speeds and angles are illustrative, and the HUD picture holds still while you read each step except in the playbacks.';
@@ -35,13 +33,13 @@ const aG = (weapon: string) => ({
   evidence: G + ' 99, 618', hints: ['hud.master-mode', L(500, 170, 556, 198)], panels: ['icp', 'hud', 'left-mfd'], do: { control: 'icp.a-g', to: 'in' }, confirm: `A-G, CCIP, 2${weapon}`,
 });
 
-const ccrpModeStep = (expect: string) => ({ ...ccrpMode, expect });
+const ccrpModeStep = (expect: string) => ({ ...ccrpMode, expect, hints: ['stick.msl-step', L(230, 100, 290, 132) + ',hud.master-mode', SLP, SLP] });
 const ccrpMode = {
   id: 'sub-mode', section: 'Set up the attack', title: 'Select CCRP', control: 'Missile step button',
   action: 'Press the {{missile step button|0}} on the stick to step the delivery sub-mode from CCIP to CCRP.',
-  expect: 'The [SMS](term:sms) page and the [HUD](term:hud) show {{CCRP|1}}: the jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows 2.4° right of the flight path marker, and the {{target locator line|3}} points down to the target, below the glass; the number is its angle off the nose, rounded to the nearest 10°.',
+  expect: 'The [SMS](term:sms) page and the [HUD](term:hud) show {{CCRP|1}}: the jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows 2.4° right of the flight path marker, and the {{target designator box|3}} sits over the target, ahead and below the horizon. When the target drops off the bottom of the glass, a target locator line from the boresight cross points to it instead, with its angle off the nose rounded to the nearest 10°.',
   caution: 'You can also press OSB 2 to open the sub-mode list and pick CCRP. CCRP needs a target to build its solution from: the selected steerpoint, here 4, until you designate another. The sub-modes in the guide’s list are CCIP, CCRP, DTOS, LADD and MAN.',
-  evidence: G + ' 619–620, 628', hints: ['stick.msl-step', L(230, 100, 290, 132) + ',hud.master-mode', SL, TLL], panels: ['stick:msl-step', 'left-mfd', 'hud'],
+  evidence: G + ' 619–620, 628', hints: ['stick.msl-step', L(230, 100, 290, 132) + ',hud.master-mode', SL, TDB], panels: ['stick:msl-step', 'left-mfd', 'hud'],
   do: { control: 'stick.msl-step', to: 'in' }, confirm: 'CCRP, steering line on the HUD',
 };
 
@@ -77,10 +75,10 @@ const steer = (alt: string) => ({
 
 const ccrpLook = (what: string) => ({
   id: 'ccrp-look', section: 'Fly the run-in', title: 'Read the CCRP cues', control: 'HUD',
-  action: 'Look at the {{steering line|0}}, the {{solution cue|1}} at its top, the {{target locator line|2}}, the {{time to release|3}} and the {{pull-up anticipation cue|4}}.',
-  expect: `The steering line is 2.4° right of the {{flight path marker|5}}. The solution cue sits at the top of the line and falls down it in the last 10 seconds before release; the bombs come off when it reaches the marker. ${what}`,
+  action: 'Look at the {{steering line|0}}, the {{solution cue|1}} at its top, the {{target designator box|2}}, the {{time to release|3}} and the {{pull-up anticipation cue|4}}.',
+  expect: `The steering line is 2.4° right of the {{flight path marker|5}}. The solution cue sits at the top of the line and falls down it in the last 10 seconds before release; the bombs come off when it reaches the marker. As the target slides down the glass the box leaves it and a target locator line takes over. ${what}`,
   caution: 'Watch the pull-up anticipation cue, the dash below the marker: it climbs toward the marker as the jet loses altitude, and a bomb released with the marker below it will not have time to arm and will be a dud.',
-  evidence: G + ' 628–629', hints: [SL, CUE, TLL, 'hud.ttg', HC(582, 181, 602, 193), 'hud.flight-path-marker'], panels: ['hud'], confirm: 'Steering line, cue and time to release',
+  evidence: G + ' 628–629', hints: [SL, CUE, TDB, 'hud.ttg', PUAC, 'hud.flight-path-marker'], panels: ['hud'], confirm: 'Steering line, cue and time to release',
 });
 
 const releaseStep = (title: string, expect: string, caution: string, id = 'release') => ({
@@ -99,7 +97,7 @@ const ccip: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'unguided-ccip',
-  intro: `Scenario: a daytime attack on a truck parked by a road in the Syria map. You are at 9,500 ft (8,000 ft above the ground) at 450 knots on a 090° heading, about 4 NM short of the truck, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page, the master arm switch is OFF and nothing is designated: CCIP needs no designation, only your eye. ${SIM}`,
+  intro: `Scenario: a daytime attack on a truck parked by a road in the Syria map. You have rolled in at about 6,400 ft (4,900 ft above the ground) in a 30° dive at 450 knots on a 090° heading, about 1.6 NM short of the truck, with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page, the master arm switch is OFF and nothing is designated: CCIP needs no designation, only your eye. ${SIM}`,
   description: 'Illustrated DCS F-16C unguided bomb delivery in CCIP: A-G and the SMS bomb page, master arm, the bomb fall line, pipper and pull-up anticipation cue, flying the pipper onto the target, release, and the post-designate technique.',
   complete: 'CCIP delivered: one bomb dropped with the pipper on the truck, a second with the post-designate technique, and the jet is safe again',
   summary: [
@@ -118,10 +116,10 @@ const ccip: AircraftProcedure = {
       expect: 'The bombs would land where the pipper is, along the bomb fall line from the {{flight path marker|3}}. The time delay cue means that point is below the HUD’s field of view: the pipper is not drawn and no bomb should be released on it.',
       caution: 'The pull-up anticipation cue shows the altitude the bomb needs to arm, or the altitude to start a pull-up, whichever is more urgent. It moves up toward the marker as the jet loses altitude.',
       evidence: G + ' 623–625', hints: [BFL, TDC, PUAC, 'hud.flight-path-marker'], panels: ['hud'], confirm: 'Time delay cue, no pipper' },
-    { id: 'dive', section: 'Find the target', title: 'Roll in and bring the pipper on to the glass', control: 'Stick',
-      action: 'Roll in and pull the nose down toward the truck in a shallow dive until the {{time delay cue|0}} goes and the {{pipper|1}} appears on the bomb fall line.',
-      expect: 'The time delay cue is gone: the pipper is inside the HUD’s field of view, and where it is, the bombs would land if released now. The {{truck|2}} is farther up the line, beyond the pipper: place the flight path marker ahead of the target and the pipper just short of it.',
-      caution: 'Do not release yet: the pipper is short of the target.', evidence: G + ' 624', hints: [TDC, PIP_SHORT, TGT_SHORT], panels: ['hud'], confirm: 'Pipper on the glass, short of the target' },
+    { id: 'dive', section: 'Find the target', title: 'Hold the dive until the pipper is on the glass', control: 'Stick',
+      action: 'Hold the dive toward the truck until the {{time delay cue|0}} goes and the pipper appears on the bomb fall line.',
+      expect: 'The time delay cue is gone: the pipper is inside the HUD’s field of view, and where it is, the bombs would land if released now. The truck is farther up the line, beyond the pipper: place the flight path marker ahead of the target and the pipper just short of it.',
+      caution: 'Do not release yet: the pipper is short of the target.', evidence: G + ' 624', hints: [TDC], panels: ['hud'], confirm: 'Pipper on the glass, short of the target' },
     { id: 'track', section: 'Fly the pipper', title: 'Let the pipper climb the line onto the target', control: 'Stick',
       action: 'Fly the bomb fall line over the target and let the pipper track straight up the line as the range closes.',
       expect: 'The truck moves down the glass as you close while the pipper climbs the line to meet it. Keep the line over the target with small corrections: the pipper is where the bombs would land.',
@@ -156,6 +154,9 @@ const ccip: AircraftProcedure = {
       expect: 'The solution cue falls down the line, and the bomb comes off station 7 when it passes the marker. The flight path marker flashes after the release.',
       caution: 'Hold the button long enough for all the weapons to come off. Pull up at once and take evasive action.',
       evidence: G + ' 627', panels: ['stick:weapon-release', 'hud', 'left-mfd'], confirm: 'Both bombs away' },
+    { id: 'pd-pull-up', section: 'Post-designate CCIP', title: 'Pull up and break away', control: 'Stick',
+      action: 'Pull up at once and take evasive action.', expect: 'The jet pulls up and turns away from the target as the ground falls away; the bomb has gone to the spot you designated.',
+      caution: 'Fly away immediately to avoid the bomb’s fragments and enemy fire.', evidence: G + ' 627', panels: ['hud', 'left-mfd'], confirm: 'Clear of the target' },
     safe('Both bombs are away.'),
   ],
 };
@@ -171,7 +172,7 @@ const ccrp: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'unguided-ccrp',
-  intro: `Scenario: a daytime attack on a fictional ammunition store in the Syria map. Steerpoint 4, the target, was set before flight. You are level at 10,000 ft (8,500 ft above the ground) at 450 knots on a 030° track, about 4.5 NM short of the target, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page (the guide puts it on the right MFD; either works) and the master arm switch is OFF. ${SIM}`,
+  intro: `Scenario: a daytime attack on a fictional ammunition store in the Syria map. Steerpoint 4, the target, was set before flight. You are level at 4,500 ft (3,000 ft above the ground) at 450 knots on a 030° track, about 5.8 NM short of the target, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page (the guide puts it on the right MFD; either works) and the master arm switch is OFF. ${SIM}`,
   description: 'Illustrated DCS F-16C unguided bomb delivery in CCRP: A-G, the CCRP sub-mode and the SMS bomb page, master arm, the steering line, solution cue and time to release, flying the marker onto the line, press and hold, and the automatic release.',
   complete: 'CCRP delivered: the bomb has come off at the computed release point and the jet is safe again',
   summary: [
@@ -187,10 +188,10 @@ const ccrp: AircraftProcedure = {
     smsCheck('m82'),
     masterArm('Arm only when you are ready to employ weapons. Laser ranging from a targeting pod, if carried, would improve the solution; none is fitted here.'),
     { id: 'target', section: 'Designate', title: 'Check the target', control: 'HUD',
-      action: 'Look at the {{target locator line|0}} from the boresight cross: with the target below the glass it points straight at it.',
+      action: 'Look at the {{target designator box|0}}: it is over the target, ahead and below the horizon.',
       expect: 'CCRP builds its solution from the selected steerpoint, 4, because nothing else is designated. The jet’s steering is toward it: the {{steering line|1}} shows how far to turn.',
       caution: 'To use a different target, designate it with the targeting pod, or slew the target designator box in the HUD or the pod’s crosshairs with the RDR CURSOR/ENABLE switch to update its position.',
-      evidence: G + ' 628–629', hints: [TLL, SL], panels: ['hud'], confirm: 'Steering to steerpoint 4' },
+      evidence: G + ' 628–629', hints: [TDB, SL], panels: ['hud'], confirm: 'Steering to steerpoint 4' },
     ccrpLook('The pod is not used here; the jet is steering to the steerpoint.'),
     steer('Roll out early: a bank held until the line is on the marker overshoots it.'),
     hold('Keep holding the button until after the cue passes the marker. Release it early and the bombs stay on.'),
@@ -229,35 +230,35 @@ const popup: AircraftProcedure = {
     smsCheck('m82a'),
     masterArm('Arm only when you are ready to employ weapons.'),
     { id: 'vrp-look', section: 'Run in', title: 'Read the pop-up symbols', control: 'HUD',
-      action: 'Look at the {{pull-up point circle|0}} and the {{offset aimpoint triangle|1}} on the HUD, and the {{steering line|2}} toward the target.',
+      action: 'Look at the pull-up point circle and the offset aimpoint triangle on the HUD, and the {{steering line|0}} toward the target.',
       expect: 'With VRP sighting mode on, all the sighting point symbols and the pull-up point show on the HUD, whichever one is selected. The circle is where to start the pop-up; the triangle is the offset aimpoint, here marking the pull-down point. The jet is steering you to the target, 4.',
       caution: 'If the circle is outside the HUD’s field of view it is drawn on the edge of the HUD symbology with a mark over it; it is not drawn at all only when the PUP is not enabled.',
-      evidence: G + ' 344–346', hints: [PB(0, 7), PB(4, 5), SLP], panels: ['hud'], confirm: 'Circle, triangle and steering line' },
+      evidence: G + ' 344–346', hints: [SLP], panels: ['hud'], confirm: 'Circle, triangle and steering line' },
     { id: 'rp-overfly', section: 'Run in', title: 'Overfly the reference point and designate it', control: 'TMS forward (short)',
       action: 'Fly the flight path marker over the road junction and press the {{TMS forward|0}}, briefly, as you pass over it.',
       expect: 'The VRP cursor is slewed to put the reference point directly below the jet, which moves the target steerpoint, the pull-up point and the offset aimpoint by the same amount in the same direction. The HUD symbols now sit on the ground features they stand for, and the sighting point goes to the target.',
       caution: 'Without an overfly, correct the symbols by slewing with the RDR CURSOR/ENABLE switch while the HUD, FCR or pod is the sensor of interest.',
       evidence: G + ' 345, 349', hints: ['stick.tms-ud'], panels: ['stick:tms', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Symbols aligned' },
     { id: 'to-pup', section: 'Run in', title: 'Fly to the pull-up point', control: 'Stick',
-      action: 'Stay low and fly the marker along the steering line. Watch the {{pull-up point circle|0}} come down toward the flight path marker.',
+      action: 'Stay low and fly the marker along the steering line. Watch the pull-up point circle come down toward the flight path marker.',
       expect: 'The circle moves toward the marker as you close, and the pop-up starts when it reaches the marker. It was planned to give room for the pop-up, the roll over, a look at the target, alignment and a safe escape.',
       caution: 'Stay low until the circle is at the marker: it was planned for room and time to pop up, roll over, see the target and line up.',
-      evidence: G + ' 346', hints: [PB(0, 7)], panels: ['hud'], confirm: 'Circle at the marker' },
+      evidence: G + ' 346', panels: ['hud'], confirm: 'Circle at the marker' },
     { id: 'pop', section: 'Pop up', title: 'Pull up at the pull-up point', control: 'Stick',
       action: 'When the circle reaches the marker, pull up into the climb.',
-      expect: 'The jet climbs away from the ground, and the {{offset aimpoint triangle|0}} that marks the pull-down point moves down the HUD as you climb.',
+      expect: 'The jet climbs away from the ground, and the offset aimpoint triangle that marks the pull-down point drops down the HUD as you climb.',
       caution: 'Climbing silhouettes the jet against the sky and may expose it to more weapons in the target area, so keep the pop-up short.',
-      evidence: G + ' 288, 346', hints: [PB(1.5, 6.5)], panels: ['hud'], confirm: 'In the climb' },
+      evidence: G + ' 288, 346', panels: ['hud'], confirm: 'In the climb' },
     { id: 'apex', section: 'Pop up', title: 'Pull down at the offset aimpoint', control: 'Stick',
       action: 'At the top of the climb roll the jet and pull the nose back down toward the target area, using the offset aimpoint triangle as the pull-down point.',
       expect: 'The nose comes down onto the target area and the jet starts the dive. At the apex you may be able to see the target through the canopy.',
       caution: 'Pop-up dive bombing is the most demanding delivery: it carries a risk of hitting the ground on the pull-off.',
-      evidence: G + ' 288, 345–346', hints: [PB(1.5, 6.5)], panels: ['hud'], confirm: 'Nose down on the target' },
+      evidence: G + ' 288, 345–346', panels: ['hud'], confirm: 'Nose down on the target' },
     { id: 'td-box', section: 'Attack', title: 'Confirm the target designator box', control: 'HUD',
-      action: 'Look through the canopy and check that the {{target designator box|0}} is on the depot.',
+      action: 'Look through the canopy and check that the target designator box is on the depot.',
       expect: 'The box marks the target the bombs will be aimed at. If it is on the target, the solution will hit it, and the jet is lined up for the release through the steering line.',
       caution: 'If the box is off the target, slew it onto the target before committing.',
-      evidence: G + ' 345', hints: [PB(0, 6.5)], panels: ['hud'], confirm: 'Box on the target' },
+      evidence: G + ' 345', panels: ['hud'], confirm: 'Box on the target' },
     { id: 'align', section: 'Attack', title: 'Line up on the steering line', control: 'Stick',
       action: 'Roll upright in the dive and bring the flight path marker onto the steering line.',
       expect: 'The line closes on the marker while the time to release runs down. Level the wings just as the line reaches the marker.',
@@ -298,11 +299,14 @@ const toss: AircraftProcedure = {
     smsCheck('m82'),
     masterArm('Arm only when you are ready to employ weapons.'),
     { id: 'run-in', section: 'Run in', title: 'Fly the low-level run-in', control: 'HUD',
-      action: 'Stay low, at about 500 ft above the ground, and fly the marker toward the {{steering line|0}}. Watch the {{pull-up point circle|1}} come down toward the marker.',
+      action: 'Stay low, at about 500 ft above the ground, and fly the marker toward the {{steering line|0}}. Watch the pull-up point circle come down toward the marker.',
       expect: 'The jet is steered toward the target, 4, which is out of sight beyond the ridge. The circle marks where the pull-up starts.',
       caution: 'When the target has not been seen, toss relies on accurate information about where it is and what is around it.',
-      evidence: G + ' 288, 346', hints: [SLP, PB(0, 7)], panels: ['hud'], confirm: 'Steering line, circle coming down' },
-    steer('Roll out early: a bank held until the line is on the marker overshoots it. Keep the line on the marker through the pull-up.'),
+      evidence: G + ' 288, 346', hints: [SLP], panels: ['hud'], confirm: 'Steering line, circle coming down' },
+    { id: 'steer', section: 'Run in', title: 'Keep the marker on the line to the pull-up point', control: 'Stick',
+      action: 'Stay low and keep the flight path marker on the steering line while the pull-up point circle comes down to the marker.',
+      expect: 'The line stays through the marker and the circle comes down the HUD toward it as you close. The pull-up starts when the circle reaches the marker.',
+      caution: 'Stay at about 500 ft above the ground until then.', evidence: G + ' 288, 346, 629', panels: ['hud'], confirm: 'Circle at the marker' },
     { id: 'pull-up', section: 'Pull up', title: 'Pull up into the climb', control: 'Stick',
       action: 'When the pull-up point reaches the marker, pull up smoothly into the climb and keep the marker on the steering line.',
       expect: 'The nose and the flight path marker rise on the HUD and the pitch ladder shows a climb. The {{steering line|0}} and the {{solution cue|1}} stay on the HUD: the jet is still computing the release.',
