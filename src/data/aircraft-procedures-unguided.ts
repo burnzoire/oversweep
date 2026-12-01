@@ -85,7 +85,7 @@ const ccrpLook = (what: string) => ({
 
 const releaseStep = (title: string, expect: string, caution: string, id = 'release') => ({
   id, section: 'Release', title, control: 'Weapon release button, stick', action: 'Keep holding the release button and the marker on the line.',
-  expect, caution, evidence: G + ' 630', hints: [WEAPON], panels: ['hud', 'left-mfd'], confirm: 'One bomb left',
+  expect, caution, evidence: G + ' 630', hints: [WEAPON], panels: ['stick:weapon-release', 'hud', 'left-mfd'], confirm: 'One bomb left',
 });
 
 const ccip: AircraftProcedure = {
@@ -155,7 +155,7 @@ const ccip: AircraftProcedure = {
       action: 'Keep holding the release button and the marker on the line.',
       expect: 'The solution cue falls down the line, and the bomb comes off station 7 when it passes the marker. The flight path marker flashes after the release.',
       caution: 'Hold the button long enough for all the weapons to come off. Pull up at once and take evasive action.',
-      evidence: G + ' 627', panels: ['hud', 'left-mfd'], confirm: 'Both bombs away' },
+      evidence: G + ' 627', panels: ['stick:weapon-release', 'hud', 'left-mfd'], confirm: 'Both bombs away' },
     safe('Both bombs are away.'),
   ],
 };

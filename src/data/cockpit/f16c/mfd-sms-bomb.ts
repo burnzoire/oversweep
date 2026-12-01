@@ -56,6 +56,7 @@ const UNGUIDED_STATES = Object.fromEntries(UNGUIDED.flatMap(u => (['ccip', 'ccrp
   [`sms-${u.key}-${m}`, { mode: m.toUpperCase(), label: u.label, rdy: false, left: ['3', '7'], next: '3' }],
   [`sms-${u.key}-${m}-rdy`, { mode: m.toUpperCase(), label: u.label, rdy: true, left: ['3', '7'], next: '3' }],
   [`sms-${u.key}-${m}-away`, { mode: m.toUpperCase(), label: u.label, rdy: true, left: ['7'], next: '7' }],
+  [`sms-${u.key}-${m}-empty`, { mode: m.toUpperCase(), label: u.label, rdy: true, left: [], next: '7' }],
 ] as [string, SmsBomb][])))) as Record<string, SmsBomb>;
 export const smsBombPages: Page[] = [...Object.entries(SMS_BOMB_STATES), ...Object.entries(UNGUIDED_STATES)].map(([id, s]) => sms(id, s as SmsBomb));
 export const smsBombPageLabels: Record<string, string> = {
@@ -69,4 +70,5 @@ Object.assign(smsBombPageLabels, Object.fromEntries(UNGUIDED.flatMap(u => (['cci
   [`sms-${u.key}-${m}`, `SMS A-G: two ${u.name} on stations 3 and 7, ${m.toUpperCase()}, master arm off`],
   [`sms-${u.key}-${m}-rdy`, `SMS A-G: two ${u.name}, ${m.toUpperCase()}, RDY (master arm on)`],
   [`sms-${u.key}-${m}-away`, `SMS A-G: one ${u.name} left, on station 7, after the release`],
+  [`sms-${u.key}-${m}-empty`, `SMS A-G: no ${u.name} left, after the second release`],
 ]))));
