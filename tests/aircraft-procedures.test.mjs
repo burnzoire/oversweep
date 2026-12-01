@@ -175,6 +175,8 @@ test('GBU-12 laser follows the TGP procedure: pull and hold, hold to the hit, th
   assert.match(scenario, /step: 'turn'[\s\S]*?gbImpactPage\(s, false\)/);
   assert.match(scenario, /step: 'impact'[^\n]*advance: true[\s\S]*?held\('stick\.trigger', 'first'\)[\s\S]*?gbImpactPage\(s, lasing\)/);
   assert.doesNotMatch(gbu12, /id:'impact'[^\n]*confirm:/);
+  assert.match(scenario, /step: 'impact'[\s\S]*?hold: \{ control: 'stick\.trigger', to: 'first' \}, holdPrompt:/);
+  assert.match(script, /playBtn\.addEventListener\('click', \(\) => \{\n?\r?\n?\s*if \(player\.hidden \|\| holdOf\(\)\) return;/);
   if (!(process.features?.typescript || process.execArgv.includes('--experimental-strip-types'))) return;
   const { gbImpactPage } = await import('../src/data/cockpit/f16c/mfd-tgp.ts');
   assert.equal(gbImpactPage(38, false).paths.some(path => path.blink), false);
