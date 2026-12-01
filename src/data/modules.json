@@ -1,6 +1,7 @@
 [
   {
     "id": "module.bfm",
+    "addedAt": "2026-10-24T21:14:02Z",
     "slug": "bfm",
     "subject": "air-combat",
     "revision": 3,
@@ -12,6 +13,7 @@
   },
   {
     "id": "module.bvr-intercepts",
+    "addedAt": "2026-11-09T09:51:05Z",
     "slug": "bvr-intercepts",
     "subject": "air-combat",
     "revision": 2,
@@ -23,6 +25,7 @@
   },
   {
     "id": "module.radar-and-warning",
+    "addedAt": "2026-11-09T21:31:01Z",
     "slug": "radar-and-warning",
     "subject": "sensors-situational-awareness",
     "revision": 2,
@@ -34,6 +37,7 @@
   },
   {
     "id": "module.situational-awareness",
+    "addedAt": "2026-11-09T21:31:01Z",
     "slug": "situational-awareness",
     "subject": "sensors-situational-awareness",
     "revision": 2,
@@ -45,6 +49,7 @@
   },
   {
     "id": "module.airfield-basics",
+    "addedAt": "2026-10-25T06:11:51Z",
     "slug": "airfield-basics",
     "subject": "airfield-operations",
     "revision": 3,
@@ -56,6 +61,7 @@
   },
   {
     "id": "module.radio-procedures",
+    "addedAt": "2026-10-25T04:56:52Z",
     "slug": "radio-procedures",
     "subject": "radio-communications",
     "revision": 5,
@@ -67,6 +73,7 @@
   },
   {
     "id": "module.principles-of-flight",
+    "addedAt": "2026-10-25T05:11:52Z",
     "slug": "principles-of-flight",
     "subject": "flight-fundamentals",
     "group": "Fixed wing",
@@ -79,6 +86,7 @@
   },
   {
     "id": "module.rotor-wing",
+    "addedAt": "2026-10-26T10:45:03Z",
     "slug": "rotor-wing",
     "subject": "flight-fundamentals",
     "group": "Rotor wing",
@@ -91,6 +99,7 @@
   },
   {
     "id": "module.air-navigation",
+    "addedAt": "2026-10-25T23:06:56Z",
     "slug": "air-navigation",
     "subject": "navigation",
     "revision": 3,
@@ -102,6 +111,7 @@
   },
   {
     "id": "module.attitude-instrument-flying",
+    "addedAt": "2026-11-02T09:51:14Z",
     "slug": "attitude-instrument-flying",
     "subject": "instrument-flight",
     "revision": 1,
@@ -113,6 +123,7 @@
   },
   {
     "id": "module.instrument-procedures",
+    "addedAt": "2026-11-02T09:51:14Z",
     "slug": "instrument-procedures",
     "subject": "instrument-flight",
     "revision": 2,
@@ -124,6 +135,7 @@
   },
   {
     "id": "module.two-ship-formation",
+    "addedAt": "2026-11-02T21:32:23Z",
     "slug": "two-ship-formation",
     "subject": "formation-flying",
     "revision": 1,
@@ -135,6 +147,7 @@
   },
   {
     "id": "module.helicopter-formation",
+    "addedAt": "2026-11-10T22:44:15Z",
     "slug": "helicopter-formation",
     "subject": "formation-flying",
     "revision": 1,
@@ -146,6 +159,7 @@
   },
   {
     "id": "module.four-ship-formation",
+    "addedAt": "2026-11-10T23:15:03Z",
     "slug": "four-ship-formation",
     "subject": "formation-flying",
     "revision": 1,
@@ -157,6 +171,7 @@
   },
   {
     "id": "module.aar-procedures",
+    "addedAt": "2026-11-03T23:21:04Z",
     "slug": "aar-procedures",
     "subject": "air-to-air-refuelling",
     "revision": 1,
@@ -168,6 +183,7 @@
   },
   {
     "id": "module.weapons-delivery",
+    "addedAt": "2026-10-27T01:34:02Z",
     "slug": "weapons-delivery",
     "subject": "air-to-ground-operations",
     "revision": 2,
@@ -179,6 +195,7 @@
   },
   {
     "id": "module.close-air-support",
+    "addedAt": "2026-11-02T04:24:46Z",
     "slug": "close-air-support",
     "subject": "air-to-ground-operations",
     "revision": 2,
@@ -190,6 +207,7 @@
   },
   {
     "id": "module.precision-targeting",
+    "addedAt": "2026-11-06T00:54:11Z",
     "slug": "precision-targeting",
     "subject": "air-to-ground-operations",
     "revision": 1,
@@ -201,6 +219,7 @@
   },
   {
     "id": "module.rotary-wing-attack",
+    "addedAt": "2026-11-10T06:54:28Z",
     "slug": "rotary-wing-attack",
     "subject": "air-to-ground-operations",
     "revision": 1,
@@ -212,6 +231,7 @@
   },
   {
     "id": "module.sead-dead",
+    "addedAt": "2026-11-03T02:38:47Z",
     "slug": "sead-dead",
     "subject": "air-to-ground-operations",
     "revision": 1,
@@ -223,6 +243,7 @@
   },
   {
     "id": "module.ship-operations",
+    "addedAt": "2026-10-27T20:51:29Z",
     "slug": "ship-operations",
     "subject": "naval-operations",
     "revision": 2,
@@ -234,6 +255,7 @@
   },
   {
     "id": "module.sortie-planning",
+    "addedAt": "2026-11-03T10:37:52Z",
     "slug": "sortie-planning",
     "subject": "flight-planning",
     "revision": 1,
@@ -245,6 +267,7 @@
   },
   {
     "id": "module.weather-and-performance",
+    "addedAt": "2026-11-03T10:37:52Z",
     "slug": "weather-and-performance",
     "subject": "flight-planning",
     "revision": 1,
@@ -256,6 +279,7 @@
   },
   {
     "id": "module.emergency-procedures",
+    "addedAt": "2026-11-09T06:16:51Z",
     "slug": "emergency-procedures",
     "subject": "abnormal-operations",
     "revision": 1,
@@ -267,6 +291,7 @@
   },
   {
     "id": "module.threat-avoidance",
+    "addedAt": "2026-11-13T02:03:27Z",
     "slug": "threat-avoidance",
     "subject": "abnormal-operations",
     "revision": 1,

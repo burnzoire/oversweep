@@ -1,27 +1,198 @@
 ---
 import EntryCard from "../../components/EntryCard.astro";
-import GroupCards from "../../components/GroupCards.astro";
-import { manualMenu } from "../../data/manual-menu";
+import { manualEntries, subjectTitle } from "../../data/availability";
+import { cardMedia } from "../../data/card-media";
+import { aircraftMenus } from "../../data/manual-menu";
 import SiteLayout from "../../layouts/SiteLayout.astro";
-import { manualEntries } from "../../data/availability";
+import { assetPath, sitePath } from "../../lib/paths";
 
-// The Manual landing page explains the Manual and features a few articles. The
-// menu holds the full list; only menu leaves are pages (issue #429).
-const featured = ["module.principles-of-flight", "module.bvr-intercepts", "module.sead-dead", "procedure.dcs-f16c.engine-start", "procedure.dcs-f16c.hts"]
-  .map((id) => manualEntries.find((entry) => entry.id === id))
+const publishedModules = manualEntries.flatMap((entry) => {
+  const experience = entry.trainer?.experience;
+  const module = entry.module ?? (experience?.module ? experience : undefined);
+  if (module?.publication !== "published") return [];
+
+  const addedAt = "addedAt" in module ? module.addedAt : undefined;
+  const timestamp = Date.parse(addedAt ?? "");
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().replace(".000Z", "Z") !== addedAt) {
+    throw new Error(`Missing or invalid addedAt for ${entry.id}`);
+  }
+  return [{ entry, addedAt, timestamp }];
+});
+
+const recent = publishedModules
+  .sort((a, b) => b.timestamp - a.timestamp || a.entry.id.localeCompare(b.entry.id))
+  .slice(0, 3);
+const dateFormat = new Intl.DateTimeFormat("en-AU", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "Australia/Melbourne",
+});
+
+const featuredIds = [
+  "module.principles-of-flight",
+  "module.air-navigation",
+  "experience.case-iii-tomcat",
+];
+const featured = featuredIds
+  .map((id) => publishedModules.find(({ entry }) => entry.id === id)?.entry)
   .filter((entry) => entry !== undefined);
+
+const aircraft = aircraftMenus.find(({ id }) => id === "f16c");
+const aircraftMedia = aircraft && cardMedia[aircraft.id];
 ---
 
 <SiteLayout title="Manual" activeSection="manual" isSectionIndex
   description="Military flight procedures for flight sim pilots, taught from first principles with interactive figures, sources and knowledge checks: general flight, tactics and aircraft guides.">
-  <p class="lead">Modules teach the flying, for any aircraft. Aircraft guides teach one aircraft, panel by panel. Pick a part below, or start with one of these.</p>
+  <div class="manual-home">
+    <p class="lead">Build your flying skills with interactive learning modules and aircraft guides.</p>
 
-  <GroupCards node={{ id: "manual", title: "Manual", children: manualMenu }} />
+    {recent.length > 0 && (
+      <section class="home-section" aria-labelledby="recent-heading">
+        <h2 id="recent-heading">Recently added modules</h2>
+        <ol class="recent-grid" role="list">
+          {recent.map(({ entry, addedAt, timestamp }) => (
+            <li>
+              <a class="recent-module" href={sitePath(entry.href)}>
+                <span class="entry-kicker">{subjectTitle(entry.subject)}</span>
+                <strong>{entry.title}</strong>
+                <time datetime={addedAt}>{dateFormat.format(timestamp)}</time>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
 
-  <section class="manual-featured" aria-labelledby="featured-heading">
-    <h2 id="featured-heading">Featured</h2>
-    <div class="entry-grid">
-      {featured.map((entry) => <EntryCard entry={entry!} headingLevel={3} compact />)}
-    </div>
-  </section>
+    {aircraft && aircraftMedia && (
+      <section class="home-section" aria-labelledby="aircraft-heading">
+        <h2 id="aircraft-heading">Featured aircraft</h2>
+        <article class="aircraft-feature">
+          <img
+            src={assetPath(aircraftMedia.photo.src)}
+            alt={aircraftMedia.photo.alt}
+            title={`Photo: ${aircraftMedia.photo.credit}`}
+            style={{ objectPosition: aircraftMedia.photo.position }}
+            width="1440"
+            height="960"
+            decoding="async"
+          />
+          <div class="aircraft-copy">
+            <h3>{aircraft.title}</h3>
+            <p>{aircraftMedia.summary}</p>
+            <a class="button" href={sitePath(aircraft.href)}>Open the aircraft guide</a>
+          </div>
+        </article>
+      </section>
+    )}
+
+    {featured.length > 0 && (
+      <section class="home-section" aria-labelledby="featured-heading">
+        <h2 id="featured-heading">Featured modules</h2>
+        <div class="entry-grid">
+          {featured.map((entry) => <EntryCard entry={entry} headingLevel={3} compact />)}
+        </div>
+      </section>
+    )}
+  </div>
 </SiteLayout>
+
+<style>
+  .manual-home {
+    container-type: inline-size;
+  }
+
+  .home-section {
+    margin-block: 2rem;
+  }
+
+  .recent-grid,
+  .home-section .entry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
+    margin-block: 0.85rem 0;
+  }
+
+  .recent-grid {
+    padding: 0;
+    list-style: none;
+  }
+
+  .recent-module {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    height: 100%;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .recent-module:hover strong,
+  .recent-module:focus-visible strong {
+    text-decoration: underline;
+  }
+
+  .recent-module strong {
+    line-height: 1.3;
+  }
+
+  .recent-module time {
+    margin-top: auto;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+  }
+
+  .aircraft-feature {
+    display: grid;
+    margin-top: 0.85rem;
+    background: var(--color-ink);
+    color: var(--color-ink-text);
+    border-top: 3px solid var(--color-accent);
+  }
+
+  .aircraft-feature img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .aircraft-copy {
+    align-self: center;
+    padding: clamp(1.25rem, 4cqi, 2rem);
+  }
+
+  .aircraft-copy h3 {
+    margin: 0;
+    font-size: clamp(1.8rem, 6cqi, 3rem);
+  }
+
+  .aircraft-copy p {
+    margin-block: 0.75rem 1rem;
+  }
+
+  .aircraft-copy .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    border: 1px solid var(--color-accent);
+    font-weight: 700;
+  }
+
+  .aircraft-copy .button:focus-visible {
+    outline-color: var(--color-accent);
+  }
+
+  @container (min-width: 38rem) {
+    .aircraft-feature {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    .aircraft-feature img {
+      height: 100%;
+      min-height: 17rem;
+    }
+  }
+</style>
