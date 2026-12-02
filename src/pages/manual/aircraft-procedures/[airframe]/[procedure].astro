@@ -136,6 +136,10 @@ const rich = (t:string) => esc(t)
             ? <div class="proc-fit"><CockpitPanel cockpit={cockpit} spec={built.get(baseOf(id))!.spec} scope={scope} only={cardsOf(id)} /></div>
             : <CockpitPanel cockpit={cockpit} spec={built.get(baseOf(id))!.spec} scope={scope} only={cardsOf(id)} />}
         </div>)}
+        {guide.model === 'air-refuelling' && <div class="proc-panel proc-outside" data-proc-panel="tanker" style="--ratio:1.6" hidden>
+          <h3><span class="proc-title">KC-135 tanker</span><small>Seen from the cockpit</small></h3>
+          <div class="proc-fit"><div class="outside-view" data-outside-view role="img" aria-label="KC-135 tanker"><div class="director-inset" data-director hidden></div></div></div>
+        </div>}
       </div>
       <div class="procedure-player" data-player hidden>
         <button type="button" data-play data-state="play" aria-label="Play"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-play" d="M4 2.5v11l9-5.5z"/><path class="i-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/><path class="i-replay" d="M8 2.5a5.5 5.5 0 1 1-5.2 3.7" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="i-replay" d="M1.5 2.5v4.5h4.5z"/></svg></button>
@@ -369,6 +373,16 @@ if (root && configEl) {
 /* Lamp-only panels shown for reading (caution panel, eyebrows) are smaller, so they sit side by side. */
 .proc-panel:is([data-proc-panel="caution"],[data-proc-panel="left-eyebrow"],[data-proc-panel="right-eyebrow"]):not(.acting){--proc-h:22svh}
 .proc-panel :global(.cp-status){display:none}
+/* Outside view (air refuelling): the tanker drawn in 3D, with the director lights repeated as a key in its corner. */
+.proc-outside h3 small{display:block;font-size:.72rem;font-weight:400;letter-spacing:0;text-transform:none;color:var(--color-muted)}
+.outside-view{position:relative;width:calc(var(--proc-h,40svh) * 1.6);max-width:100%;aspect-ratio:1.6;background:#e6edf3;overflow:hidden}
+.anchored .outside-view{width:100%}
+.outside-view :global(canvas){display:block;width:100%;height:100%}
+.outside-view.no-3d{display:grid;place-items:center;padding:1rem;text-align:center;color:var(--color-muted)}
+.outside-view.no-3d::before{content:attr(aria-label)}
+.director-inset{position:absolute;top:.5rem;right:.5rem;width:min(34%,9.5rem);pointer-events:none}
+.director-inset[hidden]{display:none}
+.director-inset :global(svg){display:block;width:100%;height:auto}
 .procedure-workspace:not(.ws-anchored).procedure-finished{grid-template-columns:minmax(0,1fr)}
 @media(min-width:58rem){.procedure-workspace{grid-template-columns:minmax(0,24rem) minmax(0,1fr)}.procedure-visual{position:sticky;top:1rem}}
 /* While the tall TEST panel is acting, the panels it lights (eyebrows, caution panel, EPU, ELEC) stack in a column beside it rather than below it. */
@@ -396,7 +410,7 @@ if (root && configEl) {
 .anchored > .proc-panel{--proc-s:46svh;width:100%}
 .anchored[data-count="2"] > .proc-panel{--proc-s:28svh}
 /* Control plus display: the display stays pinned at the top while the control scrolls beneath it, so you see the result as you drag. */
-.anchored[data-count="2"] > .proc-panel:not([data-proc-panel^="stick"],[data-proc-panel^="throttle"]){position:sticky;top:0;z-index:5;background:var(--color-page);padding-bottom:.3rem;border-bottom:1px solid var(--color-divider)}
+.anchored[data-count="2"] > .proc-panel:not([data-proc-panel^="stick"],[data-proc-panel^="throttle"],[data-proc-panel="tanker"]){position:sticky;top:0;z-index:5;background:var(--color-page);padding-bottom:.3rem;border-bottom:1px solid var(--color-divider)}
 .anchored[data-count="2"]:has(> [data-proc-panel^="stick"]:not([hidden]),> [data-proc-panel^="throttle"]:not([hidden])) > .proc-panel:not([data-proc-panel^="stick"],[data-proc-panel^="throttle"]){--proc-s:26svh}
 .anchored:is([data-count="3"],[data-count="4"]) > .proc-panel{--proc-s:20svh}
 .anchored > .proc-panel :global(.cockpit-panel){margin-inline:auto}

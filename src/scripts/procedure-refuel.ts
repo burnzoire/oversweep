@@ -5,9 +5,11 @@
  * this script owns the procedure. It lights the AR status indicator from the
  * door, the boom and the disconnect, runs the fuel quantity indicator up while
  * the boom is latched, puts the FCR into standby override and steps the TACAN
- * mode on the DED, and sends them back with `cockpit:indicate`.
+ * mode on the DED, and sends them back with `cockpit:indicate`. Steps flown
+ * against the tanker also show it in 3D, with its director lights.
  */
 import { showStep, type Slots } from './procedure-layout';
+import type { TankerScene, TankerState } from './tanker-3d';
 
 interface StepDo { control: string; to: string }
 interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string }
@@ -19,6 +21,37 @@ interface State { ded: string; ovrd: boolean; contact: boolean; disc: number; ta
 const AL = [1350, 2450], FR = [1550, 2750], WING = [150, 500];
 // The transfer is compressed.
 const TRANSFER_MS = 14000, DISC_MS = 3000, TICK = 100;
+/** The tanker as each flying step sees it; director light cells run 0 (red, D or F) to 4 (red, U or A), 2 centred. */
+const TANKER: Record<string, TankerState> = {
+  intent: { view: 'rendezvous' },
+  precontact: { view: 'precontact' },
+  approach: { view: 'approach', vertical: 3, longitudinal: 1 },
+  contact: { view: 'contact', vertical: 2, longitudinal: 2 },
+  transfer: { view: 'contact', vertical: 2, longitudinal: 2 },
+  disconnect: { view: 'disconnect' },
+  separate: { view: 'clear' },
+};
+const SEEN: Record<TankerState['view'], string> = {
+  rendezvous: 'KC-135 tanker ahead and above, seen from behind and below during the rendezvous.',
+  precontact: 'KC-135 directly ahead and above, its boom lowered, from the pre-contact position.',
+  approach: 'Moving in under the KC-135, the boom coming down overhead.',
+  contact: 'In contact under the KC-135, the boom just above the canopy.',
+  disconnect: 'Backing away from the KC-135 after the disconnect, the boom raised clear.',
+  clear: 'Clear of the KC-135, below and to the right of its track.',
+};
+const CELL = { vertical: ['red down arrow', 'green down arrow', 'centre bar', 'green up arrow', 'red up arrow'], longitudinal: ['red forward dash', 'green forward dash', 'centre dash', 'green aft dash', 'red aft dash'] };
+/** The director lights as the guide draws them (p. 163): a D-to-U column of arrows and an F-to-A row of dashes, lit cells in colour. */
+function directorKey(v?: number, l?: number) {
+  const fill = (i: number, on?: number) => i === on ? (i === 0 || i === 4 ? '#ff2a1f' : '#1fd14a') : '#5b5f66';
+  const vert = [0, 1, 2, 3, 4].map(i => {
+    const y = 22 + i * 15;
+    return i === 2 ? `<rect x="8" y="${y - 2.5}" width="14" height="5" fill="${fill(i, v)}"/>`
+      : `<path d="${i < 2 ? `M8 ${y - 5}H22L15 ${y + 5}Z` : `M8 ${y + 5}H22L15 ${y - 5}Z`}" fill="${fill(i, v)}"/>`;
+  }).join('');
+  const long = [0, 1, 2, 3, 4].map(i => `<rect x="${52 + i * 18}" y="17.5" width="12" height="5" fill="${fill(i, l)}"/>`).join('');
+  const t = (x: number, y: number, s: string) => `<text x="${x}" y="${y}" font-size="10" font-weight="700" fill="#e8e8e8" text-anchor="middle" font-family="system-ui,sans-serif">${s}</text>`;
+  return `<svg viewBox="0 0 150 112"><rect width="150" height="112" rx="4" fill="rgb(20 22 26 / .82)"/><rect x="2" y="2" width="26" height="108" rx="2" fill="#3a3d42"/>${t(15, 12, 'D')}${vert}${t(15, 106, 'U')}<rect x="34" y="8" width="114" height="24" rx="2" fill="#3a3d42"/>${t(42, 24, 'F')}${long}${t(142, 24, 'A')}</svg>`;
+}
 const initialState = (): State => ({ ded: 'cni-aa', ovrd: false, contact: false, disc: 0, taken: 0 });
 
 export function startRefuelModel(root: HTMLElement, cfg: Config) {
@@ -34,6 +67,10 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
   const complete = one<HTMLElement>('[data-complete]');
   const panels = all<HTMLElement>('[data-proc-panel]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const outside = root.querySelector<HTMLElement>('[data-proc-panel="tanker"]');
+  const view = outside?.querySelector<HTMLElement>('[data-outside-view]');
+  const key = outside?.querySelector<HTMLElement>('[data-director]');
+  let tanker: Promise<TankerScene | undefined> | undefined;
 
   try { sessionStorage.removeItem(`oversweep:cockpit:${cfg.aircraft}`); } catch { /* storage unavailable */ }
   let pos: Record<string, string> = { ...cfg.initial };
@@ -59,12 +96,14 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     const lamp = !open ? undefined : st.disc > 0 ? 'disc' : st.contact ? 'ar-nws' : 'rdy';
     const between = ([a, b]: number[]) => a + (b - a) * st.taken;
     const al = between(AL), fr = between(FR), wing = between(WING);
+    const cmdsOn = pos['cmds.mode'] !== 'off', ch = pos['cmds.ch'] === 'on', fl = pos['cmds.fl'] === 'on';
+    const counts = !cmdsOn ? 'off' : ch && fl ? 'ch-fl' : ch ? 'ch' : fl ? 'fl' : 'off';
     const sel = pos['fuel-qty-sel.fuel-qty-sel'];
     const [left, right] = sel === 'test' ? [2000, 2000] : sel === 'rsvr' ? [480, 480] : sel === 'int-wing' ? [wing, wing] : sel === 'ext-wing' || sel === 'ext-ctr' ? [0, 0] : [al, fr];
     dispatchEvent(new CustomEvent('cockpit:indicate', { detail: {
       lit: lamp ? [`ar-nws-indicator.${lamp}`] : [],
       readings: { 'fuel-qty.al': left, 'fuel-qty.fr': right, 'fuel-qty.total': sel === 'test' ? 6000 : Math.round((al + fr + 2 * wing) / 10) * 10 },
-      pages: { 'left-mfd.display': st.ovrd ? 'fcr-stby' : 'fcr-not-soi', 'ded.display': st.ded },
+      pages: { 'left-mfd.display': st.ovrd ? 'fcr-stby' : 'fcr-not-soi', 'ded.display': st.ded, 'cmds.status-go': cmdsOn ? 'lit' : 'off', 'cmds.quantity': counts },
     } }));
     waitForFuel();
   }
@@ -106,13 +145,26 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
       p.classList.toggle('acting', p.dataset.procPanel === s.panels[0]);
       p.style.order = String(s.panels.indexOf(p.dataset.procPanel!));
     }
-    showStep(root, panels, s.panels, cfg.slots?.[step], finished);
+    const seen = finished ? undefined : TANKER[s.id];
+    const slots = cfg.slots?.[step];
+    if (outside) outside.hidden = !seen;
+    showStep(root, panels, s.panels, seen && slots ? { main: 'tanker', side: [slots.main, ...slots.side].filter((id): id is string => !!id) } : slots, finished);
+    if (seen) showTanker(seen);
     if (finished) say('');
     else if (moves(s).length === 1) say(`${cap(instruction(moves(s)[0]))}.`);
     else if (moves(s).length) say(`Make these moves, in any order: ${moves(s).map(instruction).join('; ')}.`);
     else say(s.panels.length ? 'Check the indications, then confirm.' : 'Make the call, then confirm.');
     showPad();
     indicate();
+  }
+  function showTanker(v: TankerState) {
+    if (!view || !key) return;
+    const lights = v.vertical === undefined ? '' : ` Director lights: ${CELL.vertical[v.vertical]} and ${CELL.longitudinal[v.longitudinal ?? 2]} lit.`;
+    view.setAttribute('aria-label', SEEN[v.view] + lights);
+    key.hidden = v.vertical === undefined;
+    key.innerHTML = directorKey(v.vertical, v.longitudinal);
+    tanker ??= import('./tanker-3d').then(m => m.mountTanker(view)).catch(() => { view.classList.add('no-3d'); return undefined; });
+    void tanker.then(scene => scene?.set(v));
   }
   /** Open the switch card the step's next move needs, with the wanted position marked. */
   function showPad() {

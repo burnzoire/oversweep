@@ -57,6 +57,7 @@ export const f16cLocator: CockpitLocator = {
     'audio': { region: 'left-console', outline: [[553, 112.5], [453.4, 124.8], [472, 248], [575, 239]] },
     'ext-lighting': { region: 'left-console', outline: [[348, 152.6], [226.2, 162.5], [228, 233.5], [355, 227.9]] },
     'hmcs': { region: 'left-aux-console', outline: [[91, 250], [81, 285], [205, 349], [222, 318], [221, 314]] },
+    'cmds': { region: 'left-aux-console', outline: [[125, 165], [267, 215], [222, 316], [91, 250], [110, 197]] },
     'snsr-pwr': { region: 'right-console', outline: [[192, 77], [179, 77], [173, 96], [159, 97], [151, 178], [156, 187], [176, 186]] },
     'hud-control': { region: 'right-console', outline: [[194, 78], [177, 187], [233, 189], [250, 78]] },
     'oxygen': { region: 'right-console', outline: [[414, 123], [403, 211], [523, 212], [522, 123]] },

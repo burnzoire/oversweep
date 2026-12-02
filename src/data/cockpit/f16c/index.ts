@@ -4,6 +4,7 @@ import { audio } from './audio.ts';
 import { engJetStart } from './eng-jet-start.ts';
 import { fuel } from './fuel.ts';
 import { landingGear } from './landing-gear.ts';
+import { cmds } from './cmds.ts';
 import { airCond } from './air-cond.ts';
 import { caution } from './caution.ts';
 import { rightEyebrow } from './right-eyebrow.ts';
@@ -89,6 +90,7 @@ export const f16cCockpit: AircraftCockpit = {
     {
       id: 'left-aux-console', title: 'Left auxiliary console', panels: [
         { id: 'landing-gear', title: 'Landing gear panel', page: 55, spec: landingGear },
+        { id: 'cmds', title: 'CMDS control panel', page: 697, spec: cmds },
         { id: 'hmcs', title: 'HMCS control panel', page: 57, spec: hmcs },
         { id: 'alt-gear', title: 'ALT GEAR handle', page: 57 },
       ],

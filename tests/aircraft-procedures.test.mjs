@@ -213,4 +213,6 @@ test('air refuelling procedure: sourced steps, its own model and a place under E
   assert.equal((data.match(/\bpanels:/g) ?? []).length, (data.match(/\{id:'/g) ?? []).length);
   for (const target of ["fuel.air-refuel',to:'open'", "stick.msl-step',to:'in'", "fuel.air-refuel',to:'close'"]) assert.ok(data.includes(target), target);
   for (const id of ['contact', 'transfer']) assert.ok(script.includes(`'${id}'`), id);
+  assert.ok(data.includes("cmds.mode',to:'stby'"), 'CMDS to standby on the drawn panel');
+  assert.ok(script.includes("import('./tanker-3d')"), 'tanker view loaded only by this procedure');
 });

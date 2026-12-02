@@ -340,6 +340,8 @@ export const KNOBS = {
   'knob-knurled-large': { r: 11.2, lobes: 8, ridge: [0.94, 0.1], edge: true, taper: 0.84 },
   /** Small knurled knob whose index runs square-ended out to the rim (AUDIO 1 SECURE VOICE and TF). */
   'knob-knurled-small-edge': { r: 7.9, lobes: 8, ridge: [0.94, 0.16], edge: true, taper: 0.84 },
+  /** Six deep scallops round a tapered top, a thin index from the centre to the rim (CMDS PRGM and MODE). */
+  'knob-scalloped': { r: 8, lobes: 6, ridge: [0.94, 0.08], edge: true, taper: 0.84 },
   /** Round knob crossed by a straight raised grip band along the index axis; index from the centre to the rim (AUDIO 1 MSL). */
   'knob-round': { r: 10, lobes: 0, ridge: [0.98, 0.1], edge: true, fin: 0.3 },
   /** Smaller knob-round, same grip (AUDIO 1 THREAT, AUDIO 2 ILS). */
