@@ -19,7 +19,7 @@ interface State { ded: string; ovrd: boolean; contact: boolean; disc: number; ta
 const AL = [1350, 2450], FR = [1550, 2750], WING = [150, 500];
 // The transfer is compressed.
 const TRANSFER_MS = 14000, DISC_MS = 3000, TICK = 100;
-const initialState = (): State => ({ ded: 'cni-1y', ovrd: false, contact: false, disc: 0, taken: 0 });
+const initialState = (): State => ({ ded: 'cni-aa', ovrd: false, contact: false, disc: 0, taken: 0 });
 
 export function startRefuelModel(root: HTMLElement, cfg: Config) {
   const all = <T extends Element>(sel: string) => [...root.querySelectorAll<T>(sel)];
@@ -69,7 +69,6 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     waitForFuel();
   }
 
-  /** The transfer step's confirm waits for the planned offload. */
   function waitForFuel() {
     if (finished || cfg.steps[step].id !== 'transfer') return;
     const wait = st.taken < 1;
@@ -79,7 +78,7 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
   }
 
   const clock = setInterval(() => {
-    const flowing = st.contact && st.taken < 1;
+    const flowing = st.contact && st.taken < 1 && !finished && cfg.steps[step].id === 'transfer';
     if (!flowing && st.disc <= 0) return;
     if (flowing) st.taken = Math.min(1, st.taken + (reduced.matches ? 1 : TICK / TRANSFER_MS));
     st.disc = Math.max(0, st.disc - TICK);

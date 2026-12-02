@@ -3,7 +3,7 @@
 ## Scope
 One 21-step procedure under Enroute: the rendezvous radio call and starting fuel, the pre-refuelling checklist (arm switches, CMDS, FCR standby, ECM, TACAN, radar altimeter, AIR REFUEL door, HOT MIC), pre-contact and contact, the AR status lights through contact, transfer, disconnect and recycle, separation, and the post-refuelling checklist with the offload confirmed on the fuel quantity indicator. The flying itself is left to the sim and to the Air-to-Air Refuelling Procedures module.
 
-New shared-panel states: the FCR standby override page (p. 407 figure), the T-ILS DED page in A/A TR and REC on band Y, a CNI page with TACAN 1Y, and a cockpit locator outline for the AUDIO panels.
+New shared-panel states: the FCR standby override page (p. 407 figure), the T-ILS DED page in A/A TR and REC on band Y, a CNI page with an air-to-air TACAN range, and a cockpit locator outline for the AUDIO panels.
 
 ## Sources
 - Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026). Read from a local copy with the hash below. No community guide is cited or followed.
@@ -29,7 +29,7 @@ pages: 45; 54; 58; 66-67; 83-84; 160-165; 236-237; 240; 407
 ## Illustrative, not sourced
 - The scenario, tanker callsign, TACAN channel and band, fuel figures (3,200 to 6,200 lb), their split between fuselage and wing tanks, and the transfer rate (compressed to about 14 seconds).
 - SEQ from A/A T/R is taken to give REC, from the order p. 236 lists the modes in.
-- The DED title spacing for A/A TR; the CNI page's A/A TACAN distance display is not drawn.
+- The DED title spacing for A/A TR, and the 4.2 NM range on the CNI page (its format follows the p. 236 figure).
 - That RDY goes out while AR/NWS is lit is read from the two figures; the text does not say.
 - The guide gives no exterior-lighting step for day, so none is made.
 
@@ -43,4 +43,5 @@ pages: 45; 54; 58; 66-67; 83-84; 160-165; 236-237; 240; 407
 In a running DCS build: the AR light sequence and the DISC recycle, whether RDY stays lit in contact, the T-ILS page in A/A TR, and the standby override page.
 
 ## Reviews
+- Fresh-context agent review of the code and claims: no blockers. Fixed: the CNI TACAN field showed a channel in air-to-air mode, the rendezvous gates were merged, the fuel could finish before the transfer step, and the last step closed before its result could be read.
 - Fresh-context aviation SME review pending; not yet requested.

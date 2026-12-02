@@ -372,7 +372,7 @@ export const ded: PanelSpec = {
         { id: 'tils-tr-21-edit', lines: tcnLines({ mode: 'T/R', chan: '21', band: 'X', onChan: true, edit: true }) },
         { id: 'tils-tr-21x', lines: tcnLines({ mode: 'T/R', bcn: 'DAN', chan: '21', band: 'X', onChan: true }) },
         // Air-to-air refuelling states: the CNI page, then the T-ILS page in air-to-air TACAN and back in REC.
-        { id: 'cni-1y', lines: cniTcn('T  1Y') },
+        { id: 'cni-aa', lines: cniTcn(' 04.2') },
         { id: 'tils-aatr-1y', lines: tcnLines({ mode: 'A/A TR', chan: '1', band: 'Y' }) },
         { id: 'tils-rec-1y', lines: tcnLines({ mode: 'REC', chan: '1', band: 'Y' }) },
         // Steerpoint entry procedure states (STPT page, steerpoint 5).
@@ -396,7 +396,7 @@ export const ded: PanelSpec = {
         { id: 'tils-rec-1x', label: 'T-ILS: REC, channel 1, band X' }, { id: 'tils-tr-1x', label: 'T-ILS: T/R, channel 1, band X' },
         { id: 'tils-tr-1x-chan', label: 'T-ILS: asterisks on CHAN' }, { id: 'tils-tr-2-edit', label: 'T-ILS: typing 2' },
         { id: 'tils-tr-21-edit', label: 'T-ILS: typing 21' }, { id: 'tils-tr-21x', label: 'T-ILS: 21X, beacon DAN' },
-        { id: 'cni-1y', label: 'CNI page, TACAN 1Y' }, { id: 'tils-aatr-1y', label: 'T-ILS: A/A TR, channel 1, band Y' }, { id: 'tils-rec-1y', label: 'T-ILS: REC, channel 1, band Y' },
+        { id: 'cni-aa', label: 'CNI page, air-to-air TACAN range 4.2 NM' }, { id: 'tils-aatr-1y', label: 'T-ILS: A/A TR, channel 1, band Y' }, { id: 'tils-rec-1y', label: 'T-ILS: REC, channel 1, band Y' },
         ...STPT_PAGES.map(({ id, label }) => ({ id, label })),
         ...INS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),
