@@ -116,14 +116,13 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     say(wait ? 'Fuel is flowing (compressed to about 14 seconds here). Watch TOTAL.' : 'TOTAL reads 6,200 lb. Confirm.');
   }
 
-  const clock = setInterval(() => {
+  setInterval(() => {
     const flowing = st.contact && st.taken < 1 && !finished && cfg.steps[step].id === 'transfer';
     if (!flowing && st.disc <= 0) return;
     if (flowing) st.taken = Math.min(1, st.taken + (reduced.matches ? 1 : TICK / TRANSFER_MS));
     st.disc = Math.max(0, st.disc - TICK);
     indicate();
   }, TICK);
-  addEventListener('pagehide', () => clearInterval(clock));
 
   function render() {
     const s = cfg.steps[step];
