@@ -293,7 +293,7 @@ const popup: AircraftProcedure = {
       caution: 'Climbing silhouettes the jet against the sky and may expose it to more weapons in the target area, so keep the pop-up short.',
       evidence: G + ' 288, 346', panels: ['hud'], confirm: 'In the climb' },
     { id: 'apex', section: 'Pop up', title: 'Pull down at the offset aimpoint', control: 'Stick',
-      action: 'At the top of the climb, roll to about 135° so the top of the jet points toward the target, then pull the nose down to it, using the offset aimpoint triangle as the pull-down point. Roll back upright as the nose comes down.',
+      action: 'At the top of the climb, roll inverted so the top of the jet points toward the target, then pull the nose down to it, using the offset aimpoint triangle as the pull-down point. Roll upright as the nose comes down.',
       expect: 'With the target on the top side of the jet you can see it through the canopy during the pull. The nose comes down through the horizon onto the target area and the jet rolls upright in the dive.',
       caution: 'Roll first, then pull: pushing the nose over would mean negative g, which is uncomfortable and loses sight of the target. Pop-up dive bombing is the most demanding delivery: it carries a risk of hitting the ground on the pull-off.',
       evidence: G + ' 288, 345–346', panels: ['hud'], confirm: 'Nose down on the target' },

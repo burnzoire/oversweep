@@ -7,7 +7,7 @@
 import { ccipCue, ccrpCue, hudFont, popCue } from '../data/cockpit/f16c/hud';
 import { FPM_AT } from '../data/cockpit/f16c/hud-ground';
 import { renderHudCue } from '../data/cockpit/render';
-import { AOA, FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
+import { FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
 import { onHud, strikeGround } from '../data/cockpit/f16c/strike-ground';
 
 export interface Frame { x: Record<string, string>; r: Record<string, number>; artwork: Record<string, string> }
@@ -20,14 +20,14 @@ const inGlass = (p?: [number, number]) => !!p && Math.abs(p[0]) < 10 && p[1] > -
 /** The readings that put the jet on the HUD's tapes and the ground behind them. `ref` is the compass heading of the approach. */
 const readings = (fl: Fl, ref: number, ridge: boolean, extra: Record<string, number> = {}): Record<string, number> => ({
   'hud.altitude': Math.round(fl.h + ELEVATION), 'hud.radar-alt': Math.round(fl.h), 'hud.velocity': Math.round(fl.v / FPS_PER_KT), 'hud.mach': MACH(fl.v),
-  'hud.heading': Math.round((((ref + fl.hdg) % 360) + 360) % 360), 'hud.pitch': +(fl.gam + AOA).toFixed(2), 'hud.fpm-elevation': -AOA, 'hud.roll': +fl.roll.toFixed(1),
-  'hud.slant-range': +(Math.hypot(ground(fl), fl.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(ground(fl) / 6076.12), 'hud.g': 1,
-  'sg.x': fl.x, 'sg.y': fl.y, 'sg.h': fl.h, 'sg.hdg': fl.hdg, 'sg.roll': fl.roll, 'sg.pitch': fl.gam + AOA, 'sg.ridge': ridge ? 1 : 0, 'sg.since': -1, 'sg.bomb': 0, 'sg.bx': 0, 'sg.by': 0, 'sg.bz': 0,
+  'hud.heading': Math.round((((ref + fl.hdg) % 360) + 360) % 360), 'hud.pitch': +(fl.gam + fl.aoa).toFixed(2), 'hud.fpm-elevation': -+fl.aoa.toFixed(2), 'hud.roll': +fl.roll.toFixed(1),
+  'hud.slant-range': +(Math.hypot(ground(fl), fl.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(ground(fl) / 6076.12), 'hud.g': +fl.n.toFixed(1),
+  'sg.x': fl.x, 'sg.y': fl.y, 'sg.h': fl.h, 'sg.hdg': fl.hdg, 'sg.roll': fl.roll, 'sg.pitch': fl.gam + fl.aoa, 'sg.aoa': fl.aoa, 'sg.ridge': ridge ? 1 : 0, 'sg.since': -1, 'sg.bomb': 0, 'sg.bx': 0, 'sg.by': 0, 'sg.bz': 0,
   ...extra,
 });
 /** The country for a set of readings (the scenario's `ground`). */
 export const groundOf = (r: Record<string, number>) => r['sg.x'] === undefined ? '' : strikeGround({
-  fl: { x: r['sg.x'], y: r['sg.y'], h: r['sg.h'], hdg: r['sg.hdg'], gam: 0, roll: r['sg.roll'], v: 0 }, pitch: r['sg.pitch'], fpm: [0, AOA * 25.9 / 3], ridge: r['sg.ridge'] === 1,
+  fl: { x: r['sg.x'], y: r['sg.y'], h: r['sg.h'], hdg: r['sg.hdg'], gam: 0, roll: r['sg.roll'], v: 0, n: 1, aoa: r['sg.aoa'] }, pitch: r['sg.pitch'], fpm: [0, r['sg.aoa'] * 25.9 / 3], ridge: r['sg.ridge'] === 1,
   ...(r['sg.bomb'] ? { bomb: [r['sg.bx'], r['sg.by'], r['sg.bz']] as [number, number, number] } : {}), ...(r['sg.since'] >= 0 ? { since: r['sg.since'] } : {}),
 });
 const frame = (r: Record<string, number>, cue: { id: string } | undefined, carrier: string): Frame => ({
@@ -51,11 +51,11 @@ const SLICK = 0.9, AIR = 0.75;
 const dive1 = solved({ start: { x: 0, y: -9000, h: 3000 + 380 * 5, hdg: 0, gam: -30, roll: 0, v: 760 }, gam: [[0, -30]], roll: [[0, 0]] }, 5, SLICK);
 const dive2 = solved({ start: { x: 0, y: -9000, h: 5000 + 197 * 12, hdg: 0, gam: -15, roll: 0, v: 760 }, gam: [[0, -15]], roll: [[0, 0]] }, 12, SLICK);
 const ccipFrame = (path: (t: number) => Fl, t: number, ref = 90): Frame => {
-  const fl = path(t), p = onHud(fl, fl.gam + AOA, [...impact(fl, SLICK), 0]), y = p ? B[1] + p[1] * DEG : Infinity;
+  const fl = path(t), p = onHud(fl, fl.gam + fl.aoa, [...impact(fl, SLICK), 0]), y = p ? B[1] + p[1] * DEG : Infinity;
   return frame(readings(fl, ref, false), ccipCue({ id: 'ccip-run', pip: y - FPM_AT[1], tdc: !(y < 418) }), 'ccip-run');
 };
 const ccrpCueAt = (fl: Fl, tRel: number, t: number, target: [number, number], id: string) => {
-  const p = onHud(fl, fl.gam + AOA, [target[0], target[1], 0]), sl = p ? clamp(p[0], -9, 9) : 0;
+  const p = onHud(fl, fl.gam + fl.aoa, [target[0], target[1], 0]), sl = p ? clamp(p[0], -9, 9) : 0;
   return ccrpCue({ id, sl, ttr: tRel - t, ...(inGlass(p) ? { td: p! } : { tll: String(Math.min(90, Math.round(Math.hypot(...(p ?? [0, 30])) / 10) * 10)) }) });
 };
 const ccrpFrame = (path: (t: number) => Fl, tRel: number, t: number, ref: number, ridge = false, extra: Record<string, number> = {}): Frame => {
@@ -63,7 +63,7 @@ const ccrpFrame = (path: (t: number) => Fl, tRel: number, t: number, ref: number
   return frame(readings(fl, ref, ridge, extra), ccrpCueAt(fl, tRel, t, [0, 0], 'ccrp-run'), 'ccrp-run');
 };
 /** First time the pipper is on the glass. */
-const pipperIn = (() => { for (let t = 0; t < 5; t += 0.1) { const fl = dive1(t), p = onHud(fl, fl.gam + AOA, [...impact(fl, SLICK), 0]); if (p && B[1] + p[1] * DEG < 405) return +t.toFixed(1); } return 1; })();
+const pipperIn = (() => { for (let t = 0; t < 5; t += 0.1) { const fl = dive1(t), p = onHud(fl, fl.gam + fl.aoa, [...impact(fl, SLICK), 0]); if (p && B[1] + p[1] * DEG < 405) return +t.toFixed(1); } return 1; })();
 
 export const ccip = {
   t1: pipperIn, tRel: 5, tRel2: 12,
@@ -106,8 +106,8 @@ const POP_ERR: [number, number] = [190, 130];
 const popPath = (() => {
   const make = (hold: number) => {
     const t2 = 2 + hold, tD = t2 + 4;
-    const planFor = (hdg: number): Plan => ({ start: { x: 0, y: -20500, h: 200, hdg, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]], roll: [[0, 0], [t2 - 0.5, 0], [t2 + 1.5, 135], [tD, 135], [tD + 2.5, 0], [60, 0]] });
-    let lo = -6, hi = 2;
+    const planFor = (hdg: number): Plan => ({ start: { x: 0, y: -20500, h: 200, hdg, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]], roll: [[0, 0], [t2 - 0.5, 0], [t2 + 1.5, 180], [tD, 180], [tD + 2.5, 360], [60, 360]] });
+    let lo = -20, hi = 6;
     for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (makePath(planFor(m))(tD + 12).x > 0) hi = m; else lo = m; }
     const plan = planFor((lo + hi) / 2);
     const tRel = tD + 12, f = makePath(plan)(tRel), [ix, iy] = impact(f, AIR);
@@ -120,7 +120,7 @@ const popPath = (() => {
 })();
 const OA: [number, number] = (() => { const f = popPath.path(popPath.t2 + 1); return [f.x + 650, f.y]; })();
 const popSymbols = (t: number, designated: boolean) => {
-  const fl = popPath.path(t), pitch = fl.gam + AOA, e = designated ? [0, 0] : POP_ERR;
+  const fl = popPath.path(t), pitch = fl.gam + fl.aoa, e = designated ? [0, 0] : POP_ERR;
   const sym = (x: number, y: number) => onHud(fl, pitch, [x + e[0], y + e[1], 0]);
   const pup = sym(0, -20500), oa = sym(OA[0], OA[1]), tgt = sym(0, 0);
   return { fl, pup, oa, tgt, edge: !inGlass(pup) };
@@ -147,7 +147,7 @@ export const POP_ROAD = POP_RP;
 
 const tossPath = solved({ start: { x: 0, y: -23000, h: 200, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 20], [60, 20]], roll: [[0, 0]] }, 12, SLICK);
 const tossFrame = (t: number): Frame => {
-  const fl = tossPath(t), pitch = fl.gam + AOA, y0 = tossPath(0).y;
+  const fl = tossPath(t), pitch = fl.gam + fl.aoa, y0 = tossPath(0).y;
   const pup = onHud(fl, pitch, [0, y0, 0]), tgt = onHud(fl, pitch, [0, 0, 0]), edge = !inGlass(pup);
   const cue = popCue({
     id: 'pop-run', sl: tgt ? clamp(tgt[0], -9, 9) : 0, ttr: clamp(12 - t, 0, 40),
