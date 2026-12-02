@@ -340,15 +340,13 @@ export const KNOBS = {
   'knob-knurled-large': { r: 11.2, lobes: 8, ridge: [0.94, 0.1], edge: true, taper: 0.84 },
   /** Small knurled knob whose index runs square-ended out to the rim (AUDIO 1 SECURE VOICE and TF). */
   'knob-knurled-small-edge': { r: 7.9, lobes: 8, ridge: [0.94, 0.16], edge: true, taper: 0.84 },
-  /** Six deep scallops round a tapered top, a thin index from the centre to the rim (CMDS PRGM and MODE). */
-  'knob-scalloped': { r: 8, lobes: 6, ridge: [0.94, 0.08], edge: true, taper: 0.84 },
   /** Round knob crossed by a straight raised grip band along the index axis; index from the centre to the rim (AUDIO 1 MSL). */
   'knob-round': { r: 10, lobes: 0, ridge: [0.98, 0.1], edge: true, fin: 0.3 },
   /** Smaller knob-round, same grip (AUDIO 1 THREAT, AUDIO 2 ILS). */
   'knob-round-small': { r: 7.4, lobes: 0, ridge: [0.98, 0.1], edge: true, fin: 0.3 },
   /** Cross knob on a round base: four straight arms ending on the base circle, the base filling the gaps, index along one arm (AUDIO 2 INTERCOM). */
   'knob-cross': { r: 11, lobes: 0, ridge: [0.98, 0.1], cross: 0.42 },
-  /** Small four-lobed cross knob (AUDIO 2 TACAN). */
+  /** Small four-lobed cross knob (AUDIO 2 TACAN, CMDS PRGM and MODE). */
   'knob-cross-small': { r: 7.9, lobes: 0, ridge: [0.98, 0.13], cross: 0.42 },
   /**
    * Large radio selector (UHF backup function and mode knobs): a broad skirt

@@ -126,8 +126,8 @@ export const cmds: PanelSpec = {
     ...LEFT.map(([id, , y]) => ({ component: 'toggle-large' as const, control: id, at: pt(TOGGLE_X, y) })),
     ...COLS.map(([id, , x]) => ({ component: 'toggle-large' as const, control: id, at: pt(x, COL_PIVOT_Y) })),
     { component: 'toggle-large-lock', control: 'jett', at: pt(172, 255) },
-    { component: 'knob-scalloped', control: 'prgm', at: pt(...PRGM_AT) },
-    { component: 'knob-scalloped', control: 'mode', at: pt(...MODE_AT) },
+    { component: 'knob-cross-small', control: 'prgm', at: pt(...PRGM_AT) },
+    { component: 'knob-cross-small', control: 'mode', at: pt(...MODE_AT) },
   ],
   controls: [
     {

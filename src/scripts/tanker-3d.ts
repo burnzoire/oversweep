@@ -10,9 +10,9 @@
  */
 import * as THREE from 'three';
 
-export type TankerView = 'rendezvous' | 'precontact' | 'approach' | 'contact' | 'disconnect' | 'clear';
+export type TankerView = 'rendezvous' | 'precontact' | 'approach' | 'contact' | 'disconnect' | 'back';
 /** Director light lit in each row: 0 and 4 the red limit lights, 1 and 3 the green arrows or dashes, 2 the centre; undefined: row dark. Vertical runs D to U, longitudinal F to A. */
-export interface TankerState { view: TankerView; vertical?: number; longitudinal?: number }
+export interface TankerState { view: TankerView; vertical?: number; longitudinal?: number; /** Holding contact: the jet wanders a little and the boom follows it. */ hold?: boolean }
 
 const BODY = 0xc4c8cd, DARK = 0x2a2d31, MARK = 0x5a5f66, STRIPE = 0xe0b021, GLASS = 0x1a1d22, LINE = 0x1d1f22;
 const RED = 0xff2a1f, GREEN = 0x1fd14a, WHITE = 0xffffff;
@@ -307,25 +307,35 @@ function build(): Built {
   return { root, boom, inner, beacons, vertical, longitudinal };
 }
 
-interface Pose { eye: [number, number, number]; look: [number, number, number]; fov: number; pitch: number; ext: number }
-/** Camera (the receiver pilot's eye) and boom per view: pitch below horizontal (degrees) and telescope extension (m). */
+interface Pose { eye: [number, number, number]; look: [number, number, number]; fov: number; pitch: number; ext: number; yaw?: number }
+/** Camera (the receiver pilot's eye) and boom per view: pitch below horizontal and yaw (degrees), telescope extension (m). */
 const POSES: Record<TankerView, Pose> = {
   rendezvous: { eye: [-420, -140, 60], look: [-20, 0, 0], fov: 9, pitch: 4, ext: 0 },
   precontact: { eye: [-61, -8.6, 0], look: [-24, -1, 0], fov: 52, pitch: 30, ext: 0 },
   approach: { eye: [-50.5, -8.6, 0.9], look: [-22, -1.4, 0], fov: 58, pitch: 30, ext: 1 },
-  contact: { eye: [-45.4, -6.4, 0.9], look: [-22, -1.4, 0], fov: 58, pitch: 30, ext: 3.2 },
-  disconnect: { eye: [-58, -9, 0], look: [-24, -1, 0], fov: 52, pitch: 24, ext: 0 },
-  clear: { eye: [-150, -40, 45], look: [-20, 0, 0], fov: 28, pitch: 4, ext: 0 },
+  contact: { eye: [-45.4, -6.4, 0.9], look: [-30, -0.2, 0], fov: 68, pitch: 30, ext: 3.2 },
+  disconnect: { eye: [-46.4, -6.9, 0.9], look: [-30, -0.2, 0], fov: 68, pitch: 22, ext: 0 },
+  back: { eye: [-61, -8.6, 0], look: [-24, -1, 0], fov: 52, pitch: 18, ext: 0 },
 };
+const MOVE_MS = 1600, SETTLE_MS = 2500;
+/** Nozzle tip distance from the boom hinge with the telescope in: outer tube plus the nozzle. */
+const BOOM_IN = 8.4 + 0.425;
+/** The jet's wander about the contact position (m): slow swings of unrelated periods, so the pattern does not visibly repeat. */
+function wander(s: number): [number, number, number] {
+  const w = (period: number, phase = 0) => Math.sin(2 * Math.PI * s / period + phase);
+  return [0.45 * w(6.3) + 0.2 * w(2.9, 1), 0.4 * w(5.1, 0.7) + 0.15 * w(2.3), 0.25 * w(7.7, 2)];
+}
+/** Director light that corrects a deviation of d (m): positive d lights cells 0 and 1 (D, or F), so pass the fore-aft deviation negated. */
+const cue = (d: number) => d > 0.75 ? 0 : d > 0.3 ? 1 : d < -0.75 ? 4 : d < -0.3 ? 3 : 2;
 
 export interface TankerScene { set(s: TankerState): void }
 
-/** Draw the tanker into `host` (sized by CSS). Throws if WebGL is unavailable. */
-export function mountTanker(host: HTMLElement): TankerScene {
+/** Draw the tanker into `host` (sized by CSS); `onLights` hears the director lights change while the jet holds contact. Throws if WebGL is unavailable. */
+export function mountTanker(host: HTMLElement, onLights?: (vertical?: number, longitudinal?: number) => void): TankerScene {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   host.append(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -345,9 +355,11 @@ export function mountTanker(host: HTMLElement): TankerScene {
   scene.add(t.root);
   const camera = new THREE.PerspectiveCamera(50, 1.6, 0.3, 3000);
 
-  let from: Pose = POSES.rendezvous, to: Pose = POSES.rendezvous, start = 0, frame = 0;
+  let from: Pose = POSES.rendezvous, to: Pose = POSES.rendezvous, start = 0, frame = 0, hold = false;
+  let shown: [number | undefined, number | undefined] = [undefined, undefined];
   const look = new THREE.Vector3(...to.look);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const rad = Math.PI / 180;
   const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
   function pose(k: number) {
     const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
@@ -356,20 +368,41 @@ export function mountTanker(host: HTMLElement): TankerScene {
     camera.lookAt(look.set(...v(from.look, to.look)));
     camera.fov = lerp(from.fov, to.fov, e);
     camera.updateProjectionMatrix();
-    t.boom.rotation.z = lerp(from.pitch, to.pitch, e) * Math.PI / 180;
+    t.boom.rotation.z = lerp(from.pitch, to.pitch, e) * rad;
+    t.boom.rotation.y = lerp(from.yaw ?? 0, to.yaw ?? 0, e) * rad;
     t.inner.position.x = -8.4 - lerp(from.ext, to.ext, e);
   }
+  const tipOf = (p: Pose) => {
+    const l = BOOM_IN + p.ext;
+    return t.boom.position.clone().add(new THREE.Vector3(-l * Math.cos(p.pitch * rad), -l * Math.sin(p.pitch * rad), 0));
+  };
+  /** Move the jet by its wander and steer the boom so the nozzle stays in the receptacle. */
+  function keepStation(now: number) {
+    const ramp = Math.min(1, Math.max(0, (now - start - MOVE_MS) / SETTLE_MS));
+    const d = new THREE.Vector3(...wander(now / 1000)).multiplyScalar(ramp);
+    camera.position.set(...to.eye).add(d);
+    camera.lookAt(look.set(...to.look).add(d));
+    const arm = tipOf(to).add(d).sub(t.boom.position);
+    t.boom.rotation.set(0, Math.atan2(arm.z, -arm.x), Math.atan2(-arm.y, Math.hypot(arm.x, arm.z)));
+    t.inner.position.x = -8.4 - (arm.length() - BOOM_IN);
+    const v = cue(d.y), l = cue(-d.x);
+    if (v !== shown[0] || l !== shown[1]) { show(v, l); onLights?.(v, l); }
+  }
   const draw = () => renderer.render(scene, camera);
+  const visible = () => !document.hidden && host.isConnected && host.offsetParent !== null;
   function tick(now: number) {
-    const k = reduced.matches ? 1 : Math.min(1, (now - start) / 1600);
-    pose(k); draw();
-    frame = k < 1 ? requestAnimationFrame(tick) : 0;
+    const k = reduced.matches ? 1 : Math.min(1, (now - start) / MOVE_MS);
+    const holding = hold && !reduced.matches;
+    if (k < 1 || !holding) pose(k); else keepStation(now);
+    if (k < 1 || visible()) draw();
+    frame = k < 1 || holding ? requestAnimationFrame(tick) : 0;
   }
   const lit = (cells: THREE.Mesh[], on?: number) => cells.forEach((c, i) => {
     const m = c.material as THREE.MeshBasicMaterial, base = i === 0 || i === 4 ? RED : GREEN;
     m.color.set(i === on ? base : new THREE.Color(base).multiplyScalar(0.18).getHex());
   });
-  lit(t.vertical); lit(t.longitudinal);
+  const show = (v?: number, l?: number) => { shown = [v, l]; lit(t.vertical, v); lit(t.longitudinal, l); };
+  show();
 
   const resize = () => {
     const w = host.clientWidth, h = host.clientHeight;
@@ -381,7 +414,7 @@ export function mountTanker(host: HTMLElement): TankerScene {
   };
   new ResizeObserver(resize).observe(host);
   setInterval(() => {
-    if (reduced.matches || document.hidden || !host.isConnected || host.offsetParent === null) return;
+    if (reduced.matches || !visible()) return;
     const on = Math.floor(performance.now() / 500) % 2 === 0;
     t.beacons.forEach(b => (b.visible = on));
     if (!frame) draw();
@@ -390,14 +423,19 @@ export function mountTanker(host: HTMLElement): TankerScene {
   pose(1);
   return {
     set(s) {
-      lit(t.vertical, s.vertical); lit(t.longitudinal, s.longitudinal);
       const next = POSES[s.view];
+      if (!(s.hold && hold && next === to)) show(s.vertical, s.longitudinal);
+      hold = !!s.hold && !reduced.matches;
       if (next !== to) {
         cancelAnimationFrame(frame);
-        from = { eye: camera.position.toArray() as Pose['eye'], look: look.toArray() as Pose['look'], fov: camera.fov, pitch: t.boom.rotation.z * 180 / Math.PI, ext: -8.4 - t.inner.position.x };
+        from = { eye: camera.position.toArray() as Pose['eye'], look: look.toArray() as Pose['look'], fov: camera.fov, pitch: t.boom.rotation.z / rad, yaw: t.boom.rotation.y / rad, ext: -8.4 - t.inner.position.x };
         to = next; start = performance.now();
         frame = requestAnimationFrame(tick);
-      } else draw();
+      } else if (hold && !frame) {
+        start = performance.now() - MOVE_MS;
+        frame = requestAnimationFrame(tick);
+      }
+      else if (!frame) draw();
     },
   };
 }

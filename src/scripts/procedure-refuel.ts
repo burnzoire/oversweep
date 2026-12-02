@@ -26,18 +26,18 @@ const TANKER: Record<string, TankerState> = {
   intent: { view: 'rendezvous' },
   precontact: { view: 'precontact' },
   approach: { view: 'approach', vertical: 3, longitudinal: 1 },
-  contact: { view: 'contact', vertical: 2, longitudinal: 2 },
-  transfer: { view: 'contact', vertical: 2, longitudinal: 2 },
+  contact: { view: 'contact', vertical: 2, longitudinal: 2, hold: true },
+  transfer: { view: 'contact', vertical: 2, longitudinal: 2, hold: true },
   disconnect: { view: 'disconnect' },
-  separate: { view: 'clear' },
+  separate: { view: 'back' },
 };
 const SEEN: Record<TankerState['view'], string> = {
   rendezvous: 'KC-135 tanker ahead and above, seen from behind and below during the rendezvous.',
   precontact: 'KC-135 directly ahead and above, its boom lowered, from the pre-contact position.',
   approach: 'Moving in under the KC-135, the boom coming down overhead.',
-  contact: 'In contact under the KC-135, the boom just above the canopy.',
-  disconnect: 'Backing away from the KC-135 after the disconnect, the boom raised clear.',
-  clear: 'Clear of the KC-135, below and to the right of its track.',
+  contact: 'In contact under the KC-135, the boom just above the canopy, following the jet as it moves a little about the contact position.',
+  disconnect: 'Still under the KC-135 just after the disconnect, the boom retracting and rising clear.',
+  back: 'Backed away to the pre-contact position behind the KC-135, the boom raised clear.',
 };
 const CELL = { vertical: ['red down arrow', 'green down arrow', 'centre bar', 'green up arrow', 'red up arrow'], longitudinal: ['red forward dash', 'green forward dash', 'centre dash', 'green aft dash', 'red aft dash'] };
 /** The director lights as the guide draws them (p. 163): a D-to-U column of arrows and an F-to-A row of dashes, lit cells in colour. */
@@ -159,11 +159,11 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
   }
   function showTanker(v: TankerState) {
     if (!view || !key) return;
-    const lights = v.vertical === undefined ? '' : ` Director lights: ${CELL.vertical[v.vertical]} and ${CELL.longitudinal[v.longitudinal ?? 2]} lit.`;
+    const lights = v.vertical === undefined || v.hold ? '' : ` Director lights: ${CELL.vertical[v.vertical]} and ${CELL.longitudinal[v.longitudinal ?? 2]} lit.`;
     view.setAttribute('aria-label', SEEN[v.view] + lights);
     key.hidden = v.vertical === undefined;
     key.innerHTML = directorKey(v.vertical, v.longitudinal);
-    tanker ??= import('./tanker-3d').then(m => m.mountTanker(view)).catch(() => { view.classList.add('no-3d'); return undefined; });
+    tanker ??= import('./tanker-3d').then(m => m.mountTanker(view, (vertical, longitudinal) => { key.innerHTML = directorKey(vertical, longitudinal); })).catch(() => { view.classList.add('no-3d'); return undefined; });
     void tanker.then(scene => scene?.set(v));
   }
   /** Open the switch card the step's next move needs, with the wanted position marked. */
