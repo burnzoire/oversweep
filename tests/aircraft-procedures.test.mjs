@@ -201,3 +201,16 @@ test('unguided bomb procedures: four models run the shared panels and are listed
     assert.ok(script.includes(`step: '${id}'`) || script.includes(`'${id}',`), id);
   }
 });
+
+test('air refuelling procedure: sourced steps, its own model and a place under Enroute', async () => {
+  const data = await read('src/data/aircraft-procedures-refuel.ts');
+  const script = await read('src/scripts/procedure-refuel.ts');
+  const menu = await read('src/data/manual-menu.ts');
+  const page = await read('src/pages/manual/aircraft-procedures/[airframe]/[procedure].astro');
+  assert.match(data, /model: 'air-refuelling'/);
+  assert.match(page, /config\.model === 'air-refuelling'/);
+  assert.match(menu, /proc\('air-refuelling'/);
+  assert.equal((data.match(/\bpanels:/g) ?? []).length, (data.match(/\{id:'/g) ?? []).length);
+  for (const target of ["fuel.air-refuel',to:'open'", "stick.msl-step',to:'in'", "fuel.air-refuel',to:'close'"]) assert.ok(data.includes(target), target);
+  for (const id of ['contact', 'transfer']) assert.ok(script.includes(`'${id}'`), id);
+});

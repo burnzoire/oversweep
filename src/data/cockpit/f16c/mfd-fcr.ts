@@ -376,6 +376,20 @@ export function fcr(id: string, s: FcrState): Page {
   return page;
 }
 
+/** Standby by override (p. 407 figure): nothing is transmitted, so no scan, cursor or contacts. */
+function standby(): Page {
+  const words: Page['words'] = [
+    w('STBY', 185.5, 117.5), w('OVRD', 405, 117.5, undefined, true), w('CNTL', 477, 117.5), w('NOT SOI', 331, 220),
+    w('40', 128.5, 223), w('M4', 112.5, 462.5, 'start'), w('C', 551.5, 389, 'end'), w('Z', 551.5, 408.5, 'end'),
+    w('SWAP', 186, 538.5), w('FCR', 259, 538.5, undefined, true), w('TEST', 332, 538.5), w('DTE', 405, 538.5), w('DCLT', 477.5, 538.5),
+  ];
+  const marks = poly([[129, 192], [145, 208], [113, 208]], true) + poly([[113, 237], [145, 237], [129, 254]], true);
+  const cyan = [-3, -2, -1, 0, 1, 2, 3].map(k => poly([[149, 327.5 - k * 36.5], [k ? 163 : 167, 327.5 - k * 36.5]]) + poly([[AZ0 + k * 36.75, k ? 507 : 502], [AZ0 + k * 36.75, 522]]));
+  cyan.push(poly([[220, 327.5], [312, 327.5]]) + poly([[351, 327.5], [442, 327.5]]));
+  cyan.push(poly([[112, 515], [122, 515], [128, 527], [133.5, 515], [139, 527], [144.5, 515], [155, 515]]) + poly([[133.5, 503], [133.5, 539]]));
+  return { id: 'fcr-stby', words, marks, fills: '', fine: '', paths: [{ d: cyan.join(''), c: 'cyan' }] };
+}
+
 /* -------------------------------------------------------------------- pages */
 
 /** The cursor's resting place as the guide shows it (p. 394: centred, 14.1 NM on the 40 NM scale). */
@@ -452,7 +466,7 @@ elLabels['fcr-80-a3-low'] = 'FCR: antenna 3° down, cursor on the low single';
 elStates['fcr-80-a3-low-2b'] = { ...elStates['fcr-80-a3-low'], bars: 2 };
 elLabels['fcr-80-a3-low-2b'] = 'FCR: cursor on the low single, two bars';
 const volStates = elStates, volLabels = elLabels;
-export const fcrPages: Page[] = [...Object.entries(FCR_STATES), ...Object.entries(volStates), ...Object.entries(AIM_STATES)].map(([id, s]) => fcr(id, s as FcrState));
+export const fcrPages: Page[] = [...Object.entries(FCR_STATES), ...Object.entries(volStates), ...Object.entries(AIM_STATES)].map(([id, s]) => fcr(id, s as FcrState)).concat(standby());
 export const aimFcrLabels: Record<string, string> = Object.fromEntries(Object.entries(AIM_STATES).map(([id, s]) => [id,
   `FCR with AIM-120: ${s.bug ? `SAM, lead ${s.moved?.lead?.nm} NM${s.mrm?.post ? `, missile ${s.mrm.post[1]}` : ''}${s.mrm?.x ? ', X' : ''}` : `RWS ${s.scale} NM${s.soi ? '' : ', not SOI'}${s.mrm?.rdy ? ', RDY' : ''}`}`]));
 /** The cursor's slew onto the lead in A6 (the AIM-120 shot). */
@@ -473,6 +487,7 @@ export const fcrPageLabels: Record<FcrPage, string> = {
   'fcr-vsr-far': 'FCR VSR: cursor on the far contact',
   'fcr-vsr-stt': 'FCR: STT on the far contact (from VSR)',
   ...volLabels,
+  'fcr-stby': 'FCR in standby (OVRD)',
 } as Record<FcrPage, string>;
 
 /* ------------------------------------------------------------------- helpers */

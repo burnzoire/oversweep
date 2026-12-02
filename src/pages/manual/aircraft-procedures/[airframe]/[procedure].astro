@@ -7,6 +7,7 @@ import {anchoredSlots} from '../../../../scripts/procedure-layout';
 import {visibleProcedures, procedureRoute, sourceUrl, type AircraftProcedure} from '../../../../data/aircraft-procedures';
 import {cockpits, builtPanels, panelRoute} from '../../../../data/cockpit/f16c/index.ts';
 import {sitePath} from '../../../../lib/paths';
+import {includedModules, moduleRoute} from '../../../../data/modules';
 import {includedRecords, recordRoute} from '../../../../data/encyclopedia';
 import {termTarget, recordTarget, termMarkup} from '../../../../data/links';
 export function getStaticPaths() {
@@ -71,6 +72,12 @@ const rich = (t:string) => esc(t)
     const p = visibleProcedures.find(q => q.airframe === guide.airframe && q.slug === slug);
     if (!p) throw new Error(`${guide.id}: no procedure "${slug}"`);
     return `<a href="${sitePath(procedureRoute(p))}">${text}</a>`;
+  })
+  // `[text](module:slug)` links a Manual module.
+  .replace(/\[([^\]]+)\]\(module:([a-z0-9-]+)\)/g, (_m, text, slug) => {
+    const mod = includedModules.find(q => q.slug === slug);
+    if (!mod) throw new Error(`${guide.id}: no module "${slug}"`);
+    return `<a href="${sitePath(moduleRoute(mod))}">${text}</a>`;
   })
   // `[word](term:slug)` (or `term:` alone, taking the word) links a glossary term, with its preview.
   .replace(/\[([^\]]+)\]\(term:([a-z0-9-]*)\)/g, (_m, text, slug) => {
@@ -163,6 +170,7 @@ if (root && configEl) {
     if (config.model === 'tacan-navigation') (await import('../../../../scripts/procedure-tacan')).startTacanModel(root, config);
     else if (config.model === 'before-taxi' || config.model === 'before-takeoff') (await import('../../../../scripts/procedure-before-taxi')).startBeforeTaxiModel(root, config);
     else if (config.model === 'hts' || config.model === 'hts-targeting' || config.model === 'harm-shot' || config.model === 'maverick-pre' || config.model === 'maverick-handoff' || config.model === 'gbu12-tgp' || config.model === 'tgp' || config.model === 'markpoints' || config.model === 'markpoint-manual' || config.model === 'markpoint-hud' || config.model === 'markpoint-fcr' || config.model === 'markpoint-tgp' || config.model === 'fcr-rws' || config.model === 'fcr-vsr' || config.model === 'fcr-bug' || config.model === 'fcr-tws' || config.model === 'fcr-two' || config.model === 'aim120' || config.model === 'aim120-bore' || config.model === 'fcr-vol' || config.model === 'takeoff' || config.model.startsWith('unguided-')) (await import('../../../../scripts/procedure-hts')).startHtsModel(root, config);
+    else if (config.model === 'air-refuelling') (await import('../../../../scripts/procedure-refuel')).startRefuelModel(root, config);
     else if (config.model === 'steerpoint-entry') (await import('../../../../scripts/procedure-steerpoint')).startSteerpointModel(root, config);
     else (await import('../../../../scripts/procedure-engine-start')).startEngineModel(root, config);
   };
