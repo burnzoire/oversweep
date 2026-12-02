@@ -182,3 +182,22 @@ test('GBU-12 laser follows the TGP procedure: pull and hold, hold to the hit, th
   assert.equal(gbImpactPage(38, false).paths.some(path => path.blink), false);
   assert.equal(gbImpactPage(38).paths.some(path => path.blink), true);
 });
+
+test('unguided bomb procedures: four models run the shared panels and are listed in the menu', async () => {
+  const data = await read('src/data/aircraft-procedures-unguided.ts');
+  const script = await read('src/scripts/procedure-hts.ts');
+  const menu = await read('src/data/manual-menu.ts');
+  const page = await read('src/pages/manual/aircraft-procedures/[airframe]/[procedure].astro');
+  assert.match(page, /config\.model\.startsWith\('unguided-'\)/);
+  for (const slug of ['ccip', 'ccrp', 'popup', 'toss']) {
+    const model = `unguided-${slug}`;
+    assert.match(data, new RegExp(`model: '${model}'`));
+    assert.match(data, new RegExp(`slug: '${model}'`));
+    assert.ok(script.includes(`'${model}': {`), model);
+    assert.ok(menu.includes(`proc('${model}')`), model);
+  }
+  for (const id of ['track', 'pd-release', 'to-pup', 'align']) {
+    assert.ok(data.includes(`id: '${id}'`), id);
+    assert.ok(script.includes(`step: '${id}'`) || script.includes(`'${id}',`), id);
+  }
+});

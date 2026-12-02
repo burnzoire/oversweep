@@ -18,6 +18,7 @@ import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
+import { ccip, ccrp, groundOf, popup, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -40,6 +41,8 @@ type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 
  */
 interface Scenario {
   initial: Pages; after: Record<string, Pages>;
+  /** The country behind the HUD, drawn from the full readings each time the displays are redrawn. */
+  ground?: (readings: Record<string, number>) => string;
   /** `display`: the MFD the cursor is on (the right one unless named); `what`: the prompt's name for the thing steered onto. */
   slew: Slew | Slew[];
   /**
@@ -399,7 +402,7 @@ const SCENARIOS: Record<string, Scenario> = {
       lase: { mfd: 'gb-lase', artwork: {}, x: { 'hud.slant-range-source': 'l' }, r: { 'hud.slant-range': gbRange(GB_LASE_S) } },
       'lase-stop': { mfd: 'gb-stop', artwork: {}, x: { 'hud.slant-range-source': 't' }, r: { 'hud.slant-range': gbRange(GB_STOP_S) } },
       bda: { mfd: 'gb-bda', artwork: {} },
-      safe: { mfd: 'gb-off', left: 'sms-gb12-away', artwork: {}, x: { 'hud.master-arm': 'none', 'hud.laser': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none' } },
+      safe: { mfd: 'gb-off', left: 'sms-gb12-away', artwork: {}, x: { 'hud.laser': 'none' } },
     },
     // Closer to the target, 34 s from the release point.
     enter: { 'ccrp-look': { mfd: 'gb-run', artwork: {}, x: { 'hud.harm-cues': 'ccrp-off' }, r: { 'hud.slant-range': 9, 'hud.steerpoint-distance': 9, 'hud.ttg': 34 } } },
@@ -492,13 +495,13 @@ const SCENARIOS: Record<string, Scenario> = {
       'tgp-soi': { mfd: 'tgp-b-soi' }, 'wpn-soi': { mfd: 'tgp-b-on', left: 'wpn-d-b' },
       lock: { left: 'wpn-d-b-track' }, break: { left: 'wpn-d-b-slaved' },
       step: { left: 'wpn-d-b7', mfd: 'tgp-b-on7' }, lock7: { left: 'wpn-d-b7-track' }, break7: { left: 'wpn-d-b7-slaved' },
-      'cz-soi': { mfd: 'tgp-b-on7-soi', left: 'wpn-d-b7-notsoi' }, cz: { mfd: 'tgp-b-cz', left: 'wpn-d-b7-cz' }, sms: { left: 'sms-d-pre7' }, 'power-off': { left: 'sms-d-pre-off' }, reset: { x: { 'hud.master-arm': 'none', 'hud.master-mode': 'nav' } },
-      rearm: { x: { 'hud.master-arm': 'arm', 'hud.master-mode': 'pre' } }, 'power-on': { left: 'sms-d-pre-on' },
+      'cz-soi': { mfd: 'tgp-b-on7-soi', left: 'wpn-d-b7-notsoi' }, cz: { mfd: 'tgp-b-cz', left: 'wpn-d-b7-cz' }, sms: { left: 'sms-d-pre7' }, 'power-off': { left: 'sms-d-pre-off' },
+      'power-on': { left: 'sms-d-pre-on' },
       wpn2: { left: 'wpn-d-t-wide' }, fov2: { left: 'wpn-d-t' }, 'tgp-soi2': { mfd: 'tgp-t-soi' },
       release: { left: 'wpn-d-t-3', mfd: 'tgp-t-3' },
     },
     // Steerpoint 5 selected on the way to the target: the pod slews to it.
-    enter: { rearm: { mfd: 'tgp-t' } },
+    enter: { 'power-on': { mfd: 'tgp-t' } },
     slew: [
       { step: 'tgp-slew', on: 'tgp-b-soi', free: 'tgp-b-soi-cz', done: 'tgp-b-soi-cz', freeOnMove: true, ...TGP_SLEW_B },
       { step: 'mav-slew', on: 'wpn-d-b', free: 'wpn-d-b', done: 'wpn-d-b', display: 'left', ...MAV_D_SLEW3 },
@@ -518,6 +521,123 @@ const SCENARIOS: Record<string, Scenario> = {
   },
 };
 
+// Unguided bombs (CCIP, CCRP, offset pop-up, loft): the SMS page on the left MFD, and the HUD cues and the country behind them
+// drawn from one flight path per procedure (procedure-strike.ts); every playback is a span of that path.
+const BOMB_HUD = {
+  'hud.altitude': 9500, 'hud.velocity': 450, 'hud.mach': 0.7, 'hud.heading': 90, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': 8000,
+  ...levelHud(GROUND.pitch), 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -40, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint': 4, 'hud.steerpoint-distance': 4, 'hud.slant-range': 4, 'hud.ttg': 32,
+};
+const BOMB_X = { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'on', 'hud.laser': 'none', 'hud.slant-range-source': 'b', 'hud.ground': 'strike' };
+/** A flown frame as the pages to show, with more pages over it. */
+const flown = (f: StrikeFrame, more: Pages = {}): Pages => ({ ...more, x: { ...more.x, ...f.x }, r: { ...more.r, ...f.r }, artwork: f.artwork });
+/** A playback of the path from `t0` to `t1`: its clock runs from 0 (the path's own time is `t0 + s`). */
+const span = (step: string, t0: number, t1: number, frameAt: (t: number) => Pages, o: { ms: number; caption: string; prompt: string; hold?: Scan['hold']; holdPrompt?: string }): Scan => ({
+  step, secs: [0, +(t1 - t0).toFixed(2)], ms: o.ms, caption: o.caption, prompt: o.prompt, ...(o.hold ? { hold: o.hold, holdPrompt: o.holdPrompt } : {}), sample: s => frameAt(t0 + s),
+});
+const HOLD_RELEASE = { hold: { control: 'stick.weapon-release', to: 'in' }, holdPrompt: 'The release button is up. Press and hold it: the jet releases only while you hold it, so the run waits.' } as const;
+const AWAY_PROMPT = 'Level out and roll into the turn away. Replay it or drag through it below.';
+/** The release run: the last 10 s to the bomb coming off, gated on the button. */
+const releaseRun = (key: string, sub: 'ccip' | 'ccrp', tRel: number, frameAt: (t: number) => StrikeFrame, step = 'release', from = 'rdy', to = 'away'): Scan =>
+  span(step, tRel - 10, tRel, t => flown(frameAt(t), { left: `sms-${key}-${sub}-${t >= tRel - 0.001 ? to : from}` }), { ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE });
+const awayRun = (step: string, key: string, sub: 'ccip' | 'ccrp', frameAt: (s: number) => StrikeFrame, last = 'away'): Scan =>
+  span(step, 0, 5, s => flown(frameAt(s), { left: `sms-${key}-${sub}-${last}` }), { ms: 5000, caption: 'after the release', prompt: AWAY_PROMPT });
+const bombAfter = (key: string, sub: 'ccip' | 'ccrp'): Record<string, Pages> => ({
+  'a-g': { x: { 'hud.master-mode': 'ccip' } },
+  'master-arm': { left: `sms-${key}-${sub}-rdy`, x: { 'hud.master-arm': 'arm' } },
+});
+const ccrpModeAfter = (key: string, cue: Pages): Pages => ({ ...cue, left: `sms-${key}-ccrp`, x: { ...cue.x, 'hud.master-mode': 'ccrp' } });
+Object.assign(SCENARIOS, {
+  'unguided-ccip': {
+    ground: groundOf,
+    initial: { left: 'sms-m82-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...ccip.start() } },
+    after: {
+      ...bombAfter('m82', 'ccip'),
+      'master-arm': flown(ccip.frame(0), { left: 'sms-m82-ccip-rdy', x: { 'hud.master-arm': 'arm' } }),
+      release: flown(ccip.frame(ccip.tRel), { left: 'sms-m82-ccip-away' }),
+      'pd-hold': flown(ccip.hold2(2)),
+    },
+    enter: {
+      dive: flown(ccip.frame(ccip.t1)),
+      'pd-tdc': flown(ccip.frame2(0), { left: 'sms-m82-ccip-away' }),
+    },
+    slew: [],
+    scans: [
+      span('track', ccip.t1, ccip.tRel, t => flown(ccip.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the dive and let the pipper climb the line onto the truck. Replay it or drag through it below.' }),
+      awayRun('pull-up', 'm82', 'ccip', ccip.away),
+      releaseRun('m82', 'ccip', ccip.tRel2, ccip.hold2, 'pd-release', 'away', 'empty'),
+      awayRun('pd-pull-up', 'm82', 'ccip', ccip.away2, 'empty'),
+    ],
+  },
+  'unguided-ccrp': {
+    ground: groundOf,
+    initial: { left: 'sms-m82-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...ccrp.start() } },
+    after: {
+      ...bombAfter('m82', 'ccrp'),
+      'sub-mode': ccrpModeAfter('m82', flown(ccrp.frame(0))),
+      hold: flown(ccrp.frame(ccrp.tHold)),
+    },
+    enter: { 'ccrp-look': flown(ccrp.frame(0)) },
+    slew: [],
+    scans: [
+      span('steer', 0, ccrp.steerEnd, t => flown(ccrp.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank right until the flight path marker is nearly on the steering line, then level the wings. Replay it or drag through it below.' }),
+      releaseRun('m82', 'ccrp', ccrp.tRel, ccrp.frame),
+      awayRun('pull-up', 'm82', 'ccrp', ccrp.away),
+    ],
+  },
+  'unguided-popup': {
+    ground: groundOf,
+    initial: { left: 'sms-m82a-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...popup.start() } },
+    after: {
+      ...bombAfter('m82a', 'ccrp'),
+      'ded-rtn': { ded: 'cni' }, 'dest-list': { ded: 'list' }, 'dest-key': { ded: 'dest-utm' }, 'dest-seq1': { ded: 'dest-dir' }, 'oa-open': { ded: 'oa1-0' },
+      'oa-rng-field': { ded: 'oa1-rng-0' }, 'oa-brg-field': { ded: 'oa1-brg-0' }, 'oa-elev-field': { ded: 'oa1-elev-0' },
+      'vrp-list': { ded: 'list' }, 'vrp-open': { ded: 'vrp-0' }, 'vrp-brg-field': { ded: 'vrp-brg-0' }, 'vrp-rng-field': { ded: 'vrp-rng-0' }, 'vrp-title': { ded: 'vrp-title' }, 'vrp-on': { ded: 'vrp-on' },
+      'pup-open': { ded: 'pup-0' }, 'pup-brg-field': { ded: 'pup-brg-0' }, 'pup-rng-field': { ded: 'pup-rng-0' }, 'pup-title': { ded: 'pup-title' }, 'pup-on': { ded: 'pup-on' },
+      'sub-mode': ccrpModeAfter('m82a', flown(popup.frame(-16, false))),
+      'rp-overfly': flown(popup.frame(popup.rp, true)),
+      hold: flown(popup.frame(popup.tRel - 10, true)),
+    },
+    enter: {
+      brief: { ded: 'cni' },
+      'vrp-look': flown(popup.frame(-16, false)),
+      'rp-overfly': flown(popup.frame(popup.rp, false)),
+      'td-box': flown(popup.frame(popup.tD, true)),
+    },
+    slew: [],
+    scans: [
+      span('to-pup', popup.rp, 0, t => flown(popup.frame(t, true)), { ms: 5000, caption: 'of playback', prompt: 'Stay low and fly over the pull-up point. Replay it or drag through it below.' }),
+      span('pop', 0, popup.t2, t => flown(popup.frame(t, true)), { ms: 6000, caption: 'of playback', prompt: 'Pull up at the circle and climb. Replay it or drag through it below.' }),
+      span('apex', popup.t2, popup.tD, t => flown(popup.frame(t, true)), { ms: 4000, caption: 'of playback', prompt: 'Roll toward the target and pull the nose down onto it, then roll upright. Replay it or drag through it below.' }),
+      span('align', popup.tD, popup.tRel - 10, t => flown(popup.frame(t, true)), { ms: 2500, caption: 'of playback', prompt: 'Bring the marker onto the line. Replay it or drag through it below.' }),
+      releaseRun('m82a', 'ccrp', popup.tRel, t => popup.frame(t, true)),
+      awayRun('pull-off', 'm82a', 'ccrp', popup.away),
+    ],
+  },
+  'unguided-toss': {
+    ground: groundOf,
+    initial: { left: 'sms-m82-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...toss.start() } },
+    after: {
+      ...bombAfter('m82', 'ccrp'),
+      'sub-mode': ccrpModeAfter('m82', flown(toss.frame(-10))),
+      hold: flown(toss.frame(toss.tHold)),
+    },
+    enter: { 'run-in': flown(toss.frame(-10)) },
+    slew: [],
+    scans: [
+      span('steer', -10, 0, t => flown(toss.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the marker on the line while the circle comes down. Replay it or drag through it below.' }),
+      span('pull-up', 0, toss.tHold, t => flown(toss.frame(t)), { ms: 2500, caption: 'of playback', prompt: 'Pull up smoothly into the climb. Replay it or drag through it below.' }),
+      releaseRun('m82', 'ccrp', toss.tRel, toss.frame),
+      awayRun('turn-away', 'm82', 'ccrp', toss.away),
+    ],
+  },
+} satisfies Record<string, Scenario>);
+
+let lastGround = { key: '', svg: '' };
+const cachedGround = (draw: (r: Record<string, number>) => string, r: Record<string, number>) => {
+  const key = ['sg.x', 'sg.y', 'sg.h', 'sg.hdg', 'sg.roll', 'sg.pitch', 'sg.ridge', 'sg.since', 'sg.bomb', 'sg.bx', 'sg.by', 'sg.bz'].map(k => r[k]).join();
+  if (lastGround.key !== key) lastGround = { key, svg: draw(r) };
+  return lastGround.svg;
+};
 const NO_SLEW: Slew = { step: '', on: '', free: '', done: '', target: [0, 0], start: [0, 0], reach: 0, speed: 0, box: [0, 0, 0, 0] };
 
 // The pod takes about 30 s to initialize (guide p. 525); compressed here.
@@ -601,6 +721,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     const pages: Record<string, string> = { 'right-mfd.display': right, 'left-mfd.display': left, 'ded.display': st.ded, ...st.x };
     const readings = { ...st.r };
     const artwork = { ...st.artwork };
+    if (sc.ground) artwork['hud.ground'] = cachedGround(sc.ground, readings);
     // The HUD mark cue while it is slewed: caged on the marker until it first moves, then drawn where the cursor has taken it.
     if (slewing() && s.hud) {
       const moving = st.cur[0] !== s.start[0] || st.cur[1] !== s.start[1];

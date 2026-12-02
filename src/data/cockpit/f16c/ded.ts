@@ -181,6 +181,58 @@ const LASR_PAGES: SPage[] = [
 ];
 
 /**
+ * Pop-up planning pages (guide pp. 347-348 figures for TGT-TO-VRP and TGT-TO-PUP, p. 214 figures for DEST OA1): the
+ * numbers are the briefing card of the offset pop-up procedure (illustrative). TGT-TO-VRP and TGT-TO-PUP show the title
+ * between asterisks (the text highlighted once the mode is enabled), then TGT with the up/down arrow, TBRG, RNG and
+ * ELEV; DEST OA1 shows the steerpoint with its arrow, then RNG, BRG and ELEV. A field being typed is highlighted whole
+ * with its asterisks and shows the digits typed so far, which the guide does not show (as on the STPT page). The
+ * first DEST page is drawn from the guide's UTM DEST figure, whose steerpoint there is 21; the P1>, P2> tags are kept
+ * only where the figures show them.
+ */
+type PopKind = 'oa1' | 'vrp' | 'pup';
+type PopVals = Record<string, string>;
+const popValue = (label: string, value: string, focus: boolean, typed?: string) =>
+  `   ${label.padEnd(5)}` + (typed !== undefined ? `{*${typed.padStart(9)}*}` : focus ? `{*}${value.padStart(9)}{*}` : `${value.padStart(10)} `);
+const popRender = (kind: PopKind) => (v: PopVals, focus?: string, typed?: string, on = false) => {
+  if (kind === 'oa1') {
+    return ['DEST OA1{*} 4{*}^', ...['rng', 'brg', 'elev'].map(f => popValue(f.toUpperCase(), v[f], focus === f, focus === f ? typed : undefined))];
+  }
+  const name = kind === 'vrp' ? 'TGT-TO-VRP' : 'TGT-TO-PUP';
+  return [
+    '    ' + (on ? `{*${name}*}` : focus === 'title' ? `{*}${name}{*}` : ` ${name} `),
+    '   TGT   4 ^',
+    ...['brg', 'rng', 'elev'].map(f => popValue(f === 'brg' ? 'TBRG' : f.toUpperCase(), v[f], focus === f, focus === f ? typed : undefined)),
+  ];
+};
+const fmtBrg = (d: string) => `${d.slice(0, 3)}.${d.slice(3)}°`;
+/** The pages while one field is entered: asterisks on it (`-0`), the digits typed so far (`-1`…), then accepted (`-done`). */
+const popField = (kind: PopKind, field: string, digits: string, before: PopVals, format: (d: string) => string): { pages: SPage[]; after: PopVals } => {
+  const draw = popRender(kind), name = field === 'brg' && kind !== 'oa1' ? 'bearing' : { rng: 'range', brg: 'bearing', elev: 'elevation' }[field]!;
+  const pages: SPage[] = [{ id: `${kind}-${field}-0`, label: `${kind.toUpperCase()}: asterisks on the ${name}`, lines: draw(before, field) }];
+  [...digits].forEach((_, n) => pages.push({ id: `${kind}-${field}-${n + 1}`, label: `${kind.toUpperCase()}: typing the ${name} (key ${n + 1} of ${digits.length})`, lines: draw(before, field, digits.slice(0, n + 1)) }));
+  const after = { ...before, [field]: format(digits) };
+  pages.push({ id: `${kind}-${field}-done`, label: `${kind.toUpperCase()}: ${name} accepted`, lines: draw(after, field) });
+  return { pages, after };
+};
+const POP_PAGES: SPage[] = (() => {
+  const out: SPage[] = [
+    { id: 'dest-utm', label: 'DEST page 1: steerpoint 4 selected', lines: ['UTM DEST{*} 4{*}^', '   GRID  31N   CNVRT', '   SQUARE  AA', 'EAST/NORTH', '  66021/00000    P1>'] },
+    { id: 'dest-dir', label: 'DEST DIR page: steerpoint 4', lines: ['DEST DIR{*} 4{*}^', `    LAT ${SP4.lat}`, `    LNG ${SP4.lon}`, `   ELEV ${SP4.elev}`, `    TOS ${SP4.tos}  P2>`] },
+  ];
+  const oa0: PopVals = { rng: '0 FT', brg: '0.0°', elev: '0FT' }, none: PopVals = { brg: '0.0°', rng: '0FT', elev: '0FT' };
+  out.push({ id: 'oa1-0', label: 'DEST OA1 page: steerpoint 4, nothing entered', lines: popRender('oa1')(oa0) });
+  const rng = popField('oa1', 'rng', '14000', oa0, d => `${d} FT`), brg = popField('oa1', 'brg', '2680', rng.after, fmtBrg), elev = popField('oa1', 'elev', '1500', brg.after, d => `${d}FT`);
+  out.push(...rng.pages, ...brg.pages, ...elev.pages);
+  for (const [kind, range] of [['vrp', '25500'], ['pup', '20500']] as const) {
+    const draw = popRender(kind), tb = popField(kind, 'brg', '2700', none, fmtBrg), rg = popField(kind, 'rng', range, tb.after, d => `${d}FT`);
+    out.push({ id: `${kind}-0`, label: `TGT-TO-${kind.toUpperCase()} page: target 4, nothing entered`, lines: draw(none) }, ...tb.pages, ...rg.pages,
+      { id: `${kind}-title`, label: `TGT-TO-${kind.toUpperCase()}: asterisks on the title`, lines: draw(rg.after, 'title') },
+      { id: `${kind}-on`, label: `TGT-TO-${kind.toUpperCase()}: ${kind.toUpperCase()} enabled`, lines: draw(rg.after, undefined, undefined, true) });
+  }
+  return out;
+})();
+
+/**
  * MARK page states for the markpoint procedure, laid out as the guide's MARK figures show them (p. 219 figure, 550 x
  * 209 px, pitch 20.9 px, first cell centre x 33; p. 220 with the highlighted STPT; p. 225 OFLY, before and after the
  * store): line 1 MARK, the sensor option in a four-cell field between its asterisk cells (cols 6-11), the displayed
@@ -326,6 +378,7 @@ export const ded: PanelSpec = {
         ...INS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...HTS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...LASR_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...POP_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MARK_PAGES.map(({ id, lines }) => ({ id, lines })),
       ],
     } },
@@ -343,6 +396,7 @@ export const ded: PanelSpec = {
         ...INS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),
         ...LASR_PAGES.map(({ id, label }) => ({ id, label })),
+        ...POP_PAGES.map(({ id, label }) => ({ id, label })),
         ...MARK_PAGES.map(({ id, label }) => ({ id, label }))],
       restNote: 'blank',
       description: 'Five lines of 24 characters. The CNI page (communications, navigation, IFF) is the home page: UHF and VHF frequencies or channels, the selected steerpoint number, the wind direction (magnetic) and speed, the system time (Zulu), the hack time when one is set, the IFF/transponder modes and Mode 3 code (not implemented in DCS), and the TACAN channel and band. The ICP override buttons and, from the CNI page, the priority function keys call up other pages; DCS RTN returns to CNI. The STPT page (key 4) shows the selected steerpoint\'s position, elevation and time over steerpoint, and edits them. The T-ILS page (key 1) sets the TACAN mode, channel and band and the ILS frequency and course. Asterisks mark the field that new data goes into.',
