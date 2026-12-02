@@ -26,7 +26,7 @@ const TANKER: Record<string, TankerState> = {
   intent: { view: 'rendezvous' },
   precontact: { view: 'precontact' },
   approach: { view: 'approach', vertical: 3, longitudinal: 1 },
-  contact: { view: 'contact', vertical: 2, longitudinal: 2, hold: true },
+  contact: { view: 'contact', vertical: 2, longitudinal: 2 },
   transfer: { view: 'contact', vertical: 2, longitudinal: 2, hold: true },
   disconnect: { view: 'disconnect' },
   separate: { view: 'back' },
@@ -35,7 +35,7 @@ const SEEN: Record<TankerState['view'], string> = {
   rendezvous: 'KC-135 tanker ahead and above, seen from behind and below during the rendezvous.',
   precontact: 'KC-135 directly ahead and above, its boom lowered, from the pre-contact position.',
   approach: 'Moving in under the KC-135, the boom coming down overhead.',
-  contact: 'In contact under the KC-135, the boom just above the canopy, following the jet as it moves a little about the contact position.',
+  contact: 'In contact under the KC-135, the boom just above the canopy.',
   disconnect: 'Still under the KC-135 just after the disconnect, the boom retracting and rising clear.',
   back: 'Backed away to the pre-contact position behind the KC-135, the boom raised clear.',
 };
@@ -105,15 +105,24 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
       readings: { 'fuel-qty.al': left, 'fuel-qty.fr': right, 'fuel-qty.total': sel === 'test' ? 6000 : Math.round((al + fr + 2 * wing) / 10) * 10 },
       pages: { 'left-mfd.display': st.ovrd ? 'fcr-stby' : 'fcr-not-soi', 'ded.display': st.ded, 'cmds.status-go': cmdsOn ? 'lit' : 'off', 'cmds.quantity': counts },
     } }));
-    waitForFuel();
+    holdConfirm();
   }
 
-  function waitForFuel() {
-    if (finished || cfg.steps[step].id !== 'transfer') return;
-    const wait = st.taken < 1;
+  /** Keep Confirm disabled while the step's indication is still on its way: the fuel coming aboard, or DISC running before RDY. */
+  function holdConfirm() {
+    if (finished) return;
+    const id = cfg.steps[step].id;
+    let wait: boolean, text: string;
+    if (id === 'transfer') {
+      wait = st.taken < 1;
+      text = wait ? 'Fuel is flowing (compressed to about 14 seconds here). Watch TOTAL.' : 'TOTAL reads 6,200 lb. Confirm.';
+    } else if (id === 'disconnect' && made.has('stick.msl-step')) {
+      wait = st.disc > 0;
+      text = wait ? 'DISC is lit. The system recycles in 3 seconds.' : 'RDY is lit again. Confirm.';
+    } else return;
     if (confirm.disabled === wait) return;
     confirm.disabled = wait;
-    say(wait ? 'Fuel is flowing (compressed to about 14 seconds here). Watch TOTAL.' : 'TOTAL reads 6,200 lb. Confirm.');
+    say(text);
   }
 
   setInterval(() => {
@@ -201,7 +210,7 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     if (!s.confirm) { say('Done.'); next(); return; }
     confirm.textContent = s.confirm;
     confirm.hidden = false;
-    say('Done. Check the indications, then continue.');
+    if (!confirm.disabled) say('Done. Check the indications, then continue.');
   }
 
   addEventListener('cockpit:change', e => {

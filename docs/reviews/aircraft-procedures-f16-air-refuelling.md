@@ -5,7 +5,7 @@ One 22-step procedure under Enroute: the rendezvous radio call and starting fuel
 
 New cockpit panel: the CMDS control panel (left auxiliary console), traced from the p. 697 image with every control modelled and its status and quantity windows lit in the sim's green.
 
-New view: a KC-135R drawn in 3D (three.js, loaded only on this page) from plain untextured solids with shadows, seen from the receiver's cockpit at the rendezvous, pre-contact, approach, contact, disconnect and backed-away positions. In contact and during the transfer the jet drifts a little about the contact position and the boom pitches, swings and telescopes to follow it, with the director lights and the key showing the correction; the drift is illustrative, not a model of the jet or the tanker. After the disconnect the jet holds under the tanker while the boom retracts and rises, and backs away to pre-contact in the next step. With reduced motion the jet holds still. It carries the flying boom with its ruddevators and telescope bands, the director lights (vertical arrows D to U on the left, longitudinal dashes F to A on the right), the yellow lateral centre line stripe, low-visibility titles and national insignia, and the beacon and navigation lights. The director lights are repeated as a key in the view's corner, drawn as the guide draws them.
+New view: a KC-135R drawn in 3D (three.js, loaded only on this page) from plain untextured solids with shadows, seen from the receiver's cockpit at the rendezvous, pre-contact, approach, contact, disconnect and backed-away positions. While the fuel is transferring the jet drifts a little about the contact position and the boom pitches, swings and telescopes to follow it, with the director lights and the key showing the correction; the drift is illustrative, not a model of the jet or the tanker. After the disconnect the jet holds under the tanker while the boom retracts and rises, and backs away to pre-contact in the next step. With reduced motion the jet holds still. It carries the flying boom with its ruddevators and telescope bands, the director lights (vertical arrows D to U on the left, longitudinal dashes F to A on the right), the yellow lateral centre line stripe, low-visibility titles and national insignia, and the beacon and navigation lights. The director lights are repeated as a key in the view's corner, drawn as the guide draws them.
 
 New shared-panel states: the FCR standby override page (p. 407 figure), the T-ILS DED page in A/A TR and REC on band Y, a CNI page with an air-to-air TACAN range, and a cockpit locator outline for the AUDIO panels.
 
@@ -46,7 +46,7 @@ pages: 45; 54-55; 58; 66-67; 83-84; 160-165; 236-237; 240; 407; 697-699
 
 ## Not covered
 - The HUD's DED data display (p. 162 technique) is mentioned, not drawn.
-- The tanker does not respond to the reader's flying: each step shows a set position, with a scripted drift in contact. The F-16's own canopy and HUD are not drawn in the tanker view.
+- The tanker does not respond to the reader's flying: each step shows a set position, with a scripted drift during the transfer. The F-16's own canopy and HUD are not drawn in the tanker view.
 - External tanks; night lighting; probe-and-drogue tankers.
 
 ## Verification needed
