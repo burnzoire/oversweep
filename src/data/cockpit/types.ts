@@ -391,7 +391,7 @@ export interface MfdDisplay {
     paths?: { d: string; c: MfdColour; pen?: 'fine' | 'medium'; fill?: boolean; /** Dashed line (the HAS video frame). */ dash?: boolean; /** Blinks (the AIM-120 X after termination). */ blink?: boolean }[];
     /** Sensor video under the symbology, filling the glass (an image URL, e.g. a data URI). */
     video?: string;
-    /** A sensor picture drawn from shapes in place of `video` (SVG, mm about the screen centre); it slews with `pan` like the video. */
+    /** A modelled sensor picture in place of `video` (SVG, mm about the screen centre); it slews with `pan` like the video. */
     scene?: string;
     /** The video image's size as a multiple of the glass (default 1): a larger picture can be slewed (`pan`). */
     videoScale?: number;

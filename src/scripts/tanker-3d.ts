@@ -9,12 +9,13 @@
  * dihedral 7°); the parts' shapes are drawn by eye.
  */
 import * as THREE from 'three';
+import { LINE, addSolid, halfThickness, loft, mirrored, outline as outlines, section, solid as mat } from './three/kit';
 
 export type TankerView = 'rendezvous' | 'precontact' | 'approach' | 'contact' | 'disconnect' | 'back';
 /** Director light lit in each row: 0 and 4 the red limit lights, 1 and 3 the green arrows or dashes, 2 the centre; undefined: row dark. Vertical runs D to U, longitudinal F to A. */
 export interface TankerState { view: TankerView; vertical?: number; longitudinal?: number; /** Holding contact: the jet wanders a little and the boom follows it. */ hold?: boolean }
 
-const BODY = 0xc4c8cd, DARK = 0x2a2d31, MARK = 0x5a5f66, STRIPE = 0xe0b021, GLASS = 0x1a1d22, LINE = 0x1d1f22;
+const BODY = 0xc4c8cd, DARK = 0x2a2d31, MARK = 0x5a5f66, STRIPE = 0xe0b021, GLASS = 0x1a1d22;
 const RED = 0xff2a1f, GREEN = 0x1fd14a, WHITE = 0xffffff;
 
 const LENGTH = 41.5, R = 1.88;
@@ -51,55 +52,6 @@ function skinPatch(s0: number, s1: number, a0: number, a1: number, k = 1, ns = 4
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
-}
-
-/** Half-thickness of a symmetric NACA 4-digit section of thickness ratio t at chord fraction x (chord 1). */
-const halfThickness = (t: number, x: number) => 5 * t * (0.2969 * Math.sqrt(x) - 0.126 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
-/** Symmetric aerofoil outline, chord 1, thickness ratio t: [along chord, across] round the section. */
-function aerofoil(t: number, n = 14): [number, number][] {
-  const half = (x: number) => halfThickness(t, x);
-  const xs = Array.from({ length: n + 1 }, (_, i) => (1 - Math.cos(Math.PI * i / n)) / 2);
-  return [...xs.map(x => [x, half(x)] as [number, number]), ...xs.slice(1, -1).reverse().map(x => [x, -half(x)] as [number, number])];
-}
-/** Join closed sections (equal point counts) into a solid with end caps. */
-function loft(sections: THREE.Vector3[][]) {
-  const n = sections[0].length, pos: number[] = [], idx: number[] = [];
-  for (const s of sections) for (const p of s) pos.push(p.x, p.y, p.z);
-  for (let k = 0; k < sections.length - 1; k++) for (let i = 0; i < n; i++) {
-    const a = k * n + i, b = k * n + (i + 1) % n, c = a + n, d = b + n;
-    idx.push(a, b, c, b, d, c);
-  }
-  for (const [k, flip] of [[0, true], [sections.length - 1, false]] as const) {
-    const mid = new THREE.Vector3();
-    sections[k].forEach(p => mid.add(p));
-    mid.divideScalar(n);
-    const m = pos.length / 3;
-    pos.push(mid.x, mid.y, mid.z);
-    for (let i = 0; i < n; i++) {
-      const a = k * n + i, b = k * n + (i + 1) % n;
-      if (flip) idx.push(m, b, a); else idx.push(m, a, b);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
-/** A lifting surface's section: leading edge at `le`, chord c along -x, thickness ratio t, lying flat (wing) or upright (fin). */
-function section(le: THREE.Vector3, c: number, t: number, upright = false) {
-  return aerofoil(t).map(([u, v]) => upright
-    ? new THREE.Vector3(le.x - u * c, le.y, le.z + v * c)
-    : new THREE.Vector3(le.x - u * c, le.y + v * c, le.z));
-}
-/** Mirror a geometry across the centre plane (z), keeping its faces outward. */
-function mirrored(g: THREE.BufferGeometry) {
-  const m = g.clone();
-  m.scale(1, 1, -1);
-  const idx = m.index!;
-  for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i + 1); idx.setX(i + 1, idx.getX(i + 2)); idx.setX(i + 2, a); }
-  m.computeVertexNormals();
-  return m;
 }
 
 const GLYPHS: Record<string, [number, number][][]> = {
@@ -152,16 +104,9 @@ interface Built { root: THREE.Group; boom: THREE.Group; inner: THREE.Group; beac
 
 function build(): Built {
   const root = new THREE.Group();
-  const mat = (color: number, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...extra });
   const body = mat(BODY), dark = mat(DARK), glass = mat(GLASS, { roughness: 0.3 }), mark = mat(MARK, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }), stripe = mat(STRIPE, { polygonOffset: true, polygonOffsetFactor: -2 });
-  const edges = new THREE.LineBasicMaterial({ color: LINE, transparent: true, opacity: 0.55 });
-  const add = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D = root, outline = true) => {
-    const mesh = new THREE.Mesh(g, m);
-    mesh.castShadow = mesh.receiveShadow = true;
-    parent.add(mesh);
-    if (outline) parent.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 28), edges));
-    return mesh;
-  };
+  const edges = outlines();
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D = root, outline = true) => addSolid(parent, g, m, outline ? edges : undefined);
 
   add(skinPatch(0, LENGTH, -Math.PI, Math.PI, 1, 96, 48), body, root, false);
   add(skinPatch(2.3, 3.7, -1.05, 1.05, 1.006, 8, 16), glass, root, false);

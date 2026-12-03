@@ -1,0 +1,213 @@
+/**
+ * The worlds seen through the HUD, drawn behind its symbology: the unguided bombs' country, Batumi's runway on the
+ * takeoff roll, Abu al-Duhur from 4 NM and the bandit of the visual shot. World unit: feet. The layouts are in
+ * `data/cockpit/f16c/`; the sky is left clear for the HUD drawing's own.
+ */
+import * as THREE from 'three';
+import { HUD_F, type P3, type WorldSpec } from '../../data/cockpit/world';
+import { AERODROME as STRIP_FIELD, APRON, BUILDINGS, FIELDS as TAKEOFF_FIELDS, NUMBERS, RUNWAY, TAXIWAYS, TAXI_LIGHTS, VEHICLES } from '../../data/cockpit/f16c/takeoff-ground';
+import { AERODROME, APRONS, FIELDS as BASE_FIELDS, GROUND, HANGARS, JET, RUNWAYS, TAXIWAYS as BASE_TAXIWAYS } from '../../data/cockpit/f16c/hud-ground';
+import { GRASS, RIDGE_Y, patches, ridgeZ, roads, solids } from '../../data/cockpit/f16c/strike-ground';
+import { addSolid } from './kit';
+import { look, type Look } from './looks';
+import { block, bomb, fighter, house, storageTank, trees, uaz, ural } from './models';
+import { FT_PER_M, RAD, attitude, empty, frame, lit, once, painter, place, puff, v3, type Box, type P, type Shot } from './scenery';
+
+type Spec<K extends WorldSpec['k']> = Extract<WorldSpec, { k: K }>;
+const NEAR = 4, FAR = 900000;
+/** Colours dimmed a little so the HUD's green stays readable over them. */
+const dim = (c: string | number) => new THREE.Color(c).multiplyScalar(0.72);
+const hex = (c: string) => new THREE.Color(c).getHex();
+
+function hazy(haze: number, density: number) {
+  const { scene } = lit();
+  scene.fog = new THREE.FogExp2(haze, density);
+  const camera = new THREE.PerspectiveCamera();
+  return { scene, camera };
+}
+/** A flat-topped block on a ground outline. */
+function outline(parent: THREE.Object3D, ring: P[], h: number, paint: Look, color: number) {
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(([x, y]) => new THREE.Vector2(x, y))), { depth: h, bevelEnabled: false });
+  g.rotateX(-Math.PI / 2);
+  addSolid(parent, g, paint.paint(color), paint.edges);
+}
+
+/* ------------------------------------------------------------------ the unguided bombs' country */
+
+const country = once(() => {
+  const { scene, camera } = hazy(0x8b9788, 1 / 62000);
+  const day = look('day'), ground = painter();
+  ground.rect(-400000, -400000, 400000, 400000, dim(GRASS), 0);
+  for (const p of patches) ground.poly(p.pts, dim(p.fill), 1);
+  for (const r of roads) ground.strip(r.pts, r.w, dim(r.fill), 3);
+  const stand: Parameters<typeof trees>[1] = [];
+  // The target: its tank painted pale, with red on the filler tops, to stand out in the column.
+  const target: Look = { ...day, mat: role => role === 'warm' ? day.paint(0xd8d4c6) : role === 'metal' ? day.mat('red') : day.mat(role) };
+  for (const o of solids) {
+    if (o.kind === 'tree') { stand.push({ x: o.x, y: 0, z: -o.y, r: o.w, color: dim(o.fill).getHex() }); continue; }
+    ground.poly([[o.x - o.w / 2, o.y - o.l / 2], [o.x + o.w / 2, o.y - o.l / 2], [o.x + o.w / 2 + o.h * 0.6, o.y + o.l / 2 + o.h * 0.4], [o.x - o.w / 2 + o.h * 0.6, o.y + o.l / 2 + o.h * 0.4]], '#26301c', 4, 0.35);
+    const colours = { wall: dim(o.fill).getHex(), roof: dim(o.roof).getHex() };
+    // Vehicles are drawn about two and a half times their true size so that they can be seen at a few miles.
+    if (o.kind === 'truck' || o.kind === 'bowser') place(scene, ural(o.kind === 'bowser' ? target : day, o.kind === 'bowser' ? 'bowser' : 'cargo'), [o.x, o.y], 0, o.l / 7.37);
+    else if (o.kind === 'tank') place(scene, storageTank(day, o.w / 2, o.h, colours), [o.x, o.y], 90);
+    else place(scene, o.kind === 'shed' ? block(day, o.w, o.l, o.h, colours) : house(day, o.w, o.l, o.h * 0.8, colours), [o.x, o.y], 90);
+  }
+  scene.add(ground.build(), trees(day, stand));
+
+  const ridge = new THREE.Group();
+  const tones = ['#6f7a45', '#5f6c3c', '#4d5a33'];
+  [0, 1, 2].forEach(face => {
+    const pos: number[] = [];
+    for (let x = -14000; x < 14000; x += 1000) {
+      const z = [[0, 0], [ridgeZ(x), ridgeZ(x + 1000)], [ridgeZ(x), ridgeZ(x + 1000)], [0, 0]];
+      const a = v3(x, RIDGE_Y[face], z[face][0]), b = v3(x + 1000, RIDGE_Y[face], z[face][1]);
+      const c = v3(x + 1000, RIDGE_Y[face + 1], z[face + 1][1]), d = v3(x, RIDGE_Y[face + 1], z[face + 1][0]);
+      for (const p of [a, b, c, a, c, d]) pos.push(p.x, p.y, p.z);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    ridge.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: dim(tones[face]), side: THREE.DoubleSide })));
+  });
+  const store = bomb(day), burst = new THREE.Group();
+  scene.add(ridge, store, burst);
+  return { scene, camera, ridge, store, burst };
+});
+
+function strike(s: Spec<'strike'>, box: Box): Shot {
+  const w = country('');
+  const eye = v3(...s.at);
+  attitude(w.camera, eye, s.hdg, s.pitch);
+  // The slot's box is in the HUD frame about the boresight, as the camera's line of sight is.
+  frame(w.camera, HUD_F, box, NEAR, FAR);
+  w.ridge.visible = s.ridge;
+  w.store.visible = !!s.bomb;
+  if (s.bomb) {
+    const at = v3(...(s.bomb as P3));
+    // Drawn large enough to be followed down at any range.
+    const size = Math.max(1, (eye.distanceTo(at) * 0.012) / (2.2 * FT_PER_M));
+    w.store.position.copy(at);
+    w.store.rotation.set(0, (90 - s.hdg) * RAD, -35 * RAD, 'YXZ');
+    w.store.scale.setScalar(FT_PER_M * size);
+  }
+  empty(w.burst);
+  if (s.since >= 0) {
+    const k = s.since, ball = Math.min(1, k / 0.6), smoke = Math.min(1, k / 5);
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, h = 60 + i * 75 * smoke, r = (55 + 11 * i) * (0.4 + 0.9 * smoke);
+      puff(w.burst, v3(Math.cos(a) * 45 * smoke + k * 9, Math.sin(a) * 45 * smoke, h), r, 0x3b3b38, 0.8 - 0.35 * smoke);
+    }
+    if (k < 2.5) {
+      puff(w.burst, v3(0, 0, 25 + 100 * ball), 60 + 100 * ball, 0xf3b23a, Math.max(0, 1 - k / 3));
+      puff(w.burst, v3(0, -40, 25 + 100 * ball), 35 + 55 * ball, 0xfff0b0, Math.max(0, 1 - k / 2));
+    }
+  }
+  return w;
+}
+
+/* ------------------------------------------------------------------ Batumi runway 13 */
+
+/** Runway frame (u along, v right) to the world: north along the runway, east to its right. */
+const rw = ([u, v]: P): P => [v, u];
+
+const runway = once(() => {
+  const { scene, camera } = hazy(0xa9ab8c, 1 / 40000);
+  const day = look('day'), ground = painter(), L = RUNWAY.length, H = RUNWAY.half;
+  const rect = (u0: number, u1: number, v0: number, v1: number, fill: string, layer: number) => ground.rect(v0, u0, v1, u1, fill, layer);
+  ground.rect(-200000, -200000, 200000, 200000, '#6f7347', 0);
+  for (const [u, v, l, w, fill] of TAKEOFF_FIELDS) rect(u, u + l, v, v + w, fill, 1);
+  for (const r of STRIP_FIELD) ground.poly(r.map(rw), '#7c8352', 2);
+  for (const r of APRON) ground.poly(r.map(rw), '#8d8a80', 3);
+  for (const t of TAXIWAYS) { ground.strip(t.line.map(rw), t.w, '#7e7d78', 4); ground.strip(t.line.map(rw), 1.2, '#b9a64a', 5); }
+  // Measured on the aerial imagery of the runway frame: concrete 193 ft wide with shoulders (v -98 to +95), a dark asphalt
+  // strip (v -15 to +48) between 100 ft and 100 ft from the ends, pads beyond both ends, and the markings below.
+  rect(-230, 0, -98, 52, '#85847e', 6); rect(L, L + 210, -95, 82, '#85847e', 6); rect(0, L, -98, 95, '#7e7d78', 6);
+  for (const [u0, u1, v0, v1] of [[100, 640, -13, 47], [7020, 8130, -28, 48]]) for (let i = 0; i < 14; i++) {
+    const r1 = ((i * 7919) % 97) / 97, r2 = ((i * 104729) % 89) / 89, r3 = ((i * 15485863) % 83) / 83;
+    const len = 40 + r1 * 170, a = u0 + r2 * (u1 - u0 - len), v = v0 + 3 + r3 * (v1 - v0 - 6);
+    rect(a, a + len, v - 2.2, v + 2.2, i % 3 ? '#57554f' : '#4a4844', 7);
+  }
+  const white = '#dedcd3';
+  const mark = (u0: number, u1: number, v0: number, v1: number, fill = white) => rect(u0, u1, v0, v1, fill, 8);
+  mark(0, L, -H - 2, -H); mark(0, L, H, H + 2);
+  for (let u = 260; u + 98 < L - 200; u += 164) mark(u, u + 98, -0.6, 0.6, '#b9b7ae');
+  // Threshold bars at both ends: 14 stripes along the runway, 100 ft long.
+  for (let i = 0; i < 14; i++) { const v = -H + 4 + i * ((2 * H - 8) / 13); mark(0, 100, v - 2.2, v + 2.2); mark(L - 95, L, v - 2.2, v + 2.2); }
+  // Aiming point bars at 1,000 ft and touchdown zone bars at 500 ft (and the far end's, 1,000 ft and 500 ft from it).
+  mark(960, 1060, -45, -28); mark(960, 1060, 30, 47);
+  for (const u0 of [475, L - 1030, L - 535]) for (const va of [-45, 30]) for (let k = 0; k < 3; k++) mark(u0, u0 + 75, va + k * 6.5, va + k * 6.5 + 4);
+  for (const r of NUMBERS) mark(...r);
+
+  // Lights: edge (white; yellow for the last 2,000 ft), runway end (red) and the taxiway edges (blue).
+  const lamps = (at: P[], color: string, z: number) => {
+    const m = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.75), new THREE.MeshBasicMaterial({ color, fog: false }), at.length);
+    at.forEach((p, i) => { const q = v3(...rw(p), z); m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(q.x, q.y, q.z)); });
+    scene.add(m);
+  };
+  const edge: P[] = [], last: P[] = [], end: P[] = [];
+  for (let u = 0; u <= L; u += 200) (u > L - 2000 ? last : edge).push([u, -H - 9], [u, H + 9]);
+  for (let v = -H - 9; v <= H + 9; v += 12) end.push([L + 3, v]);
+  lamps(edge, '#f2f0e4', 1.5); lamps(last, '#e8d46a', 1.5); lamps(end, '#d94b3b', 1.5); lamps(TAXI_LIGHTS.filter(([, v]) => Math.abs(v) > H + 10), '#6aa7e8', 1);
+
+  for (const b of BUILDINGS) outline(scene, b.ring.map(rw), b.h, day, 0xb8b2a2);
+  for (const v of VEHICLES) place(scene, v.kind === 'car' ? uaz(day) : ural(day, v.kind), rw([v.u, v.v]), 0, FT_PER_M);
+  scene.add(ground.build());
+  return { scene, camera };
+});
+
+function takeoff(s: Spec<'takeoff'>, box: Box): Shot {
+  const w = runway('');
+  // The HUD's horizon bar moves by the angle, the flat projection by its tangent: pitched so the two meet.
+  attitude(w.camera, v3(...rw([s.u, 0]), s.eye), 0, Math.atan(s.pitch * RAD) / RAD);
+  frame(w.camera, HUD_F, box, 1, FAR);
+  return w;
+}
+
+/* ------------------------------------------------------------------ Abu al-Duhur */
+
+const FT_NM = 6076.12;
+const base = once(() => {
+  const { scene, camera } = hazy(0xb3a88a, 1 / 75000);
+  const day = look('day'), ground = painter();
+  const nm = (ring: P[]): P[] => ring.map(([e, n]) => [e * FT_NM, n * FT_NM]);
+  ground.rect(-600000, -600000, 600000, 600000, '#7b6a4b', 0);
+  for (const f of BASE_FIELDS) ground.poly(nm(f.ring), f.fill, 1);
+  ground.poly(nm(AERODROME[0]), '#8a795a', 2);
+  for (const r of APRONS) ground.poly(nm(r), '#9a958a', 3);
+  for (const line of BASE_TAXIWAYS) ground.strip(nm(line), 75, '#5c574c', 4);
+  for (const line of RUNWAYS) ground.strip(nm(line), 150, '#34332f', 5, false);
+  for (const ring of HANGARS) outline(scene, nm(ring), 38, day, hex('#8a8172'));
+  scene.add(ground.build());
+  return { scene, camera };
+});
+
+function airfield(box: Box): Shot {
+  const w = base('');
+  attitude(w.camera, v3(JET[0] * FT_NM, JET[1] * FT_NM, GROUND.agl), GROUND.heading, GROUND.pitch);
+  frame(w.camera, HUD_F, box, NEAR, FAR);
+  return w;
+}
+
+/* ------------------------------------------------------------------ the bandit */
+
+/** Millimetres of HUD across the bandit's wings. */
+const BANDIT_MM = 4.2, SPAN_M = 14.7;
+const bogey = once(() => {
+  const { scene } = lit();
+  const day = look('day', false), dark: Look = { ...day, mat: () => day.paint(0x2a303b) };
+  const jet = fighter(dark);
+  // Nose-on, a touch from above and to one side.
+  jet.rotation.set(0.14, -Math.PI / 2 + 0.2, 0.1, 'YXZ');
+  jet.position.set(0, 0, -(SPAN_M * HUD_F) / BANDIT_MM);
+  scene.add(jet);
+  return { scene, camera: new THREE.PerspectiveCamera() };
+});
+
+function bandit(box: Box): Shot {
+  const w = bogey('');
+  const [, , width, height] = box;
+  frame(w.camera, HUD_F, [-width / 2, -height / 2, width, height], 10, 5000);
+  return w;
+}
+
+export const hudWorld = (s: Spec<'strike' | 'takeoff' | 'airfield' | 'bandit'>, box: Box) =>
+  s.k === 'strike' ? strike(s, box) : s.k === 'takeoff' ? takeoff(s, box) : s.k === 'airfield' ? airfield(box) : bandit(box);

@@ -8,7 +8,7 @@ import { ccipCue, ccrpCue, hudFont, popCue } from '../data/cockpit/f16c/hud';
 import { FPM_AT } from '../data/cockpit/f16c/hud-ground';
 import { renderHudCue } from '../data/cockpit/render';
 import { FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
-import { onHud, strikeGround } from '../data/cockpit/f16c/strike-ground';
+import { onHud, offBoresight, strikeGround } from '../data/cockpit/f16c/strike-ground';
 
 export interface Frame { x: Record<string, string>; r: Record<string, number>; artwork: Record<string, string> }
 const DEG = 25.9, B: [number, number] = [575, 52.4];
@@ -54,9 +54,10 @@ const ccipFrame = (path: (t: number) => Fl, t: number, ref = 90): Frame => {
   const fl = path(t), p = onHud(fl, fl.gam + fl.aoa, [...impact(fl, SLICK), 0]), y = p ? B[1] + p[1] * DEG : Infinity;
   return frame(readings(fl, ref, false), ccipCue({ id: 'ccip-run', pip: y - FPM_AT[1], tdc: !(y < 418) }), 'ccip-run');
 };
+const locator = (p: [number, number] | undefined, unseen: number) => String(Math.min(90, Math.round((p ? offBoresight(p) : unseen) / 10) * 10));
 const ccrpCueAt = (fl: Fl, tRel: number, t: number, target: [number, number], id: string) => {
   const p = onHud(fl, fl.gam + fl.aoa, [target[0], target[1], 0]), sl = p ? clamp(p[0], -9, 9) : 0;
-  return ccrpCue({ id, sl, ttr: tRel - t, ...(inGlass(p) ? { td: p! } : { tll: String(Math.min(90, Math.round(Math.hypot(...(p ?? [0, 30])) / 10) * 10)) }) });
+  return ccrpCue({ id, sl, ttr: tRel - t, ...(inGlass(p) ? { td: p! } : { tll: locator(p, 30) }) });
 };
 const ccrpFrame = (path: (t: number) => Fl, tRel: number, t: number, ref: number, ridge = false, extra: Record<string, number> = {}): Frame => {
   const fl = path(t);
@@ -131,7 +132,7 @@ const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: 
   const cue = popCue({
     id: 'pop-run', sl: tgt ? clamp(tgt[0], -9, 9) : 0, ttr,
     ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
-    ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: String(Math.min(90, Math.round(Math.hypot(...(tgt ?? [0, 40])) / 10) * 10)) }),
+    ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: locator(tgt, 40) }),
   });
   return frame(readings(fl, 90, true), cue, 'pop-toss');
 };
@@ -152,7 +153,7 @@ const tossFrame = (t: number): Frame => {
   const cue = popCue({
     id: 'pop-run', sl: tgt ? clamp(tgt[0], -9, 9) : 0, ttr: clamp(12 - t, 0, 40),
     ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
-    tll: String(Math.min(90, Math.round(Math.hypot(...(tgt ?? [0, 40])) / 10) * 10)),
+    tll: locator(tgt, 40),
   });
   return frame(readings(fl, 90, true), cue, 'pop-toss');
 };

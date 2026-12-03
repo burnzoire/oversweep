@@ -9,6 +9,7 @@
  * the client engine flips them. Lamps are `<g data-indicator="<id>">` with a
  * `.lens` rect that lights when the group gets the `lit` class.
  */
+import { worldSlot, type StillId } from './world.ts';
 import type { AttitudeBall, ControlDef, MfdDisplay, Cut, Rect, Dial, DrumCounter, HsiDisplay, HudDisplay, HudTape, IndicatorDef, PanelSpec, Placement, Pt, ReadoutFormat, TextDisplay } from './types';
 import { formatReadout } from './readout.ts';
 import {
@@ -285,7 +286,9 @@ export function renderMfdPage(d: MfdDisplay, id: string, page?: MfdDisplay['page
   const clip = page.video || page.scene ? `mfd-video-${++videoClips}` : '';
   // The video fills the glass, or is larger (`videoScale`) and slews under it: a panned picture moves opposite to the cursor.
   const vg = g * (page?.videoScale ?? 1), at = page?.pan && page.cursor ? page.cursor.at : [0, 0];
-  const image = page?.video ? `<image data-video href="${page.video}" x="${n(-vg)}" y="${n(-vg)}" width="${n(2 * vg)}" height="${n(2 * vg)}" preserveAspectRatio="xMidYMid slice" opacity="0.9"/>` : '';
+  const image = !page?.video ? ''
+    : page.video.startsWith('world:') ? `<g data-video>${worldSlot({ k: 'still', id: page.video.slice(6) as StillId }, [-vg, -vg, 2 * vg, 2 * vg])}</g>`
+      : `<image data-video href="${page.video}" x="${n(-vg)}" y="${n(-vg)}" width="${n(2 * vg)}" height="${n(2 * vg)}" preserveAspectRatio="xMidYMid slice" opacity="0.9"/>`;
   const picture = page?.scene ? `<g data-scene>${page.scene}</g>` : image;
   let body = page?.video || page?.scene ? `<clipPath id="${clip}"><rect x="${n(-g)}" y="${n(-g)}" width="${n(2 * g)}" height="${n(2 * g)}" rx="${n(Math.max(0, d.r - d.inset))}"/></clipPath><g clip-path="url(#${clip})">` +
     (page.pan ? `<g data-pan="${id}" transform="translate(${n(-at[0])} ${n(-at[1])})">${picture}</g>` : picture) + '</g>' : '';

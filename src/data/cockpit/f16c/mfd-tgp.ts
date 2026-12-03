@@ -1,9 +1,9 @@
 import type { MfdDisplay } from '../types';
 import { tracer } from '../trace.ts';
 import { FRAME, hadBottom } from './mfd-had.ts';
-import { TGP_VIDEO_SA11, TGP_VIDEO_SA6, TGP_VIDEO_STPT } from './tgp-video.ts';
+import { TGP_VIDEO_RUNWAY, TGP_VIDEO_SA11, TGP_VIDEO_SA6, TGP_VIDEO_STPT } from './tgp-video.ts';
 import { IR, underIn, TGP_IR_B, TGP_IR_T } from './maverick-video.ts';
-import { FOV, GLASS, STEERPOINT, TARGET, jetAt, laserSpot, podPoint, recolour, skyScene, tgpScene, type P3, type PodView, type SceneOptions, type Sensor } from './tgp-scene.ts';
+import { FOV, GLASS, STEERPOINT, TARGET, VEHICLES, jetAt, laserSpot, podPoint, skyScene, tgpScene, type P3, type PodView, type SceneOptions, type Sensor } from './tgp-scene.ts';
 
 /**
  * F-16C Targeting Pod (TGP) MFD format, A-G mode, for the shared MFD (`mfd.ts`). Traced from the guide's p. 495
@@ -11,7 +11,7 @@ import { FOV, GLASS, STEERPOINT, TARGET, jetAt, laserSpot, podPoint, recolour, s
  * 4.8 px/mm). It shows the pod in Slave mode (large line-of-sight crosshairs, no track mode word: p. 497 items 16,
  * 29), which is what it does when another sensor owns the system point of interest (SPI), so it is drawn that way.
  *
- * The sensor video is a generated still per SPI (`tgp-video.ts`), not traced from the guide. The coordinate block, HQ, radar altitude, meterstick, range
+ * The sensor video is a modelled scene per SPI (`tgp-video.ts`), not traced from the guide. The coordinate block, HQ, radar altitude, meterstick, range
  * and time to go are drawn smaller than the format's words, as p. 495 shows them (about three quarters size).
  * Values per state are the scenario's: the SPI's position (the selected steerpoint, then the HTS-designated SA-6
  * or SA-11), slant range E (estimated) and a meterstick scaled from p. 495's (62 m at 2.4 NM) by range. The
@@ -130,7 +130,7 @@ const GLYPHS: Record<string, P[][]> = {
   P: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]]], R: [[[0, 10], [0, 0], [7, 0], [7, 5], [0, 5]], [[3, 5], [7, 10]]],
 };
 const glyph = (t: string, x: number, y: number) => [...t].map((c, i) => GLYPHS[c].map(line => poly(line.map(([u, v]) => [x + i * 10 + u, y + v] as P))).join('')).join('');
-/* ------------------------------------------------------- GBU-12 laser delivery: pod pictures drawn from shapes (tgp-scene.ts) */
+/* ------------------------------------------------------- GBU-12 laser delivery: pod pictures modelled in 3D (tgp-scene.ts) */
 
 /**
  * The GBU-12 scenario: a fuel depot with its steerpoint on a road junction west of it, 10 NM ahead on a 030 track at
@@ -139,6 +139,8 @@ const glyph = (t: string, x: number, y: number) => [...t].map((c, i) => GLYPHS[c
  * drawn, so it is redrawn rather than panned except while slewing.
  */
 const GB_HEADING = 30, GB_AGL = 13700, TRACK_OFFSET_FT = 600, KNOTS = 400;
+/** A slewed picture is drawn over this many glasses, so its edge never comes under the crosshairs. */
+const SLEW_SPAN = 2.6;
 const NM_PER_S = KNOTS / 3600, RELEASE_NM = 5.2, HIT_S = 50, LASE_S = 12;
 /** Seconds after the release when the trigger is pulled (12 s before the hit) and when the playback ends (4 s after it). */
 export const GB_LASE_S = HIT_S - LASE_S, GB_STOP_S = HIT_S + 4;
@@ -183,7 +185,7 @@ export function gbTgpPage(id: string, g: Gb): Page {
     ...(g.track ? [sm('IR AREA', 344, 482, 'middle')] : []),
     ...hadBottom('TGP'),
   ];
-  const picture = `<g transform="translate(${+mm(X[0] - SC[0]).toFixed(3)} ${+mm(X[1] - SC[1]).toFixed(3)})">${tgpScene(g.view, g.scene)}</g>`;
+  const picture = `<g transform="translate(${+mm(X[0] - SC[0]).toFixed(3)} ${+mm(X[1] - SC[1]).toFixed(3)})">${tgpScene(g.view, g.scene, 'whot', g.pan ? SLEW_SPAN : 1)}</g>`;
   return {
     id, words, marks: (g.track ? CROSS_SMALL : CROSS) + (narrow ? '' : BRACKETS) + NORTH, fills: NORTH_FILL, fine: g.soi ? FRAME : '',
     paths: [{ d: ARS, c: 'cyan' }, ...(g.laser === 'firing' ? [{ d: glyph('L', 340, 506), c: 'white' as const, blink: true }] : [])],
@@ -194,7 +196,8 @@ export function gbTgpPage(id: string, g: Gb): Page {
 /** The pod slewed from the steerpoint to the bowser: the cursor's start, the target's offset in the picture, and its speed. */
 export const TGP_SLEW_G = (() => {
   const target = podPoint(VIEWS.slave, TARGET);
-  return { start: [0, 0] as [number, number], target, reach: mm(7), speed: Math.max(mm(110), Math.hypot(target[0], target[1]) / 3), box: [mm(-1500), mm(-1500), mm(1500), mm(1500)] as [number, number, number, number], what: 'depot yard' };
+  const edge = (SLEW_SPAN - 1) * GLASS;
+  return { start: [0, 0] as [number, number], target, reach: mm(7), speed: Math.max(mm(110), Math.hypot(target[0], target[1]) / 3), box: [-edge, -edge, edge, edge] as [number, number, number, number], what: 'depot yard' };
 })();
 const GB: Gb = { view: VIEWS.slave, soi: false, laser: 'off', spi: 'stpt', range: 'E10.0', nm: 10 };
 const gbT = (view: PodView, nm: number, range: string): Gb => ({ ...GB, view, soi: true, laser: 'armed', track: true, cz: true, spi: 'target', range, nm });
@@ -236,7 +239,7 @@ const gbLabels: Record<string, string> = {
   'gb-off': 'TGP format: laser armed off',
 };
 
-/* ------------------------------------------------------- TGP familiarization: every pod state, drawn from shapes */
+/* ------------------------------------------------------- TGP familiarization: every pod state, modelled in 3D */
 
 /**
  * One pod page for the TGP procedure: the symbology of `tgp()` and `gbTgpPage()` with the other sensors (FLIR black-hot, TV,
@@ -257,7 +260,7 @@ export interface Tg {
   mt?: { targets: P3[]; selected: number };
   sp?: boolean; cz?: boolean; declutter?: boolean; mask?: 'warn' | 'masked'; pip?: boolean;
   /** A picture in place of the depot (the sky), and a laser spot (glass mm about the crosshairs). */
-  picture?: string; spot?: [number, number];
+  picture?: (sensor: Sensor) => string; spot?: [number, number];
   sai?: [number, number]; blank?: boolean; ovrd?: boolean;
   pan?: [number, number]; scene?: SceneOptions;
 }
@@ -309,8 +312,9 @@ export function tgPage(id: string, g: Tg): Page {
     (stby || air ? '' : NORTH) + (xr === 'done' ? XR_BOX : '') + boxes + (g.sai && !stby ? SAI_BOX + squareAt([SAI_AT[0] + g.sai[0] * 10, SAI_AT[1] + g.sai[1] * 10], 2) : '');
   let scene = '';
   if (!g.blank && !stby && g.mask !== 'masked' && lst !== 'search' && lst !== 'detect') {
-    scene = recolour(g.picture ?? tgpScene(view, g.scene), sensor);
-    if (g.pip) scene += `<clipPath id="tgp-pip"><rect x="${-PIP_HALF}" y="${-PIP_HALF}" width="${2 * PIP_HALF}" height="${2 * PIP_HALF}"/></clipPath><g clip-path="url(#tgp-pip)"><g transform="scale(0.5)">${recolour(tgpScene({ ...g.view, fov: 0.5 }, g.scene), 'tv')}</g></g>` +
+    // The knob only enlarges the video; XR's three times is as soft until its processing has finished.
+    scene = g.picture?.(sensor) ?? tgpScene(view, g.scene, sensor, g.pan ? SLEW_SPAN : 1, xr === 'done' ? 1 : zoom);
+    if (g.pip) scene += `<clipPath id="tgp-pip"><rect x="${-PIP_HALF}" y="${-PIP_HALF}" width="${2 * PIP_HALF}" height="${2 * PIP_HALF}"/></clipPath><g clip-path="url(#tgp-pip)"><g transform="scale(0.5)">${tgpScene({ ...g.view, fov: 0.5 }, g.scene, 'tv')}</g></g>` +
       `<rect x="${-PIP_HALF}" y="${-PIP_HALF}" width="${2 * PIP_HALF}" height="${2 * PIP_HALF}" fill="none" stroke="#ffffff" stroke-width="0.35"/>`;
     if (g.spot) scene += laserSpot(g.spot);
     if (xr === 'proc') scene = `<filter id="tgp-soft"><feGaussianBlur stdDeviation="0.7"/></filter><g filter="url(#tgp-soft)">${scene}</g>`;
@@ -334,7 +338,7 @@ const V = {
 const T0: Tg = { view: V.slave, soi: false, spi: 'stpt', range: 'E10.0', nm: 10 };
 const TK = (view: PodView, over: Partial<Tg> = {}): Tg => ({ view, soi: true, spi: 'target', range: 'T10.0', nm: 10, trackMode: 'POINT', cz: true, ...over });
 /** Two vehicles in the yard besides the bowser, for the multi-target boxes. */
-const YARD: P3[] = [[20, 60, 4], [62, 20, 4], [95, 52, 4]];
+const YARD: P3[] = VEHICLES.filter(v => v.kind !== 'car').map(v => [...v.at, 4]);
 /** The zoom knob's positions (MAN RNG, p. 87): 0 to 100 percent of travel is 1x to 4x. */
 const ZOOM_POS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 const withBase = (id: string, over: Partial<Page>, base: Page = tgPage('x', TK(V.narrow))): Page => ({ ...base, id, ...over });
@@ -377,9 +381,9 @@ export const tgD: Page[] = [
   tgPage('tg-ptr-fire', TK(V.nearNarrow, { nt: 'WT', range: 'T7.2', nm: 7.2, ptr: 'firing' })),
   tgPage('tg-mask-warn', TK(V.nearNarrow, { nt: 'WT', range: 'T7.2', nm: 7.2, mask: 'warn' })),
   tgPage('tg-mask', TK(V.nearNarrow, { nt: 'WT', range: 'T7.2', nm: 7.2, mask: 'masked' })),
-  tgPage('tg-aa', { view: V.slave, soi: true, spi: 'target', range: 'E6.0', nm: 6, mode: 'A-A', picture: skyScene({ fov: FOV.wide, range: 6, at: [8, -6] }), sai: [0.1, -0.5] }),
-  tgPage('tg-aa-point', { view: V.slave, soi: true, spi: 'target', range: 'T6.0', nm: 6, mode: 'A-A', trackMode: 'POINT', picture: skyScene({ fov: FOV.wide, range: 6 }), sai: [0.1, -0.5] }),
-  tgPage('tg-aa-narrow', { view: { ...V.slave, fov: FOV.narrow }, soi: true, spi: 'target', range: 'T6.0', nm: 6, mode: 'A-A', trackMode: 'POINT', picture: skyScene({ fov: FOV.narrow, range: 6 }), sai: [0.1, -0.5] }),
+  tgPage('tg-aa', { view: V.slave, soi: true, spi: 'target', range: 'E6.0', nm: 6, mode: 'A-A', picture: sensor => skyScene({ fov: FOV.wide, range: 6, at: [8, -6], sensor }), sai: [0.1, -0.5] }),
+  tgPage('tg-aa-point', { view: V.slave, soi: true, spi: 'target', range: 'T6.0', nm: 6, mode: 'A-A', trackMode: 'POINT', picture: sensor => skyScene({ fov: FOV.wide, range: 6, sensor }), sai: [0.1, -0.5] }),
+  tgPage('tg-aa-narrow', { view: { ...V.slave, fov: FOV.narrow }, soi: true, spi: 'target', range: 'T6.0', nm: 6, mode: 'A-A', trackMode: 'POINT', picture: sensor => skyScene({ fov: FOV.narrow, range: 6, sensor }), sai: [0.1, -0.5] }),
   tgPage('tg-mt-on', TK(V.nearWide, { trackMode: 'AREA', range: 'T7.2', nm: 7.2, mt: { targets: [], selected: 0 } })),
   tgPage('tg-mt-1', TK(V.nearNarrow, { range: 'T7.2', nm: 7.2, mt: { targets: [YARD[0]], selected: 0 } })),
   tgPage('tg-mt-3', TK(V.nearNarrow, { range: 'T7.2', nm: 7.2, mt: { targets: YARD, selected: 1 } })),
@@ -409,11 +413,10 @@ export const tgLabels: Record<string, string> = {
   'tg-sp': 'TGP format: Snowplow on (SP highlighted)',
 };
 
-// Fixed, reframed view of a fictional airfield. Keep the image under the shared symbology.
-const base = ((import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').replace(/\/+$/, '');
+// Fixed, reframed view of a fictional airfield. Keep the picture under the shared symbology.
 const RUNWAY: Spi = {
   lat: '036:35.822', lon: '036:35.014', elv: '+0892', hq: false, navigationPreview: true,
-  video: base + '/images/cockpit/tgp/runway-navigation.webp',
+  video: TGP_VIDEO_RUNWAY,
 };
 const runwayPage: Page = {
   ...tgp('tgp-mark-runway', RUNWAY, true, true),

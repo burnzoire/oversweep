@@ -1,7 +1,7 @@
 # Aircraft Procedures — F-16C AGM-65 Maverick article and PRE shot
 
 ## Scope
-The AGM-65 Maverick article (Manual → Aircraft → F-16C → Weapons and tactics → Air-to-ground weapons → AGM-65 Maverick), the parent of the Maverick procedures, and its first procedure, the PRE shot with an AGM-65H: A-G and MASTER ARM, SMS power-up and the 3-minute warm-up, the WPN format and seeker video, PRE with the seeker slaved to the steerpoint, slewing the seeker onto a tank, narrow field of view, lock-on, the launch checks and release. New MFD pages: SMS (AG65) and WPN (Maverick: BORE, PRE, narrow, tracking, after the shot). The seeker video is a to-scale placeholder (boxes) for generated art; prompts in `docs/art/maverick-seeker-prompts.md`. Eight F-16C avionics terms added (WPN format, pointer cross, PRE/VIS/BORE mode, MBC, video polarity, force correlate).
+The AGM-65 Maverick article (Manual → Aircraft → F-16C → Weapons and tactics → Air-to-ground weapons → AGM-65 Maverick), the parent of the Maverick procedures, and its first procedure, the PRE shot with an AGM-65H: A-G and MASTER ARM, SMS power-up and the 3-minute warm-up, the WPN format and seeker video, PRE with the seeker slaved to the steerpoint, slewing the seeker onto a tank, narrow field of view, lock-on, the launch checks and release. New MFD pages: SMS (AG65) and WPN (Maverick: BORE, PRE, narrow, tracking, after the shot). The seeker video is rendered from 3D models (`docs/reviews/outside-views-3d.md`). Eight F-16C avionics terms added (WPN format, pointer cross, PRE/VIS/BORE mode, MBC, video polarity, force correlate).
 
 ## Sources
 - Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026). No community guide is cited or followed.
@@ -21,7 +21,7 @@ pages: 36; 47; 83-87; 91; 99; 330; 671-691
 - SMS: RDY is drawn only once the warm-up is over, a simplification (RDY means armed and ready, p. 674; the p. 672 image shows it with PWR OFF). The procedure teaches NOT TIMED OUT going out as the warm-up cue (p. 679). RP is not explained: p. 672 limits it to the D and G, p. 687 does not. The warm-up is 3 minutes in the jet, a few seconds here. The sub-mode starts at BORE, and OSB 2 steps BORE → PRE.
 - WPN starting state (OPER, NOT SOI on first opening in BORE), station 3 firing before 7, and station 7's picture after the shot are illustrative.
 - HUD: only the master mode word (BORE, PRE) and ARM change; the PRE (CCRP-style) HUD symbology is not drawn and the procedure does not ask the reader to look at it.
-- The seeker video is generated art (ChatGPT, from Nathan) painted over to-scale placeholders (`scripts/maverick-placeholders.py`); it draws the vehicles about 2.5 to 3 times their true size at 4 NM.
+- The seeker video is modelled in 3D (`outside-views-3d.md`); it draws the TV vehicles 2.5 times their true size at 4 NM.
 
 ## Reviews
 - 2026-11-23, Claude SME review of cbec052: READY, 0 blockers. Fixed after: RDY cue (now NOT TIMED OUT), RP dropped for the H, video polarity reworded, DMS aft caution, forced correlation at the end, "at least" 3 minutes, G force correlate in the table, close air support only.

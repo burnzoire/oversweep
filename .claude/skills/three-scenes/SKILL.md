@@ -14,9 +14,26 @@ helper into a shared module once a second scene needs it.
 
 Use a 3D scene when the reader has to judge position, angle or motion from
 outside the cockpit (a tanker's boom and director lights, a ship's deck, a
-formation lead). Cockpit panels and displays stay 2D SVG (cockpit-panels
-skill). One scene per page, lazy-loaded: `three` is a pinned dependency and
-must never be pulled into pages that don't draw a scene.
+formation lead). Panels and display symbology are drawn as on a page (2D
+SVG line art, cockpit-panels skill); anything seen in a viewport (out of
+the window, behind the HUD, a camera or seeker picture) is 3D with true
+perspective. `three` is a pinned dependency, lazy-loaded: never pull it into
+pages that don't show a view.
+
+## Views inside cockpit drawings
+
+- A data module keeps the layout and emits a world slot (`worldSlot` in
+  `data/cockpit/world.ts`); `scripts/world-slots.ts` renders visible slots
+  with one shared WebGL context (`scripts/three/world-renderer.ts`). Add a
+  scene there rather than a second renderer or a picture file.
+- Shared parts: `scripts/three/kit.ts`, `scenery.ts`, `looks.ts`, `models.ts`.
+- Use the sensor's real range and field of view, the same for every sensor
+  looking at one scene. Do not move the camera closer to make a thing show.
+- Pod and seeker pictures have no colour. A digital zoom only enlarges.
+- Give perspective something to show: view a site off the axes of its
+  buildings and roads, run roads to the horizon, lay fields in uneven strips.
+- Trees line a road on both sides or stand clear of it (`offRoads`), never
+  on it.
 
 ## Subject and sources
 
