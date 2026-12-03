@@ -83,7 +83,7 @@ function maverick(id: StillId, c: StillCamera) {
   const w = dressed(view, 330), site: Site = SITES[c.site];
   farmland(w.paint, view, c.site === 'column' ? 3 : c.site === 'brickworks' ? 9 : 21, -12000, 32000, -12000, c.site === 'column' ? 5000 : 24000);
   for (const road of site.roads) w.paint.strip(road, site.roadWidth, ground(view, view === 'mono' ? 14 : 96), 3);
-  if (c.site === 'brickworks') { w.paint.rect(-14, 6, 92, 84, ground(view, 80), 2); }
+  if (c.site === 'brickworks') { w.paint.rect(66, 6, 182, 84, ground(view, 80), 2); }
   // The infrared seeker and the pod draw their vehicles alike, so the two pictures of a site agree.
   const grow = view === 'mono' ? 2.5 : 1.4;
   for (const u of site.units) unit(w.scene, w.model, u, grow);

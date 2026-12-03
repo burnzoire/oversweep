@@ -174,9 +174,9 @@ const slewD = (from: IP, to: IP) => {
   const start = at(B, from), target = at(B, to);
   return { start, target, reach: mm(6), speed: Math.max(mm(45), Math.hypot(target[0] - start[0], target[1] - start[1]) / 3), box: [mm(-1500), mm(-1500), mm(1500), mm(1500)] as [number, number, number, number] };
 };
-/** Boresighting: station 3's seeker from beside steerpoint 3 onto the chimney, then station 7's from beside the chimney. */
-export const MAV_D_SLEW3 = { ...slewD(add(B.spi, ERR3), B.aim), what: 'chimney' };
-export const MAV_D_SLEW7 = { ...slewD(add(B.aim, ERR7), B.aim), what: 'chimney' };
+/** Boresighting: station 3's seeker from beside steerpoint 3 onto the chimney base, then station 7's from beside it. */
+export const MAV_D_SLEW3 = { ...slewD(add(B.spi, ERR3), B.aim), what: 'chimney base' };
+export const MAV_D_SLEW7 = { ...slewD(add(B.aim, ERR7), B.aim), what: 'chimney base' };
 /** Seeker angles: boresight scene 10 NM ahead at 8,000 ft, the jet level (7.6 degrees down plus 2 of nose-up); target scene in a shallow dive. */
 const B_PTR: [number, number] = [0, 9.6], T_PTR: [number, number] = [0, 8.3], T_PTR_TANK: [number, number] = [0.22, 8.25];
 const bD = { type: 'D' as const, mode: 'PRE' as const, count: 2, ready: true, status: 'SIM' as const, ptr: B_PTR };
@@ -193,6 +193,8 @@ export const maverickDPages: Page[] = [
   bNar('wpn-d-b', add(B.spi, ERR3)),
   bNar('wpn-d-b-track', B.aim, { track: true }),
   bNar('wpn-d-b-slaved', B.aim),
+  // Each missile keeps its own field of view: station 7 comes up wide.
+  wpn({ id: 'wpn-d-b7-wide', ...bD, station: '7', video: MAV_IR_B_WIDE, videoK: IR.bWide.k, wide: true, soi: true, pan: true, at: at(IR.bWide, add(IR.bWide.aim, [ERR7[0] / 2, ERR7[1] / 2])) }),
   bNar('wpn-d-b7', add(B.aim, ERR7), { station: '7' }),
   bNar('wpn-d-b7-track', B.aim, { station: '7', track: true }),
   bNar('wpn-d-b7-slaved', B.aim, { station: '7' }),
@@ -220,12 +222,13 @@ export const maverickDPageLabels: Record<string, string> = {
   'wpn-d-b-wide': 'WPN format: AGM-65D in PRE on steerpoint 3, wide, SIM, not SOI',
   'wpn-d-b-narrow': 'WPN format: AGM-65D, narrow field of view, beside steerpoint 3, not SOI',
   'wpn-d-b': 'WPN format, SOI: AGM-65D station 3, the seeker slewed by hand',
-  'wpn-d-b-track': 'WPN format, SOI: station 3 tracking the chimney',
-  'wpn-d-b-slaved': 'WPN format, SOI: station 3 boresighted, following the pod onto the chimney',
-  'wpn-d-b7': 'WPN format, SOI: station 7 next, its seeker beside the chimney',
-  'wpn-d-b7-track': 'WPN format, SOI: station 7 tracking the chimney',
-  'wpn-d-b7-slaved': 'WPN format, SOI: station 7 boresighted, on the chimney',
-  'wpn-d-b7-notsoi': 'WPN format, not SOI: station 7 on the chimney',
+  'wpn-d-b-track': 'WPN format, SOI: station 3 tracking the chimney base',
+  'wpn-d-b-slaved': 'WPN format, SOI: station 3 boresighted, following the pod onto the chimney base',
+  'wpn-d-b7-wide': 'WPN format, SOI: station 7 next, wide field of view, its seeker beside the chimney base',
+  'wpn-d-b7': 'WPN format, SOI: station 7, narrow field of view, its seeker beside the chimney base',
+  'wpn-d-b7-track': 'WPN format, SOI: station 7 tracking the chimney base',
+  'wpn-d-b7-slaved': 'WPN format, SOI: station 7 boresighted, on the chimney base',
+  'wpn-d-b7-notsoi': 'WPN format, not SOI: station 7 on the chimney base',
   'wpn-d-b7-cz': 'WPN format, not SOI: station 7 back on steerpoint 3 with the pod',
   'wpn-d-t-wide': 'WPN format: AGM-65D in PRE on steerpoint 5, wide, armed, not SOI',
   'wpn-d-t': 'WPN format: narrow, on steerpoint 5, not SOI',
