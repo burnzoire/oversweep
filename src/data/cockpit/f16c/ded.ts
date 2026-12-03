@@ -384,13 +384,12 @@ export const ded: PanelSpec = {
         { id: 'ils-f3', lines: ilsLines({ frq: '110', crs: '0°', on: 'frq', edit: true }) },
         { id: 'ils-f4', lines: ilsLines({ frq: '1103', crs: '0°', on: 'frq', edit: true }) },
         { id: 'ils-f5', lines: ilsLines({ frq: '11030', crs: '0°', on: 'frq', edit: true }) },
-        { id: 'ils-frq-done', lines: ilsLines({ frq: '110.30', crs: '0°', on: 'frq' }) },
-        { id: 'ils-crs', lines: ilsLines({ frq: '110.30', crs: '0°', on: 'crs' }) },
-        { id: 'ils-c1', lines: ilsLines({ frq: '110.30', crs: '1°', on: 'crs', edit: true }) },
-        { id: 'ils-c2', lines: ilsLines({ frq: '110.30', crs: '12°', on: 'crs', edit: true }) },
-        { id: 'ils-c3', lines: ilsLines({ frq: '110.30', crs: '124°', on: 'crs', edit: true }) },
-        { id: 'ils-set', lines: ilsLines({ frq: '110.30', crs: '124°', on: 'crs' }) },
-        { id: 'ils-strg', lines: ilsLines({ frq: '110.30', crs: '124°', strg: true }) },
+        { id: 'ils-frq-done', lines: ilsLines({ frq: '110.30', crs: '0°', on: 'frq', strg: true }) },
+        { id: 'ils-crs', lines: ilsLines({ frq: '110.30', crs: '0°', on: 'crs', strg: true }) },
+        { id: 'ils-c1', lines: ilsLines({ frq: '110.30', crs: '1°', on: 'crs', edit: true, strg: true }) },
+        { id: 'ils-c2', lines: ilsLines({ frq: '110.30', crs: '12°', on: 'crs', edit: true, strg: true }) },
+        { id: 'ils-c3', lines: ilsLines({ frq: '110.30', crs: '124°', on: 'crs', edit: true, strg: true }) },
+        { id: 'ils-set', lines: ilsLines({ frq: '110.30', crs: '124°', on: 'crs', strg: true }) },
         // TACAN procedure states: MIDS LVT off (no TACAN field), on with the old setting, and the T-ILS page as it is tuned.
         { id: 'cni-blank', lines: cniTcn('     ') },
         { id: 'cni-1x', lines: cniTcn('T  1X') },
@@ -420,7 +419,7 @@ export const ded: PanelSpec = {
   indicators: [
     {
       id: 'display', name: 'DED', type: 'display', restPage: 'off',
-      pages: [{ id: 'off', label: 'Off (blank)' }, { id: 'cni', label: 'CNI page' }, { id: 't-ils', label: 'T-ILS page (TACAN/ILS)' }, { id: 'ils-tils', label: 'T-ILS: ILS on' }, { id: 'ils-frq', label: 'T-ILS: asterisks on FRQ' }, { id: 'ils-f1', label: 'T-ILS: typing frequency, digit 1' }, { id: 'ils-f2', label: 'T-ILS: typing frequency, digit 2' }, { id: 'ils-f3', label: 'T-ILS: typing frequency, digit 3' }, { id: 'ils-f4', label: 'T-ILS: typing frequency, digit 4' }, { id: 'ils-f5', label: 'T-ILS: typing frequency, digit 5' }, { id: 'ils-frq-done', label: 'T-ILS: 110.30' }, { id: 'ils-crs', label: 'T-ILS: asterisks on CRS' }, { id: 'ils-c1', label: 'T-ILS: typing course, digit 1' }, { id: 'ils-c2', label: 'T-ILS: typing course, digit 2' }, { id: 'ils-c3', label: 'T-ILS: typing course, digit 3' }, { id: 'ils-set', label: 'T-ILS: 110.30, course 124' }, { id: 'ils-strg', label: 'T-ILS: localizer received (CMD STRG)' }, { id: 'sead', label: 'SEAD page (designated HTS target)' },
+      pages: [{ id: 'off', label: 'Off (blank)' }, { id: 'cni', label: 'CNI page' }, { id: 't-ils', label: 'T-ILS page (TACAN/ILS)' }, { id: 'ils-tils', label: 'T-ILS: ILS on' }, { id: 'ils-frq', label: 'T-ILS: asterisks on FRQ' }, { id: 'ils-f1', label: 'T-ILS: typing frequency, digit 1' }, { id: 'ils-f2', label: 'T-ILS: typing frequency, digit 2' }, { id: 'ils-f3', label: 'T-ILS: typing frequency, digit 3' }, { id: 'ils-f4', label: 'T-ILS: typing frequency, digit 4' }, { id: 'ils-f5', label: 'T-ILS: typing frequency, digit 5' }, { id: 'ils-frq-done', label: 'T-ILS: 110.30' }, { id: 'ils-crs', label: 'T-ILS: asterisks on CRS' }, { id: 'ils-c1', label: 'T-ILS: typing course, digit 1' }, { id: 'ils-c2', label: 'T-ILS: typing course, digit 2' }, { id: 'ils-c3', label: 'T-ILS: typing course, digit 3' }, { id: 'ils-set', label: 'T-ILS: 110.30, course 124' }, { id: 'sead', label: 'SEAD page (designated HTS target)' },
         { id: 'cni-blank', label: 'CNI page, MIDS LVT off (no TACAN field)' }, { id: 'cni-1x', label: 'CNI page, TACAN 1X' },
         { id: 'tils-rec-1x', label: 'T-ILS: REC, channel 1, band X' }, { id: 'tils-tr-1x', label: 'T-ILS: T/R, channel 1, band X' },
         { id: 'tils-tr-1x-chan', label: 'T-ILS: asterisks on CHAN' }, { id: 'tils-tr-2-edit', label: 'T-ILS: typing 2' },

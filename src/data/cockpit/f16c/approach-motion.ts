@@ -90,6 +90,8 @@ interface Profile {
   speed(s: number): [number, number];
   /** The glide path flown down to the flare: its angle and where it meets the runway. */
   glide: { angle: number; aim: number };
+  /** The descent angle the flare eases to (°). */
+  sink?: number;
   /** The flare begins here. */
   flare(p: Point, agl: number): boolean;
   /** Heights flown by distance, in place of level flight, between two marks (into and round the final turn). */
@@ -115,7 +117,8 @@ function fly(pr: Profile) {
     let pitch = gamma + aoa;
     if (!down) {
       if (flaring >= 0) {
-        gamma = -0.6 - (pr.glide.angle - 0.6) * Math.exp(-flaring / 0.65);
+        const sink = pr.sink ?? 0.6;
+        gamma = -sink - (pr.glide.angle - sink) * Math.exp(-flaring / 0.65);
         aoa = flareFrom + 0.5 * smooth(flaring / 1.5);
         pitch = gamma + aoa;
         if (agl <= 0) { down = true; mark('touch', t); }
@@ -175,12 +178,12 @@ function fly(pr: Profile) {
 export type Flight = ReturnType<typeof fly>;
 
 /** From right of the extended centreline on a heading 30° left of the runway's, turning onto it and running in. */
-function intercept(o: { u: number; offset: number; kt: number; agl: number; glide: { angle: number; aim: number }; slow: number; flare: Profile['flare'] }) {
+function intercept(o: { u: number; offset: number; kt: number; agl: number; glide: { angle: number; aim: number }; slow: number; sink?: number; flare: Profile['flare'] }) {
   const R = 9000, angle = 30, lead = (o.offset - R * (1 - Math.cos(angle * RAD))) / Math.sin(angle * RAD);
   const course = o.u + lead * Math.cos(angle * RAD) + R * Math.sin(angle * RAD), arc = R * angle * RAD;
   const path = track({ u: o.u, v: o.offset, hdg: -angle }, [{ length: lead, turn: 0 }, { length: arc, turn: angle }, { length: -course, turn: 0 }]);
   return fly({
-    path, kt: o.kt, agl: o.agl, glide: o.glide, flare: o.flare,
+    path, kt: o.kt, agl: o.agl, glide: o.glide, sink: o.sink, flare: o.flare,
     marks: { turn: lead, course: lead + arc },
     speed: s => (s < lead + arc ? [o.kt, 0] : [FIELD.onSpeed, o.slow]),
   });
@@ -188,7 +191,7 @@ function intercept(o: { u: number; offset: number; kt: number; agl: number; glid
 
 const overrun = (p: Point) => p.u >= -210;
 
-export const STRAIGHT_IN = intercept({ u: -72000, offset: 9000, kt: 250, agl: 1500, glide: { angle: 2.5, aim: 0 }, slow: 3, flare: overrun });
+export const STRAIGHT_IN = intercept({ u: -72000, offset: 9000, kt: 250, agl: 1500, glide: { angle: 2.5, aim: 0 }, slow: 3, sink: 0.3, flare: overrun });
 export const ILS = intercept({ u: -83000, offset: 9000, kt: 220, agl: 2000, glide: { angle: 3, aim: 1000 }, slow: 2, flare: (_p, agl) => agl <= 18 });
 
 /** The overhead: initial up the runway, a right break over the touchdown point, downwind, and one turn from base to final. */
@@ -219,8 +222,9 @@ export const PATTERN = (() => {
   return fly({
     path, kt: 300, agl: top, glide: { angle: 2.5, aim: 0 }, flare: overrun,
     marks: { breakStart: run, breakEnd: run + half, lead: from, base, rollout },
+    // The speed holds for the first 900 ft of downwind, while the gear comes down.
     // 150.5 knots puts the angle of attack just over 11° wings level and under 13° at the turn's 30° of bank.
-    speed: s => (s < run ? [300, 0] : s < run + half ? [205, 4.6] : s < rollout ? [150.5, 5] : [FIELD.onSpeed, 0.9]),
+    speed: s => (s < run ? [300, 0] : s < run + half + 900 ? [205, 4.6] : s < rollout ? [150.5, 7] : [FIELD.onSpeed, 0.9]),
     descent: { from, to: rollout, height: k => top - fallen(k) },
   });
 })();
@@ -281,18 +285,18 @@ export function approachEhsi(f: Frame, source: 'tacan' | 'ils') {
 
 /**
  * The ILS symbols, in degrees of the HUD about the flight path marker. The guide gives their sense (p. 248) and no
- * scale, so how far they move is an illustration. Without the glideslope the circle steers left and right only.
+ * scale, so how far they move and how early the circle calls a turn are illustrations. The circle stands off by the
+ * bank still to be put on (`bank` is the bank wanted). Without the glideslope it steers left and right only.
  */
-export function ilsHud(f: Frame, glideslope: boolean) {
+export function ilsHud(f: Frame, glideslope: boolean, bank: number) {
   const side = offCourse(f, FIELD.localizer);
   const above = Math.atan2(f.agl, Math.max(500, ILS_AIM - f.u)) / RAD - 3;
-  const wantHdg = clamp(-side * 8, -30, 30);
   // Level from below until the glideslope bar is nearly on the marker, then down to hold it.
   const climb = above > 0 ? -3 - above * 2 : -3 * clamp(1 + above / 0.15, 0, 1);
   return {
     'hud.ils-localizer': +clamp(-side * 1.2, -2.5, 2.5).toFixed(2),
     'hud.ils-glideslope': +clamp(-above * 3, -3, 3).toFixed(2),
-    'hud.ils-steer-x': +clamp((wantHdg - f.hdg) / 6, -3, 3).toFixed(2),
+    'hud.ils-steer-x': +clamp((bank - f.roll) / 10, -3, 3).toFixed(2),
     'hud.ils-steer-y': glideslope ? +clamp((climb - f.gamma) * 0.8, -3, 3).toFixed(2) : 0,
   };
 }

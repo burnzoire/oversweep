@@ -44,6 +44,7 @@ test('the overhead flies the guide\u2019s numbers', { skip }, async () => {
   assert.ok(f.at(T.lead).aoa > 11 && f.at(T.lead).agl > 1480, 'about 11\u00b0 on downwind before the nose is lowered');
   during(f, T.lead, T.rollout, (p, t) => assert.ok(p.gamma >= -5, `marker no more than 5\u00b0 low at ${t} s`));
   during(f, T.lead, T.flare, (p, t) => assert.ok(p.aoa > 11 && p.aoa <= 13, `11\u201313\u00b0 at ${t} s`));
+  assert.ok(f.at(T.breakEnd + 2).kt >= 200, 'still 200 kt as the gear comes down');
   const downwind = f.at(T.breakEnd);
   assert.ok(downwind.kt >= 200 && downwind.kt <= 221 && Math.abs(downwind.hdg - 180) < 1);
   during(f, T.base + 6, T.rollout - 6, (p, t) => {
@@ -57,10 +58,24 @@ test('the overhead flies the guide\u2019s numbers', { skip }, async () => {
 test('the ILS steering circle holds level under the glideslope and commands down as the bar meets the marker', { skip }, async () => {
   const { ILS, ilsHud } = await load();
   const { T } = ILS;
-  during(ILS, T.turn, T.glide, (p, t) => assert.equal(ilsHud(p, false)['hud.ils-steer-y'], 0, `localizer only at ${t} s`));
-  during(ILS, T.course + 8, T.glide - 15, (p, t) => assert.equal(ilsHud(p, true)['hud.ils-steer-y'], 0, `level at ${t} s`));
-  assert.ok(ilsHud(ILS.at(T.glide), true)['hud.ils-steer-y'] < -1, 'down at the glideslope');
-  during(ILS, T.glide + 20, T.dh, (p, t) => assert.ok(Math.abs(ilsHud(p, true)['hud.ils-steer-y']) < 0.5, `on the glideslope at ${t} s`));
+  during(ILS, T.turn, T.glide, (p, t) => assert.equal(ilsHud(p, false, p.roll)['hud.ils-steer-y'], 0, `localizer only at ${t} s`));
+  during(ILS, T.course + 8, T.glide - 15, (p, t) => assert.equal(ilsHud(p, true, p.roll)['hud.ils-steer-y'], 0, `level at ${t} s`));
+  assert.ok(ilsHud(ILS.at(T.glide), true, 0)['hud.ils-steer-y'] < -1, 'down at the glideslope');
+  during(ILS, T.glide + 20, T.dh, (p, t) => assert.ok(Math.abs(ilsHud(p, true, p.roll)['hud.ils-steer-y']) < 0.5, `on the glideslope at ${t} s`));
+});
+
+test('the ILS steering circle stands off by the bank still to be put on', { skip }, async () => {
+  const { ILS, ilsHud } = await load();
+  const turning = ILS.at((ILS.T.turn + ILS.T.course) / 2);
+  assert.equal(ilsHud(turning, false, turning.roll)['hud.ils-steer-x'], 0, 'centred when banked as wanted');
+  assert.ok(ilsHud(ILS.at(ILS.T.turn - 1), false, turning.roll)['hud.ils-steer-x'] > 2, 'right of the marker before the roll in');
+});
+
+test('the straight-in flare carries the marker 300\u2013500 feet down the runway', { skip }, async () => {
+  const { STRAIGHT_IN: f } = await load();
+  const p = f.at(f.T.touch - 0.1);
+  const marker = p.u + p.agl / Math.tan((-p.gamma * Math.PI) / 180);
+  assert.ok(marker >= 300 && marker <= 500, `${Math.round(marker)} ft`);
 });
 
 test('the AoA indexer lights follow the guide\u2019s bands', { skip }, async () => {

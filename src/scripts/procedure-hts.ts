@@ -145,11 +145,13 @@ const rollScan = (step: string, from: number, to: number, nws: boolean, caption:
 const FRAME0 = takeoffAt(0);
 // The recoveries to Batumi's runway 13 (approach-motion.ts): straight-in, the overhead pattern and the night ILS.
 interface Look { gear?: boolean; nws?: boolean; ehsi?: 'tacan' | 'ils'; night?: boolean; ils?: 'mode' | 'loc' | 'on'; plan?: boolean }
-/** One frame of a recovery: the readings, the ground behind the HUD and the lamps (gear lights and AoA indexer with the gear down, NWS once engaged). */
+/** How far ahead of a turn the ILS steering circle calls for its bank (s). */
+const STEER_LEAD = 1.5;
+/** One frame of a recovery: the readings, the ground behind the HUD and the lamps (the AoA indexer always, the gear lights with the gear down, NWS once engaged). */
 const recoveryPages = (flight: Flight, seconds: number, o: Look): Pages => {
-  const f = flight.at(Math.round(seconds * 30) / 30);
-  const lit = [...(o.gear ? [...WHEELS, `aoa-indexer.${indexerLight(f.aoa)}`] : []), ...(o.nws ? [NWS_LIT] : [])];
-  const r = { ...approachHud(f), 'hud.alow': 200, ...(o.ehsi ? approachEhsi(f, o.ehsi) : {}), ...(o.ils ? ilsHud(f, o.ils === 'on') : {}) };
+  const t = Math.round(seconds * 30) / 30, f = flight.at(t);
+  const lit = [...(o.gear ? WHEELS : []), `aoa-indexer.${indexerLight(f.aoa)}`, ...(o.nws ? [NWS_LIT] : [])];
+  const r = { ...approachHud(f), 'hud.alow': 200, ...(o.ehsi ? approachEhsi(f, o.ehsi) : {}), ...(o.ils ? ilsHud(f, o.ils === 'on', flight.at(t + STEER_LEAD).roll) : {}) };
   return {
     r, lit, x: { 'hud.gear-cues': o.gear ? 'down' : 'none', ...(o.ils ? { 'hud.ils-cues': o.ils } : {}) },
     artwork: { 'hud.ground': takeoffGround({ ...sight(f), approach: o.night ? 'night' : 'day' }) },
@@ -190,10 +192,11 @@ const straightScenario = (): Scenario => {
   const F = STRAIGHT_IN, T = F.T, tcn: Look = { ehsi: 'tacan' }, config = T.course + 6, slowed = T.course + 36;
   const start = recoveryStart(F, tcn, EHSI_ON);
   return {
-    initial: { ...start, r: { ...start.r, 'ehsi.course': 100, 'ehsi.course-set': 100 } },
+    // On the course as found, 100, the desired course lies far to the right.
+    initial: { ...start, r: { ...start.r, 'ehsi.course': 100, 'ehsi.course-set': 100, 'ehsi.deviation': 2.5 } },
     after: {
       'mode-1': { x: { 'ehsi.mode': 'nav-pls' } }, mode: { x: { 'ehsi.mode': 'tcn', 'ehsi.to-from': 'to' } },
-      course: { r: { 'ehsi.course': 124, 'ehsi.course-set': 124 } },
+      course: { r: { 'ehsi.course': 124, 'ehsi.course-set': 124, 'ehsi.deviation': approachEhsi(F.at(0), 'tacan')['ehsi.deviation'] } },
       ...gearAfter(F, config, tcn),
     },
     slew: [],
@@ -209,7 +212,7 @@ const straightScenario = (): Scenario => {
 };
 const patternScenario = (): Scenario => {
   const F = PATTERN, T = F.T, plan: Look = { plan: true }, down: Look = { plan: true, gear: true };
-  const gearAt = T.breakEnd + 3, spacing = T.breakEnd + 8;
+  const gearAt = T.breakEnd + 2, spacing = T.breakEnd + 8;
   return {
     initial: recoveryStart(F, plan, { 'landing-gear.speed-brake': 'closed' }),
     after: {},
@@ -237,7 +240,7 @@ const ilsScenario = (): Scenario => {
     initial: { ...recoveryStart(F, { ehsi: 'tacan', night: true }, { ...EHSI_ON, 'hud.ils-cues': 'none' }), ded: 'cni' },
     after: {
       tils: { ded: 'ils-tils' }, 'frq-field': { ded: 'ils-frq' }, 'crs-field': { ded: 'ils-crs' },
-      pls: { ...recoveryPages(F, 0, loc), x: { 'ehsi.mode': 'nav-pls', 'hud.ils-cues': 'loc' }, ded: 'ils-strg' },
+      pls: { ...recoveryPages(F, 0, loc), x: { 'ehsi.mode': 'nav-pls', 'hud.ils-cues': 'loc' } },
       ...gearAfter(F, config, loc),
     },
     slew: [],
