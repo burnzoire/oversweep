@@ -247,7 +247,7 @@ const popup: AircraftProcedure = {
       caution: 'If the circle is outside the HUD’s field of view it is drawn on the edge of the HUD symbology with a mark over it; it is not drawn at all only when the PUP is not enabled.',
       evidence: G + ' 344–346', hints: [RP_LOOK, PUP_LOOK, OA_LOOK, SLP], panels: ['hud'], confirm: 'Diamond, circle, triangle and line' },
     { id: 'to-rp', section: 'Run in', title: 'Fly straight at the road junction', control: 'Stick',
-      action: 'Stay low and fly so that the road junction, the real one on the ground, will pass directly under you.',
+      action: 'Stay low and line the flight path marker up, left to right, with the road junction, the real one on the ground, so that you pass directly over it.',
       expect: 'The junction comes down the HUD toward the nose. The diamond comes down beside it, not on it: the jet’s navigation has drifted by that much. Both leave the bottom of the glass before you are overhead.',
       caution: 'Fly over the landmark, not the diamond: the diamond is only where the jet thinks the junction is.',
       evidence: G + ' 345, 349', panels: ['hud'], confirm: 'Junction under the nose' },
