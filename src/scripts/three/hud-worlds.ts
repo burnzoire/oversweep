@@ -11,7 +11,7 @@ import { GRASS, RIDGE_Y, patches, ridgeZ, roads, solids } from '../../data/cockp
 import { addSolid } from './kit';
 import { look, type Look } from './looks';
 import { block, bomb, fighter, house, storageTank, trees, uaz, ural } from './models';
-import { FT_PER_M, RAD, attitude, empty, frame, lit, once, painter, place, puff, v3, type Box, type P, type Shot } from './scenery';
+import { FT_PER_M, RAD, attitude, empty, frame, lit, once, painter, place, puff, seeded, v3, type Box, type P, type Shot } from './scenery';
 
 type Spec<K extends WorldSpec['k']> = Extract<WorldSpec, { k: K }>;
 const NEAR = 4, FAR = 900000;
@@ -109,14 +109,56 @@ function strike(s: Spec<'strike'>, box: Box): Shot {
 /** Runway frame (u along, v right) to the world: north along the runway, east to its right. */
 const rw = ([u, v]: P): P => [v, u];
 
-const runway = once(() => {
-  const { scene, camera } = hazy(0xa9ab8c, 1 / 40000);
-  const day = look('day'), ground = painter(), L = RUNWAY.length, H = RUNWAY.half;
+/** The sea off runway 13's threshold, in the runway frame: an illustration, the coast drawn straight and running north-south. */
+const SEA: P[] = (() => {
+  const at = (along: number, out: number): P => [-1500 - 0.656 * along - 0.755 * out, -0.755 * along + 0.656 * out];
+  return [at(-200000, 0), at(200000, 0), at(200000, 200000), at(-200000, 200000)];
+})();
+
+/** The eye's height with the wheels on the runway, feet. */
+const TAKEOFF_EYE = 8.5;
+
+/**
+ * The landing light's pool on the painted ground ahead of the jet, brightening it back toward its daylight colours. It
+ * comes up in the last couple of hundred feet and shortens as the jet gets down. Its shape is an illustration.
+ */
+function landingLight(ground: THREE.Group) {
+  const lamp = { at: { value: new THREE.Vector3() }, ahead: { value: new THREE.Vector2(0, -1) }, power: { value: 0 }, reach: { value: 600 } };
+  for (const mesh of ground.children as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[]) {
+    mesh.material.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, { lampAt: lamp.at, lampAhead: lamp.ahead, lampPower: lamp.power, lampReach: lamp.reach });
+      shader.vertexShader = 'varying vec3 vGround;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = 'uniform vec3 lampAt; uniform vec2 lampAhead; uniform float lampPower; uniform float lampReach; varying vec3 vGround;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 from = vGround.xz - lampAt.xz;
+        float along = dot(from, lampAhead), across = dot(from, vec2(-lampAhead.y, lampAhead.x));
+        float spread = across / (13.0 + 0.13 * max(along, 0.0));
+        float beam = smoothstep(10.0, 60.0, along) * (1.0 - smoothstep(0.45 * lampReach, lampReach, along)) * exp(-spread * spread);
+        diffuseColor.rgb *= 1.0 + 8.0 * lampPower * beam * vec3(1.0, 0.97, 0.9);`);
+    };
+    mesh.material.customProgramCacheKey = () => 'landing-light';
+  }
+  return lamp;
+}
+
+/** `day` and `night` are the recoveries to runway 13: the sea off its threshold, and green lights to the approach. */
+const runway = once(key => {
+  const approach = key !== '', night = key === 'night';
+  const { scene, camera } = hazy(night ? 0x0a0f1e : 0xa9ab8c, 1 / (night ? 90000 : 40000));
+  if (night) scene.background = new THREE.Color(0x0a0f1e);
+  const day = look('day'), paint = painter(), L = RUNWAY.length, H = RUNWAY.half;
+  const tone = (c: string) => night ? '#' + new THREE.Color(c).multiplyScalar(0.12).getHexString() : c;
+  const ground = {
+    rect: (x0: number, y0: number, x1: number, y1: number, fill: string, layer: number) => paint.rect(x0, y0, x1, y1, tone(fill), layer),
+    poly: (pts: P[], fill: string, layer: number) => paint.poly(pts, tone(fill), layer),
+    strip: (pts: P[], w: number, fill: string, layer: number) => paint.strip(pts, w, tone(fill), layer),
+  };
   const rect = (u0: number, u1: number, v0: number, v1: number, fill: string, layer: number) => ground.rect(v0, u0, v1, u1, fill, layer);
   ground.rect(-200000, -200000, 200000, 200000, '#6f7347', 0);
   for (const [u, v, l, w, fill] of TAKEOFF_FIELDS) rect(u, u + l, v, v + w, fill, 1);
   for (const r of STRIP_FIELD) ground.poly(r.map(rw), '#7c8352', 2);
   for (const r of APRON) ground.poly(r.map(rw), '#8d8a80', 3);
+  // Over the fields, under everything built.
+  if (approach) ground.poly(SEA.map(rw), '#47717c', 1.5);
   for (const t of TAXIWAYS) { ground.strip(t.line.map(rw), t.w, '#7e7d78', 4); ground.strip(t.line.map(rw), 1.2, '#b9a64a', 5); }
   // Measured on the aerial imagery of the runway frame: concrete 193 ft wide with shoulders (v -98 to +95), a dark asphalt
   // strip (v -15 to +48) between 100 ft and 100 ft from the ends, pads beyond both ends, and the markings below.
@@ -142,22 +184,50 @@ const runway = once(() => {
     const m = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.75), new THREE.MeshBasicMaterial({ color, fog: false }), at.length);
     at.forEach((p, i) => { const q = v3(...rw(p), z); m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(q.x, q.y, q.z)); });
     scene.add(m);
+    if (!night) return;
+    // At night a lamp is seen miles off: a point of a fixed size on the glass.
+    const g = new THREE.BufferGeometry().setFromPoints(at.map(p => v3(...rw(p), z)));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color, size: 2.5, sizeAttenuation: false, fog: false })));
   };
   const edge: P[] = [], last: P[] = [], end: P[] = [];
   for (let u = 0; u <= L; u += 200) (u > L - 2000 ? last : edge).push([u, -H - 9], [u, H + 9]);
   for (let v = -H - 9; v <= H + 9; v += 12) end.push([L + 3, v]);
-  lamps(edge, '#f2f0e4', 1.5); lamps(last, '#e8d46a', 1.5); lamps(end, '#d94b3b', 1.5); lamps(TAXI_LIGHTS.filter(([, v]) => Math.abs(v) > H + 10), '#6aa7e8', 1);
+  lamps(end, '#d94b3b', 1.5);
+  if (approach) lamps(end.map(([, v]): P => [-3, v]), '#58c98a', 1.5);
+  lamps(edge, '#f2f0e4', 1.5); lamps(last, '#e8d46a', 1.5); lamps(TAXI_LIGHTS.filter(([, v]) => Math.abs(v) > H + 10), '#6aa7e8', 1);
+  if (night) {
+    // A generic approach lighting system and a scatter of town lights: neither is in the map data.
+    const als: P[] = [];
+    for (let u = -2400; u <= -100; u += 100) for (const v of [-6, 0, 6]) als.push([u, v]);
+    for (let v = -48; v <= 48; v += 6) als.push([-1000, v]);
+    lamps(als, '#fff4d6', 2);
+    const rand = seeded(23), town: P[] = [];
+    while (town.length < 700) {
+      const u = -1000 + rand() * 24000, v = (rand() - 0.62) * 18000;
+      if (Math.abs(v) > 700) town.push([u, v]);
+    }
+    lamps(town, '#c89a58', 12);
+  }
 
-  for (const b of BUILDINGS) outline(scene, b.ring.map(rw), b.h, day, 0xb8b2a2);
-  for (const v of VEHICLES) place(scene, v.kind === 'car' ? uaz(day) : ural(day, v.kind), rw([v.u, v.v]), 0, FT_PER_M);
-  scene.add(ground.build());
-  return { scene, camera };
+  for (const b of BUILDINGS) outline(scene, b.ring.map(rw), b.h, day, night ? 0x1b1d22 : 0xb8b2a2);
+  if (!night) for (const v of VEHICLES) place(scene, v.kind === 'car' ? uaz(day) : ural(day, v.kind), rw([v.u, v.v]), 0, FT_PER_M);
+  const flat = paint.build(), lamp = night ? landingLight(flat) : undefined;
+  scene.add(flat);
+  return { scene, camera, lamp };
 });
 
 function takeoff(s: Spec<'takeoff'>, box: Box): Shot {
-  const w = runway('');
+  const w = runway(s.approach ?? '');
   // The HUD's horizon bar moves by the angle, the flat projection by its tangent: pitched so the two meet.
-  attitude(w.camera, v3(...rw([s.u, 0]), s.eye), 0, Math.atan(s.pitch * RAD) / RAD);
+  attitude(w.camera, v3(...rw([s.u, s.v ?? 0]), s.eye), s.hdg ?? 0, Math.atan(s.pitch * RAD) / RAD);
+  w.camera.rotation.z = -(s.roll ?? 0) * RAD;
+  if (w.lamp) {
+    const height = Math.max(0, s.eye - TAKEOFF_EYE), hdg = (s.hdg ?? 0) * RAD;
+    w.lamp.at.value.copy(w.camera.position);
+    w.lamp.ahead.value.set(Math.sin(hdg), -Math.cos(hdg));
+    w.lamp.power.value = Math.min(1, Math.max(0, (180 - height) / 130));
+    w.lamp.reach.value = 600 + height * 20;
+  }
   frame(w.camera, HUD_F, box, 1, FAR);
   return w;
 }

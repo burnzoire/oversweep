@@ -440,6 +440,7 @@ export const hud: PanelSpec = {
     },
     unresolved: [
       'The symbology is drawn green over a desaturated blue sky, standing in for the outside view through the combiner.',
+      'The gear-down AoA bracket and 2.5° line are measured off the p. 152 figure. The guide labels the bracket\'s ends 11° and 15° AoA; the bracket is drawn shorter than 4° of the attitude scale, as the figure shows it, and moves about the flight path marker in proportion.',
       'Only the NAV symbology in the guide\'s figure is drawn. Not built yet: the vertical velocity scale and bank angle indicator (Scales switch VV/VAH), the ground-track triangle (velocity in GND SPD), the DED and PFL repeaters, the manual bombing reticles, the X over a symbol outside the field of view, flashing fields, the zenith and nadir symbols, and the weapon symbology of other master modes.',
       'The guide says every 500 ft altitude mark carries a label; the figure shows labels only at whole thousands (09,0 and 08,0, none at 8500), so labels are drawn every 1000 ft. Velocity labels are drawn every 100 kt as the figure shows (30, 40).',
       'Tape windows (velocity and altitude ±60 px, heading ±36 px) are taken from the ticks the figure shows; heading labels are hidden within 23 px of the lubber line, under and beside the readout box, as the figure hides the 20 (14 px right of it) and shows the 19 (33 px left).',
@@ -493,6 +494,10 @@ export const hud: PanelSpec = {
           { indicator: 'steerpoint', at: r(697.4, 352.5), format: { pad: 3 } },
         ],
         boxes: [box(674, 280, 719, 296.7)],
+        // Measured on the p. 152 "on final" figure, which is this HUD at about 1.1 times the p. 90 scale.
+        approach: { line: 2.5, dash: [mm(9.5), mm(4.5)], reach: mm(52), bracket: { left: mm(30), height: mm(52), tick: mm(10), top: 11, bottom: 15 } },
+        // Measured on the p. 248 figure, which is this HUD at about 1.16 times the p. 90 scale.
+        ils: { bar: mm(39), r: mm(4.5), tick: mm(9), legend: r(456.7, 275.4) },
         cues: harmCues,
         ground: { id: 'ground', pages: { none: '', strike: '', airfield: airfieldGround(), takeoff: takeoffGround({ u: TAKEOFF.start, eye: TAKEOFF.eye, pitch: TAKEOFF.pitchOnGround }) } },
       },
@@ -500,7 +505,14 @@ export const hud: PanelSpec = {
   ],
   controls: [],
   indicators: [
-    word('ground', 'Outside view', [{ id: 'none', label: '(sky only)' }, { id: 'airfield', label: 'Abu al-Duhur ahead' }, { id: 'strike', label: 'Open country: fields, roads, trees and a village (unguided bomb procedures)' }, { id: 'takeoff', label: 'Batumi runway 13 (takeoff roll)' }], 'none', 'What is seen through the glass behind the symbology: only sky and a plain ground in the guide figure, or, in the markpoint procedures, the air base 4 NM ahead, drawn from its map data.'),
+    word('ground', 'Outside view', [{ id: 'none', label: '(sky only)' }, { id: 'airfield', label: 'Abu al-Duhur ahead' }, { id: 'strike', label: 'Open country: fields, roads, trees and a village (unguided bomb procedures)' }, { id: 'takeoff', label: 'Batumi runway 13 (takeoff and approaches)' }], 'none', 'What is seen through the glass behind the symbology: only sky and a plain ground in the guide figure, or, in the markpoint procedures, the air base 4 NM ahead, drawn from its map data.'),
+    word('gear-cues', 'Gear-down symbols', [{ id: 'none', label: '(gear up)' }, { id: 'down', label: 'Gear down: AoA bracket and 2.5° line' }], 'none', 'With the landing gear down: a dashed line 2.5° below the horizon, the approach glide path reference, and the AoA bracket beside the flight path marker.'),
+    num('aoa', 'Angle of attack (bracket)', '°', 12, [0, 25, 0.1], 'The AoA bracket beside the flight path marker, with the gear down: the marker is level with its top at 11° angle of attack and with its foot at 15°.'),
+    word('ils-cues', 'ILS symbols', [{ id: 'none', label: '(none)' }, { id: 'mode', label: 'ILS legend only' }, { id: 'loc', label: 'Localizer only' }, { id: 'on', label: 'Localizer and glideslope' }], 'none', 'In a PLS mode with the ILS tuned: the localizer (upright) and glideslope (level) deviation bars and the command steering circle about the flight path marker. The circle has its tick only with a glideslope signal (guide p. 248).'),
+    num('ils-localizer', 'Localizer deviation bar', '°', 0, [-3, 3, 0.01], 'How far the upright bar stands left or right of the flight path marker on the glass: toward the runway centreline.'),
+    num('ils-glideslope', 'Glideslope deviation bar', '°', 0, [-3, 3, 0.01], 'How far the level bar stands above or below the flight path marker on the glass: above it, the jet is below the glideslope.'),
+    num('ils-steer-x', 'Command steering (left/right)', '°', 0, [-3, 3, 0.01], 'Bank toward the command steering circle until it sits on the flight path marker.'),
+    num('ils-steer-y', 'Command steering (up/down)', '°', 0, [-3, 3, 0.01], 'Bring the flight path marker up or down to the command steering circle with the throttle.'),
     word('screen', 'HUD', [{ id: 'on', label: 'On' }, { id: 'off', label: 'Off' }], 'off', 'The HUD picture. Cold and dark it is blank.'),
     num('fpm-azimuth', 'Flight path marker (left/right)', '°', -0.35, [-10, 10, 0.1], 'Flight path marker: the aircraft\'s inertial velocity vector, a circle with wings at 3 and 9 o\'clock and a tail at 12. Its offset left or right of the boresight cross, in degrees (drift); the attitude bars slide sideways with it.'),
     num('fpm-elevation', 'Flight path marker (up/down)', '°', -3.42, [-20, 5, 0.1], 'The flight path marker\'s height above (+) or below (−) the boresight cross, in degrees; below it by about the angle of attack.'),

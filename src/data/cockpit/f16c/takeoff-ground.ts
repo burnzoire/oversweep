@@ -24,10 +24,10 @@ const rw = (p: [number, number]): [number, number] => [east(p) * Math.sin(HEAD) 
 export const RUNWAY = { length: Math.hypot(east(RW1), north(RW1)), half: (of('runway')[0].widthM ?? 45) * 3.2808 / 2, heading: (HEAD * 180) / Math.PI };
 
 /** `u` feet along runway 13 from its start, `eye` the eye's height above it and `pitch` the boresight's, degrees. */
-export interface View { u: number; eye: number; pitch: number }
+export interface View { u: number; eye: number; pitch: number; v?: number; hdg?: number; roll?: number; approach?: 'day' | 'night' }
 
 export const takeoffGround = (view: View) =>
-  worldSlot({ k: 'takeoff', u: +view.u.toFixed(1), eye: +view.eye.toFixed(1), pitch: +view.pitch.toFixed(2) }, HUD_BOX);
+  worldSlot({ k: 'takeoff', u: +view.u.toFixed(1), eye: +view.eye.toFixed(1), pitch: +view.pitch.toFixed(2), ...(view.approach ? { v: +(view.v ?? 0).toFixed(1), hdg: +(view.hdg ?? 0).toFixed(1), roll: +(view.roll ?? 0).toFixed(1), approach: view.approach } : {}) }, HUD_BOX);
 
 /** Farmland patches in the runway frame: [u, v, length, width, fill]. */
 export const FIELDS: [number, number, number, number, string][] = (() => {

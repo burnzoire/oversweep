@@ -159,6 +159,12 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       const h = p.hud, r = (id: string, d: [number, number, number]) => ind(id)?.range ?? d;
       const shift = (id: string, per: number, axis: 'x' | 'y', d: [number, number, number]) => { out[id] = { kind: 'shift', per, ...(axis === 'y' ? { axis } : {}), range: r(id, d) }; };
       shift('fpm-azimuth', h.deg, 'x', [-10, 10, 0.1]); shift('fpm-elevation', -h.deg, 'y', [-20, 5, 0.1]);
+      if (h.approach) { const b = h.approach.bracket; shift('aoa', -b.height / (b.bottom - b.top), 'y', [0, 25, 0.1]); page('gear-cues'); }
+      if (h.ils) {
+        page('ils-cues');
+        shift('ils-localizer', h.deg, 'x', [-3, 3, 0.01]); shift('ils-glideslope', -h.deg, 'y', [-3, 3, 0.01]);
+        shift('ils-steer-x', h.deg, 'x', [-3, 3, 0.01]); shift('ils-steer-y', -h.deg, 'y', [-3, 3, 0.01]);
+      }
       shift('pitch', h.deg, 'y', [-90, 90, 0.5]); shift('steering-cue', h.deg, 'x', [-10, 10, 0.1]);
       shift('steerpoint-azimuth', h.deg, 'x', [-15, 15, 0.1]); shift('steerpoint-elevation', -h.deg, 'y', [-25, 10, 0.1]);
       out.roll = { kind: 'needle', scale: [[-180, 180], [180, -180]], range: r('roll', [-180, 180, 1]) };
@@ -204,13 +210,13 @@ export const HUD_INDICATORS = ['screen', 'fpm-azimuth', 'fpm-elevation', 'pitch'
 export function placementIndicators(p: Placement): string[] {
   switch (p.component) {
     case 'lamp-module': return p.lamps.map(l => l.indicator);
-    case 'lamp-round': return [p.indicator];
+    case 'lamp-round': case 'lamp-shape': return [p.indicator];
     case 'push-square': case 'gear-handle': return p.indicator ? [p.indicator] : [];
     case 'gauge': return dialIndicators(p);
     case 'counter': return [p.counter.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
-    case 'hud': return [...HUD_INDICATORS, ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...p.hud.fields.map(f => f.indicator)];
+    case 'hud': return [...HUD_INDICATORS, ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
     case 'attitude': return ['pitch', 'roll', 'off-flag'];
     default: return [];
   }
@@ -452,15 +458,34 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
       hudText(s * (x1 - L.labelInset), y + (up ? L.labelDrop[0] : -L.labelDrop[1]), String(Math.abs(p)), F, 'middle')).join('');
     bars += p === 10 ? `<g data-hint-target="pitch-plus-ten">${row}</g>` : row;
   }
+  const A = h.approach;
+  const gearDown = (art: string) => `<g data-indicator="gear-cues">${pages('gear-cues', pg => pg === 'down' ? art : '')}</g>`;
+  if (A) bars += gearDown(`<path data-hint-target="approach-line" d="${[-1, 1].map(s => `M${n(s * L.gap)} ${n(A.line * D)}H${n(s * A.reach)}`).join('')}" ${pen} stroke-dasharray="${n(A.dash[0])} ${n(A.dash[1])}"/>`);
+  let bracket = '';
+  if (A) {
+    // Drawn where it sits at 0° AoA; the `aoa` reading lifts it, so that at `top` degrees its top end is level with the marker.
+    const b = A.bracket, per = b.height / (b.bottom - b.top), y = b.top * per, x = n(-b.left), end = n(-b.left + b.tick);
+    bracket = gearDown(shift('aoa', 'y', -per, `<path data-hint-target="aoa-bracket" d="M${end} ${n(y)}H${x}V${n(y + b.height)}H${end}" ${pen}/>`));
+  }
   const fpm = `<circle r="${n(h.fpm.r)}" ${pen}/><path d="M${n(-h.fpm.wing)} 0H${n(-h.fpm.r)}M${n(h.fpm.r)} 0H${n(h.fpm.wing)}M0 ${n(-h.fpm.r)}V${n(-h.fpm.tail)}" ${pen}/>`;
   const cue = shift('steering-cue', 'x', D, `<circle r="${n(h.steering.r)}" ${pen}/>` + turned('steering', value('steering'), `<path d="M0 ${n(-h.steering.r)}V${n(-h.steering.line)}" ${pen}/>`));
   const atFpm = (body: string) => shift('fpm-azimuth', 'x', D, shift('fpm-elevation', 'y', -D, body));
   const rollAtFpm = (body: string) => atFpm(turned('roll', -value('roll'), body));
   // Keep the ladder caged to the marker in azimuth and let pitch set its height before banking.
   const ladder = rollAtFpm(shift('fpm-elevation', 'y', -D, shift('pitch', 'y', D, bars), -1));
-  const attitude = ladder + atFpm(`<g data-hint-target="flight-path-marker">${fpm}</g>` + cue);
+  const I = h.ils;
+  let ils = '';
+  if (I) {
+    const onPage = (art: (page: string) => string) => `<g data-indicator="ils-cues">${pages('ils-cues', pg => pg === 'none' ? '' : art(pg))}</g>`;
+    const localizer = shift('ils-localizer', 'x', D, `<path data-hint-target="ils-localizer" d="M0 ${n(-I.bar)}V${n(I.bar)}" ${pen}/>`);
+    const glideslope = shift('ils-glideslope', 'y', -D, `<path data-hint-target="ils-glideslope" d="M${n(-I.bar)} 0H${n(I.bar)}" ${pen}/>`);
+    const steer = (tick: boolean) => shift('ils-steer-x', 'x', D, shift('ils-steer-y', 'y', -D, `<path data-hint-target="ils-steering" d="M${n(-I.r)} 0a${n(I.r)} ${n(I.r)} 0 1 0 ${n(2 * I.r)} 0a${n(I.r)} ${n(I.r)} 0 1 0 ${n(-2 * I.r)} 0${tick ? `M0 ${n(-I.r)}V${n(-I.r - I.tick)}` : ''}" ${pen}/>`));
+    ils = onPage(pg => pg === 'mode' ? '' : localizer + (pg === 'on' ? glideslope : '') + steer(pg === 'on'));
+  }
+  const attitude = ladder + atFpm(`<g data-hint-target="flight-path-marker">${fpm}</g>` + cue + bracket + ils);
+  const ilsLegend = I ? `<g data-indicator="ils-cues">${pages('ils-cues', pg => pg === 'none' ? '' : hudText(I.legend[0], I.legend[1], 'ILS', F))}</g>` : '';
   const b = h.boresight.arm, dm = h.diamond;
-  const fixed = `<path data-hint-target="boresight-cross" d="M${n(-b)} 0H${n(b)}M0 ${n(-b)}V${n(b)}" ${pen}/>`;
+  const fixed = `<path data-hint-target="boresight-cross" d="M${n(-b)} 0H${n(b)}M0 ${n(-b)}V${n(b)}" ${pen}/>` + ilsLegend;
   const steerpoint = shift('steerpoint-azimuth', 'x', D, shift('steerpoint-elevation', 'y', -D, `<path d="M0 ${n(-dm)}L${n(dm)} 0L0 ${n(dm)}L${n(-dm)} 0Z" ${pen}/>`));
   // Tapes: ticks and labels move inside windows fixed on the HUD; the index and readout box stay put. A HUD only adds light, so
   // the box is an outline and the symbol generator leaves the tape out of it: a mask cuts the box (and a pen's width round it) out.
@@ -773,6 +798,8 @@ function placement(spec: PanelSpec, p: Placement, state: Record<string, string>)
       if (p.blank) s += `<path d="M${n(w * 0.22)} ${n(h / 2)}H${n(w * 0.78)}" ${sw('medium')}/>`;
       return at(p.at, turn(p.rotate, w / 2, h / 2, s), ' data-art="lamp-module"');
     }
+    case 'lamp-shape':
+      return at(p.at, `<g data-indicator="${p.indicator}"><path class="lens" d="${p.d}" ${sw('fine')}/></g>`, ' data-art="lamp-shape"');
     case 'lamp-round': {
       const { lens } = LAMPS[p.component];
       return at(p.at, lampRoundBezel(p.component) +
@@ -999,6 +1026,8 @@ export function hitZones(spec: PanelSpec): HitZone[] {
         const r = LAMPS[p.component].r;
         return [{ kind: 'indicator', id: p.indicator, box: [x - r, y - r, 2 * r, 2 * r], round: true }];
       }
+      case 'lamp-shape':
+        return [{ kind: 'indicator', id: p.indicator, box: [x, y, p.size[0], p.size[1]] }];
       case 'lamp-module':
         return p.lamps.map(l => {
           // A turned module turns its cells about the module centre.

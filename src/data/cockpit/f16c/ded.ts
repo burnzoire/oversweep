@@ -36,6 +36,20 @@ const tcnLines = (o: { mode: 'REC' | 'T/R' | 'A/A TR'; bcn?: string; chan: strin
   o.onChan ? `CHAN{*}${o.edit ? `{${o.chan.padStart(3)}}` : o.chan.padStart(3)}{*}   FRQ  108.10 ` : `CHAN${o.chan.padStart(4)}    FRQ  108.10 `,
   `BAND ${o.band}(0)   CRS    0°   `,
 ];
+/** The T-ILS page as an ILS is tuned: the asterisks round FRQ or CRS, a field being typed, CMD STRG lit with a localizer received. */
+const ilsLines = (o: { frq: string; crs: string; on?: 'frq' | 'crs'; edit?: boolean; strg?: boolean }) => {
+  const field = (name: 'frq' | 'crs', v: string, w: number) => {
+    const text = o.on === name && o.edit ? `{${v.padStart(w)}}` : v.padStart(w);
+    return o.on === name ? `{*}${text}{*}` : ` ${text} `;
+  };
+  return [
+    ' TCN T/R     ILS  ON    ',
+    '',
+    `BCN BTM        ${o.strg ? '{CMD STRG}' : 'CMD STRG'} `,
+    `CHAN  16    FRQ${field('frq', o.frq, 6)}`,
+    `BAND X(0)   CRS${field('crs', o.crs, 5)}  `,
+  ];
+};
 const cniLines = (t: string, stpt = 4) => [
   ` UHF  330.50  STPT ^${String(stpt).padStart(3)} `,
   '                257°010 ',
@@ -362,6 +376,20 @@ export const ded: PanelSpec = {
           'CHAN  21    FRQ  109.30 ',
           'BAND X(0)   CRS   50°   ',
         ] },
+        // ILS tuning states for the night ILS landing.
+        { id: 'ils-tils', lines: ilsLines({ frq: '108.10', crs: '0°' }) },
+        { id: 'ils-frq', lines: ilsLines({ frq: '108.10', crs: '0°', on: 'frq' }) },
+        { id: 'ils-f1', lines: ilsLines({ frq: '1', crs: '0°', on: 'frq', edit: true }) },
+        { id: 'ils-f2', lines: ilsLines({ frq: '11', crs: '0°', on: 'frq', edit: true }) },
+        { id: 'ils-f3', lines: ilsLines({ frq: '110', crs: '0°', on: 'frq', edit: true }) },
+        { id: 'ils-f4', lines: ilsLines({ frq: '1103', crs: '0°', on: 'frq', edit: true }) },
+        { id: 'ils-f5', lines: ilsLines({ frq: '11030', crs: '0°', on: 'frq', edit: true }) },
+        { id: 'ils-frq-done', lines: ilsLines({ frq: '110.30', crs: '0°', on: 'frq', strg: true }) },
+        { id: 'ils-crs', lines: ilsLines({ frq: '110.30', crs: '0°', on: 'crs', strg: true }) },
+        { id: 'ils-c1', lines: ilsLines({ frq: '110.30', crs: '1°', on: 'crs', edit: true, strg: true }) },
+        { id: 'ils-c2', lines: ilsLines({ frq: '110.30', crs: '12°', on: 'crs', edit: true, strg: true }) },
+        { id: 'ils-c3', lines: ilsLines({ frq: '110.30', crs: '124°', on: 'crs', edit: true, strg: true }) },
+        { id: 'ils-set', lines: ilsLines({ frq: '110.30', crs: '124°', on: 'crs', strg: true }) },
         // TACAN procedure states: MIDS LVT off (no TACAN field), on with the old setting, and the T-ILS page as it is tuned.
         { id: 'cni-blank', lines: cniTcn('     ') },
         { id: 'cni-1x', lines: cniTcn('T  1X') },
@@ -391,7 +419,7 @@ export const ded: PanelSpec = {
   indicators: [
     {
       id: 'display', name: 'DED', type: 'display', restPage: 'off',
-      pages: [{ id: 'off', label: 'Off (blank)' }, { id: 'cni', label: 'CNI page' }, { id: 't-ils', label: 'T-ILS page (TACAN/ILS)' }, { id: 'sead', label: 'SEAD page (designated HTS target)' },
+      pages: [{ id: 'off', label: 'Off (blank)' }, { id: 'cni', label: 'CNI page' }, { id: 't-ils', label: 'T-ILS page (TACAN/ILS)' }, { id: 'ils-tils', label: 'T-ILS: ILS on' }, { id: 'ils-frq', label: 'T-ILS: asterisks on FRQ' }, { id: 'ils-f1', label: 'T-ILS: typing frequency, digit 1' }, { id: 'ils-f2', label: 'T-ILS: typing frequency, digit 2' }, { id: 'ils-f3', label: 'T-ILS: typing frequency, digit 3' }, { id: 'ils-f4', label: 'T-ILS: typing frequency, digit 4' }, { id: 'ils-f5', label: 'T-ILS: typing frequency, digit 5' }, { id: 'ils-frq-done', label: 'T-ILS: 110.30' }, { id: 'ils-crs', label: 'T-ILS: asterisks on CRS' }, { id: 'ils-c1', label: 'T-ILS: typing course, digit 1' }, { id: 'ils-c2', label: 'T-ILS: typing course, digit 2' }, { id: 'ils-c3', label: 'T-ILS: typing course, digit 3' }, { id: 'ils-set', label: 'T-ILS: 110.30, course 124' }, { id: 'sead', label: 'SEAD page (designated HTS target)' },
         { id: 'cni-blank', label: 'CNI page, MIDS LVT off (no TACAN field)' }, { id: 'cni-1x', label: 'CNI page, TACAN 1X' },
         { id: 'tils-rec-1x', label: 'T-ILS: REC, channel 1, band X' }, { id: 'tils-tr-1x', label: 'T-ILS: T/R, channel 1, band X' },
         { id: 'tils-tr-1x-chan', label: 'T-ILS: asterisks on CHAN' }, { id: 'tils-tr-2-edit', label: 'T-ILS: typing 2' },

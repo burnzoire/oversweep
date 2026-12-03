@@ -47,6 +47,34 @@ export const cardMedia: Record<string, CardMedia> = {
       sourceUrl: 'https://www.dvidshub.net/image/8942229/pacific-air-forces-f-16-demonstration-team-performs-avalon-australian-international-airshow-2025',
     },
   },
+  'procedure.dcs-f16c.straight-in-approach': {
+    summary: 'Intercept the runway course, configure, fly final on speed, flare, brake and leave the runway.',
+    photo: {
+      src: 'manual/cards/f16c-final.webp',
+      alt: 'An F-16 on final approach, gear down, under a grey sky at Aviano.',
+      credit: 'F-16 landing at Aviano — Airman 1st Class Zachary Jakel, US Air Force (public domain)',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Fighting_Wyvern_25-01_F-16_landings_(8912159).jpg',
+    },
+  },
+  'procedure.dcs-f16c.pattern-entry': {
+    summary: 'Watch the overhead pattern from the initial through the break, downwind and final turn to touchdown.',
+    photo: {
+      src: 'manual/cards/f16c-viper.webp',
+      alt: 'An F-16C Viper banking hard with white vapour streaming over the wings.',
+      credit: 'F-16C in flight — Steven Cardo, US Air Force (public domain)',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Viper_Demo_arrives_in_Colombia_for_F-AIR_2025_(9249001).jpg',
+      position: '68% 50%',
+    },
+  },
+  'procedure.dcs-f16c.ils-landing': {
+    summary: 'Tune the ILS, take the localizer and glideslope at night, decide at 200 feet and land.',
+    photo: {
+      src: 'manual/cards/f16c-cockpit.webp',
+      alt: 'The F-16C instrument panel and head-up display from the pilot’s seat.',
+      credit: 'Cockpit — US Air Force (public domain)',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:F-16C_cockpit_m02006112700032.jpg',
+    },
+  },
   'procedure.dcs-f16c.tacan-navigation': {
     summary: 'Bring the Viper home with the INS no longer trusted: look up the beacon, tune it on the ICP and DED, then fly the inbound course on the EHSI.',
     photo: {

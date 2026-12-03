@@ -171,6 +171,8 @@ export type Placement =
   | { component: 'push-square'; control: string; at: Pt; size: [w: number, h: number]; legend: { text: string; cap: number; y: number; width?: number; /** Off-centre legend (keypad direction letters). */ x?: number }[]; indicator?: string; /** Turn (degrees clockwise) about the centre, for buttons on an angled mount. */ rotate?: number; /** Moulded detail on the cap (mm path, centre origin), e.g. the F-16C MFD option button's raised square. */ marks?: string }
   | { component: LampModuleArt; at: Pt; size: [w: number, h: number]; lamps: LampCell[]; /** Unused module: a dash across the blank lens. */ blank?: boolean; /** Turn (degrees clockwise) about the module centre, for modules on an angled mount. */ rotate?: number }
   | { component: LampRoundArt; indicator: string; at: Pt }
+  /** A lamp that is a lit symbol of its own (F-16C AoA indexer): `d` and the click area `size` are in mm from `at`, their top-left corner. */
+  | { component: 'lamp-shape'; indicator: string; at: Pt; size: [w: number, h: number]; d: string }
   /** Pointer instrument centred on `at`; everything inside `dial` is relative to the dial centre. */
   | { component: 'gauge'; /** The needle's indicator; omitted when the dial has `pointers`. */ indicator?: string; at: Pt; dial: Dial }
   /** Drum counter on its own (F-16C FUEL FLOW): the counter is relative to `at`. */
@@ -501,6 +503,18 @@ export interface HudDisplay {
   fields: HudField[];
   /** Boxes drawn round fields (radar altitude), relative to the boresight. */
   boxes: string[];
+  /**
+   * Gear-down symbology, shown while the `gear-cues` page is `down`: a dashed line at `line` degrees below the horizon,
+   * and the AoA bracket `left` of the flight path marker, `height` tall, with the marker at its top at `top` degrees AoA
+   * and at its foot at `bottom` (the `aoa` reading).
+   */
+  /**
+   * ILS symbols about the flight path marker (p. 248), on the `ils-cues` page: the localizer and glideslope bars (`bar`
+   * half their length), the command steering circle (radius `r`, its `tick` up while there is a glideslope) and the
+   * `legend` that names the mode.
+   */
+  ils?: { bar: number; r: number; tick: number; legend: Pt };
+  approach?: { line: number; dash: [number, number]; reach: number; bracket: { left: number; height: number; tick: number; top: number; bottom: number } };
   /**
    * Weapon cues that come and go with the weapon (the HARM launch scale): one display indicator `id` whose pages each
    * draw `art` (pen paths, relative to the boresight), `texts` and a `flash` path that blinks (the FOV box in range).

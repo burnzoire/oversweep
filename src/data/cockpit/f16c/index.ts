@@ -28,6 +28,7 @@ import { sidewallControls } from './sidewall-controls.ts';
 import { test } from './test.ts';
 import { hydPressure } from './hyd-pressure.ts';
 import { epuFuel } from './epu-fuel.ts';
+import { aoaIndexer } from './aoa-indexer.ts';
 import { arNwsIndicator } from './ar-nws-indicator.ts';
 import { iff } from './iff.ts';
 import { sai } from './sai.ts';
@@ -64,7 +65,7 @@ export const f16cCockpit: AircraftCockpit = {
   areas: [
     {
       id: 'instrument-panel', title: 'Instrument panel', panels: [
-        { id: 'aoa-indexer', title: 'AoA indexer', page: 44 },
+        { id: 'aoa-indexer', title: 'AoA indexer', page: 44, spec: aoaIndexer },
         { id: 'ar-nws-indicator', title: 'AR status / NWS indicator', page: 45, spec: arNwsIndicator },
         { id: 'hud', title: 'Head-up display (HUD)', page: 90, spec: hud },
         { id: 'icp', title: 'Integrated control panel (ICP)', page: 99, spec: icp },
