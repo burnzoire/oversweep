@@ -109,7 +109,9 @@ function strike(s: Spec<'strike'>, box: Box): Shot {
 /** Runway frame (u along, v right) to the world: north along the runway, east to its right. */
 const rw = ([u, v]: P): P => [v, u];
 
-const runway = once(() => {
+/** `landing`: the landing on runway 31, whose threshold shows green lights to the approach and whose far end shows red. */
+const runway = once(key => {
+  const landing = key === 'landing';
   const { scene, camera } = hazy(0xa9ab8c, 1 / 40000);
   const day = look('day'), ground = painter(), L = RUNWAY.length, H = RUNWAY.half;
   const rect = (u0: number, u1: number, v0: number, v1: number, fill: string, layer: number) => ground.rect(v0, u0, v1, u1, fill, layer);
@@ -146,7 +148,12 @@ const runway = once(() => {
   const edge: P[] = [], last: P[] = [], end: P[] = [];
   for (let u = 0; u <= L; u += 200) (u > L - 2000 ? last : edge).push([u, -H - 9], [u, H + 9]);
   for (let v = -H - 9; v <= H + 9; v += 12) end.push([L + 3, v]);
-  lamps(edge, '#f2f0e4', 1.5); lamps(last, '#e8d46a', 1.5); lamps(end, '#d94b3b', 1.5); lamps(TAXI_LIGHTS.filter(([, v]) => Math.abs(v) > H + 10), '#6aa7e8', 1);
+  if (landing) {
+    // Landing the other way: the yellow stretch moves to the other end, the threshold is green and the far end red.
+    for (const p of [...edge, ...last]) p[0] = L - p[0];
+    lamps(end, '#58c98a', 1.5); lamps(end.map(([, v]): P => [-3, v]), '#d94b3b', 1.5);
+  } else lamps(end, '#d94b3b', 1.5);
+  lamps(edge, '#f2f0e4', 1.5); lamps(last, '#e8d46a', 1.5); lamps(TAXI_LIGHTS.filter(([, v]) => Math.abs(v) > H + 10), '#6aa7e8', 1);
 
   for (const b of BUILDINGS) outline(scene, b.ring.map(rw), b.h, day, 0xb8b2a2);
   for (const v of VEHICLES) place(scene, v.kind === 'car' ? uaz(day) : ural(day, v.kind), rw([v.u, v.v]), 0, FT_PER_M);
@@ -155,9 +162,9 @@ const runway = once(() => {
 });
 
 function takeoff(s: Spec<'takeoff'>, box: Box): Shot {
-  const w = runway('');
+  const w = runway(s.landing ? 'landing' : '');
   // The HUD's horizon bar moves by the angle, the flat projection by its tangent: pitched so the two meet.
-  attitude(w.camera, v3(...rw([s.u, 0]), s.eye), 0, Math.atan(s.pitch * RAD) / RAD);
+  attitude(w.camera, v3(...rw([s.u, s.v ?? 0]), s.eye), s.hdg ?? 0, Math.atan(s.pitch * RAD) / RAD);
   frame(w.camera, HUD_F, box, 1, FAR);
   return w;
 }

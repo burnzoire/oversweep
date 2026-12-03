@@ -47,6 +47,15 @@ export const cardMedia: Record<string, CardMedia> = {
       sourceUrl: 'https://www.dvidshub.net/image/8942229/pacific-air-forces-f-16-demonstration-team-performs-avalon-australian-international-airshow-2025',
     },
   },
+  'procedure.dcs-f16c.landing': {
+    summary: 'Fly the last of the final approach on speed, flare, touch down on the main wheels, brake and leave the runway.',
+    photo: {
+      src: 'manual/cards/f16c-final.webp',
+      alt: 'An F-16 on final approach, gear down, under a grey sky at Aviano.',
+      credit: 'F-16 landing at Aviano — Airman 1st Class Zachary Jakel, US Air Force (public domain)',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Fighting_Wyvern_25-01_F-16_landings_(8912159).jpg',
+    },
+  },
   'procedure.dcs-f16c.tacan-navigation': {
     summary: 'Bring the Viper home with the INS no longer trusted: look up the beacon, tune it on the ICP and DED, then fly the inbound course on the EHSI.',
     photo: {

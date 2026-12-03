@@ -24,7 +24,8 @@ import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
 import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/takeoff-motion';
-import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
+import { RUNWAY, takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
+import { LANDING, T as LD_T, indexerLight, landingAt, landingHud } from '../data/cockpit/f16c/landing-motion';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
@@ -140,6 +141,22 @@ const takeoffPages = (seconds: number, nws: boolean): Pages => {
 };
 const rollScan = (step: string, from: number, to: number, nws: boolean, caption: string, prompt: string): Scan => ({ step, secs: [from, to], ms: (to - from) * 1000, caption, prompt, sample: s => takeoffPages(s, nws) });
 const FRAME0 = takeoffAt(0);
+// Landing: the end of the final approach, touchdown and roll-out on Batumi's runway 31 (landing-motion.ts).
+let lastLanding: { key: number; pages: Pages } | undefined;
+/** One frame of the landing: the readings, the ground behind the HUD and the lamps (gear down throughout, the AoA indexer, NWS once engaged). */
+const landingPages = (seconds: number, nws = false): Pages => {
+  const key = Math.round(seconds * 30) * 2 + (nws ? 1 : 0);
+  if (lastLanding?.key === key) return lastLanding.pages;
+  const f = landingAt(Math.round(seconds * 30) / 30);
+  const lit = [...WHEELS, `aoa-indexer.${indexerLight(f.aoa)}`, ...(nws ? [NWS_LIT] : [])];
+  const r = { ...landingHud(f), ...TAKEOFF_STEERPOINT, 'hud.ttg': Math.round((20 / Math.max(f.kt, 150)) * 3600) };
+  // The ground is laid out along runway 13: the landing runs the other way.
+  const ground = takeoffGround({ u: RUNWAY.length - f.u, v: -f.v, hdg: 180 + f.turn, eye: LANDING.eye + f.agl, pitch: f.pitch, landing: true });
+  const pages = { r, lit, artwork: { 'hud.ground': ground } };
+  lastLanding = { key, pages };
+  return pages;
+};
+const landingScan = (step: string, from: number, to: number, ms: number, prompt: string, nws = false): Scan => ({ step, secs: [from, to], ms, caption: 'of the landing', prompt: `${prompt} Replay it or drag through it below.`, sample: s => landingPages(s, nws) });
 // GBU-12 run-in: level at 15,000 ft (13,700 ft above the target) at 400 knots on a 030 heading, steerpoint 4 the depot's junction 10 NM ahead.
 const GBU_HUD = {
   'hud.altitude': 15000, 'hud.velocity': 400, 'hud.mach': 0.78, 'hud.heading': 30, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': 13700,
@@ -306,6 +323,25 @@ const SCENARIOS: Record<string, Scenario> = {
       rtn: { ded: 'cni-26' },
     },
     slew: [],
+  },
+  landing: {
+    // On final, 300 ft up: gear down, speed brakes open, the landing light on.
+    initial: {
+      mfd: 'off', left: 'off', ded: 'off', ...landingPages(0),
+      x: { 'hud.screen': 'on', 'hud.ground': 'takeoff', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.slant-range-source': 'b', 'hud.gear-cues': 'down', 'landing-gear.speed-brake': 'open' },
+    },
+    after: { nws: { lit: landingPages(LD_T.nws, true).lit } },
+    slew: [],
+    scans: [
+      landingScan('approach', 0, LD_T.flare, 9000, 'Watch the runway come up and the marker stay on the threshold.'),
+      landingScan('flare', LD_T.flare, LD_T.touch - 0.5, 4000, 'Watch the marker move down the runway as the nose comes up.'),
+      landingScan('touchdown', LD_T.touch - 0.5, LD_T.touch + 1.5, 4000, 'Watch the main wheels touch.'),
+      landingScan('aerobrake', LD_T.touch + 1.5, LD_T.lower, 7000, 'Watch the speed fall with the nose held up.'),
+      landingScan('nose', LD_T.lower, LD_T.noseDown, 4000, 'Watch the horizon rise as the nose comes down.'),
+      landingScan('brakes', LD_T.noseDown, LD_T.speedbrake, 3000, 'Watch the speed fall under the wheel brakes.'),
+      landingScan('slow', LD_T.speedbrake, LD_T.nws, 6000, 'Watch the jet slow to taxi speed.'),
+      landingScan('exit', LD_T.nws, LD_T.end, 12000, 'Watch the jet roll to the turn and leave the runway (the long roll is speeded up).', true),
+    ],
   },
   takeoff: {
     // Lined up on runway 13, brakes held, NWS engaged (the AR/NWS light), the HUD on in NAV, the engine at idle.
