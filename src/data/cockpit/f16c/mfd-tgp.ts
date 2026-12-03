@@ -99,12 +99,12 @@ function tgp(id: string, spi: Spi, soi: boolean, track = false, mav?: Mav): Page
 const STATION_BOX = { '3': poly([[167.5, 446], [181.5, 446], [181.5, 463], [167.5, 463]], true), '7': poly([[485, 442.5], [499, 442.5], [499, 459.5], [485, 459.5]], true) };
 /** The page offset that puts point `p` of a picture under the pod's crosshairs. */
 const at = (pic: { k: number }, p: readonly [number, number]): [number, number] => { const [x, y] = underIn(pic, X, p); return [mm(x), mm(y)]; };
-/** The pod slewed by hand onto the chimney (boresighting) and onto the lead T-72 (the handoff): about 3 s at full deflection. */
+/** The pod slewed by hand onto the chimney base (boresighting) and onto the lead T-72 (the handoff): about 3 s at full deflection. */
 const podSlew = (pic: { k: number; spi: readonly [number, number]; aim: readonly [number, number] }) => {
   const start = at(pic, pic.spi), target = at(pic, pic.aim);
   return { start, target, reach: mm(7), speed: Math.max(mm(110), Math.hypot(target[0] - start[0], target[1] - start[1]) / 3), box: [mm(-1500), mm(-1500), mm(1500), mm(1500)] as [number, number, number, number] };
 };
-export const TGP_SLEW_B = { ...podSlew(IR.bTgp), what: 'chimney' };
+export const TGP_SLEW_B = { ...podSlew(IR.bTgp), what: 'chimney base' };
 export const TGP_SLEW_T = { ...podSlew(IR.tTgp), what: 'tank' };
 /** The AGM-65D scenario's steerpoints 3 (10 NM, the brickworks) and 5 (5 NM, the T-72s); meterstick for NARO (assumed a quarter of WIDE's). */
 const STPT3: Spi = { lat: '036:21.840', lon: '037:04.215', elv: '+1210', hq: true, range: 'E10.0', meter: '65', ttg: '001:15', video: TGP_IR_B };
@@ -440,10 +440,10 @@ export const tgpPageLabels: Record<string, string> = {
   'tgp-sa11-track': 'TGP format, SOI: Point track on the SA-11 site, the pod owns the SPI',
   'tgp-b': 'TGP format, AGM-65D selected: NARO, on steerpoint 3',
   'tgp-b-soi': 'TGP format, SOI: NARO, on steerpoint 3',
-  'tgp-b-soi-cz': 'TGP format, SOI: NARO, slewed by hand toward the chimney, CZ shown',
-  'tgp-b-on': 'TGP format: on the brickworks chimney, station 3 next',
-  'tgp-b-on7': 'TGP format: on the chimney, station 7 next',
-  'tgp-b-on7-soi': 'TGP format, SOI: on the chimney in Slave, CZ shown',
+  'tgp-b-soi-cz': 'TGP format, SOI: NARO, slewed by hand toward the chimney base, CZ shown',
+  'tgp-b-on': 'TGP format: on the base of the brickworks chimney, station 3 next',
+  'tgp-b-on7': 'TGP format: on the chimney base, station 7 next',
+  'tgp-b-on7-soi': 'TGP format, SOI: on the chimney base in Slave, CZ shown',
   'tgp-b-cz': 'TGP format, SOI: slews zeroed, CZ gone, back on steerpoint 3',
   'tgp-t': 'TGP format, AGM-65D selected: on steerpoint 5',
   'tgp-t-soi': 'TGP format, SOI: on steerpoint 5',

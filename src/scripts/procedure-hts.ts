@@ -504,7 +504,7 @@ const SCENARIOS: Record<string, Scenario> = {
       power: { left: 'sms-d-on' }, pre: { left: 'sms-d-pre', x: { 'hud.master-mode': 'pre' } }, wpn: { left: 'wpn-d-b-wide' }, fov: { left: 'wpn-d-b-narrow' },
       'tgp-soi': { mfd: 'tgp-b-soi' }, 'wpn-soi': { mfd: 'tgp-b-on', left: 'wpn-d-b' },
       lock: { left: 'wpn-d-b-track' }, break: { left: 'wpn-d-b-slaved' },
-      step: { left: 'wpn-d-b7', mfd: 'tgp-b-on7' }, lock7: { left: 'wpn-d-b7-track' }, break7: { left: 'wpn-d-b7-slaved' },
+      step: { left: 'wpn-d-b7-wide', mfd: 'tgp-b-on7' }, fov7: { left: 'wpn-d-b7' }, lock7: { left: 'wpn-d-b7-track' }, break7: { left: 'wpn-d-b7-slaved' },
       'cz-soi': { mfd: 'tgp-b-on7-soi', left: 'wpn-d-b7-notsoi' }, cz: { mfd: 'tgp-b-cz', left: 'wpn-d-b7-cz' }, sms: { left: 'sms-d-pre7' }, 'power-off': { left: 'sms-d-pre-off' },
       'power-on': { left: 'sms-d-pre-on' },
       wpn2: { left: 'wpn-d-t-wide' }, fov2: { left: 'wpn-d-t' }, 'tgp-soi2': { mfd: 'tgp-t-soi' },

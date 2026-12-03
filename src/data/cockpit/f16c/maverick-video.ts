@@ -21,6 +21,7 @@ export interface StillCamera { site: 'column' | 'brickworks' | 'tanks'; eye: [nu
 
 const SW: P = [-Math.SQRT1_2, -Math.SQRT1_2];
 const LEAD: P = [120, 120];
+const CHIMNEY: P = [156, 45];
 /** A road through `from` on compass heading `heading` to the horizon: straight for `straight` metres either way, then winding gently. */
 const road = (heading: number, straight: number, from: P = [0, 0]): P[] => {
   const h = (heading * Math.PI) / 180, [fx, fy] = [Math.sin(h), Math.cos(h)];
@@ -40,10 +41,10 @@ export const SITES: Record<StillCamera['site'], Site> = {
     roads: [road(90, 300), road(45, 500, LEAD)],
     roadWidth: 7,
   },
-  // Boresight: steerpoint 3 is a road junction by a brickworks; the kiln chimney is the boresight point.
+  // Boresight: steerpoint 3 is a road junction with a brickworks clear of it to the east; the base of the kiln chimney is the boresight point.
   brickworks: {
-    units: [{ unit: 'kiln', at: [20, 45], heading: 90 }, { unit: 'chimney', at: [66, 45], heading: 0 }, { unit: 'shed', at: [20, 18], heading: 90 },
-      { unit: 'shed', at: [20, 72], heading: 90 }, { unit: 'house', at: [-30, -25], heading: 0 }, { unit: 'house', at: [-35, 30], heading: 90 }],
+    units: [{ unit: 'kiln', at: [100, 45], heading: 90 }, { unit: 'chimney', at: CHIMNEY, heading: 0 }, { unit: 'shed', at: [100, 18], heading: 90 },
+      { unit: 'shed', at: [100, 72], heading: 90 }, { unit: 'house', at: [-30, -25], heading: 0 }, { unit: 'house', at: [-35, 30], heading: 90 }],
     roads: [road(90, 300), road(0, 300)],
     roadWidth: 6,
   },
@@ -124,11 +125,11 @@ export const TGP_IR_T = video('tgp-ir-target');
 
 /** The steerpoint junction (`spi`) and the chimney or lead T-72 (`aim`) in a picture, and how many glasses it spans. */
 const points = (id: CameraId, aim: P, z: number) => ({ spi: project(CAMERAS[id], [0, 0]), aim: project(CAMERAS[id], aim, z), k: CAMERAS[id].k });
-const CHIMNEY: P = [66, 45], TANK: P = [35, 25];
+const TANK: P = [35, 25];
 export const IR = {
-  bWide: points('mav-ir-wide-boresight', CHIMNEY, 20),
-  bNarrow: points('mav-ir-narrow-boresight', CHIMNEY, 20),
-  bTgp: points('tgp-ir-boresight', CHIMNEY, 20),
+  bWide: points('mav-ir-wide-boresight', CHIMNEY, 1.5),
+  bNarrow: points('mav-ir-narrow-boresight', CHIMNEY, 1.5),
+  bTgp: points('tgp-ir-boresight', CHIMNEY, 1.5),
   tWide: points('mav-ir-wide-target', TANK, 1.1),
   tNarrow: points('mav-ir-narrow-target', TANK, 1.1),
   tTgp: points('tgp-ir-target', TANK, 1.1),
