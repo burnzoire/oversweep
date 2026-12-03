@@ -10,6 +10,7 @@
  * against the tanker also show it in 3D, with its director lights.
  */
 import { showStep, type Slots } from './procedure-layout';
+import { scrubKeys } from './procedure-player';
 import type { TankerScene, TankerState } from './tanker-3d';
 
 interface StepDo { control: string; to: string }
@@ -137,6 +138,8 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
   const scrub = one<HTMLInputElement>('[data-scrub]');
   const clock = one<HTMLElement>('[data-clock]');
   let t = 0, frame = 0, lastFrame = 0;
+  // Spoken time: refreshed on each seek but only put on the bar when not playing, so it is not re-announced every frame.
+  let said = '';
   const mmss = (v: number) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
   function seek(v: number) {
     t = Math.max(0, Math.min(TRANSFER_S, v));
@@ -144,7 +147,8 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     if (t >= TRANSFER_S) st.seen = true;
     scrub.value = String(t);
     clock.textContent = `${mmss(t)} / ${mmss(TRANSFER_S)} of playback`;
-    scrub.setAttribute('aria-valuetext', `${mmss(t)} of playback`);
+    said = `${mmss(t)} of playback`;
+    if (playBtn.dataset.state !== 'pause') scrub.setAttribute('aria-valuetext', said);
     void tanker?.then(scene => scene?.at(t));
     indicate();
   }
@@ -153,6 +157,7 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     const end = t >= TRANSFER_S;
     playBtn.dataset.state = on ? 'pause' : end ? 'replay' : 'play';
     playBtn.setAttribute('aria-label', on ? 'Pause' : end ? 'Replay' : 'Play');
+    if (!on) scrub.setAttribute('aria-valuetext', said);
     if (!on) return;
     lastFrame = performance.now();
     const tick = (now: number) => {
@@ -175,6 +180,7 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     if (t >= TRANSFER_S) seek(0);
     setPlaying(true);
   });
+  scrubKeys(scrub);
   scrub.addEventListener('input', () => {
     if (player.hidden) return;
     cancelAnimationFrame(frame); seek(+scrub.value); setPlaying(false);
