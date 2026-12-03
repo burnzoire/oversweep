@@ -27,14 +27,14 @@ const smsCheck = (model: 'm82' | 'm82a') => {
   };
 };
 
-const aG = (weapon: string) => ({
+export const aG = (weapon: string) => ({
   id: 'a-g', section: 'Set up the attack', title: 'Select air-to-ground', control: 'ICP, A-G',
   action: 'Press the A-G button on the [ICP](term:icp).',
   expect: `The air-to-ground master mode is selected and the [HUD](term:hud) shows the delivery sub-mode last used, {{CCIP|0}}. With bombs loaded the [SMS](term:sms) page is the A-G page: {{2${weapon}|1}}, two bombs.`,
   evidence: G + ' 99, 618', hints: ['hud.master-mode', L(500, 170, 556, 198)], panels: ['icp', 'hud', 'left-mfd'], do: { control: 'icp.a-g', to: 'in' }, confirm: `A-G, CCIP, 2${weapon}`,
 });
 
-const ccrpModeStep = (expect: string) => ({ ...ccrpMode, expect, hints: ['stick.msl-step', L(230, 100, 290, 132) + ',hud.master-mode', SLP, SLP] });
+export const ccrpModeStep = (expect: string) => ({ ...ccrpMode, expect, hints: ['stick.msl-step', L(230, 100, 290, 132) + ',hud.master-mode', SLP, SLP] });
 const ccrpMode = {
   id: 'sub-mode', section: 'Set up the attack', title: 'Select CCRP', control: 'Missile step button',
   action: 'Press the {{missile step button|0}} on the stick to step the delivery sub-mode from CCIP to CCRP.',
@@ -195,12 +195,12 @@ const ccrp: AircraftProcedure = {
 };
 
 /** A DED step: one press of an ICP control. */
-const step = (id: string, title: string, control: string, action: string, expect: string, pages: string, key: string, confirm: string | undefined, to = 'in') => ({
+export const step = (id: string, title: string, control: string, action: string, expect: string, pages: string, key: string, confirm: string | undefined, to = 'in') => ({
   id, section: 'Enter the planned data', title, control, action, expect, evidence: G + ' ' + pages,
   hints: [key], panels: ['icp', 'ded'], do: { control: key, to }, ...(confirm ? { confirm } : {}),
 });
 /** Two steps to fill one DED field: the DCS switch down to it, then the digits and ENTR, each key shown on the DED. */
-const entry = (id: string, kind: string, field: string, digits: string, name: string, label: string, typed: string, result: string, pages: string) => [
+export const entry = (id: string, kind: string, field: string, digits: string, name: string, label: string, typed: string, result: string, pages: string) => [
   step(`${id}-field`, `Select ${label}`, 'ICP DCS switch, down', `Move the DCS switch down until the asterisks are round ${label}.`, `Asterisks bracket the ${name}: the keypad now types into it.`, pages, 'icp.dcs-ud', undefined, 'down'),
   {
     id: `${id}-type`, section: 'Enter the planned data', title: `Type the ${name}`, control: 'ICP keypad, ENTR', action: typed,
@@ -221,7 +221,7 @@ const popup: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'unguided-popup',
-  intro: `Scenario: a daytime attack on a fictional fuel depot in the Syria map, hidden behind a ridge. Steerpoint 4 is the target. The briefing card gives the pop-up as three sets of figures, all measured from the target: a visual reference point (VRP), a road junction short of the ridge; a pull-up point (PUP), where the pop-up starts; and an offset aimpoint (OA1), a hilltop that marks the pull-down point. This procedure enters them, then flies the attack. You are at 1,700 ft (200 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 AIR retarded bombs on stations 3 and 7. The master arm is OFF. ${SIM} The pull-up and pull-down are shown by what the HUD shows at each stage, not flown.`,
+  intro: `Scenario: a daytime attack on a fictional fuel depot in the Syria map, hidden behind a ridge. Steerpoint 4 is the target. The plan is three points, all measured from the target: a visual reference point (VRP), a road junction short of the ridge; a pull-up point (PUP), where the pop-up starts; and an offset aimpoint (OA1), a hilltop that marks the pull-down point. They are already loaded in the jet, with VRP and PUP enabled: [Entering an attack plan](procedure:attack-plan) types them in, and [reference points](page:navigation/reference-points) explains them. This procedure flies the attack. You are at 1,700 ft (200 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 AIR retarded bombs on stations 3 and 7. The master arm is OFF. ${SIM} The pull-up and pull-down are shown by what the HUD shows at each stage, not flown.`,
   description: 'Illustrated DCS F-16C offset pop-up attack with unguided retarded bombs: CCRP and the VRP and PUP sighting symbols, overflying the reference point, the pull-up point, the apex, pull-down onto the target and the release.',
   complete: 'Pop-up delivered: the retarded bomb was released in the dive and the jet has pulled off',
   summary: [
@@ -233,43 +233,12 @@ const popup: AircraftProcedure = {
   sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Low Altitude Pop-Up Dive Bombing” p. 288 (Air-to-Ground tactics); sighting points and offset aimpoints pp. 342–344; VRP and VIP sighting modes, the TGT-TO-VRP and TGT-TO-PUP DED pages and designating the RP by overflight pp. 344–350; “Unguided Bombs CCRP Attack” pp. 628–630; Mk-82 AIR p. 617; SMS page pp. 618–622; MISC panel p. 47; HOTAS pp. 83–87; master modes p. 99.',
   steps: [
     { id: 'brief', section: 'Plan', title: 'Read the briefing card', control: 'Briefing card',
-      action: 'Read the figures off the card. All are measured from the target, steerpoint 4. Offset aimpoint OA1: 14,000 ft at 268°, elevation 1,500 ft. Reference point (VRP): 25,500 ft at 270°, 0 ft above the target. Pull-up point (PUP): 20,500 ft at 270°, 0 ft above the target.',
+      action: 'Read the plan. All figures are measured from the target, steerpoint 4. Offset aimpoint OA1: 14,000 ft at 268°, elevation 1,500 ft. Reference point (VRP): 25,500 ft at 270°. Pull-up point (PUP): 20,500 ft at 270°.',
       expect: 'Bearings are true, from the target out to the point, so 270° is due west of the target. The jet comes in from the west on a 090° heading, passes the road junction and starts the pop-up 20,500 ft short of the target.',
-      caution: 'These figures are made up for this scenario. For a real attack they come from your own planning, measured on the map: the PUP must leave room to pop up, roll over, see the target, line up and escape. The guide’s planning tools also have a VIP/VRP tab that sets the VRP and PUP pages before flight, so check what is already loaded before typing over it.',
-      evidence: G + ' 316, 344–348', panels: ['ded'], confirm: 'Figures noted' },
-    step('dest-list', 'Open the LIST page', 'ICP, LIST', 'Press LIST on the [ICP](term:icp). The offset aimpoints are entered from the DEST pages.',
-      'The [DED](term:ded) shows the LIST page: a menu of data pages, each chosen by the key shown beside its name.', '213', 'icp.list', undefined),
-    step('dest-key', 'Open the DEST pages', 'ICP, 1 (DEST)', 'Press 1 on the [ICP](term:icp), the key beside DEST.',
-      'The first of the DEST pages, with the selected steerpoint between asterisks and P1> at the bottom right. Each move of the DCS switch to SEQ steps on one page.', '213–214', 'icp.key-1', undefined),
-    step('dest-seq1', 'Step to the DEST DIR page', 'ICP DCS switch, SEQ', 'Move the DCS switch to SEQ.',
-      'The DEST DIR page, P2: the position of the selected steerpoint. Check it is steerpoint 4, the target; the rocker or the keypad changes the number.', '214', 'icp.dcs-lr', 'DEST DIR, steerpoint 4', 'seq'),
-    step('oa-open', 'Step to the DEST OA1 page', 'ICP DCS switch, SEQ', 'Move the DCS switch to SEQ again.',
-      'The DEST OA1 page, P3, for steerpoint 4, with the range, bearing and elevation at zero. DEST OA2 is the next page, for a second offset aimpoint. The offset aimpoint triangle is drawn only when the range is greater than zero.', '213–214, 339', 'icp.dcs-lr', undefined, 'seq'),
-    ...entry('oa-rng', 'oa1', 'rng', '14000', 'range', 'RNG', 'Type 1 4 0 0 0, then ENTR.', 'RNG reads 14000 FT: how far the hilltop is from the target.', '214'),
-    ...entry('oa-brg', 'oa1', 'brg', '2680', 'bearing', 'BRG', 'Type 2 6 8 0, then ENTR. The true bearing from the target to the hilltop goes in as one string of digits, with the decimal implied.', 'BRG reads 268.0°.', '214'),
-    ...entry('oa-elev', 'oa1', 'elev', '1500', 'elevation', 'ELEV', 'Type 1 5 0 0, then ENTR.', 'ELEV reads 1500FT: the height of the hilltop above sea level.', '214'),
-    step('vrp-list', 'Back to the LIST page', 'ICP, LIST', 'Press LIST on the [ICP](term:icp) again. The reference point and pull-up point pages are on the LIST page too.',
-      'The [DED](term:ded) shows the LIST page. DEST is on its top row and VRP on its bottom row.', '347', 'icp.list', undefined),
-    step('vrp-open', 'Open the TGT-TO-VRP page', 'ICP, 9 (VRP)', 'Press 9 on the [ICP](term:icp), the key beside VRP.',
-      'The [DED](term:ded) shows TGT-TO-VRP with the target steerpoint 4 and the bearing, range and elevation at zero.', '347', 'icp.key-9', undefined),
-    ...entry('vrp-brg', 'vrp', 'brg', '2700', 'bearing', 'TBRG', 'Type 2 7 0 0, then ENTR.', 'TBRG reads 270.0°: the road junction is due west of the target.', '347'),
-    ...entry('vrp-rng', 'vrp', 'rng', '25500', 'range', 'RNG', 'Type 2 5 5 0 0, then ENTR.', 'RNG reads 25500FT. The elevation difference stays 0FT: the junction is at the target’s height. To enter a negative one, press 0 first: a leading zero is entered as the minus sign.', '347'),
-    step('vrp-title', 'Select the VRP mode field', 'ICP DCS switch, up', 'Move the DCS switch up until the asterisks are round the page title.',
-      'Asterisks bracket TGT-TO-VRP: the mode switch.', '347', 'icp.dcs-ud', undefined, 'up'),
-    step('vrp-on', 'Enable VRP', 'ICP, 0 (M-SEL)', 'Press 0 (M-SEL).',
-      'The title text is highlighted: VRP is enabled. It is used only when steerpoint 4 is selected, the master mode is A-G and the sub-mode is CCRP or another listed one.', '347', 'icp.key-0', undefined),
-    step('pup-open', 'Open the TGT-TO-PUP page', 'ICP DCS switch, SEQ', 'Move the DCS switch to SEQ.',
-      'The [DED](term:ded) shows TGT-TO-PUP for target steerpoint 4, with the bearing, range and elevation at zero.', '348', 'icp.dcs-lr', undefined, 'seq'),
-    ...entry('pup-brg', 'pup', 'brg', '2700', 'bearing', 'TBRG', 'Type 2 7 0 0, then ENTR.', 'TBRG reads 270.0°.', '348'),
-    ...entry('pup-rng', 'pup', 'rng', '20500', 'range', 'RNG', 'Type 2 0 5 0 0, then ENTR.', 'RNG reads 20500FT: the pull-up point is 5,000 ft after the road junction.', '348'),
-    step('pup-title', 'Select the PUP mode field', 'ICP DCS switch, up', 'Move the DCS switch up until the asterisks are round the page title.',
-      'Asterisks bracket TGT-TO-PUP.', '348', 'icp.dcs-ud', undefined, 'up'),
-    step('pup-on', 'Enable PUP', 'ICP, 0 (M-SEL)', 'Press 0 (M-SEL).',
-      'The title text is highlighted: the pull-up point circle will show on the HUD while VRP sighting mode is on.', '348', 'icp.key-0', undefined),
-    step('ded-rtn', 'Back to the CNI page', 'ICP DCS switch, RTN', 'Move the DCS switch to RTN.',
-      'The [DED](term:ded) shows the CNI page again. The planned data stays in the jet.', '347', 'icp.dcs-lr', undefined, 'rtn'),
+      caution: 'These figures are made up for this scenario and are already in the jet. For a real attack they come from your own planning, measured on the map: the PUP must leave room to pop up, roll over, see the target, line up and escape.',
+      evidence: G + ' 316, 344–348', panels: ['hud'], confirm: 'Plan noted' },
     aG('M82AIR'),
-    { ...ccrpModeStep('The [SMS](term:sms) page and the [HUD](term:hud) show {{CCRP|1}}: the jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows a little right of the flight path marker.'), caution: 'VRP sighting mode is used with a pre-planned sub-mode such as CCRP. You can also press OSB 2 to open the sub-mode list. The jet is steered to the target steerpoint, 4, because it is selected.' },
+    { ...ccrpModeStep('The [SMS](term:sms) page shows {{CCRP|1}} and the [HUD](term:hud) VRPCRP: CCRP with VRP sighting mode. The jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows a little right of the flight path marker.'), caution: 'VRP sighting mode is used with a pre-planned sub-mode such as CCRP. You can also press OSB 2 to open the sub-mode list. The jet is steered to the target steerpoint, 4, because it is selected.' },
     smsCheck('m82a'),
     masterArm('Arm only when you are ready to employ weapons.'),
     { id: 'vrp-look', section: 'Run in', title: 'Read the pop-up symbols', control: 'HUD',
@@ -326,7 +295,7 @@ const toss: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'unguided-toss',
-  intro: `Scenario: a daytime attack on a fictional radar site in the Syria map. Steerpoint 4, the target, was set before flight and a pull-up point (PUP) was planned short of it, with VRP and PUP enabled on the TGT-TO-VRP and TGT-TO-PUP DED pages (an assumption: the guide gives no toss procedure). You are at 1,700 ft (200 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The master arm is OFF. ${SIM} The climb is shown by what the HUD shows at each stage, not flown.`,
+  intro: `Scenario: a daytime attack on a fictional radar site in the Syria map. Steerpoint 4, the target, was set before flight and a pull-up point (PUP) was planned short of it, with VRP and PUP enabled on the TGT-TO-VRP and TGT-TO-PUP DED pages, as in [Entering an attack plan](procedure:attack-plan) (an assumption: the guide gives no toss procedure). You are at 1,700 ft (200 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The master arm is OFF. ${SIM} The climb is shown by what the HUD shows at each stage, not flown.`,
   description: 'Illustrated DCS F-16C toss (loft) bombing with unguided bombs in CCRP: the low-level run-in, the pull-up point, releasing in the climb along the steering line, and turning away.',
   complete: 'Toss delivered: the bomb was released in the climb and the jet has turned away',
   summary: [
@@ -337,7 +306,7 @@ const toss: AircraftProcedure = {
   sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Toss Bombing” and “Low Altitude Pop-Up Toss Bombing” pp. 288–289; pull-up points p. 346; “Unguided Bombs CCRP Attack”, which may be flown from a dive, wings level or nose high, pp. 628–630; “Unguided/Laser Guided Bombs SMS Page” pp. 618–622; MISC panel p. 47; HUD master arm p. 91; HOTAS pp. 83–87; master modes p. 99.',
   steps: [
     aG('MK82'),
-    ccrpModeStep('The [SMS](term:sms) page and the [HUD](term:hud) show {{CCRP|1}}: the jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows a little right of the flight path marker.'),
+    ccrpModeStep('The [SMS](term:sms) page shows {{CCRP|1}} and the [HUD](term:hud) VRPCRP: CCRP with VRP sighting mode, as the plan is loaded. The jet computes the release point for you from a target it is steered to. On the HUD the {{steering line|2}}, with the solution cue at its top, shows a little right of the flight path marker.'),
     smsCheck('m82'),
     masterArm('Arm only when you are ready to employ weapons.'),
     { id: 'run-in', section: 'Run in', title: 'Fly the low-level run-in', control: 'HUD',

@@ -1,11 +1,11 @@
 # F-16C reference points — review notes
 
-Manual → F-16C → Navigation: “Reference points (VIP, VRP, PUP, OAP)” (`reference-points`, 13 steps), issue #442. An unarmed explainer on the offset pop-up's fictional fuel depot, with the figures preloaded. Source: Eagle Dynamics DCS F-16C Early Access Guide (EN, 16 August 2026); physical PDF pages equal printed pages.
+Manual → F-16C → Navigation: the article “Reference points (VIP, VRP, PUP, OAP)” (`navigation/reference-points/`) with its procedure “Entering an attack plan” (`attack-plan`), issue #442. The data entry steps moved here from the offset pop-up (`unguided-popup`), which now starts with the plan loaded and only flies the attack. Source: Eagle Dynamics DCS F-16C Early Access Guide (EN, 16 August 2026); physical PDF pages equal printed pages.
 
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 205; 211; 213-214; 303; 338-341; 344-355; 358-359; 373
+pages: 205; 211; 213-214; 303; 316; 338-341; 344-355; 358-359; 373
 ```
 
 | Pages | Used for |
@@ -21,21 +21,22 @@ pages: 205; 211; 213-214; 303; 338-341; 344-355; 358-359; 373
 ## Drawn as assumptions (not in the guide)
 
 - The scenario, its figures (the offset pop-up's) and the navigation error that offsets the symbols from their landmarks.
-- The study view is held at 1,200 feet, higher than and left of the run-in, so the four HUD symbols stand apart.
+- The study view (the article and the entry procedure’s HUD check) is held at 1,200 feet, higher than and left of the run-in, so the four HUD symbols stand apart.
 - Steerpoint 4 is taken as planned with type TGT (triangle), and the VIP plan's steerpoint 3 with type IP (square).
 - The study view places the offset aimpoint triangle at the DEST page figures; the offset pop-up's flown views use its pull-down point, about 12,600 feet out. The modelled hilltop has no height, and the HUD world's ridge lies nearer the target than the sketch draws it.
 - Jet positions differ slightly between the HUD study view, the sketch and the HSD.
 - The guide shows no reference point, pull-up or offset aimpoint symbols on the HSD, and none is drawn there.
-- The VIP half is an alternative plan with the road junction as steerpoint 3; it has no offset aimpoint.
+- The VIP view is an alternative plan with the road junction as steerpoint 3; it has no offset aimpoint.
 - The briefing card sketch is a teaching drawing, not a cockpit display.
 
 ## Not covered
 
-- The order of the sighting point rotary is not given, so no step cycles it; TMS right is only mentioned.
-- Cursor slewing is a note. Whether the HSD target moves after the overfly is not shown.
+- The order of the sighting point rotary is not given, so nothing cycles it.
+- Cursor slewing is described only. Whether the HSD target moves after the overfly is not shown.
+- Typing the VIP pages is not taught.
 - HSD route management is issue #440.
-- The offset pop-up's HUD does not draw the reference point diamond, though p. 346 lists it with the other symbols; unchanged here.
-- In-simulator verification and the build number are pending, including the HUD's bottom right data line in VIP mode.
+- The offset pop-up’s HUD does not draw the reference point diamond, though p. 346 lists it with the other symbols; unchanged here.
+- In-simulator verification and the build number are pending, including the HUD’s bottom right data line in VIP mode.
 
 ## Review
 
@@ -58,3 +59,7 @@ Also taken up: no down arrow at 15 NM, the HUD as sensor of interest for the ove
 | N4 DEST access page | p. 214 added to the step; the HSD shape statement stays an inference from pp. 205 and 303 |
 
 Copilot PR comments, taken up the same way: the overfly view is its own frame directly over the reference point, with the offset aimpoint at its DEST figures (this also covers that part of N3); the sketch's description names the letters; after an answer the next question takes focus, and the delay holds with reduced motion.
+
+## Restructure (2026-12-04)
+
+The owner found the 13-step walkthrough achieved nothing as a procedure. It was replaced by the article (reading, with four switchable HUD, HSD and DED views and the plan sketch) and the entry procedure; the quiz was dropped. The offset pop-up and toss HUDs now read VRPCRP once CCRP is selected, as the p. 346 figure shows with VRP sighting mode. The reviews above predate this restructure.

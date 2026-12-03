@@ -19,7 +19,7 @@ import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
-import { ccip, ccrp, groundOf, popup, studyFrame, overflyFrame, toss, type Frame as StrikeFrame } from './procedure-strike';
+import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -30,11 +30,11 @@ import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
 interface Typing { keys: string[]; pages: string[] }
-interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string; ask?: { answer: number; right: string; wrong: string } }
+interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
 /** `pod`: ms of pod warm-up left (-1 off); `cur`: the HAD cursor while it is slewed by hand (page units); the rest name pages. */
-interface State { /** What the briefing card sketch picks out. */ sketch?: string; /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number] }
-type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet' | 'sketch'>>;
+interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number] }
+type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet'>>;
 
 /**
  * What each procedure's steps do to the displays. `after`: the pages once a step's moves are made; `slew`: the step
@@ -652,11 +652,6 @@ const SCENARIOS: Record<string, Scenario> = {
 
 // Unguided bombs (CCIP, CCRP, offset pop-up, loft): the SMS page on the left MFD, and the HUD cues and the country behind them
 // drawn from one flight path per procedure (procedure-strike.ts); every playback is a span of that path.
-const BOMB_HUD = {
-  'hud.altitude': 9500, 'hud.velocity': 450, 'hud.mach': 0.7, 'hud.heading': 90, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': 8000,
-  ...levelHud(GROUND.pitch), 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -40, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint': 4, 'hud.steerpoint-distance': 4, 'hud.slant-range': 4, 'hud.ttg': 32,
-};
-const BOMB_X = { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'on', 'hud.laser': 'none', 'hud.slant-range-source': 'b', 'hud.ground': 'strike' };
 /** A flown frame as the pages to show, with more pages over it. */
 const flown = (f: StrikeFrame, more: Pages = {}): Pages => ({ ...more, x: { ...more.x, ...f.x }, r: { ...more.r, ...f.r }, artwork: f.artwork });
 /** A playback of the path from `t0` to `t1`: its clock runs from 0 (the path's own time is `t0 + s`). */
@@ -674,7 +669,7 @@ const bombAfter = (key: string, sub: 'ccip' | 'ccrp'): Record<string, Pages> => 
   'a-g': { x: { 'hud.master-mode': 'ccip' } },
   'master-arm': { left: `sms-${key}-${sub}-rdy`, x: { 'hud.master-arm': 'arm' } },
 });
-const ccrpModeAfter = (key: string, cue: Pages): Pages => ({ ...cue, left: `sms-${key}-ccrp`, x: { ...cue.x, 'hud.master-mode': 'ccrp' } });
+const ccrpModeAfter = (key: string, cue: Pages, mode = 'ccrp'): Pages => ({ ...cue, left: `sms-${key}-ccrp`, x: { ...cue.x, 'hud.master-mode': mode } });
 Object.assign(SCENARIOS, {
   'unguided-ccip': {
     ground: groundOf,
@@ -718,16 +713,11 @@ Object.assign(SCENARIOS, {
     initial: { left: 'sms-m82a-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...popup.start() } },
     after: {
       ...bombAfter('m82a', 'ccrp'),
-      'ded-rtn': { ded: 'cni' }, 'dest-list': { ded: 'list' }, 'dest-key': { ded: 'dest-utm' }, 'dest-seq1': { ded: 'dest-dir' }, 'oa-open': { ded: 'oa1-0' },
-      'oa-rng-field': { ded: 'oa1-rng-0' }, 'oa-brg-field': { ded: 'oa1-brg-0' }, 'oa-elev-field': { ded: 'oa1-elev-0' },
-      'vrp-list': { ded: 'list' }, 'vrp-open': { ded: 'vrp-0' }, 'vrp-brg-field': { ded: 'vrp-brg-0' }, 'vrp-rng-field': { ded: 'vrp-rng-0' }, 'vrp-title': { ded: 'vrp-title' }, 'vrp-on': { ded: 'vrp-on' },
-      'pup-open': { ded: 'pup-0' }, 'pup-brg-field': { ded: 'pup-brg-0' }, 'pup-rng-field': { ded: 'pup-rng-0' }, 'pup-title': { ded: 'pup-title' }, 'pup-on': { ded: 'pup-on' },
-      'sub-mode': ccrpModeAfter('m82a', flown(popup.frame(-16, false))),
+      'sub-mode': ccrpModeAfter('m82a', flown(popup.frame(-16, false)), 'vrpcrp'),
       'rp-overfly': flown(popup.frame(popup.rp, true)),
       hold: flown(popup.frame(popup.tRel - 10, true)),
     },
     enter: {
-      brief: { ded: 'cni' },
       'vrp-look': flown(popup.frame(-16, false)),
       'rp-overfly': flown(popup.frame(popup.rp, false)),
       'td-box': flown(popup.frame(popup.tD, true)),
@@ -747,7 +737,7 @@ Object.assign(SCENARIOS, {
     initial: { left: 'sms-m82-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...toss.start() } },
     after: {
       ...bombAfter('m82', 'ccrp'),
-      'sub-mode': ccrpModeAfter('m82', flown(toss.frame(-10))),
+      'sub-mode': ccrpModeAfter('m82', flown(toss.frame(-10)), 'vrpcrp'),
       hold: flown(toss.frame(toss.tHold)),
     },
     enter: { 'run-in': flown(toss.frame(-10)) },
@@ -761,27 +751,20 @@ Object.assign(SCENARIOS, {
   },
 } satisfies Record<string, Scenario>);
 
-// Reference points: the offset pop-up's country and figures, already loaded; each step changes what is looked at.
-const study = (vip = false, more: Pages = {}): Pages => flown(studyFrame(vip), { ...more, x: { ...more.x, 'hud.master-mode': vip ? 'vipcrp' : 'vrpcrp' } });
-const overhead = (designated: boolean, more: Pages = {}): Pages => flown(overflyFrame(designated), { ...more, x: { ...more.x, 'hud.master-mode': 'vrpcrp' } });
-const QUIZ_VRP: Pages = study(false, { mfd: 'hsd-ref-tgt', ded: 'cni', sketch: 'quiz' });
+// The offset pop-up's plan typed in, then checked from the study view; until A-G the HUD is the plain NAV one.
+const planStart = (): Pages => { const f = studyFrame(); return { left: 'sms-m82a-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...f.r }, artwork: { 'hud.harm-cues': '' } }; };
 Object.assign(SCENARIOS, {
-  'reference-points': {
+  'attack-plan': {
     ground: groundOf,
-    initial: (() => { const p = study(false, { mfd: 'hsd-ref-tgt', ded: 'cni', sketch: 'plan' }); return { left: 'off', ...p, x: { ...BOMB_X, ...p.x }, r: { ...BOMB_HUD, ...p.r } }; })(),
+    initial: planStart(),
     after: {
-      'pup-page': { ded: 'pup-on' },
-      'oa-page-1': { ded: 'dest-dir' }, 'oa-page': { ded: 'oa1-elev-done' },
-      overfly: overhead(true),
-    },
-    enter: {
-      plan: { sketch: 'plan' }, tgt: { sketch: 'tgt' }, 'vrp-page': { sketch: 'vrp' }, 'vrp-look': { sketch: 'vrp' }, 'pup-page': { sketch: 'pup' }, 'oa-list': { sketch: 'oa' },
-      overfly: overhead(false, { mfd: 'hsd-ref-junction', ded: 'cni', sketch: 'shift' }),
-      'vip-page': { sketch: 'vip' },
-      'vip-view': study(true, { mfd: 'hsd-ref-vip', ded: 'vip-on', sketch: 'vip' }),
-      'quiz-hud': QUIZ_VRP,
-      'quiz-mode': study(true, { mfd: 'hsd-ref-vip', ded: 'vip-on', sketch: 'quiz' }),
-      'quiz-card': QUIZ_VRP,
+      'dest-list': { ded: 'list' }, 'dest-key': { ded: 'dest-utm' }, 'dest-seq1': { ded: 'dest-dir' }, 'oa-open': { ded: 'oa1-0' },
+      'oa-rng-field': { ded: 'oa1-rng-0' }, 'oa-brg-field': { ded: 'oa1-brg-0' }, 'oa-elev-field': { ded: 'oa1-elev-0' },
+      'vrp-list': { ded: 'list' }, 'vrp-open': { ded: 'vrp-0' }, 'vrp-brg-field': { ded: 'vrp-brg-0' }, 'vrp-rng-field': { ded: 'vrp-rng-0' }, 'vrp-title': { ded: 'vrp-title' }, 'vrp-on': { ded: 'vrp-on' },
+      'pup-open': { ded: 'pup-0' }, 'pup-brg-field': { ded: 'pup-brg-0' }, 'pup-rng-field': { ded: 'pup-rng-0' }, 'pup-title': { ded: 'pup-title' }, 'pup-on': { ded: 'pup-on' },
+      'ded-rtn': { ded: 'cni' },
+      'a-g': { x: { 'hud.master-mode': 'ccip' } },
+      'sub-mode': ccrpModeAfter('m82a', flown(studyView()), 'vrpcrp'),
     },
     slew: [],
   },
@@ -895,7 +878,6 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       artwork['left-mfd.display'] = renderMfdPage(mfdDisplay, 'display', aimFcr(frame));
     }
     dispatchEvent(new CustomEvent('cockpit:indicate', { detail: { pages, readings, cursors, artwork, lit: st.lit } }));
-    if (st.sketch) root.querySelector('[data-ref-sketch]')?.setAttribute('data-show', st.sketch);
     if (st.jet) root.querySelector('[data-pattern-jet]')?.setAttribute('transform', `translate(${st.jet[0].toFixed(0)} ${st.jet[1].toFixed(0)}) rotate(${st.jet[2].toFixed(1)})`);
   }
   const keyText = (k: string) => name(k).replace(/ (key|button)$/, '').replace(/ \/.*$/, '');
@@ -971,9 +953,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     else if (slewing()) say(`Steer the ${moved()} onto the ${sl().what ?? 'radar'}: press and drag on the RDR CURSOR switch.`);
     else if (dialing()) say(dialNow()!.ok.includes(dialAt()) ? `${dialNow()!.done} Check the indications, then continue.` : dialNow()!.prompt);
     else if (scanning) say(scanOf()?.prompt ?? 'Watch the HAD: each scan refines the position. Replay it or drag through it below.');
-    else if (s.ask) say('Pick an answer.');
     else say('Check the indications, then confirm.');
-    stepEls[step]?.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(b => { b.disabled = false; });
     showPad();
     indicate();
   }
@@ -1250,22 +1230,6 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     const next = pending(s)[0];
     say(t && typed < t.keys.length ? `Try again: press ${keyText(t.keys[typed])} (key ${typed + 1} of ${t.keys.length}).` : next ? `Try again: ${instruction(next)}.` : 'Not needed for this step.', true);
     indicate();
-  });
-
-  root.addEventListener('click', e => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-answer]');
-    const ask = cfg.steps[step]?.ask;
-    if (!b || !ask || finished || !stepEls[step]?.contains(b)) return;
-    if (Number(b.dataset.answer) !== ask.answer) { say(ask.wrong, true); return; }
-    say(ask.right);
-    stepEls[step].querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(x => { x.disabled = true; });
-    const at = step;
-    // Not `later`: reduced motion must not cut short the time to read the answer.
-    timers.push(setTimeout(() => {
-      if (step !== at || finished) return;
-      go(step + 1);
-      if (!finished) stepEls[step]?.querySelector('h2')?.focus({ preventScroll: true });
-    }, 2500));
   });
 
   confirm.addEventListener('click', () => {

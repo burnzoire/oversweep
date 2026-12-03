@@ -5,7 +5,7 @@
  * numbers on the HUD are illustrative.
  */
 import { ccipCue, ccrpCue, hudFont, popCue } from '../data/cockpit/f16c/hud';
-import { FPM_AT } from '../data/cockpit/f16c/hud-ground';
+import { FPM_AT, GROUND } from '../data/cockpit/f16c/hud-ground';
 import { renderHudCue } from '../data/cockpit/render';
 import { FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, steeringError, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
 import { onHud, offBoresight, strikeGround } from '../data/cockpit/f16c/strike-ground';
@@ -30,6 +30,12 @@ export const groundOf = (r: Record<string, number>) => r['sg.x'] === undefined ?
   fl: { x: r['sg.x'], y: r['sg.y'], h: r['sg.h'], hdg: r['sg.hdg'], gam: 0, roll: r['sg.roll'], v: 0, n: 1, aoa: r['sg.aoa'] }, pitch: r['sg.pitch'], fpm: [0, r['sg.aoa'] * 25.9 / 3], ridge: r['sg.ridge'] === 1,
   ...(r['sg.bomb'] ? { bomb: [r['sg.bx'], r['sg.by'], r['sg.bz']] as [number, number, number] } : {}), ...(r['sg.since'] >= 0 ? { since: r['sg.since'] } : {}),
 });
+/** What a bomb procedure's HUD shows before a flown frame goes over it. */
+export const BOMB_HUD = {
+  'hud.altitude': 9500, 'hud.velocity': 450, 'hud.mach': 0.7, 'hud.heading': 90, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': 8000,
+  'hud.pitch': GROUND.pitch, 'hud.fpm-elevation': -GROUND.pitch, 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -40, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint': 4, 'hud.steerpoint-distance': 4, 'hud.slant-range': 4, 'hud.ttg': 32,
+};
+export const BOMB_X = { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'on', 'hud.laser': 'none', 'hud.slant-range-source': 'b', 'hud.ground': 'strike' };
 const frame = (r: Record<string, number>, cue: { id: string } | undefined, carrier: string): Frame => ({
   x: { 'hud.harm-cues': cue ? carrier : 'none' }, r, artwork: { 'hud.harm-cues': cue ? renderHudCue(hudFont, { ...(cue as Parameters<typeof renderHudCue>[1]), id: carrier }) : '' },
 });
@@ -160,7 +166,7 @@ export const popup = {
 };
 export const POP_ROAD = POP_RP;
 
-// ---- Reference points: a study view of the same country from 1,200 ft, left of the run-in, so the symbols stand apart. ----
+// ---- Reference points and plan entry: a study view of the same country from 1,200 ft, left of the run-in, so the symbols stand apart. ----
 const STUDY = makePath({ start: { x: -600, y: -40500, h: 1200, hdg: 0, gam: 0, roll: 0, v: 810 }, gam: [[0, 0]], roll: [[0, 0]] })(0);
 /** Offset aimpoint 1 as its DEST page gives it: 268°, 14,000 ft from the target, on a run-in of 090°. */
 const STUDY_OA: [number, number] = [14000 * Math.sin(2 * Math.PI / 180), -14000 * Math.cos(2 * Math.PI / 180)];
@@ -222,4 +228,7 @@ export const toss = {
   away: away(tossPath, TOSS_REL, SLICK, 90, true, 3, 30),
   start: () => readings(tossPath(-TOSS_RUN), 90, true),
 };
+const inMode = (f: Frame, mode: string): Frame => ({ ...f, x: { ...f.x, 'hud.master-mode': mode } });
+export const studyView = (vip = false) => inMode(studyFrame(vip), vip ? 'vipcrp' : 'vrpcrp');
+export const overflyView = (designated: boolean) => inMode(overflyFrame(designated), 'vrpcrp');
 export type { Keys };
