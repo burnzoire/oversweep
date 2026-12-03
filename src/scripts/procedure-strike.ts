@@ -5,7 +5,7 @@
  * numbers on the HUD are illustrative.
  */
 import { ccipCue, ccrpCue, hudFont, popCue } from '../data/cockpit/f16c/hud';
-import { FPM_AT } from '../data/cockpit/f16c/hud-ground';
+import { FPM_AT, GROUND } from '../data/cockpit/f16c/hud-ground';
 import { renderHudCue } from '../data/cockpit/render';
 import { FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, steeringError, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
 import { onHud, offBoresight, strikeGround } from '../data/cockpit/f16c/strike-ground';
@@ -30,6 +30,12 @@ export const groundOf = (r: Record<string, number>) => r['sg.x'] === undefined ?
   fl: { x: r['sg.x'], y: r['sg.y'], h: r['sg.h'], hdg: r['sg.hdg'], gam: 0, roll: r['sg.roll'], v: 0, n: 1, aoa: r['sg.aoa'] }, pitch: r['sg.pitch'], fpm: [0, r['sg.aoa'] * 25.9 / 3], ridge: r['sg.ridge'] === 1,
   ...(r['sg.bomb'] ? { bomb: [r['sg.bx'], r['sg.by'], r['sg.bz']] as [number, number, number] } : {}), ...(r['sg.since'] >= 0 ? { since: r['sg.since'] } : {}),
 });
+/** What a bomb procedure's HUD shows before a flown frame goes over it. */
+export const BOMB_HUD = {
+  'hud.altitude': 9500, 'hud.velocity': 450, 'hud.mach': 0.7, 'hud.heading': 90, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': 8000,
+  'hud.pitch': GROUND.pitch, 'hud.fpm-elevation': -GROUND.pitch, 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -40, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint': 4, 'hud.steerpoint-distance': 4, 'hud.slant-range': 4, 'hud.ttg': 32,
+};
+export const BOMB_X = { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'on', 'hud.laser': 'none', 'hud.slant-range-source': 'b', 'hud.ground': 'strike' };
 const frame = (r: Record<string, number>, cue: { id: string } | undefined, carrier: string): Frame => ({
   x: { 'hud.harm-cues': cue ? carrier : 'none' }, r, artwork: { 'hud.harm-cues': cue ? renderHudCue(hudFont, { ...(cue as Parameters<typeof renderHudCue>[1]), id: carrier }) : '' },
 });
@@ -117,7 +123,8 @@ const popPath = (() => {
   const make = (hold: number) => {
     const t2 = 2 + hold, tD = t2 + 4, tRel = tD + 12, pull = t2 + 1, upright = tD + 1.5;
     const planFor = (hdg: number): Plan => ({
-      start: { x: 0, y: -20500, h: 200, hdg, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]],
+      // Placed so that the straight run-in, flown back from here, crosses the reference point.
+      start: { x: (-20500 - POP_RP[1]) * Math.tan(hdg * Math.PI / 180), y: -20500, h: 200, hdg, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]],
       roll: [[0, 0], [t2 - 0.5, 0], [pull, PULL_BANK], [tD, PULL_BANK], [upright, 0], [60, 0]],
       gLimit: [[t2 - 1, 4.5], [t2 - 0.5, UNLOADED], [pull - 0.3, UNLOADED], [pull, 4.5], [tD - 0.3, 4.5], [tD, UNLOADED], [upright - 0.3, UNLOADED], [upright, 4.5]],
     });
@@ -137,16 +144,16 @@ const pupAt = (fl: Fl, pitch: number, [x, y]: [number, number], t: number) => on
 const popSymbols = (t: number, designated: boolean) => {
   const fl = popPath.path(t), pitch = fl.gam + fl.aoa, e = designated ? [0, 0] : POP_ERR;
   const sym = (x: number, y: number) => onHud(fl, pitch, [x + e[0], y + e[1], 0]);
-  const pup = pupAt(fl, pitch, [e[0], e[1] - 20500], t), oa = sym(OA[0], OA[1]), tgt = sym(0, 0);
-  return { fl, pup, oa, tgt, sl: steeringLine(fl, [e[0], e[1]]), edge: !inGlass(pup) };
+  const pup = pupAt(fl, pitch, [e[0], e[1] - 20500], t), oa = sym(OA[0], OA[1]), tgt = sym(0, 0), rp = sym(...POP_RP);
+  return { fl, rp, pup, oa, tgt, sl: steeringLine(fl, [e[0], e[1]]), edge: !inGlass(pup) };
 };
 const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: number): Frame => {
-  const { fl, pup, oa, tgt, sl, edge } = popSymbols(t, designated);
+  const { fl, rp, pup, oa, tgt, sl, edge } = popSymbols(t, designated);
   const ttr = ttrNow ?? clamp(tRel - t, 0, 40);
   const cue = popCue({
     id: 'pop-run', sl, ttr,
     ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
-    ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: locator(tgt, 40) }),
+    ...(inGlass(rp) ? { rp } : {}), ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: locator(tgt, 40) }),
   });
   return frame(readings(fl, 90, true), cue, 'pop-toss');
 };
@@ -159,6 +166,37 @@ export const popup = {
   start: () => readings(popPath.path(-16), 90, true),
 };
 export const POP_ROAD = POP_RP;
+
+// ---- Reference points and plan entry: a study view of the same country from 1,200 ft, left of the run-in, so the symbols stand apart. ----
+const STUDY = makePath({ start: { x: -600, y: -40500, h: 1200, hdg: 0, gam: 0, roll: 0, v: 810 }, gam: [[0, 0]], roll: [[0, 0]] })(0);
+/** Offset aimpoint 1 as its DEST page gives it: 268°, 14,000 ft from the target, on a run-in of 090°. */
+const STUDY_OA: [number, number] = [14000 * Math.sin(2 * Math.PI / 180), -14000 * Math.cos(2 * Math.PI / 180)];
+/** Where the study view draws each symbol: the planned point, off the ground by the navigation error. `vip`: the road junction is the steerpoint. */
+export const studySymbols = () => {
+  const fl = STUDY, pitch = fl.gam + fl.aoa, sym = ([x, y]: [number, number]) => onHud(fl, pitch, [x + POP_ERR[0], y + POP_ERR[1], 0])!;
+  return { rp: sym(POP_RP), pup: sym([0, -20500]), oa: sym(STUDY_OA), tgt: sym([0, 0]), sl: steeringLine(fl, [POP_ERR[0], POP_ERR[1]]) };
+};
+export const studyFrame = (vip = false): Frame => {
+  const { rp, pup, oa, tgt, sl } = studySymbols();
+  const [sx, sy] = vip ? POP_RP : [0, 0], to = Math.hypot(STUDY.x - sx, STUDY.y - sy);
+  const cue = popCue({ id: 'pop-run', sl, ttr: 40, rp, pup, td: tgt, ...(vip ? {} : { oa }) });
+  const extra = { 'hud.steerpoint': vip ? 3 : 4, 'hud.slant-range': +(Math.hypot(to, STUDY.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(to / 6076.12), 'hud.ttg': Math.round(to / STUDY.v) };
+  return frame(readings(STUDY, 90, true, { 'hud.alow': 200, ...extra }), cue, 'pop-toss');
+};
+// Its own frame: due east, with the offset aimpoint at its DEST figures.
+const OVERHEAD = makePath({ start: { x: POP_RP[0], y: POP_RP[1], h: 200, hdg: 0, gam: 0, roll: 0, v: 810 }, gam: [[0, 0]], roll: [[0, 0]] })(0);
+/** Directly over the reference point, before and after designating it. */
+export const overflyFrame = (designated: boolean): Frame => {
+  const fl = OVERHEAD, pitch = fl.gam + fl.aoa, e = designated ? [0, 0] : POP_ERR;
+  const sym = ([x, y]: [number, number]) => onHud(fl, pitch, [x + e[0], y + e[1], 0]);
+  const pup = pupAt(fl, pitch, [e[0], e[1] - 20500], 0)!, oa = sym(STUDY_OA), tgt = sym([0, 0]), edge = !inGlass(pup);
+  const cue = popCue({
+    id: 'pop-run', sl: steeringLine(fl, [e[0], e[1]]), ttr: 40,
+    pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge,
+    ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: locator(tgt, 40) }),
+  });
+  return frame(readings(fl, 90, true, { 'hud.ttg': Math.round(-POP_RP[1] / fl.v) }), cue, 'pop-toss');
+};
 
 // The toss: a little left of the target at the start of the run-in, banked right onto the line, then pulled up at time 0.
 const TOSS_RUN = 10, TOSS_REL = 12;
@@ -175,20 +213,28 @@ const tossPath = (() => {
   const path = makePath(plan);
   return (t: number) => path(t + TOSS_RUN);
 })();
-const tossFrame = (t: number): Frame => {
+/** The toss's reference point is planned 5,000 ft short of its pull-up point, as the pop-up's is. */
+const tossSymbols = (t: number) => {
   const fl = tossPath(t), pitch = fl.gam + fl.aoa, over = tossPath(0);
+  return { rp: onHud(fl, pitch, [over.x, over.y - 5000, 0]) };
+};
+const tossFrame = (t: number): Frame => {
+  const fl = tossPath(t), pitch = fl.gam + fl.aoa, over = tossPath(0), { rp } = tossSymbols(t);
   const pup = pupAt(fl, pitch, [over.x, over.y], t), tgt = onHud(fl, pitch, [0, 0, 0]), edge = !inGlass(pup);
   const cue = popCue({
     id: 'pop-run', sl: steeringLine(fl, [0, 0]), ttr: clamp(TOSS_REL - t, 0, 40),
     ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
-    tll: locator(tgt, 40),
+    ...(inGlass(rp) ? { rp } : {}), tll: locator(tgt, 40),
   });
   return frame(readings(fl, 90, true), cue, 'pop-toss');
 };
 export const toss = {
-  tRel: TOSS_REL, tHold: 2, frame: tossFrame,
+  tRel: TOSS_REL, tHold: 2, frame: tossFrame, symbols: tossSymbols,
   releaseFrame: (t: number) => ccrpFrame(tossPath, TOSS_REL, t, 90, true),
   away: away(tossPath, TOSS_REL, SLICK, 90, true, 3, 30),
   start: () => readings(tossPath(-TOSS_RUN), 90, true),
 };
+const inMode = (f: Frame, mode: string): Frame => ({ ...f, x: { ...f.x, 'hud.master-mode': mode } });
+export const studyView = (vip = false) => inMode(studyFrame(vip), vip ? 'vipcrp' : 'vrpcrp');
+export const overflyView = (designated: boolean) => inMode(overflyFrame(designated), 'vrpcrp');
 export type { Keys };

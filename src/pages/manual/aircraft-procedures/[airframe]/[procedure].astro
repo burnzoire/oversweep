@@ -74,6 +74,8 @@ const rich = (t:string) => esc(t)
     if (!p) throw new Error(`${guide.id}: no procedure "${slug}"`);
     return `<a href="${sitePath(procedureRoute(p))}">${text}</a>`;
   })
+  // `[text](page:path)` links a page of the same aircraft's section, such as an article.
+  .replace(/\[([^\]]+)\]\(page:([a-z0-9/-]+)\)/g, (_m, text, path) => `<a href="${sitePath(`manual/aircraft-procedures/${guide.airframe}/${path}/`)}">${text}</a>`)
   // `[text](module:slug)` links a Manual module.
   .replace(/\[([^\]]+)\]\(module:([a-z0-9-]+)\)/g, (_m, text, slug) => {
     const mod = includedModules.find(q => q.slug === slug);
@@ -175,7 +177,7 @@ if (root && configEl) {
     if (root.querySelector('[data-locator]')) (await import('../../../../scripts/cockpit-locator')).startLocator(root);
     if (config.model === 'tacan-navigation') (await import('../../../../scripts/procedure-tacan')).startTacanModel(root, config);
     else if (config.model === 'before-taxi' || config.model === 'before-takeoff') (await import('../../../../scripts/procedure-before-taxi')).startBeforeTaxiModel(root, config);
-    else if (config.model === 'hts' || config.model === 'hts-targeting' || config.model === 'harm-shot' || config.model === 'maverick-pre' || config.model === 'maverick-handoff' || config.model === 'gbu12-tgp' || config.model === 'tgp' || config.model === 'markpoints' || config.model === 'markpoint-manual' || config.model === 'markpoint-hud' || config.model === 'markpoint-fcr' || config.model === 'markpoint-tgp' || config.model === 'fcr-rws' || config.model === 'fcr-vsr' || config.model === 'fcr-bug' || config.model === 'fcr-tws' || config.model === 'fcr-two' || config.model === 'aim120' || config.model === 'aim120-bore' || config.model === 'fcr-vol' || config.model === 'takeoff' || ['straight-in', 'pattern-entry', 'ils-landing'].includes(config.model) || config.model.startsWith('unguided-')) (await import('../../../../scripts/procedure-hts')).startHtsModel(root, config);
+    else if (config.model === 'attack-plan' || config.model === 'hts' || config.model === 'hts-targeting' || config.model === 'harm-shot' || config.model === 'maverick-pre' || config.model === 'maverick-handoff' || config.model === 'gbu12-tgp' || config.model === 'tgp' || config.model === 'markpoints' || config.model === 'markpoint-manual' || config.model === 'markpoint-hud' || config.model === 'markpoint-fcr' || config.model === 'markpoint-tgp' || config.model === 'fcr-rws' || config.model === 'fcr-vsr' || config.model === 'fcr-bug' || config.model === 'fcr-tws' || config.model === 'fcr-two' || config.model === 'aim120' || config.model === 'aim120-bore' || config.model === 'fcr-vol' || config.model === 'takeoff' || ['straight-in', 'pattern-entry', 'ils-landing'].includes(config.model) || config.model.startsWith('unguided-')) (await import('../../../../scripts/procedure-hts')).startHtsModel(root, config);
     else if (config.model === 'air-refuelling') (await import('../../../../scripts/procedure-refuel')).startRefuelModel(root, config);
     else if (config.model === 'steerpoint-entry') (await import('../../../../scripts/procedure-steerpoint')).startSteerpointModel(root, config);
     else (await import('../../../../scripts/procedure-engine-start')).startEngineModel(root, config);

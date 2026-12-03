@@ -1,0 +1,68 @@
+---
+// The reference points article's figure: the example plan from above beside the HUD, HSD and DED, switched between views.
+import CockpitPanel from './CockpitPanel.astro';
+import ReferenceSketch from './ReferenceSketch.astro';
+import { cockpits, builtPanels } from '../../data/cockpit/f16c/index.ts';
+
+const cockpit = cockpits.find(c => c.airframe === 'f-16c')!;
+const specs = ['hud', 'right-mfd', 'ded'].map(id => builtPanels(cockpit).find(b => b.panel.id === id)!);
+const VIEWS = [
+  { id: 'vrp', label: 'VRP plan', sketch: 'plan', text: 'VRP mode, running in on 090°. On the HUD the box is the target, the diamond the road junction, the circle the pull-up point and the triangle the hilltop, all a little off their places because the navigation has drifted. The HSD shows steerpoint 4, the target, as a solid triangle.' },
+  { id: 'over', label: 'Over the junction', sketch: 'vrp', text: 'Low over the road junction, before any correction: the symbols are still where the drifted navigation puts them.' },
+  { id: 'fixed', label: 'After TMS forward', sketch: 'vrp', text: 'The reference point has been put directly below the jet, and the target, pull-up point and offset aimpoint have moved with it, by the same distance and direction.' },
+  { id: 'vip', label: 'VIP plan', sketch: 'vip', text: 'The same attack planned the other way round: the road junction is steerpoint 3, the initial point, and the target is measured from it. The HSD draws steerpoint 3 as a square, its planned type, and the DED shows VIP-TO-TGT.' },
+];
+---
+<div class="ref-views" data-ref-views>
+  <div class="ref-tabs" role="group" aria-label="Choose a view">
+    {VIEWS.map((v, i) => <button type="button" data-view-id={v.id} aria-pressed={i === 0 ? 'true' : 'false'}>{v.label}</button>)}
+  </div>
+  <p class="ref-text" role="status" data-view-text>{VIEWS[0].text}</p>
+  <div class="ref-panels">
+    {specs.map(b => <figure data-ref-panel={b.panel.id}><figcaption>{b.panel.title}</figcaption><div inert><CockpitPanel cockpit={cockpit} spec={b.spec} scope="reference-views" /></div></figure>)}
+  </div>
+  <ReferenceSketch />
+  <noscript><p>The views need JavaScript.</p></noscript>
+</div>
+<script type="application/json" data-ref-view-text set:html={JSON.stringify(VIEWS)} />
+<script>
+  import { BOMB_HUD, BOMB_X, groundOf, overflyView, studyView, type Frame } from '../../scripts/procedure-strike';
+  const root = document.querySelector<HTMLElement>('[data-ref-views]')!;
+  const views: { id: string; sketch: string; text: string }[] = JSON.parse(document.querySelector('[data-ref-view-text]')!.textContent!);
+  const PAGES: Record<string, { frame: () => Frame; mfd: string; ded: string }> = {
+    vrp: { frame: () => studyView(), mfd: 'hsd-ref-tgt', ded: 'vrp-on' },
+    over: { frame: () => overflyView(false), mfd: 'hsd-ref-junction', ded: 'cni' },
+    fixed: { frame: () => overflyView(true), mfd: 'hsd-ref-junction', ded: 'cni' },
+    vip: { frame: () => studyView(true), mfd: 'hsd-ref-vip', ded: 'vip-on' },
+  };
+  const show = (id: string) => {
+    const view = views.find(v => v.id === id)!, page = PAGES[id], f = page.frame(), readings = { ...BOMB_HUD, ...f.r };
+    dispatchEvent(new CustomEvent('cockpit:indicate', { detail: {
+      readings, artwork: { ...f.artwork, 'hud.ground': groundOf(readings) },
+      pages: { ...BOMB_X, ...f.x, 'right-mfd.display': page.mfd, 'ded.display': page.ded },
+    } }));
+    root.querySelector('[data-ref-sketch]')!.setAttribute('data-show', view.sketch);
+    root.querySelector('[data-view-text]')!.textContent = view.text;
+    root.querySelectorAll<HTMLButtonElement>('[data-view-id]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.viewId === id)));
+  };
+  root.addEventListener('click', e => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-view-id]');
+    if (b) show(b.dataset.viewId!);
+  });
+  const start = () => setTimeout(() => show('vrp'), 0);
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', start); else start();
+</script>
+<style>
+  .ref-views { margin-block: 1rem 1.5rem; }
+  .ref-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .ref-tabs button { min-height: 2.75rem; padding: .45rem 1rem; border: 1px solid var(--color-outline); background: var(--color-page); color: var(--color-text); font: inherit; cursor: pointer; }
+  .ref-tabs button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-ink); font-weight: 700; }
+  .ref-tabs button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+  .ref-text { min-height: 4.5em; }
+  .ref-panels { display: grid; gap: 1rem; align-items: start; max-width: 62rem; margin-bottom: 1rem; }
+  @media (min-width: 40rem) { .ref-panels { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .ref-panels figure:first-child { grid-row: span 2; } }
+  .ref-panels figure { margin: 0; min-width: 0; }
+  .ref-panels figcaption { font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--color-muted); }
+  .ref-panels :global(.cockpit-panel) { width: 100%; max-width: none; }
+  .ref-panels :global(.cp-status) { display: none; }
+</style>

@@ -243,6 +243,10 @@ const POP_PAGES: SPage[] = (() => {
       { id: `${kind}-title`, label: `TGT-TO-${kind.toUpperCase()}: asterisks on the title`, lines: draw(rg.after, 'title') },
       { id: `${kind}-on`, label: `TGT-TO-${kind.toUpperCase()}: ${kind.toUpperCase()} enabled`, lines: draw(rg.after, undefined, undefined, true) });
   }
+  // VIP-TO-TGT (p. 353): the range from a visual initial point is in nautical miles.
+  out.push({ id: 'vip-on', label: 'VIP-TO-TGT page: VIP steerpoint 3, VIP enabled', lines: [
+    '    {*VIP-TO-TGT*}', '   VIP   3 ^', popValue('TBRG', '90.0°', false), popValue('RNG', '4.2 NM', false), popValue('ELEV', '0FT', false),
+  ] });
   return out;
 })();
 

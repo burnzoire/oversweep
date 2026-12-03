@@ -19,7 +19,7 @@ import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
-import { ccip, ccrp, groundOf, popup, toss, type Frame as StrikeFrame } from './procedure-strike';
+import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -652,11 +652,6 @@ const SCENARIOS: Record<string, Scenario> = {
 
 // Unguided bombs (CCIP, CCRP, offset pop-up, loft): the SMS page on the left MFD, and the HUD cues and the country behind them
 // drawn from one flight path per procedure (procedure-strike.ts); every playback is a span of that path.
-const BOMB_HUD = {
-  'hud.altitude': 9500, 'hud.velocity': 450, 'hud.mach': 0.7, 'hud.heading': 90, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': 8000,
-  ...levelHud(GROUND.pitch), 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -40, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint': 4, 'hud.steerpoint-distance': 4, 'hud.slant-range': 4, 'hud.ttg': 32,
-};
-const BOMB_X = { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'on', 'hud.laser': 'none', 'hud.slant-range-source': 'b', 'hud.ground': 'strike' };
 /** A flown frame as the pages to show, with more pages over it. */
 const flown = (f: StrikeFrame, more: Pages = {}): Pages => ({ ...more, x: { ...more.x, ...f.x }, r: { ...more.r, ...f.r }, artwork: f.artwork });
 /** A playback of the path from `t0` to `t1`: its clock runs from 0 (the path's own time is `t0 + s`). */
@@ -674,7 +669,7 @@ const bombAfter = (key: string, sub: 'ccip' | 'ccrp'): Record<string, Pages> => 
   'a-g': { x: { 'hud.master-mode': 'ccip' } },
   'master-arm': { left: `sms-${key}-${sub}-rdy`, x: { 'hud.master-arm': 'arm' } },
 });
-const ccrpModeAfter = (key: string, cue: Pages): Pages => ({ ...cue, left: `sms-${key}-ccrp`, x: { ...cue.x, 'hud.master-mode': 'ccrp' } });
+const ccrpModeAfter = (key: string, cue: Pages, mode = 'ccrp'): Pages => ({ ...cue, left: `sms-${key}-ccrp`, x: { ...cue.x, 'hud.master-mode': mode } });
 Object.assign(SCENARIOS, {
   'unguided-ccip': {
     ground: groundOf,
@@ -718,22 +713,19 @@ Object.assign(SCENARIOS, {
     initial: { left: 'sms-m82a-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...popup.start() } },
     after: {
       ...bombAfter('m82a', 'ccrp'),
-      'ded-rtn': { ded: 'cni' }, 'dest-list': { ded: 'list' }, 'dest-key': { ded: 'dest-utm' }, 'dest-seq1': { ded: 'dest-dir' }, 'oa-open': { ded: 'oa1-0' },
-      'oa-rng-field': { ded: 'oa1-rng-0' }, 'oa-brg-field': { ded: 'oa1-brg-0' }, 'oa-elev-field': { ded: 'oa1-elev-0' },
-      'vrp-list': { ded: 'list' }, 'vrp-open': { ded: 'vrp-0' }, 'vrp-brg-field': { ded: 'vrp-brg-0' }, 'vrp-rng-field': { ded: 'vrp-rng-0' }, 'vrp-title': { ded: 'vrp-title' }, 'vrp-on': { ded: 'vrp-on' },
-      'pup-open': { ded: 'pup-0' }, 'pup-brg-field': { ded: 'pup-brg-0' }, 'pup-rng-field': { ded: 'pup-rng-0' }, 'pup-title': { ded: 'pup-title' }, 'pup-on': { ded: 'pup-on' },
-      'sub-mode': ccrpModeAfter('m82a', flown(popup.frame(-16, false))),
+      'sub-mode': ccrpModeAfter('m82a', flown(popup.frame(-16, false)), 'vrpcrp'),
       'rp-overfly': flown(popup.frame(popup.rp, true)),
       hold: flown(popup.frame(popup.tRel - 10, true)),
     },
     enter: {
-      brief: { ded: 'cni' },
       'vrp-look': flown(popup.frame(-16, false)),
+      'to-rp': flown(popup.frame(-16, false)),
       'rp-overfly': flown(popup.frame(popup.rp, false)),
       'td-box': flown(popup.frame(popup.tD, true)),
     },
     slew: [],
     scans: [
+      span('to-rp', -16, popup.rp, t => flown(popup.frame(t, false)), { ms: 5000, caption: 'of playback', prompt: 'Fly at the junction and watch it come down toward the nose. Replay it or drag through it below.' }),
       span('to-pup', popup.rp, 0, t => flown(popup.frame(t, true)), { ms: 5000, caption: 'of playback', prompt: 'Stay low and fly over the pull-up point. Replay it or drag through it below.' }),
       span('pop', 0, popup.t2, t => flown(popup.frame(t, true)), { ms: 6000, caption: 'of playback', prompt: 'Pull up at the circle and climb. Replay it or drag through it below.' }),
       span('apex', popup.t2, popup.tD, t => flown(popup.frame(t, true)), { ms: 4000, caption: 'of playback', prompt: 'Roll toward the target and pull the nose down onto it. Replay it or drag through it below.' }),
@@ -747,7 +739,7 @@ Object.assign(SCENARIOS, {
     initial: { left: 'sms-m82-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...toss.start() } },
     after: {
       ...bombAfter('m82', 'ccrp'),
-      'sub-mode': ccrpModeAfter('m82', flown(toss.frame(-10))),
+      'sub-mode': ccrpModeAfter('m82', flown(toss.frame(-10)), 'vrpcrp'),
       hold: flown(toss.frame(toss.tHold)),
     },
     enter: { 'run-in': flown(toss.frame(-10)) },
@@ -758,6 +750,25 @@ Object.assign(SCENARIOS, {
       releaseRun('m82', 'ccrp', toss.tRel, toss.frame),
       awayRun('turn-away', 'm82', 'ccrp', toss.away),
     ],
+  },
+} satisfies Record<string, Scenario>);
+
+// The offset pop-up's plan typed in, then checked from the study view; until A-G the HUD is the plain NAV one.
+const planStart = (): Pages => { const f = studyFrame(); return { left: 'sms-m82a-ccip', mfd: 'menu-blank', ded: 'cni', x: BOMB_X, r: { ...BOMB_HUD, ...f.r }, artwork: { 'hud.harm-cues': '' } }; };
+Object.assign(SCENARIOS, {
+  'attack-plan': {
+    ground: groundOf,
+    initial: planStart(),
+    after: {
+      'dest-list': { ded: 'list' }, 'dest-key': { ded: 'dest-utm' }, 'dest-seq1': { ded: 'dest-dir' }, 'oa-open': { ded: 'oa1-0' },
+      'oa-rng-field': { ded: 'oa1-rng-0' }, 'oa-brg-field': { ded: 'oa1-brg-0' }, 'oa-elev-field': { ded: 'oa1-elev-0' },
+      'vrp-list': { ded: 'list' }, 'vrp-open': { ded: 'vrp-0' }, 'vrp-brg-field': { ded: 'vrp-brg-0' }, 'vrp-rng-field': { ded: 'vrp-rng-0' }, 'vrp-title': { ded: 'vrp-title' }, 'vrp-on': { ded: 'vrp-on' },
+      'pup-open': { ded: 'pup-0' }, 'pup-brg-field': { ded: 'pup-brg-0' }, 'pup-rng-field': { ded: 'pup-rng-0' }, 'pup-title': { ded: 'pup-title' }, 'pup-on': { ded: 'pup-on' },
+      'ded-rtn': { ded: 'cni' },
+      'a-g': { x: { 'hud.master-mode': 'ccip' } },
+      'sub-mode': ccrpModeAfter('m82a', flown(studyView()), 'vrpcrp'),
+    },
+    slew: [],
   },
 } satisfies Record<string, Scenario>);
 
