@@ -4,7 +4,8 @@
  * The panels move their own controls and report each move as `cockpit:change`;
  * this script owns the procedure. It lights the AR status indicator from the
  * door, the boom and the disconnect, runs the fuel quantity indicator up while
- * the boom is latched, puts the FCR into standby override and steps the TACAN
+ * the boom is latched (on the shared player, so it can be paused, replayed and
+ * dragged through), puts the FCR into standby override and steps the TACAN
  * mode on the DED, and sends them back with `cockpit:indicate`. Steps flown
  * against the tanker also show it in 3D, with its director lights.
  */
@@ -14,13 +15,13 @@ import type { TankerScene, TankerState } from './tanker-3d';
 interface StepDo { control: string; to: string }
 interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string }
 interface Config { slots?: Slots[]; aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
-/** `taken`: the fraction of the offload aboard; `disc`: ms the DISC light still has to run. */
-interface State { ded: string; ovrd: boolean; contact: boolean; disc: number; taken: number }
+/** `taken`: the fraction of the offload aboard; `seen`: the transfer has played through; `disc`: ms the DISC light still has to run. */
+interface State { ded: string; ovrd: boolean; contact: boolean; disc: number; taken: number; seen: boolean }
 
 // Illustrative fuel, lb: [before, after] for each fuselage pointer and for each internal wing tank (3,200 to 6,200 in all).
 const AL = [1350, 2450], FR = [1550, 2750], WING = [150, 500];
 // The transfer is compressed.
-const TRANSFER_MS = 14000, DISC_MS = 3000, TICK = 100;
+const TRANSFER_S = 14, DISC_MS = 3000, TICK = 100;
 /** The tanker as each flying step sees it; director light cells run 0 (red, D or F) to 4 (red, U or A), 2 centred. */
 const TANKER: Record<string, TankerState> = {
   intent: { view: 'rendezvous' },
@@ -52,7 +53,7 @@ function directorKey(v?: number, l?: number) {
   const t = (x: number, y: number, s: string) => `<text x="${x}" y="${y}" font-size="10" font-weight="700" fill="#e8e8e8" text-anchor="middle" font-family="system-ui,sans-serif">${s}</text>`;
   return `<svg viewBox="0 0 150 112"><rect width="150" height="112" rx="4" fill="rgb(20 22 26 / .82)"/><rect x="2" y="2" width="26" height="108" rx="2" fill="#3a3d42"/>${t(15, 12, 'D')}${vert}${t(15, 106, 'U')}<rect x="34" y="8" width="114" height="24" rx="2" fill="#3a3d42"/>${t(42, 24, 'F')}${long}${t(142, 24, 'A')}</svg>`;
 }
-const initialState = (): State => ({ ded: 'cni-aa', ovrd: false, contact: false, disc: 0, taken: 0 });
+const initialState = (): State => ({ ded: 'cni-aa', ovrd: false, contact: false, disc: 0, taken: 0, seen: false });
 
 export function startRefuelModel(root: HTMLElement, cfg: Config) {
   const all = <T extends Element>(sel: string) => [...root.querySelectorAll<T>(sel)];
@@ -114,8 +115,8 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     const id = cfg.steps[step].id;
     let wait: boolean, text: string;
     if (id === 'transfer') {
-      wait = st.taken < 1;
-      text = wait ? 'Fuel is flowing (compressed to about 14 seconds here). Watch TOTAL.' : 'TOTAL reads 6,200 lb. Confirm.';
+      wait = !st.seen;
+      text = wait ? 'Fuel is flowing (compressed to 14 seconds here). Watch TOTAL. Pause it or drag through it below.' : 'The offload is aboard. Replay it or drag through it below, then confirm.';
     } else if (id === 'disconnect' && made.has('stick.msl-step')) {
       wait = st.disc > 0;
       text = wait ? 'DISC is lit. The system recycles in 3 seconds.' : 'RDY is lit again. Confirm.';
@@ -126,12 +127,58 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
   }
 
   setInterval(() => {
-    const flowing = st.contact && st.taken < 1 && !finished && cfg.steps[step].id === 'transfer';
-    if (!flowing && st.disc <= 0) return;
-    if (flowing) st.taken = Math.min(1, st.taken + (reduced.matches ? 1 : TICK / TRANSFER_MS));
+    if (st.disc <= 0) return;
     st.disc = Math.max(0, st.disc - TICK);
     indicate();
   }, TICK);
+
+  const player = one<HTMLElement>('[data-player]');
+  const playBtn = one<HTMLButtonElement>('[data-play]');
+  const scrub = one<HTMLInputElement>('[data-scrub]');
+  const clock = one<HTMLElement>('[data-clock]');
+  let t = 0, frame = 0, lastFrame = 0;
+  const mmss = (v: number) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
+  function seek(v: number) {
+    t = Math.max(0, Math.min(TRANSFER_S, v));
+    st.taken = t / TRANSFER_S;
+    if (t >= TRANSFER_S) st.seen = true;
+    scrub.value = String(t);
+    clock.textContent = `${mmss(t)} / ${mmss(TRANSFER_S)} of playback`;
+    scrub.setAttribute('aria-valuetext', `${mmss(t)} of playback`);
+    void tanker?.then(scene => scene?.at(t));
+    indicate();
+  }
+  function setPlaying(on: boolean) {
+    cancelAnimationFrame(frame);
+    const end = t >= TRANSFER_S;
+    playBtn.dataset.state = on ? 'pause' : end ? 'replay' : 'play';
+    playBtn.setAttribute('aria-label', on ? 'Pause' : end ? 'Replay' : 'Play');
+    if (!on) return;
+    lastFrame = performance.now();
+    const tick = (now: number) => {
+      seek(t + (now - lastFrame) / 1000); lastFrame = now;
+      if (t >= TRANSFER_S) { setPlaying(false); return; }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  }
+  function stopPlayer() { cancelAnimationFrame(frame); player.hidden = true; }
+  function playTransfer() {
+    scrub.min = '0'; scrub.max = String(TRANSFER_S); scrub.step = '0.01';
+    player.hidden = false;
+    seek(reduced.matches ? TRANSFER_S : 0);
+    setPlaying(!reduced.matches);
+  }
+  playBtn.addEventListener('click', () => {
+    if (player.hidden) return;
+    if (playBtn.dataset.state === 'pause') { setPlaying(false); return; }
+    if (t >= TRANSFER_S) seek(0);
+    setPlaying(true);
+  });
+  scrub.addEventListener('input', () => {
+    if (player.hidden) return;
+    cancelAnimationFrame(frame); seek(+scrub.value); setPlaying(false);
+  });
 
   function render() {
     const s = cfg.steps[step];
@@ -163,7 +210,8 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     else if (moves(s).length) say(`Make these moves, in any order: ${moves(s).map(instruction).join('; ')}.`);
     else say(s.panels.length ? 'Check the indications, then confirm.' : 'Make the call, then confirm.');
     showPad();
-    indicate();
+    if (s.id === 'transfer' && !finished) playTransfer();
+    else { stopPlayer(); indicate(); }
   }
   function showTanker(v: TankerState) {
     if (!view || !key) return;
@@ -233,7 +281,11 @@ export function startRefuelModel(root: HTMLElement, cfg: Config) {
     indicate();
   });
 
-  confirm.addEventListener('click', () => { if (!confirm.disabled && !confirm.hidden) go(step + 1); });
+  confirm.addEventListener('click', () => {
+    if (confirm.disabled || confirm.hidden) return;
+    if (cfg.steps[step].id === 'transfer') st.taken = 1;
+    go(step + 1);
+  });
   previous.addEventListener('click', () => {
     clearTimeout(timer);
     const to = finished ? cfg.steps.length - 1 : Math.max(0, step - 1);

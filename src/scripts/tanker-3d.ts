@@ -317,7 +317,9 @@ const POSES: Record<TankerView, Pose> = {
   disconnect: { eye: [-46.4, -6.9, 0.9], look: [-30, -0.2, 0], fov: 68, pitch: 22, ext: 0 },
   back: { eye: [-61, -8.6, 0], look: [-24, -1, 0], fov: 52, pitch: 18, ext: 0 },
 };
-const MOVE_MS = 1600, SETTLE_MS = 2500;
+const MOVE_MS = 1600;
+/** Seconds of hold over which the wander grows from nothing, so the hold starts from the contact position. */
+const SETTLE_S = 2.5;
 /** Nozzle tip distance from the boom hinge with the telescope in: outer tube plus the nozzle. */
 const BOOM_IN = 8.4 + 0.425;
 /** The jet's wander about the contact position (m): slow swings of unrelated periods, so the pattern does not visibly repeat. */
@@ -328,9 +330,13 @@ function wander(s: number): [number, number, number] {
 /** Director light that corrects a deviation of d (m): positive d lights cells 0 and 1 (D, or F), so pass the fore-aft deviation negated. */
 const cue = (d: number) => d > 0.75 ? 0 : d > 0.3 ? 1 : d < -0.75 ? 4 : d < -0.3 ? 3 : 2;
 
-export interface TankerScene { set(s: TankerState): void }
+export interface TankerScene {
+  set(s: TankerState): void;
+  /** Seconds into the hold: places the jet on its wander and the boom on the jet. */
+  at(seconds: number): void;
+}
 
-/** Draw the tanker into `host` (sized by CSS); `onLights` hears the director lights change while the jet holds contact. Throws if WebGL is unavailable. */
+/** Draw the tanker into `host` (sized by CSS); `onLights` hears the director lights change while the jet holds contact, as `at` moves it. Throws if WebGL is unavailable. */
 export function mountTanker(host: HTMLElement, onLights?: (vertical?: number, longitudinal?: number) => void): TankerScene {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -355,7 +361,7 @@ export function mountTanker(host: HTMLElement, onLights?: (vertical?: number, lo
   scene.add(t.root);
   const camera = new THREE.PerspectiveCamera(50, 1.6, 0.3, 3000);
 
-  let from: Pose = POSES.rendezvous, to: Pose = POSES.rendezvous, start = 0, frame = 0, hold = false;
+  let from: Pose = POSES.rendezvous, to: Pose = POSES.rendezvous, start = 0, frame = 0, hold = false, clock = 0, settleFrom = 0;
   let shown: [number | undefined, number | undefined] = [undefined, undefined];
   const look = new THREE.Vector3(...to.look);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -377,9 +383,8 @@ export function mountTanker(host: HTMLElement, onLights?: (vertical?: number, lo
     return t.boom.position.clone().add(new THREE.Vector3(-l * Math.cos(p.pitch * rad), -l * Math.sin(p.pitch * rad), 0));
   };
   /** Move the jet by its wander and steer the boom so the nozzle stays in the receptacle. */
-  function keepStation(now: number) {
-    const ramp = Math.min(1, Math.max(0, (now - start - MOVE_MS) / SETTLE_MS));
-    const d = new THREE.Vector3(...wander(now / 1000)).multiplyScalar(ramp);
+  function keepStation(s: number) {
+    const d = new THREE.Vector3(...wander(s)).multiplyScalar(Math.min(1, Math.max(0, (s - settleFrom) / SETTLE_S)));
     camera.position.set(...to.eye).add(d);
     camera.lookAt(look.set(...to.look).add(d));
     const arm = tipOf(to).add(d).sub(t.boom.position);
@@ -392,10 +397,10 @@ export function mountTanker(host: HTMLElement, onLights?: (vertical?: number, lo
   const visible = () => !document.hidden && host.isConnected && host.offsetParent !== null;
   function tick(now: number) {
     const k = reduced.matches ? 1 : Math.min(1, (now - start) / MOVE_MS);
-    const holding = hold && !reduced.matches;
-    if (k < 1 || !holding) pose(k); else keepStation(now);
-    if (k < 1 || visible()) draw();
-    frame = k < 1 || holding ? requestAnimationFrame(tick) : 0;
+    if (k >= 1 && hold) settleFrom = Math.min(settleFrom, clock);
+    if (k < 1 || !hold) pose(k); else keepStation(clock);
+    draw();
+    frame = k < 1 ? requestAnimationFrame(tick) : 0;
   }
   const lit = (cells: THREE.Mesh[], on?: number) => cells.forEach((c, i) => {
     const m = c.material as THREE.MeshBasicMaterial, base = i === 0 || i === 4 ? RED : GREEN;
@@ -425,17 +430,25 @@ export function mountTanker(host: HTMLElement, onLights?: (vertical?: number, lo
     set(s) {
       const next = POSES[s.view];
       if (!(s.hold && hold && next === to)) show(s.vertical, s.longitudinal);
+      if (s.hold && !hold) clock = settleFrom = 0;
       hold = !!s.hold && !reduced.matches;
       if (next !== to) {
         cancelAnimationFrame(frame);
         from = { eye: camera.position.toArray() as Pose['eye'], look: look.toArray() as Pose['look'], fov: camera.fov, pitch: t.boom.rotation.z / rad, yaw: t.boom.rotation.y / rad, ext: -8.4 - t.inner.position.x };
         to = next; start = performance.now();
+        // The wander builds up from wherever the clock is when the move ends.
+        settleFrom = Infinity;
         frame = requestAnimationFrame(tick);
-      } else if (hold && !frame) {
-        start = performance.now() - MOVE_MS;
-        frame = requestAnimationFrame(tick);
+      } else if (!frame) {
+        if (hold) keepStation(clock); else pose(1);
+        draw();
       }
-      else if (!frame) draw();
+    },
+    at(seconds) {
+      clock = seconds;
+      if (!hold || frame) return;
+      keepStation(clock);
+      if (visible()) draw();
     },
   };
 }
