@@ -508,6 +508,12 @@ export interface HudDisplay {
    * and the AoA bracket `left` of the flight path marker, `height` tall, with the marker at its top at `top` degrees AoA
    * and at its foot at `bottom` (the `aoa` reading).
    */
+  /**
+   * ILS symbols about the flight path marker (p. 248), on the `ils-cues` page: the localizer and glideslope bars (`bar`
+   * half their length), the command steering circle (radius `r`, its `tick` up while there is a glideslope) and the
+   * `legend` that names the mode.
+   */
+  ils?: { bar: number; r: number; tick: number; legend: Pt };
   approach?: { line: number; dash: [number, number]; reach: number; bracket: { left: number; height: number; tick: number; top: number; bottom: number } };
   /**
    * Weapon cues that come and go with the weapon (the HARM launch scale): one display indicator `id` whose pages each

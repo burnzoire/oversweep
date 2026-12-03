@@ -160,6 +160,11 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       const shift = (id: string, per: number, axis: 'x' | 'y', d: [number, number, number]) => { out[id] = { kind: 'shift', per, ...(axis === 'y' ? { axis } : {}), range: r(id, d) }; };
       shift('fpm-azimuth', h.deg, 'x', [-10, 10, 0.1]); shift('fpm-elevation', -h.deg, 'y', [-20, 5, 0.1]);
       if (h.approach) { const b = h.approach.bracket; shift('aoa', -b.height / (b.bottom - b.top), 'y', [0, 25, 0.1]); page('gear-cues'); }
+      if (h.ils) {
+        page('ils-cues');
+        shift('ils-localizer', h.deg, 'x', [-3, 3, 0.01]); shift('ils-glideslope', -h.deg, 'y', [-3, 3, 0.01]);
+        shift('ils-steer-x', h.deg, 'x', [-3, 3, 0.01]); shift('ils-steer-y', -h.deg, 'y', [-3, 3, 0.01]);
+      }
       shift('pitch', h.deg, 'y', [-90, 90, 0.5]); shift('steering-cue', h.deg, 'x', [-10, 10, 0.1]);
       shift('steerpoint-azimuth', h.deg, 'x', [-15, 15, 0.1]); shift('steerpoint-elevation', -h.deg, 'y', [-25, 10, 0.1]);
       out.roll = { kind: 'needle', scale: [[-180, 180], [180, -180]], range: r('roll', [-180, 180, 1]) };
@@ -211,7 +216,7 @@ export function placementIndicators(p: Placement): string[] {
     case 'counter': return [p.counter.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
-    case 'hud': return [...HUD_INDICATORS, ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...p.hud.fields.map(f => f.indicator)];
+    case 'hud': return [...HUD_INDICATORS, ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
     case 'attitude': return ['pitch', 'roll', 'off-flag'];
     default: return [];
   }
@@ -468,9 +473,19 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
   const rollAtFpm = (body: string) => atFpm(turned('roll', -value('roll'), body));
   // Keep the ladder caged to the marker in azimuth and let pitch set its height before banking.
   const ladder = rollAtFpm(shift('fpm-elevation', 'y', -D, shift('pitch', 'y', D, bars), -1));
-  const attitude = ladder + atFpm(`<g data-hint-target="flight-path-marker">${fpm}</g>` + cue + bracket);
+  const I = h.ils;
+  let ils = '';
+  if (I) {
+    const onPage = (art: (page: string) => string) => `<g data-indicator="ils-cues">${pages('ils-cues', pg => pg === 'none' ? '' : art(pg))}</g>`;
+    const localizer = shift('ils-localizer', 'x', D, `<path data-hint-target="ils-localizer" d="M0 ${n(-I.bar)}V${n(I.bar)}" ${pen}/>`);
+    const glideslope = shift('ils-glideslope', 'y', -D, `<path data-hint-target="ils-glideslope" d="M${n(-I.bar)} 0H${n(I.bar)}" ${pen}/>`);
+    const steer = (tick: boolean) => shift('ils-steer-x', 'x', D, shift('ils-steer-y', 'y', -D, `<path data-hint-target="ils-steering" d="M${n(-I.r)} 0a${n(I.r)} ${n(I.r)} 0 1 0 ${n(2 * I.r)} 0a${n(I.r)} ${n(I.r)} 0 1 0 ${n(-2 * I.r)} 0${tick ? `M0 ${n(-I.r)}V${n(-I.r - I.tick)}` : ''}" ${pen}/>`));
+    ils = onPage(pg => pg === 'mode' ? '' : localizer + (pg === 'on' ? glideslope : '') + steer(pg === 'on'));
+  }
+  const attitude = ladder + atFpm(`<g data-hint-target="flight-path-marker">${fpm}</g>` + cue + bracket + ils);
+  const ilsLegend = I ? `<g data-indicator="ils-cues">${pages('ils-cues', pg => pg === 'none' ? '' : hudText(I.legend[0], I.legend[1], 'ILS', F))}</g>` : '';
   const b = h.boresight.arm, dm = h.diamond;
-  const fixed = `<path data-hint-target="boresight-cross" d="M${n(-b)} 0H${n(b)}M0 ${n(-b)}V${n(b)}" ${pen}/>`;
+  const fixed = `<path data-hint-target="boresight-cross" d="M${n(-b)} 0H${n(b)}M0 ${n(-b)}V${n(b)}" ${pen}/>` + ilsLegend;
   const steerpoint = shift('steerpoint-azimuth', 'x', D, shift('steerpoint-elevation', 'y', -D, `<path d="M0 ${n(-dm)}L${n(dm)} 0L0 ${n(dm)}L${n(-dm)} 0Z" ${pen}/>`));
   // Tapes: ticks and labels move inside windows fixed on the HUD; the index and readout box stay put. A HUD only adds light, so
   // the box is an outline and the symbol generator leaves the tape out of it: a mask cuts the box (and a pen's width round it) out.

@@ -1,0 +1,36 @@
+---
+import { FIELD, PATTERN, PATTERN_SHAPE } from '../../data/cockpit/f16c/approach-motion';
+import { RUNWAY } from '../../data/cockpit/f16c/takeoff-ground';
+
+// Seen from above with the landing direction to the right, so a right turn goes down the page. Units: feet.
+const T = PATTERN.T;
+const track = PATTERN.frames.filter((f, i) => i % 25 === 0 && f.t <= T.touch).map(f => `${f.u.toFixed(0)},${f.v.toFixed(0)}`).join(' ');
+const labels: [string, number, number][] = [
+  ['1 Initial', T.breakStart * 0.4, -900], ['2 Break', (T.breakStart + T.breakEnd) / 2, 0], ['3 Downwind', T.breakEnd + 8, 1900],
+  ['4 Base turn', T.base, 1100], ['5 Final turn', (T.base + T.rollout) / 2, 0], ['6 Final', T.rollout + 12, -900],
+];
+const start = PATTERN.at(0);
+---
+<figure class="pattern-plan">
+  <svg viewBox="-15500 -2600 25000 13200" role="img" aria-label="Plan of the overhead pattern: initial up the runway, a right break over the touchdown point, downwind, then one turn from base to final">
+    <rect x="0" y={-RUNWAY.half * 2} width={RUNWAY.length} height={RUNWAY.half * 4} class="strip" />
+    <polyline points={track} class="track" />
+    {labels.map(([text, t, dy]) => {
+      const f = PATTERN.at(t);
+      const side = text.startsWith('2') ? 700 : text.startsWith('5') ? -700 : 0;
+      return <text x={f.u + side} y={f.v + dy} text-anchor={side > 0 ? 'start' : side < 0 ? 'end' : 'middle'}>{text}</text>;
+    })}
+    <text x={PATTERN_SHAPE.breakAt + 4200} y="-900" text-anchor="middle">Runway 13, {FIELD.heading}°</text>
+    <g data-pattern-jet transform={`translate(${start.u} ${start.v})`}><path d="M650 0L-350 430L-150 0L-350 -430Z" class="jet" /></g>
+  </svg>
+  <figcaption>The pattern from above. The shape is illustrative.</figcaption>
+</figure>
+<style>
+.pattern-plan{width:100%;max-width:40rem;margin:0;justify-self:center}
+svg{display:block;width:100%;height:auto;border:1px solid var(--color-border);background:var(--color-page)}
+.strip{fill:var(--color-muted)}
+.track{fill:none;stroke:currentColor;stroke-width:90;stroke-dasharray:420 260}
+text{fill:var(--color-text);font-size:760px}
+.jet{fill:#1f6fd6;stroke:var(--color-page);stroke-width:80}
+figcaption{margin-top:.25rem;font-size:.8rem;color:var(--color-muted)}
+</style>

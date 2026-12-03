@@ -24,8 +24,8 @@ import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
 import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/takeoff-motion';
-import { RUNWAY, takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
-import { LANDING, T as LD_T, indexerLight, landingAt, landingHud } from '../data/cockpit/f16c/landing-motion';
+import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
+import { ILS, PATTERN, STRAIGHT_IN, approachEhsi, approachHud, ilsHud, indexerLight, sight, type Flight } from '../data/cockpit/f16c/approach-motion';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
@@ -33,8 +33,8 @@ interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
 /** `pod`: ms of pod warm-up left (-1 off); `cur`: the HAD cursor while it is slewed by hand (page units); the rest name pages. */
-interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string> }
-type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit'>>;
+interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number] }
+type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet'>>;
 
 /**
  * What each procedure's steps do to the displays. `after`: the pages once a step's moves are made; `slew`: the step
@@ -59,6 +59,8 @@ interface Scenario {
   scans?: Scan | Scan[];
   /** Pages a step shows as it opens (a look step that adds a teaching overlay). */
   enter?: Record<string, Pages>;
+  /** Controls that move by themselves as a step opens, in a procedure the reader only watches. */
+  moves?: Record<string, Record<string, string>>;
   /**
    * A knob turned by hand to a setting (ANT ELEV): each position shows `page` with `{pos}` replaced by the position id,
    * on the `display` MFD; the step is done while the knob is at one of `ok`. Later steps' pages may name `{dial}`,
@@ -141,22 +143,115 @@ const takeoffPages = (seconds: number, nws: boolean): Pages => {
 };
 const rollScan = (step: string, from: number, to: number, nws: boolean, caption: string, prompt: string): Scan => ({ step, secs: [from, to], ms: (to - from) * 1000, caption, prompt, sample: s => takeoffPages(s, nws) });
 const FRAME0 = takeoffAt(0);
-// Landing: the end of the final approach, touchdown and roll-out on Batumi's runway 31 (landing-motion.ts).
-let lastLanding: { key: number; pages: Pages } | undefined;
-/** One frame of the landing: the readings, the ground behind the HUD and the lamps (gear down throughout, the AoA indexer, NWS once engaged). */
-const landingPages = (seconds: number, nws = false): Pages => {
-  const key = Math.round(seconds * 30) * 2 + (nws ? 1 : 0);
-  if (lastLanding?.key === key) return lastLanding.pages;
-  const f = landingAt(Math.round(seconds * 30) / 30);
-  const lit = [...WHEELS, `aoa-indexer.${indexerLight(f.aoa)}`, ...(nws ? [NWS_LIT] : [])];
-  const r = { ...landingHud(f), ...TAKEOFF_STEERPOINT, 'hud.ttg': Math.round((20 / Math.max(f.kt, 150)) * 3600) };
-  // The ground is laid out along runway 13: the landing runs the other way.
-  const ground = takeoffGround({ u: RUNWAY.length - f.u, v: -f.v, hdg: 180 + f.turn, eye: LANDING.eye + f.agl, pitch: f.pitch, landing: true });
-  const pages = { r, lit, artwork: { 'hud.ground': ground } };
-  lastLanding = { key, pages };
-  return pages;
+// The recoveries to Batumi's runway 13 (approach-motion.ts): straight-in, the overhead pattern and the night ILS.
+interface Look { gear?: boolean; nws?: boolean; ehsi?: 'tacan' | 'ils'; night?: boolean; ils?: 'mode' | 'loc' | 'on'; plan?: boolean }
+/** One frame of a recovery: the readings, the ground behind the HUD and the lamps (gear lights and AoA indexer with the gear down, NWS once engaged). */
+const recoveryPages = (flight: Flight, seconds: number, o: Look): Pages => {
+  const f = flight.at(Math.round(seconds * 30) / 30);
+  const lit = [...(o.gear ? [...WHEELS, `aoa-indexer.${indexerLight(f.aoa)}`] : []), ...(o.nws ? [NWS_LIT] : [])];
+  const r = { ...approachHud(f), ...(o.night ? { 'hud.alow': 200 } : {}), ...(o.ehsi ? approachEhsi(f, o.ehsi) : {}), ...(o.ils ? ilsHud(f) : {}) };
+  return {
+    r, lit, x: { 'hud.gear-cues': o.gear ? 'down' : 'none', ...(o.ils ? { 'hud.ils-cues': o.ils } : {}) },
+    artwork: { 'hud.ground': takeoffGround({ ...sight(f), approach: o.night ? 'night' : 'day' }) },
+    ...(o.plan ? { jet: [f.u, f.v, f.hdg] as [number, number, number] } : {}),
+  };
 };
-const landingScan = (step: string, from: number, to: number, ms: number, prompt: string, nws = false): Scan => ({ step, secs: [from, to], ms, caption: 'of the landing', prompt: `${prompt} Replay it or drag through it below.`, sample: s => landingPages(s, nws) });
+/** A playback from `from` to `to` seconds of a flight; `look` may change as it plays. */
+const flightScan = (step: string, flight: Flight, from: number, to: number, ms: number, prompt: string, look: Look | ((t: number) => Look)): Scan => ({
+  // To the scrubber's step, so that dragging to the end reaches it.
+  step, secs: [+from.toFixed(2), +to.toFixed(2)], ms, caption: 'of the flight', prompt: `${prompt} Replay it or drag through it below.`, sample: s => recoveryPages(flight, s, typeof look === 'function' ? look(s) : look),
+});
+/** From the overrun to clear of the runway. */
+const rolloutScans = (flight: Flight, o: Look): Scan[] => {
+  const T = flight.T;
+  return [
+    flightScan('flare', flight, T.flare, T.touch - 0.5, 4000, 'Watch the marker move down the runway as the nose comes up.', o),
+    flightScan('touchdown', flight, T.touch - 0.5, T.touch + 1.5, 4000, 'Watch the main wheels touch.', o),
+    flightScan('aerobrake', flight, T.touch + 1.5, T.lower, 7000, 'Watch the speed fall with the nose held up.', o),
+    flightScan('nose', flight, T.lower, T.noseDown, 4000, 'Watch the horizon rise as the nose comes down.', o),
+    flightScan('brakes', flight, T.noseDown, T.speedbrake, 3000, 'Watch the speed fall under the wheel brakes.', o),
+    flightScan('slow-30', flight, T.speedbrake, T.nws, 6000, 'Watch the jet slow to taxi speed.', o),
+    flightScan('exit', flight, T.nws, T.end, 12000, 'Watch the jet roll to the turn and leave the runway (the long roll is speeded up).', { ...o, nws: true }),
+  ];
+};
+const HUD_RECOVERY = { 'hud.screen': 'on', 'hud.ground': 'takeoff', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.slant-range-source': 'b' };
+/** The displays as a recovery opens. */
+const recoveryStart = (flight: Flight, o: Look, x: Record<string, string> = {}): Pages => {
+  const p = recoveryPages(flight, 0, o);
+  return { mfd: 'off', left: 'off', ded: 'off', ...p, x: { ...HUD_RECOVERY, 'landing-gear.speed-brake': 'closed', ...p.x, ...x } };
+};
+const EHSI_ON = { 'ehsi.screen': 'on', 'ehsi.mode': 'nav', 'ehsi.to-from': 'none', 'ehsi.notice': 'none', 'ehsi.warning': 'none' };
+/** The gear, speed brake and runway steps that every flown recovery shares; `look` is the displays at that moment. */
+const gearAfter = (flight: Flight, t: number, o: Look): Record<string, Pages> => {
+  const down = recoveryPages(flight, t, { ...o, gear: true });
+  return { gear: down, 'brakes-open': { x: { 'landing-gear.speed-brake': 'open' } }, nws: { lit: recoveryPages(flight, flight.T.nws, { gear: true, nws: true }).lit } };
+};
+const straightScenario = (): Scenario => {
+  const F = STRAIGHT_IN, T = F.T, tcn: Look = { ehsi: 'tacan' }, config = T.course + 6, slowed = T.course + 36;
+  const start = recoveryStart(F, tcn, EHSI_ON);
+  return {
+    initial: { ...start, r: { ...start.r, 'ehsi.course': 100, 'ehsi.course-set': 100 } },
+    after: {
+      'mode-1': { x: { 'ehsi.mode': 'nav-pls' } }, mode: { x: { 'ehsi.mode': 'tcn', 'ehsi.to-from': 'to' } },
+      course: { r: { 'ehsi.course': 124, 'ehsi.course-set': 124 } },
+      ...gearAfter(F, config, tcn),
+    },
+    slew: [],
+    scans: [
+      flightScan('intercept', F, 0, T.turn, 8000, 'Watch the deviation bar come in.', tcn),
+      flightScan('turn', F, T.turn, config, 8000, 'Watch the turn onto the course.', tcn),
+      flightScan('slow', F, config, slowed, 8000, 'Watch the speed come back and the nose rise.', { ...tcn, gear: true }),
+      flightScan('glide', F, slowed, T.glide + 6, 8000, 'Watch the dashed line reach the threshold, then the marker follow it.', { ...tcn, gear: true }),
+      flightScan('approach', F, T.glide + 6, T.flare, 12000, 'Watch the runway come up (speeded up).', { ...tcn, gear: true }),
+      ...rolloutScans(F, { gear: true }),
+    ],
+  };
+};
+const patternScenario = (): Scenario => {
+  const F = PATTERN, T = F.T, plan: Look = { plan: true }, down: Look = { plan: true, gear: true };
+  const gearAt = T.breakEnd + 3, spacing = T.breakEnd + 12;
+  return {
+    initial: recoveryStart(F, plan, { 'landing-gear.speed-brake': 'closed' }),
+    after: {},
+    slew: [],
+    scans: [
+      flightScan('initial', F, 0, T.breakStart, 7000, 'Watch the run up the runway.', plan),
+      flightScan('break', F, T.breakStart, T.breakEnd, 10000, 'Watch the level break.', plan),
+      flightScan('downwind', F, T.breakEnd, spacing, 6000, 'Watch the gear lights come on downwind.', s => ({ plan: true, gear: s >= gearAt })),
+      flightScan('spacing', F, spacing, T.base, 6000, 'Watch the speed come back toward the base point.', down),
+      flightScan('base', F, T.base, T.base + 12, 6000, 'Watch the nose lower and the turn begin.', down),
+      flightScan('final-turn', F, T.base + 12, T.rollout - 2, 10000, 'Watch the runway swing into view.', down),
+      flightScan('final', F, T.rollout - 2, T.rollout + 10, 6000, 'Watch the wings roll level on final.', down),
+      flightScan('land', F, T.rollout + 10, T.touch + 3, 12000, 'Watch the flare and touchdown.', down),
+    ],
+    enter: { break: { x: { 'landing-gear.speed-brake': 'open' } } },
+    moves: { downwind: { 'landing-gear.lg-handle': 'dn', 'landing-gear.lights': 'landing' } },
+  };
+};
+const ilsScenario = (): Scenario => {
+  const F = ILS, T = F.T, config = T.course + 6, slowed = T.course + 46;
+  const nav: Look = { ehsi: 'ils', night: true }, tuned: Look = { ...nav, ils: 'mode' }, loc: Look = { ...nav, ils: 'loc' }, both: Look = { ...nav, ils: 'on', gear: true };
+  // Until a PLS mode is selected the EHSI shows the way to the field.
+  return {
+    initial: { ...recoveryStart(F, { ehsi: 'tacan', night: true }, { ...EHSI_ON, 'hud.ils-cues': 'none' }), ded: 'cni' },
+    after: {
+      tils: { ded: 'ils-tils' }, 'frq-field': { ded: 'ils-frq' }, 'crs-field': { ded: 'ils-crs' },
+      pls: { ...recoveryPages(F, 0, tuned), x: { 'ehsi.mode': 'nav-pls', 'hud.ils-cues': 'mode' } },
+      ...gearAfter(F, config, loc),
+    },
+    enter: { capture: { ded: 'ils-strg' } },
+    slew: [],
+    scans: [
+      flightScan('intercept', F, 0, T.turn, 8000, 'Watch the deviation bar start to move.', tuned),
+      flightScan('capture', F, T.turn, config, 8000, 'Watch the turn onto the localizer.', loc),
+      flightScan('slow', F, config, slowed, 8000, 'Watch the speed come back, level under the glideslope.', { ...both }),
+      flightScan('glide', F, slowed, T.glide + 8, 8000, 'Watch the glideslope bar come down to the marker.', both),
+      flightScan('approach', F, T.glide + 8, T.dh, 14000, 'Watch the lights come up out of the dark (speeded up).', both),
+      flightScan('decide', F, T.dh, T.flare, 5000, 'Watch the runway at the decision height.', both),
+      ...rolloutScans(F, { gear: true, night: true, ils: 'mode' }),
+    ],
+  };
+};
 // GBU-12 run-in: level at 15,000 ft (13,700 ft above the target) at 400 knots on a 030 heading, steerpoint 4 the depot's junction 10 NM ahead.
 const GBU_HUD = {
   'hud.altitude': 15000, 'hud.velocity': 400, 'hud.mach': 0.78, 'hud.heading': 30, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': 13700,
@@ -324,25 +419,9 @@ const SCENARIOS: Record<string, Scenario> = {
     },
     slew: [],
   },
-  landing: {
-    // On final, 300 ft up: gear down, speed brakes open, the landing light on.
-    initial: {
-      mfd: 'off', left: 'off', ded: 'off', ...landingPages(0),
-      x: { 'hud.screen': 'on', 'hud.ground': 'takeoff', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.slant-range-source': 'b', 'hud.gear-cues': 'down', 'landing-gear.speed-brake': 'open' },
-    },
-    after: { nws: { lit: landingPages(LD_T.nws, true).lit } },
-    slew: [],
-    scans: [
-      landingScan('approach', 0, LD_T.flare, 9000, 'Watch the runway come up and the marker stay on the threshold.'),
-      landingScan('flare', LD_T.flare, LD_T.touch - 0.5, 4000, 'Watch the marker move down the runway as the nose comes up.'),
-      landingScan('touchdown', LD_T.touch - 0.5, LD_T.touch + 1.5, 4000, 'Watch the main wheels touch.'),
-      landingScan('aerobrake', LD_T.touch + 1.5, LD_T.lower, 7000, 'Watch the speed fall with the nose held up.'),
-      landingScan('nose', LD_T.lower, LD_T.noseDown, 4000, 'Watch the horizon rise as the nose comes down.'),
-      landingScan('brakes', LD_T.noseDown, LD_T.speedbrake, 3000, 'Watch the speed fall under the wheel brakes.'),
-      landingScan('slow', LD_T.speedbrake, LD_T.nws, 6000, 'Watch the jet slow to taxi speed.'),
-      landingScan('exit', LD_T.nws, LD_T.end, 12000, 'Watch the jet roll to the turn and leave the runway (the long roll is speeded up).', true),
-    ],
-  },
+  'straight-in': straightScenario(),
+  'pattern-entry': patternScenario(),
+  'ils-landing': ilsScenario(),
   takeoff: {
     // Lined up on runway 13, brakes held, NWS engaged (the AR/NWS light), the HUD on in NAV, the engine at idle.
     initial: {
@@ -786,6 +865,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       artwork['left-mfd.display'] = renderMfdPage(mfdDisplay, 'display', aimFcr(frame));
     }
     dispatchEvent(new CustomEvent('cockpit:indicate', { detail: { pages, readings, cursors, artwork, lit: st.lit } }));
+    if (st.jet) root.querySelector('[data-pattern-jet]')?.setAttribute('transform', `translate(${st.jet[0].toFixed(0)} ${st.jet[1].toFixed(0)}) rotate(${st.jet[2].toFixed(1)})`);
   }
   const keyText = (k: string) => name(k).replace(/ (key|button)$/, '').replace(/ \/.*$/, '');
 
@@ -908,6 +988,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   function enterStep() {
     const e = sc.enter?.[stepId()];
     if (e) { apply(e); indicate(); }
+    const moved = sc.moves?.[stepId()];
+    if (moved) { Object.assign(pos, moved); setPositions(moved); }
     // A slew starts from its own place.
     const s = slews.find(x => x.step === stepId());
     if (s) st.cur = [...s.start];
