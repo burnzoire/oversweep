@@ -19,7 +19,7 @@ import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
-import { ccip, ccrp, groundOf, popup, toss, type Frame as StrikeFrame } from './procedure-strike';
+import { ccip, ccrp, groundOf, popup, studyFrame, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -30,11 +30,11 @@ import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
 interface Typing { keys: string[]; pages: string[] }
-interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
+interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string; ask?: { answer: number; right: string; wrong: string } }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
 /** `pod`: ms of pod warm-up left (-1 off); `cur`: the HAD cursor while it is slewed by hand (page units); the rest name pages. */
-interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number] }
-type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet'>>;
+interface State { /** What the briefing card sketch picks out. */ sketch?: string; /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number] }
+type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet' | 'sketch'>>;
 
 /**
  * What each procedure's steps do to the displays. `after`: the pages once a step's moves are made; `slew`: the step
@@ -761,6 +761,32 @@ Object.assign(SCENARIOS, {
   },
 } satisfies Record<string, Scenario>);
 
+// Reference points: the offset pop-up's country and figures, already loaded; each step changes what is looked at.
+const study = (vip = false, more: Pages = {}): Pages => flown(studyFrame(vip), { ...more, x: { ...more.x, 'hud.master-mode': vip ? 'vipcrp' : 'vrpcrp' } });
+const overhead = (designated: boolean, more: Pages = {}): Pages => flown(popup.frame(popup.rp, designated), { ...more, x: { ...more.x, 'hud.master-mode': 'vrpcrp' } });
+const QUIZ_VRP: Pages = study(false, { mfd: 'hsd-ref-tgt', ded: 'cni', sketch: 'quiz' });
+Object.assign(SCENARIOS, {
+  'reference-points': {
+    ground: groundOf,
+    initial: (() => { const p = study(false, { mfd: 'hsd-ref-tgt', ded: 'cni', sketch: 'plan' }); return { left: 'off', ...p, x: { ...BOMB_X, ...p.x }, r: { ...BOMB_HUD, ...p.r } }; })(),
+    after: {
+      'pup-page': { ded: 'pup-on' },
+      'oa-page-1': { ded: 'dest-dir' }, 'oa-page': { ded: 'oa1-elev-done' },
+      overfly: overhead(true),
+    },
+    enter: {
+      plan: { sketch: 'plan' }, tgt: { sketch: 'tgt' }, 'vrp-page': { sketch: 'vrp' }, 'vrp-look': { sketch: 'vrp' }, 'pup-page': { sketch: 'pup' }, 'oa-list': { sketch: 'oa' },
+      overfly: overhead(false, { mfd: 'hsd-ref-junction', ded: 'cni', sketch: 'shift' }),
+      'vip-page': { sketch: 'vip' },
+      'vip-view': study(true, { mfd: 'hsd-ref-vip', ded: 'vip-on', sketch: 'vip' }),
+      'quiz-hud': QUIZ_VRP,
+      'quiz-mode': { mfd: 'hsd-ref-vip', ded: 'vip-on', sketch: 'quiz' },
+      'quiz-card': QUIZ_VRP,
+    },
+    slew: [],
+  },
+} satisfies Record<string, Scenario>);
+
 let lastGround = { key: '', svg: '' };
 const cachedGround = (draw: (r: Record<string, number>) => string, r: Record<string, number>) => {
   const key = ['sg.x', 'sg.y', 'sg.h', 'sg.hdg', 'sg.roll', 'sg.pitch', 'sg.ridge', 'sg.since', 'sg.bomb', 'sg.bx', 'sg.by', 'sg.bz'].map(k => r[k]).join();
@@ -869,6 +895,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       artwork['left-mfd.display'] = renderMfdPage(mfdDisplay, 'display', aimFcr(frame));
     }
     dispatchEvent(new CustomEvent('cockpit:indicate', { detail: { pages, readings, cursors, artwork, lit: st.lit } }));
+    if (st.sketch) root.querySelector('[data-ref-sketch]')?.setAttribute('data-show', st.sketch);
     if (st.jet) root.querySelector('[data-pattern-jet]')?.setAttribute('transform', `translate(${st.jet[0].toFixed(0)} ${st.jet[1].toFixed(0)}) rotate(${st.jet[2].toFixed(1)})`);
   }
   const keyText = (k: string) => name(k).replace(/ (key|button)$/, '').replace(/ \/.*$/, '');
@@ -944,7 +971,9 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     else if (slewing()) say(`Steer the ${moved()} onto the ${sl().what ?? 'radar'}: press and drag on the RDR CURSOR switch.`);
     else if (dialing()) say(dialNow()!.ok.includes(dialAt()) ? `${dialNow()!.done} Check the indications, then continue.` : dialNow()!.prompt);
     else if (scanning) say(scanOf()?.prompt ?? 'Watch the HAD: each scan refines the position. Replay it or drag through it below.');
+    else if (s.ask) say('Pick an answer.');
     else say('Check the indications, then confirm.');
+    stepEls[step]?.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(b => { b.disabled = false; });
     showPad();
     indicate();
   }
@@ -1221,6 +1250,17 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     const next = pending(s)[0];
     say(t && typed < t.keys.length ? `Try again: press ${keyText(t.keys[typed])} (key ${typed + 1} of ${t.keys.length}).` : next ? `Try again: ${instruction(next)}.` : 'Not needed for this step.', true);
     indicate();
+  });
+
+  root.addEventListener('click', e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-answer]');
+    const ask = cfg.steps[step]?.ask;
+    if (!b || !ask || finished || !stepEls[step]?.contains(b)) return;
+    if (Number(b.dataset.answer) !== ask.answer) { say(ask.wrong, true); return; }
+    say(ask.right);
+    stepEls[step].querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(x => { x.disabled = true; });
+    const at = step;
+    later(2500, () => { if (step === at && !finished) go(step + 1); });
   });
 
   confirm.addEventListener('click', () => {

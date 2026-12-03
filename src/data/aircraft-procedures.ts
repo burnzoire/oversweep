@@ -12,6 +12,7 @@ import { twoCata, twoLines, twoSpot } from './cockpit/f16c/mfd-fcr-two';
 import { unguidedProcedures } from './aircraft-procedures-unguided';
 import { refuelProcedure } from './aircraft-procedures-refuel';
 import { recoveryProcedures } from './aircraft-procedures-recovery';
+import { referenceProcedure } from './aircraft-procedures-reference';
 
 export interface ProcedureStep {
   id: string;
@@ -52,7 +53,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'engine-start' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'air-refuelling';
+  model: 'engine-start' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'reference-points' | 'air-refuelling';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -1117,6 +1118,7 @@ procedures.push(takeoff);
 
 
 procedures.push(...unguidedProcedures);
+procedures.push(referenceProcedure);
 procedures.push(refuelProcedure);
 procedures.push(...recoveryProcedures);
 export const visibleProcedures = procedures.filter(p => p.status === 'public-preview' || reviewTrainers);

@@ -52,14 +52,16 @@ interface HsdState {
   sel: 3 | 26;
   /** Markpoint 26's position when stored (the cyan X shown). */
   mark: P | false;
-  /** Range scale (DEP): 30 or 60 NM. */
-  scale: 30 | 60;
+  /** Range scale (DEP), NM. */
+  scale: 15 | 30 | 60;
+  /** Another scenario's map in place of the markpoint one: its heading and route, the selected steerpoint solid (`square`: an initial point, p. 205). */
+  nav?: { heading: number; route: { p: P; selected?: boolean; square?: boolean }[] };
 }
 
 /** Where a map point is drawn: heading up about the ownship, at the range scale's px per NM. */
 const at = (s: HsdState, p: P): P => {
   const k = RINGS[2] / s.scale, dx = p[0] - s.jet[0], dy = p[1] - s.jet[1];
-  const a = (HSD_HEADING * Math.PI) / 180;
+  const a = ((s.nav?.heading ?? HSD_HEADING) * Math.PI) / 180;
   // Rotate the east/north offset so the heading points up the screen (screen y down).
   const rx = dx * Math.cos(a) - dy * Math.sin(a), ry = dx * Math.sin(a) + dy * Math.cos(a);
   return [OWN[0] + rx * k, OWN[1] - ry * k];
@@ -79,8 +81,8 @@ function labels(scale: number) {
 const RANGE_ARROWS = poly([[129, 192], [145, 208], [113, 208]], true) + poly([[113, 237], [145, 237], [129, 254]], true);
 
 /** The inner ring's cardinal marks (p. 359 item 6), turned with the heading. */
-function cardinals() {
-  const r = RINGS[0], n = -HSD_HEADING;
+function cardinals(heading: number) {
+  const r = RINGS[0], n = -heading;
   const tick = (deg: number, r0: number, r1: number) => poly([polar(OWN, deg, r0), polar(OWN, deg, r1)]);
   const marks = tick(n + 180, r - 6.5, r + 6.5) + tick(n + 90, r - 6, r) + tick(n - 90, r - 6, r);
   // North: a filled arrow from the ring outward, 15 px long, 8 px across its base.
@@ -115,16 +117,19 @@ function hsd(id: string, s: HsdState): Page {
   const words = labels(s.scale);
   let marks = RANGE_ARROWS, fills = '';
   const paths: NonNullable<Page['paths']> = [];
-  const card = cardinals();
+  const heading = s.nav?.heading ?? HSD_HEADING;
+  const card = cardinals(heading);
   paths.push({ d: RINGS.map(r => clipCircle(OWN, r)).join('') + card.marks, c: 'magenta' }, { d: card.fill, c: 'magenta', fill: true });
-  // Route 2 → 3 → 4, white; the selected steerpoint solid.
-  const route = [SPT[2], SPT[3], SPT[4]].map(p => at(s, p));
+  // The route, white; the selected steerpoint solid.
+  const points = s.nav?.route ?? ([2, 3, 4] as const).map(n => ({ p: SPT[n] as P, selected: n === s.sel, square: false }));
+  const route = points.map(q => at(s, q.p));
   marks += routeLine(route);
-  ([2, 3, 4] as const).forEach((n, i) => {
+  points.forEach((q, i) => {
     const p = route[i];
     if (!inBox(p)) return;
-    if (n === s.sel) fills += poly(Array.from({ length: 24 }, (_, j) => polar(p, j * 15, 6)), true);
-    else marks += clipCircle(p, 6);
+    const shape = q.square ? [45, 135, 225, 315].map(d => polar(p, d, 8)) : Array.from({ length: 24 }, (_, j) => polar(p, j * 15, 6));
+    if (q.selected) fills += poly(shape, true);
+    else marks += q.square ? poly(shape, true) : clipCircle(p, 6);
   });
   // Markpoint 26: a small cyan X (p. 205), sized as the X on the p. 358 figure (8 x 9 px).
   if (s.mark) {
@@ -134,8 +139,8 @@ function hsd(id: string, s: HsdState): Page {
   // Ownship (cyan).
   const [ox, oy] = OWN;
   paths.push({ d: poly([[ox, oy - 5], [ox, oy + 22]]) + poly([[ox - 12, oy], [ox + 11, oy]]) + poly([[ox - 4.5, oy + 18], [ox + 4.5, oy + 18]]), c: 'cyan' });
-  const target = s.sel === 26 && s.mark ? s.mark : SPT[3];
-  const rel = ((bearingRange(s.jet, target).brg - HSD_HEADING + 540) % 360) - 180;
+  const target = s.nav ? s.nav.route.find(q => q.selected)!.p : s.sel === 26 && s.mark ? s.mark : SPT[3];
+  const rel = ((bearingRange(s.jet, target).brg - heading + 540) % 360) - 180;
   paths.push({ d: reference(rel), c: 'cyan' });
   return { id, words, marks, fills, paths };
 }
@@ -150,7 +155,12 @@ export const hsdSpot = (s: HsdState, p: P, r = 12) => {
 /** A hint box in p. 230 pixels. */
 export const hsdBox = (x0: number, y0: number, x1: number, y1: number) => `#${[x0 - 329.5, y0 - 330, x1 - 329.5, y1 - 330].map(mmv).join(' ')}`;
 
-/** The states the markpoint procedure passes through. */
+/** The reference points scenario, NM east and north of its target: the road junction 4.2 NM west of it. */
+const REF_JUNCTION: P = [-4.2, 0];
+const VRP_PLAN = { heading: 90, route: [{ p: [-16, 3] as P }, { p: [0, 0] as P, selected: true }] };
+const VIP_PLAN = { heading: 90, route: [{ p: [-16, 3] as P }, { p: REF_JUNCTION, selected: true, square: true }] };
+
+/** The states the markpoint and reference points procedures pass through. */
 export const HSD_STATES = {
   'hsd-manual-start': { jet: MANUAL_JET, sel: 3, mark: false, scale: 60 },
   'hsd-manual-saved': { jet: MANUAL_JET, sel: 3, mark: MANUAL_CHECKPOINT, scale: 60 },
@@ -165,6 +175,9 @@ export const HSD_STATES = {
   'hsd-hud-marked': { jet: JET.start, sel: 3, mark: SPT.mark, scale: 60 },
   'hsd-hud-sel': { jet: JET.start, sel: 26, mark: SPT.mark, scale: 60 },
   'hsd-hud-30': { jet: JET.start, sel: 26, mark: SPT.mark, scale: 30 },
+  'hsd-ref-tgt': { jet: [-6.9, 0.2], sel: 3, mark: false, scale: 15, nav: VRP_PLAN },
+  'hsd-ref-junction': { jet: REF_JUNCTION, sel: 3, mark: false, scale: 15, nav: VRP_PLAN },
+  'hsd-ref-vip': { jet: [-6.9, 0.2], sel: 3, mark: false, scale: 15, nav: VIP_PLAN },
 } satisfies Record<string, HsdState>;
 export const hsdPages: Page[] = Object.entries(HSD_STATES).map(([id, s]) => hsd(id, s as HsdState));
 export const hsdPageLabels: Record<keyof typeof HSD_STATES, string> = {
@@ -180,4 +193,7 @@ export const hsdPageLabels: Record<keyof typeof HSD_STATES, string> = {
   'hsd-hud-marked': 'HSD: markpoint 26 stored 4 NM ahead (cyan X)',
   'hsd-hud-sel': 'HSD: markpoint 26 selected, 4 NM ahead, steerpoint 3 hollow',
   'hsd-hud-30': 'HSD (30 NM, depressed): markpoint 26 selected, 4 NM ahead',
+  'hsd-ref-tgt': 'HSD (15 NM, depressed): steerpoint 4, the target, selected ahead',
+  'hsd-ref-junction': 'HSD: over the road junction, steerpoint 4 ahead',
+  'hsd-ref-vip': 'HSD (15 NM, depressed): initial point steerpoint 3 selected, drawn as a square',
 };

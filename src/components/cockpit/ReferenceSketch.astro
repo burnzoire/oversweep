@@ -1,0 +1,69 @@
+---
+// The reference points scenario seen from above, target to the right (east). Units: feet from the target.
+// The same figures as the offset pop-up's briefing card (`aircraft-procedures-unguided.ts`); the ridge is illustrative.
+const JET = { x: -41800, y: -1200 }, VRP = -25500, PUP = -20500, OA = { x: -14000, y: 490 };
+const MARKS = [
+  { id: 'vrp', letter: 'A', x: VRP, y: 0, name: 'Road junction' },
+  { id: 'pup', letter: 'B', x: PUP, y: 0, name: 'Pull-up point' },
+  { id: 'oa', letter: 'C', x: OA.x, y: OA.y, name: 'Hilltop' },
+  { id: 'tgt', letter: 'D', x: 0, y: 0, name: 'Fuel depot' },
+];
+const MEASURES = [
+  { id: 'vrp', from: 0, to: VRP, y: 8200, text: 'VRP: 270°, 25,500 ft from the target' },
+  { id: 'pup', from: 0, to: PUP, y: 5600, text: 'PUP: 270°, 20,500 ft' },
+  { id: 'oa', from: 0, to: OA.x, y: 3000, text: 'OA1: 268°, 14,000 ft' },
+  { id: 'vip', from: VRP, to: 0, y: 8200, text: 'VIP: target 090°, 4.2 NM from the junction' },
+];
+---
+<figure class="ref-sketch" data-ref-sketch data-show="plan">
+  <svg viewBox="-45500 -6200 49500 17200" role="img" aria-label="Briefing card sketch seen from above: from west to east the road junction, the pull-up point, a hilltop on the ridge, and the fuel depot, each measured from the depot">
+    <path class="ridge" d="M-17000 -5600C-13000 -2800 -16500 -600 -14200 1200S-10500 4200 -12500 6600L-8200 6600C-6600 3800 -9800 1400 -8800 -800S-8200 -3800 -11800 -5600Z" />
+    <line class="run" x1={JET.x} y1={JET.y} x2={PUP} y2="0" />
+    <path class="jet" transform={`translate(${JET.x} ${JET.y})`} d="M1100 0L-600 740L-250 0L-600 -740Z" />
+    {MEASURES.map(m => <g class="measure" data-measure={m.id}>
+      <path d={`M${m.from} 0V${m.y + 350}M${m.to} 0V${m.y + 350}M${m.from} ${m.y}H${m.to}M${m.to + Math.sign(m.from - m.to) * 800} ${m.y - 450}L${m.to} ${m.y}L${m.to + Math.sign(m.from - m.to) * 800} ${m.y + 450}`} />
+      <text x={(m.from + m.to) / 2} y={m.y - 450} text-anchor="middle">{m.text}</text>
+    </g>)}
+    {MARKS.map(m => <g class="mark" data-mark={m.id} transform={`translate(${m.x} ${m.y})`}>
+      <circle class="halo" r="1700" />
+      {m.id === 'vrp' && <path d="M0 -800L800 0L0 800L-800 0Z" />}
+      {m.id === 'pup' && <circle r="750" />}
+      {m.id === 'oa' && <path d="M0 -900L850 620L-850 620Z" />}
+      {m.id === 'tgt' && <path d="M-750 -750H750V750H-750Z" />}
+      <text class="name" y={m.id === 'pup' ? 2300 : m.id === 'oa' ? -2300 : -1900} text-anchor="middle">{m.name}</text>
+      <text class="letter" y="-1900" text-anchor="middle">{m.letter}</text>
+    </g>)}
+    <text class="north" x="-45000" y="-4600">North up · run-in heading 090°</text>
+  </svg>
+  <figcaption>The briefing card, drawn from planning figures. It is not a cockpit display. Not to scale in height; figures are made up.</figcaption>
+</figure>
+<style>
+.ref-sketch{width:100%;max-width:56rem;margin:0;justify-self:center}
+svg{display:block;width:100%;height:auto;border:1px solid var(--color-border);background:var(--color-page)}
+text{fill:var(--color-text);font-size:1150px}
+.north{fill:var(--color-muted);font-size:1000px}
+.ridge{fill:var(--color-muted);opacity:.22}
+.run{stroke:currentColor;stroke-width:150;stroke-dasharray:700 450}
+.jet{fill:var(--color-text)}
+.mark path,.mark circle:not(.halo){fill:var(--color-page);stroke:currentColor;stroke-width:220}
+.halo{fill:none;stroke:#1f6fd6;stroke-width:380;visibility:hidden}
+.measure{visibility:hidden}
+.measure path{fill:none;stroke:#1f6fd6;stroke-width:200}
+.measure text{font-size:1050px}
+.letter{visibility:hidden;font-weight:700;font-size:1500px}
+[data-show="tgt"] [data-mark="tgt"] .halo,
+[data-show="vrp"] [data-mark="vrp"] .halo,
+[data-show="pup"] [data-mark="pup"] .halo,
+[data-show="oa"] [data-mark="oa"] .halo,
+[data-show="shift"] .halo,
+[data-show="vip"] [data-mark="vrp"] .halo,
+[data-show="vrp"] [data-measure="vrp"],
+[data-show="pup"] [data-measure="pup"],
+[data-show="oa"] [data-measure="oa"],
+[data-show="vip"] [data-measure="vip"]{visibility:visible}
+[data-show="vip"] [data-mark="oa"]{display:none}
+[data-show="quiz"] .name{visibility:hidden}
+[data-show="quiz"] .letter{visibility:visible}
+figcaption{margin-top:.25rem;font-size:.8rem;color:var(--color-muted)}
+@media (max-width:600px){text,.measure text,.north{font-size:1600px}.measure text{font-size:1400px}.letter{font-size:2000px}}
+</style>

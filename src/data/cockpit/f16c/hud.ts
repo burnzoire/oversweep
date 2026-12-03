@@ -394,12 +394,13 @@ harmCues.pages.push(...CCIP_CUES);
  * Pop-up attack cues (guide pp. 343-346, 349): the pull-up point circle, the offset aimpoint triangle that marks the pull-down point,
  * and the target designator box over the target, each `[right of, below the boresight cross]` in degrees. Sizes and shapes are assumed.
  */
-export interface PopCue { id: string; pup?: [number, number]; /** The pull-up point circle is off the glass: drawn on its edge with a cross over it. */ pupEdge?: boolean; oa?: [number, number]; td?: [number, number]; /** The steering line, degrees right of the marker, with the solution cue at `ttr` seconds to release and a locator line number `tll`. */ sl?: number; ttr?: number; tll?: string }
+export interface PopCue { id: string; /** The reference or initial point's diamond. */ rp?: [number, number]; pup?: [number, number]; /** The pull-up point circle is off the glass: drawn on its edge with a cross over it. */ pupEdge?: boolean; oa?: [number, number]; td?: [number, number]; /** The steering line, degrees right of the marker, with the solution cue at `ttr` seconds to release and a locator line number `tll`. */ sl?: number; ttr?: number; tll?: string }
 export function popCue(o: PopCue) {
   const at = ([az, dn]: [number, number]): [number, number] => [B[0] + az * DEG, B[1] + dn * DEG];
   const line = o.sl === undefined ? undefined : ccrpCue({ id: o.id, sl: o.sl, ttr: o.ttr ?? 40, tll: o.tll });
   const cross = (([x, y]) => rel([[x - 6, y - 6], [x + 6, y + 6]], false) + rel([[x + 6, y - 6], [x - 6, y + 6]], false))(o.pup ? at(o.pup) : [0, 0]);
   const art = (line?.art ?? '') + (o.pup ? ringAt(at(o.pup), 7, 24) + (o.pupEdge ? cross : '') : '') +
+    (o.rp ? (([x, y]) => rel([[x, y - 9], [x + 9, y], [x, y + 9], [x - 9, y]]))(at(o.rp)) : '') +
     (o.oa ? (([x, y]) => rel([[x, y - 8], [x + 7, y + 5], [x - 7, y + 5]]))(at(o.oa)) : '') +
     (o.td ? (([x, y]) => rel([[x - 8, y - 8], [x + 8, y - 8], [x + 8, y + 8], [x - 8, y + 8]]))(at(o.td)) : '');
   return { id: o.id, art, texts: line?.texts ?? [], keepHeading: true };
@@ -413,7 +414,7 @@ export const POP_CUES = [
   popCue({ id: 'pop-final', td: [0, 6.5], sl: 2.4 }),
 ];
 harmCues.pages.push(...POP_CUES);
-const MODES = ['NAV', 'CCIP', 'CCRP', 'DTOS', 'LADD', 'MAN', 'VIS', 'PRE', 'BORE', 'STRF', 'HARM', 'HTS', 'AAM', 'MSL', 'DGFT', 'MRM', 'SRM', 'HOB', 'EEGS', 'JETT'];
+const MODES = ['NAV', 'CCIP', 'CCRP', 'DTOS', 'LADD', 'MAN', 'VIS', 'PRE', 'BORE', 'STRF', 'HARM', 'HTS', 'AAM', 'MSL', 'DGFT', 'MRM', 'SRM', 'HOB', 'EEGS', 'JETT', 'VRPCRP', 'VIPCRP'];
 const num = (id: string, name: string, unit: string, rest: number, range: [number, number, number], description: string) =>
   ({ id, name, type: 'display' as const, unit, rest, range, description, source: src });
 const word = (id: string, name: string, pages: { id: string; label: string }[], restPage: string, description: string) =>
