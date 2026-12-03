@@ -54,8 +54,8 @@ interface HsdState {
   mark: P | false;
   /** Range scale (DEP), NM. */
   scale: 15 | 30 | 60;
-  /** Another scenario's map in place of the markpoint one: its heading and route, the selected steerpoint solid (`square`: an initial point, p. 205). */
-  nav?: { heading: number; route: { p: P; selected?: boolean; square?: boolean }[] };
+  /** Another scenario's map in place of the markpoint one: its heading and route, the selected steerpoint solid; `type` as planned (p. 205). */
+  nav?: { heading: number; route: { p: P; selected?: boolean; type?: 'ip' | 'tgt' }[] };
 }
 
 /** Where a map point is drawn: heading up about the ownship, at the range scale's px per NM. */
@@ -78,7 +78,9 @@ function labels(scale: number) {
     w('SWAP', 186, 538.5), w('SMS', 259, 538.5), w('HSD', 332, 538.5, undefined, true), w('TGP', 405, 538.5), w('DCLT', 477.5, 538.5),
   ];
 }
-const RANGE_ARROWS = poly([[129, 192], [145, 208], [113, 208]], true) + poly([[113, 237], [145, 237], [129, 254]], true);
+const RANGE_UP = poly([[129, 192], [145, 208], [113, 208]], true);
+/** The lowest depressed scale, 15 NM, has no down arrow (p. 359). */
+const RANGE_ARROWS = RANGE_UP + poly([[113, 237], [145, 237], [129, 254]], true);
 
 /** The inner ring's cardinal marks (p. 359 item 6), turned with the heading. */
 function cardinals(heading: number) {
@@ -115,21 +117,22 @@ function reference(rel: number) {
 
 function hsd(id: string, s: HsdState): Page {
   const words = labels(s.scale);
-  let marks = RANGE_ARROWS, fills = '';
+  let marks = s.scale === 15 ? RANGE_UP : RANGE_ARROWS, fills = '';
   const paths: NonNullable<Page['paths']> = [];
   const heading = s.nav?.heading ?? HSD_HEADING;
   const card = cardinals(heading);
   paths.push({ d: RINGS.map(r => clipCircle(OWN, r)).join('') + card.marks, c: 'magenta' }, { d: card.fill, c: 'magenta', fill: true });
   // The route, white; the selected steerpoint solid.
-  const points = s.nav?.route ?? ([2, 3, 4] as const).map(n => ({ p: SPT[n] as P, selected: n === s.sel, square: false }));
+  const points = s.nav?.route ?? ([2, 3, 4] as const).map(n => ({ p: SPT[n] as P, selected: n === s.sel, type: undefined }));
   const route = points.map(q => at(s, q.p));
   marks += routeLine(route);
   points.forEach((q, i) => {
     const p = route[i];
     if (!inBox(p)) return;
-    const shape = q.square ? [45, 135, 225, 315].map(d => polar(p, d, 8)) : Array.from({ length: 24 }, (_, j) => polar(p, j * 15, 6));
+    const corners = q.type === 'ip' ? [45, 135, 225, 315] : q.type === 'tgt' ? [0, 120, 240] : undefined;
+    const shape = corners ? corners.map(d => polar(p, d, 8)) : Array.from({ length: 24 }, (_, j) => polar(p, j * 15, 6));
     if (q.selected) fills += poly(shape, true);
-    else marks += q.square ? poly(shape, true) : clipCircle(p, 6);
+    else marks += corners ? poly(shape, true) : clipCircle(p, 6);
   });
   // Markpoint 26: a small cyan X (p. 205), sized as the X on the p. 358 figure (8 x 9 px).
   if (s.mark) {
@@ -157,8 +160,8 @@ export const hsdBox = (x0: number, y0: number, x1: number, y1: number) => `#${[x
 
 /** The reference points scenario, NM east and north of its target: the road junction 4.2 NM west of it. */
 const REF_JUNCTION: P = [-4.2, 0];
-const VRP_PLAN = { heading: 90, route: [{ p: [-16, 3] as P }, { p: [0, 0] as P, selected: true }] };
-const VIP_PLAN = { heading: 90, route: [{ p: [-16, 3] as P }, { p: REF_JUNCTION, selected: true, square: true }] };
+const VRP_PLAN = { heading: 90, route: [{ p: [-16, 3] as P }, { p: [0, 0] as P, selected: true, type: 'tgt' as const }] };
+const VIP_PLAN = { heading: 90, route: [{ p: [-16, 3] as P }, { p: REF_JUNCTION, selected: true, type: 'ip' as const }] };
 
 /** The states the markpoint and reference points procedures pass through. */
 export const HSD_STATES = {

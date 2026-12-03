@@ -31,6 +31,12 @@ test('the study view shows all four symbols apart, where the steps’ highlights
   at.forEach((p, i) => at.slice(i + 1).forEach(q => assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 24, 'symbols stand apart')));
 });
 
+test('the VRP view is on the target steerpoint and the VIP view on the initial point', { skip }, async () => {
+  const { studyFrame } = await import('../src/scripts/procedure-strike.ts');
+  assert.equal(studyFrame(false).r['hud.steerpoint'], 4);
+  assert.equal(studyFrame(true).r['hud.steerpoint'], 3);
+});
+
 test('every page the steps open exists, and the questions have an answer', { skip }, async () => {
   const { referenceProcedure } = await import('../src/data/aircraft-procedures-reference.ts');
   const { ded } = await import('../src/data/cockpit/f16c/ded.ts');

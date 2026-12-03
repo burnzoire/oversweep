@@ -162,16 +162,18 @@ export const POP_ROAD = POP_RP;
 
 // ---- Reference points: a study view of the same country from 1,200 ft, left of the run-in, so the symbols stand apart. ----
 const STUDY = makePath({ start: { x: -600, y: -40500, h: 1200, hdg: 0, gam: 0, roll: 0, v: 810 }, gam: [[0, 0]], roll: [[0, 0]] })(0);
+/** Offset aimpoint 1 as its DEST page gives it: 268°, 14,000 ft from the target, on a run-in of 090°. */
+const STUDY_OA: [number, number] = [14000 * Math.sin(2 * Math.PI / 180), -14000 * Math.cos(2 * Math.PI / 180)];
 /** Where the study view draws each symbol: the planned point, off the ground by the navigation error. `vip`: the road junction is the steerpoint. */
 export const studySymbols = () => {
   const fl = STUDY, pitch = fl.gam + fl.aoa, sym = ([x, y]: [number, number]) => onHud(fl, pitch, [x + POP_ERR[0], y + POP_ERR[1], 0])!;
-  return { rp: sym(POP_RP), pup: sym([0, -20500]), oa: sym(OA), tgt: sym([0, 0]), sl: steeringLine(fl, [POP_ERR[0], POP_ERR[1]]) };
+  return { rp: sym(POP_RP), pup: sym([0, -20500]), oa: sym(STUDY_OA), tgt: sym([0, 0]), sl: steeringLine(fl, [POP_ERR[0], POP_ERR[1]]) };
 };
 export const studyFrame = (vip = false): Frame => {
   const { rp, pup, oa, tgt, sl } = studySymbols();
-  const toRp = Math.hypot(STUDY.x - POP_RP[0], STUDY.y - POP_RP[1]);
+  const [sx, sy] = vip ? POP_RP : [0, 0], to = Math.hypot(STUDY.x - sx, STUDY.y - sy);
   const cue = popCue({ id: 'pop-run', sl, ttr: 40, rp, pup, td: tgt, ...(vip ? {} : { oa }) });
-  const extra: Record<string, number> = vip ? { 'hud.steerpoint': 3, 'hud.slant-range': +(Math.hypot(toRp, STUDY.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(toRp / 6076.12) } : {};
+  const extra = { 'hud.steerpoint': vip ? 3 : 4, 'hud.slant-range': +(Math.hypot(to, STUDY.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(to / 6076.12), 'hud.ttg': Math.round(to / STUDY.v) };
   return frame(readings(STUDY, 90, true, { 'hud.alow': 200, ...extra }), cue, 'pop-toss');
 };
 

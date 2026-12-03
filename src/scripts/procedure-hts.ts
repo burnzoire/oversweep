@@ -780,7 +780,7 @@ Object.assign(SCENARIOS, {
       'vip-page': { sketch: 'vip' },
       'vip-view': study(true, { mfd: 'hsd-ref-vip', ded: 'vip-on', sketch: 'vip' }),
       'quiz-hud': QUIZ_VRP,
-      'quiz-mode': { mfd: 'hsd-ref-vip', ded: 'vip-on', sketch: 'quiz' },
+      'quiz-mode': study(true, { mfd: 'hsd-ref-vip', ded: 'vip-on', sketch: 'quiz' }),
       'quiz-card': QUIZ_VRP,
     },
     slew: [],
