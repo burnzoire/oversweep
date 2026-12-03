@@ -48,4 +48,11 @@ Independent Aviation SME agent review of `cc895924` (2026-12-04): blocked, two f
 | B1 VRP questions showed steerpoint 3 in the HUD | The VRP view sets steerpoint 4, with its range and time; tested |
 | B2 HSD shape taught as showing the VIP/VRP role | Explained as the planned type (p. 303); steerpoint 4 drawn as a triangle |
 
-Also taken up: no down arrow at 15 NM, the HUD as sensor of interest for the overfly, the offset aimpoint triangle at its figures, the VIP pull-up point figures and wording. The fixed head has not been re-reviewed.
+Also taken up: no down arrow at 15 NM, the HUD as sensor of interest for the overfly, the offset aimpoint triangle at its figures, the VIP pull-up point figures and wording. Re-review of `1c77d0fc` (2026-12-04): ready, no blockers, four non-blocking findings. The changes below were made afterwards and checked locally; they have not had an SME review.
+
+| Finding | Resolution |
+| --- | --- |
+| N1 The modelled road junction was off the planned reference point | Two roads now cross at it |
+| N2 The overfly view kept the earlier time-to-go | Set to 31 s |
+| N3 The offset aimpoint triangle and modelled hill differ | Unchanged; see assumptions |
+| N4 DEST access page | p. 214 added to the step; the HSD shape statement stays an inference from pp. 205 and 303 |

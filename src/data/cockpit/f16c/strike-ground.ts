@@ -36,7 +36,9 @@ const road = (pts: [number, number][], w: number, fill = '#6d6a64') => roads.pus
 road([[2200, -80000], [2600, -50000], [1900, -30000], [2300, -12000], [1800, -3000], [2000, 8000]], 34);
 road([[-14000, -4200], [-6000, -3900], [0, -4000], [6000, -4300], [14000, -4100]], 30);
 road([[2000, -3000], [900, -1200], [0, -300]], 18, '#8f7f5e');
-road([[-14000, -25000], [-5000, -26500], [2400, -24500], [14000, -26000]], 28);
+// The two roads cross at the reference point the pop-up and reference points procedures plan, 25,500 ft short of the target.
+road([[-14000, -25000], [-5000, -26500], [0, -25500], [2400, -24500], [14000, -26000]], 44, '#aaa598');
+road([[-5200, -40000], [-2900, -33000], [0, -25500], [900, -21500], [2144, -19000]], 44, '#aaa598');
 road([[-5000, -9500], [-3500, -9000], [-3500, -6000]], 14, '#8f7f5e');
 
 const box = (x: number, y: number, w: number, l: number, h: number, fill: string, roof: string, kind: Solid['kind'] = 'house') => solids.push({ x, y, kind, w, l, h, fill, roof });

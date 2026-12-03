@@ -763,7 +763,7 @@ Object.assign(SCENARIOS, {
 
 // Reference points: the offset pop-up's country and figures, already loaded; each step changes what is looked at.
 const study = (vip = false, more: Pages = {}): Pages => flown(studyFrame(vip), { ...more, x: { ...more.x, 'hud.master-mode': vip ? 'vipcrp' : 'vrpcrp' } });
-const overhead = (designated: boolean, more: Pages = {}): Pages => flown(popup.frame(popup.rp, designated), { ...more, x: { ...more.x, 'hud.master-mode': 'vrpcrp' } });
+const overhead = (designated: boolean, more: Pages = {}): Pages => flown(popup.frame(popup.rp, designated), { ...more, x: { ...more.x, 'hud.master-mode': 'vrpcrp' }, r: { ...more.r, 'hud.ttg': 31 } });
 const QUIZ_VRP: Pages = study(false, { mfd: 'hsd-ref-tgt', ded: 'cni', sketch: 'quiz' });
 Object.assign(SCENARIOS, {
   'reference-points': {

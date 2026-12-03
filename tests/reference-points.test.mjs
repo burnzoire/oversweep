@@ -37,6 +37,11 @@ test('the VRP view is on the target steerpoint and the VIP view on the initial p
   assert.equal(studyFrame(true).r['hud.steerpoint'], 3);
 });
 
+test('two roads cross at the planned reference point', { skip }, async () => {
+  const { roads } = await import('../src/data/cockpit/f16c/strike-ground.ts');
+  assert.equal(roads.filter(r => r.pts.some(([x, y]) => x === 0 && y === -25500)).length, 2);
+});
+
 test('every page the steps open exists, and the questions have an answer', { skip }, async () => {
   const { referenceProcedure } = await import('../src/data/aircraft-procedures-reference.ts');
   const { ded } = await import('../src/data/cockpit/f16c/ded.ts');

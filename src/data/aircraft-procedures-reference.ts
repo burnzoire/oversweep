@@ -61,7 +61,7 @@ export const referenceProcedure: AircraftProcedure = {
     { id: 'oa-list', section: 'Offset aimpoint', title: 'Open the DEST pages', control: 'ICP, LIST then 1',
       action: 'Press LIST, then 1 (DEST).',
       expect: 'The first DEST page, for steerpoint 4. Offset aimpoints belong to a steerpoint, not to VRP mode, so they live here.',
-      evidence: G + ' 213, 339', panels: ['icp', 'ded'], type: { keys: ['icp.list', 'icp.key-1'], pages: ['list', 'dest-utm'] } },
+      evidence: G + ' 213–214, 339', panels: ['icp', 'ded'], type: { keys: ['icp.list', 'icp.key-1'], pages: ['list', 'dest-utm'] } },
     { id: 'oa-page', section: 'Offset aimpoint', title: 'Read offset aimpoint 1', control: 'ICP DCS switch, SEQ twice',
       action: 'Move the DCS switch to SEQ twice, then find the {{triangle|0}} on the HUD.',
       expect: 'DEST OA1 for steerpoint 4: 14,000 ft at 268.0°, elevation 1,500 ft. The triangle marks that hilltop; this plan pulls down there.',
