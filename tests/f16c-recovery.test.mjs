@@ -87,6 +87,17 @@ test('the glide path is joined gently from level flight', { skip }, async () => 
   }
 });
 
+test('the country drawn round the field keeps clear of the runway and the approaches', { skip }, async () => {
+  const { HIGHWAYS, TOWNS, along, height, townPoints } = await import('../src/data/cockpit/f16c/coast-country.ts');
+  const onField = ([u, v]) => u > -4000 && u < 9500 && Math.abs(v) < 900;
+  assert.ok(!HIGHWAYS.flatMap(road => along(road, 100)).some(onField), 'no road over the runway or approach lights');
+  let s = 1;
+  const rand = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  assert.ok(!TOWNS.flatMap(t => townPoints(t, 2000, rand)).some(onField), 'no houses on the field');
+  for (let n = -60000; n <= 90000; n += 3000) assert.equal(height(n, 14000), 0, 'flat along the coast');
+  assert.ok(Math.max(...Array.from({ length: 40 }, (_, i) => height(i * 3000 - 60000, 70000))) > 3000, 'mountains inland');
+});
+
 test('the AoA indexer lights follow the guide\u2019s bands', { skip }, async () => {
   const { indexerLight } = await load();
   assert.deepEqual([11, 11.1, 13.9, 14].map(indexerLight), ['low', 'optimal', 'optimal', 'high']);

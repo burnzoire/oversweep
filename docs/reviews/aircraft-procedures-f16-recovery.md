@@ -37,7 +37,7 @@ Batumi data (runway 13 heading 124, TACAN 16X BTM, ILS 110.30 runway 13) is the 
 - On the night ILS the bars and steering circle are removed from the flare on, for a clear view of the runway; the guide removes only the bars, by Un-cage (p. 249).
 - 145 KCAS on speed, decelerations, taxi speeds, the turn off and the flare shape.
 - HUD ILS symbols are drawn from the p. 248 figure; how far the bars and steering circle move per degree is not given. The circle commands level flight under the glideslope until the glideslope bar is within 0.15° of the marker, and left and right only without the glideslope. Left and right it stands off by the bank still to be put on, calling for it 1.5 seconds before the drawn turn. The glideslope bar does not turn with bank. Flashing of AL below the setting is not drawn.
-- The coast off runway 13 is a straight line; approach lights and town lights at night are generic. No terrain is drawn.
+- The coast off runway 13 is a straight line. The mountains inland, the highways, the town, the village, fields and houses and all night lights are generic, not mapped (`coast-country.ts`), and the day view is drawn in very clear air with a paler runway, a pale outline a few pixels wide at any range and darker grass round it, so that it can be seen from the start of the final approach.
 - The gear-down HUD symbols (2.5° line, AoA bracket) are measured off the p. 152 figure; how the bracket looks on the ground is not shown in the guide.
 - Throttle movements other than the speed brake switch are explained confirms. In the overhead nothing is operated: the gear handle and light switch move by themselves.
 - AoA indexer panel: scale assumed from the AR status / NWS indicator; the dimming lever has two drawn positions.
