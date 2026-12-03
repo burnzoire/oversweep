@@ -156,7 +156,8 @@ const runway = once(() => {
 
 function takeoff(s: Spec<'takeoff'>, box: Box): Shot {
   const w = runway('');
-  attitude(w.camera, v3(...rw([s.u, 0]), s.eye), 0, s.pitch);
+  // The HUD's horizon bar moves by the angle, the flat projection by its tangent: pitched so the two meet.
+  attitude(w.camera, v3(...rw([s.u, 0]), s.eye), 0, Math.atan(s.pitch * RAD) / RAD);
   frame(w.camera, HUD_F, box, 1, FAR);
   return w;
 }

@@ -3,7 +3,7 @@ import { tracer } from '../trace.ts';
 import { FRAME, hadBottom } from './mfd-had.ts';
 import { TGP_VIDEO_RUNWAY, TGP_VIDEO_SA11, TGP_VIDEO_SA6, TGP_VIDEO_STPT } from './tgp-video.ts';
 import { IR, underIn, TGP_IR_B, TGP_IR_T } from './maverick-video.ts';
-import { FOV, GLASS, STEERPOINT, TARGET, jetAt, laserSpot, podPoint, skyScene, tgpScene, type P3, type PodView, type SceneOptions, type Sensor } from './tgp-scene.ts';
+import { FOV, GLASS, STEERPOINT, TARGET, VEHICLES, jetAt, laserSpot, podPoint, skyScene, tgpScene, type P3, type PodView, type SceneOptions, type Sensor } from './tgp-scene.ts';
 
 /**
  * F-16C Targeting Pod (TGP) MFD format, A-G mode, for the shared MFD (`mfd.ts`). Traced from the guide's p. 495
@@ -338,7 +338,7 @@ const V = {
 const T0: Tg = { view: V.slave, soi: false, spi: 'stpt', range: 'E10.0', nm: 10 };
 const TK = (view: PodView, over: Partial<Tg> = {}): Tg => ({ view, soi: true, spi: 'target', range: 'T10.0', nm: 10, trackMode: 'POINT', cz: true, ...over });
 /** Two vehicles in the yard besides the bowser, for the multi-target boxes. */
-const YARD: P3[] = [[20, 60, 4], [62, 20, 4], [95, 52, 4]];
+const YARD: P3[] = VEHICLES.filter(v => v.kind !== 'car').map(v => [...v.at, 4]);
 /** The zoom knob's positions (MAN RNG, p. 87): 0 to 100 percent of travel is 1x to 4x. */
 const ZOOM_POS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 const withBase = (id: string, over: Partial<Page>, base: Page = tgPage('x', TK(V.narrow))): Page => ({ ...base, id, ...over });

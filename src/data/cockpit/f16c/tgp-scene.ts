@@ -86,10 +86,14 @@ export interface SceneOptions {
   aftermath?: Aftermath; since?: number;
 }
 
+/** The pages set the picture a little off the glass's centre (the crosshairs'), so it is drawn that much past the glass. */
+const OFF_CENTRE = 0.7;
+const over = (half: number): [number, number, number, number] => [-half - OFF_CENTRE, -half - OFF_CENTRE, 2 * (half + OFF_CENTRE), 2 * (half + OFF_CENTRE)];
+
 /** The depot's picture over the glass, or over `span` glasses where it is slewed under the crosshairs. */
 export const tgpScene = (view: PodView, opts: SceneOptions = {}, sensor: Sensor = 'whot', span = 1, digital = 1) => worldSlot(
   { k: 'depot', jet: view.jet, aim: view.aim, fov: view.fov, sensor, aftermath: opts.aftermath ?? 'none', since: +(opts.since ?? 0).toFixed(2), ...(digital > 1 ? { digital } : {}) },
-  [-GLASS * span, -GLASS * span, 2 * GLASS * span, 2 * GLASS * span],
+  over(GLASS * span),
 );
 
 /** The laser spot on the target: a bright star with a halo, `at` in glass mm about the crosshairs. */
@@ -99,4 +103,4 @@ export const laserSpot = ([x, y]: [number, number]) =>
 
 /** An aircraft seen through the pod's air-to-air mode, `at` from the crosshairs in glass mm, at `range` NM. Illustrative. */
 export const skyScene = (opts: { fov: number; range: number; at?: [number, number]; sensor?: Sensor }) =>
-  worldSlot({ k: 'air', fov: opts.fov, range: opts.range, at: opts.at ?? [0, 0], sensor: opts.sensor ?? 'whot' }, [-GLASS, -GLASS, 2 * GLASS, 2 * GLASS]);
+  worldSlot({ k: 'air', fov: opts.fov, range: opts.range, at: opts.at ?? [0, 0], sensor: opts.sensor ?? 'whot' }, over(GLASS));

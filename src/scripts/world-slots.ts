@@ -21,7 +21,10 @@ interface Wanted { slot: SVGGElement; spec: WorldSpec; box: [number, number, num
 
 function shown(slot: Element, svg: SVGSVGElement) {
   for (let el: Element | null = slot; el && el !== svg; el = el.parentElement) if (el.getAttribute('display') === 'none') return false;
-  return svg.getClientRects().length > 0;
+  if (document.hidden || !svg.getClientRects().length) return false;
+  // On screen, or near enough to be there with the next scroll.
+  const { top, bottom } = svg.getBoundingClientRect();
+  return bottom > -innerHeight / 2 && top < innerHeight * 1.5;
 }
 
 function wanted(slot: SVGGElement): Wanted | undefined {
@@ -34,7 +37,7 @@ function wanted(slot: SVGGElement): Wanted | undefined {
   // Sharp at the size it is seen, in steps so a resize does not redraw at every pixel.
   const px = box[2] * Math.hypot(m.a, m.b) * Math.min(devicePixelRatio, 2);
   const sharp = Math.max(256, Math.min(1536, Math.ceil(px / 256) * 256));
-  const width = spec.k === 'depot' && spec.digital ? Math.max(128, Math.round(sharp / spec.digital)) : sharp;
+  const width = spec.k === 'depot' && spec.digital ? Math.round(sharp / spec.digital) : sharp;
   const id = drawingIds.get(svg) ?? (drawingIds.set(svg, ++drawings), drawings);
   const kind = spec.k === 'still' ? spec.id : spec.k;
   // A picture-in-picture is the same kind of view at another scale, and must not stand in for the main one.
@@ -130,5 +133,7 @@ export function watchWorlds() {
   };
   new MutationObserver(soon).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['display', 'hidden', 'class', 'style', 'open', 'data-ready'] });
   addEventListener('resize', soon);
+  addEventListener('scroll', soon, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', soon);
   soon();
 }
