@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { HUD_F, type P3, type WorldSpec } from '../../data/cockpit/world';
 import { AERODROME as STRIP_FIELD, APRON, BUILDINGS, FIELDS as TAKEOFF_FIELDS, NUMBERS, RUNWAY, TAXIWAYS, TAXI_LIGHTS, VEHICLES } from '../../data/cockpit/f16c/takeoff-ground';
+import { HIGHWAYS, TOWNS, along, fromCoast, height, townPoints } from '../../data/cockpit/f16c/coast-country';
 import { AERODROME, APRONS, FIELDS as BASE_FIELDS, GROUND, HANGARS, JET, RUNWAYS, TAXIWAYS as BASE_TAXIWAYS } from '../../data/cockpit/f16c/hud-ground';
 import { GRASS, RIDGE_Y, patches, ridgeZ, roads, solids } from '../../data/cockpit/f16c/strike-ground';
 import { addSolid } from './kit';
@@ -140,10 +141,49 @@ function landingLight(ground: THREE.Group) {
   return lamp;
 }
 
+/** The mountains inland: faceted ground coloured by height, left out where it is flat so the painting shows. */
+function mountains(night: boolean) {
+  const STEP = 2200, pos: number[] = [], colour: number[] = [], rand = seeded(41);
+  const tones = ['#5d7040', '#47592f', '#3d4f2c', '#55603f', '#77776a'].map(c => new THREE.Color(c));
+  const corner = (n: number, e: number) => ({ at: v3(...rw(fromCoast([n, e])), height(n, e)), h: height(n, e) });
+  for (let n = -150000; n < 150000; n += STEP) {
+    for (let e = 16000; e < 190000; e += STEP) {
+      const a = corner(n, e), b = corner(n + STEP, e), c = corner(n + STEP, e + STEP), d = corner(n, e + STEP);
+      for (const face of [[a, b, c], [a, c, d]]) {
+        const top = Math.max(...face.map(p => p.h));
+        if (top < 4) continue;
+        const tone = tones[Math.min(tones.length - 1, Math.floor(top / 1300 + rand() * 0.8))].clone().multiplyScalar(0.88 + rand() * 0.24);
+        for (const p of face) { pos.push(p.at.x, p.at.y, p.at.z); colour.push(tone.r, tone.g, tone.b); }
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  g.computeVertexNormals();
+  // By night only the ridges' outline against the sky.
+  return new THREE.Mesh(g, night ? new THREE.MeshBasicMaterial({ color: 0x05070d, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, side: THREE.DoubleSide }));
+}
+
+/** The towns by day: plain blocks, pale walls and some red roofs. */
+function houses() {
+  const rand = seeded(57), at = TOWNS.flatMap(t => townPoints(t, t.houses, rand));
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.8 }), at.length);
+  const tones = ['#d8d3c6', '#c9c2b2', '#e6e2d8', '#a8604a', '#9a9c9e'];
+  at.forEach((p, i) => {
+    const high = i % 23 === 0 ? 90 + rand() * 120 : 18 + rand() * 30, size = new THREE.Vector3(45 + rand() * 90, high, 40 + rand() * 60);
+    const where = v3(...rw(p), high / 2), turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI);
+    mesh.setMatrixAt(i, new THREE.Matrix4().compose(where, turn, size));
+    mesh.setColorAt(i, new THREE.Color(tones[Math.floor(rand() * tones.length)]));
+  });
+  return mesh;
+}
+
 /** `day` and `night` are the recoveries to runway 13: the sea off its threshold, and green lights to the approach. */
 const runway = once(key => {
   const approach = key !== '', night = key === 'night';
-  const { scene, camera } = hazy(night ? 0x0a0f1e : 0xa9ab8c, 1 / (night ? 90000 : 40000));
+  // The recoveries fly in clear air: by day the field and the mountains show from the start of the approach.
+  const { scene, camera } = hazy(night ? 0x0a0f1e : approach ? 0x8798a6 : 0xa9ab8c, 1 / (night ? 90000 : approach ? 230000 : 40000));
   if (night) scene.background = new THREE.Color(0x0a0f1e);
   const day = look('day'), paint = painter(), L = RUNWAY.length, H = RUNWAY.half;
   const tone = (c: string) => night ? '#' + new THREE.Color(c).multiplyScalar(0.12).getHexString() : c;
@@ -153,16 +193,31 @@ const runway = once(key => {
     strip: (pts: P[], w: number, fill: string, layer: number) => paint.strip(pts, w, tone(fill), layer),
   };
   const rect = (u0: number, u1: number, v0: number, v1: number, fill: string, layer: number) => ground.rect(v0, u0, v1, u1, fill, layer);
-  ground.rect(-200000, -200000, 200000, 200000, '#6f7347', 0);
+  ground.rect(-200000, -200000, 200000, 200000, approach ? '#5e6c3d' : '#6f7347', 0);
   for (const [u, v, l, w, fill] of TAKEOFF_FIELDS) rect(u, u + l, v, v + w, fill, 1);
-  for (const r of STRIP_FIELD) ground.poly(r.map(rw), '#7c8352', 2);
+  for (const r of STRIP_FIELD) ground.poly(r.map(rw), approach ? '#46592c' : '#7c8352', 2);
   for (const r of APRON) ground.poly(r.map(rw), '#8d8a80', 3);
   // Over the fields, under everything built.
-  if (approach) ground.poly(SEA.map(rw), '#47717c', 1.5);
+  if (approach) {
+    ground.poly(SEA.map(rw), '#47717c', 1.5);
+    const rand = seeded(31), tones = ['#4c6334', '#718049', '#8a8654', '#3f5530', '#7c7a52'];
+    // Farmland and woods out to the foothills, and the beach along the water.
+    for (let i = 0; i < 900; i++) {
+      const n = -90000 + rand() * 180000, e = 900 + rand() ** 1.3 * 30000, l = 500 + rand() * 1900, w = 350 + rand() * 1300;
+      const [u, v] = fromCoast([n, e]);
+      if (u > -3500 && u < 12500 && Math.abs(v) < 2600) continue;
+      ground.poly([[n, e], [n + l, e], [n + l, e + w], [n, e + w]].map(p => rw(fromCoast(p as P))), tones[Math.floor(rand() * tones.length)], 1);
+    }
+    ground.strip([[-190000, 90], [190000, 90]].map(p => rw(fromCoast(p as P))), 190, '#b3aa8c', 1.7);
+    for (const town of TOWNS) ground.poly(Array.from({ length: 24 }, (_, k) => rw(fromCoast([town.at[0] + town.north * Math.cos(k / 24 * 2 * Math.PI), town.at[1] + town.inland * Math.sin(k / 24 * 2 * Math.PI)]))), '#8b8777', 2);
+    for (const road of HIGHWAYS) ground.strip(road.map(p => rw(fromCoast(p))), 70, '#b4b0a4', 4);
+  }
   for (const t of TAXIWAYS) { ground.strip(t.line.map(rw), t.w, '#7e7d78', 4); ground.strip(t.line.map(rw), 1.2, '#b9a64a', 5); }
   // Measured on the aerial imagery of the runway frame: concrete 193 ft wide with shoulders (v -98 to +95), a dark asphalt
   // strip (v -15 to +48) between 100 ft and 100 ft from the ends, pads beyond both ends, and the markings below.
-  rect(-230, 0, -98, 52, '#85847e', 6); rect(L, L + 210, -95, 82, '#85847e', 6); rect(0, L, -98, 95, '#7e7d78', 6);
+  // Paler for the recoveries, so the runway stands out of the green from miles off.
+  const concrete = approach ? '#c2c0b8' : '#7e7d78';
+  rect(-230, 0, -98, 52, '#85847e', 6); rect(L, L + 210, -95, 82, '#85847e', 6); rect(0, L, -98, 95, concrete, 6);
   for (const [u0, u1, v0, v1] of [[100, 640, -13, 47], [7020, 8130, -28, 48]]) for (let i = 0; i < 14; i++) {
     const r1 = ((i * 7919) % 97) / 97, r2 = ((i * 104729) % 89) / 89, r3 = ((i * 15485863) % 83) / 83;
     const len = 40 + r1 * 170, a = u0 + r2 * (u1 - u0 - len), v = v0 + 3 + r3 * (v1 - v0 - 6);
@@ -180,14 +235,14 @@ const runway = once(key => {
   for (const r of NUMBERS) mark(...r);
 
   // Lights: edge (white; yellow for the last 2,000 ft), runway end (red) and the taxiway edges (blue).
-  const lamps = (at: P[], color: string, z: number) => {
+  const lamps = (at: P[], color: string, z: number, size = 2.5) => {
     const m = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.75), new THREE.MeshBasicMaterial({ color, fog: false }), at.length);
     at.forEach((p, i) => { const q = v3(...rw(p), z); m.setMatrixAt(i, new THREE.Matrix4().makeTranslation(q.x, q.y, q.z)); });
     scene.add(m);
     if (!night) return;
     // At night a lamp is seen miles off: a point of a fixed size on the glass.
     const g = new THREE.BufferGeometry().setFromPoints(at.map(p => v3(...rw(p), z)));
-    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color, size: 2.5, sizeAttenuation: false, fog: false })));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color, size, sizeAttenuation: false, fog: false })));
   };
   const edge: P[] = [], last: P[] = [], end: P[] = [];
   for (let u = 0; u <= L; u += 200) (u > L - 2000 ? last : edge).push([u, -H - 9], [u, H + 9]);
@@ -196,17 +251,37 @@ const runway = once(key => {
   if (approach) lamps(end.map(([, v]): P => [-3, v]), '#58c98a', 1.5);
   lamps(edge, '#f2f0e4', 1.5); lamps(last, '#e8d46a', 1.5); lamps(TAXI_LIGHTS.filter(([, v]) => Math.abs(v) > H + 10), '#6aa7e8', 1);
   if (night) {
-    // A generic approach lighting system and a scatter of town lights: neither is in the map data.
+    // A generic approach lighting system, highways, a town and a village: none of it is in the map data.
     const als: P[] = [];
     for (let u = -2400; u <= -100; u += 100) for (const v of [-6, 0, 6]) als.push([u, v]);
     for (let v = -48; v <= 48; v += 6) als.push([-1000, v]);
     lamps(als, '#fff4d6', 2);
-    const rand = seeded(23), town: P[] = [];
-    while (town.length < 700) {
-      const u = -1000 + rand() * 24000, v = (rand() - 0.62) * 18000;
-      if (Math.abs(v) > 700) town.push([u, v]);
+    const rand = seeded(23);
+    for (const road of HIGHWAYS) {
+      lamps(along(road, 420), '#ff9c3f', 30, 1.8);
+      // Traffic: headlamps and tail lamps here and there along it.
+      const cars = along(road, 1700).filter(() => rand() < 0.45);
+      lamps(cars.filter((_, i) => i % 2 === 0), '#eef3ff', 4, 1.6);
+      lamps(cars.filter((_, i) => i % 2 === 1), '#e0453a', 4, 1.6);
     }
-    lamps(town, '#c89a58', 12);
+    for (const town of TOWNS) {
+      lamps(townPoints(town, town.houses, rand), '#ffcf87', 16, 1.7);
+      lamps(townPoints(town, Math.round(town.houses / 6), rand), '#dfe9ff', 28, 2);
+    }
+    // Lone farms between them.
+    lamps(Array.from({ length: 70 }, () => fromCoast([-70000 + rand() * 140000, 2500 + rand() * 14000])).filter(([u, v]) => u < -3500 || u > 12500 || Math.abs(v) > 2600), '#c89a58', 14, 1.4);
+  }
+  if (approach && !night) {
+    // A pale edge a few pixels wide at any range, so the runway can be picked up and lined up on from miles out.
+    const sides: P[] = [];
+    for (let u = 0; u <= L; u += 40) sides.push([u, -H], [u, H]);
+    for (let v = -H; v <= H; v += 8) sides.push([0, v], [L, v]);
+    const g = new THREE.BufferGeometry().setFromPoints(sides.map(p => v3(...rw(p), 1)));
+    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 3, sizeAttenuation: false, fog: false })));
+  }
+  if (approach) {
+    scene.add(mountains(night));
+    if (!night) scene.add(houses());
   }
 
   for (const b of BUILDINGS) outline(scene, b.ring.map(rw), b.h, day, night ? 0x1b1d22 : 0xb8b2a2);
