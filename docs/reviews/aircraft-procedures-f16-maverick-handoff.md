@@ -25,7 +25,7 @@ pages: 36; 47; 55-56; 83-87; 91; 99; 330-331; 340-341; 490; 492; 495-499; 671-68
 - CZ is drawn on the TGP format only once the pod has been slewed off the steerpoint, and goes out after cursor zero (p. 341): it appears as the slew starts. Non-Maverick TGP pages (HTS procedures) still always draw CZ; left for a follow-up.
 - GND JETT ENABLE is not set: the boresight is done in the air (p. 678 asks for it only on the ground). It is named in a caution.
 - The SOI starts on the HUD; DMS aft is taken to land on the TGP format first (a caution covers the other MFD).
-- Seeker and pod pictures are modelled in 3D (`outside-views-3d.md`) at the scenario's ranges and fields of view; infrared vehicles are drawn 1.4 times their true size in both, and each picture spans 1.6 to 3.9 glasses so both can be slewed.
+- Seeker and pod pictures are modelled in 3D (`outside-views-3d.md`) at the scenario's ranges and fields of view; infrared vehicles are drawn 1.4 times their true size in both, and each picture spans 1.9 to 3.9 glasses so both can be slewed.
 
 ## Reviews
 - 2026-11-23, Aviation SME (Claude, independent agent) on 1eb9b89: BLOCKED. B1, the pod's slew onto the chimney was never zeroed and would carry to steerpoint 5: fixed with a cursor zero step (CZ, pp. 340-341) before the power-off. Non-blocking fixes applied: station 7's error direction (up and to the right), GND JETT ENABLE back to OFF (p. 680), parallax "a few metres", p. 681 evidence, "8,000 ft above the targets", the TGP prompt's 2.5 times, PRE kept after the power cycle marked as assumed.
