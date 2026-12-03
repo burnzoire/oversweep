@@ -74,9 +74,11 @@ export interface Frame {
   aoa: number;
   /** Feet the main wheels are above the runway. */
   agl: number;
+  /** The most load factor pulled so far. */
+  maxG: number;
 }
 
-export type Moment = 'turn' | 'course' | 'glide' | 'dh' | 'breakStart' | 'breakEnd' | 'base' | 'rollout' | 'flare' | 'touch' | 'lower' | 'noseDown' | 'speedbrake' | 'nws' | 'corner' | 'end';
+export type Moment = 'turn' | 'course' | 'glide' | 'dh' | 'breakStart' | 'breakEnd' | 'lead' | 'base' | 'rollout' | 'flare' | 'touch' | 'lower' | 'noseDown' | 'speedbrake' | 'nws' | 'corner' | 'end';
 
 interface Profile {
   path: ReturnType<typeof track>;
@@ -90,7 +92,7 @@ interface Profile {
   glide: { angle: number; aim: number };
   /** The flare begins here. */
   flare(p: Point, agl: number): boolean;
-  /** Heights flown by distance, in place of level flight, between two marks (the final turn). */
+  /** Heights flown by distance, in place of level flight, between two marks (into and round the final turn). */
   descent?: { from: number; to: number; height(k: number): number };
 }
 
@@ -99,7 +101,7 @@ function fly(pr: Profile) {
   const frames: Frame[] = [];
   const T = {} as Record<Moment, number>;
   const mark = (m: Moment, t: number) => { T[m] ??= t; };
-  let s = 0, kt = pr.kt, agl = pr.agl, gamma = 0, roll = 0, down = false, flareFrom = FIELD.aoa as number;
+  let s = 0, kt = pr.kt, agl = pr.agl, gamma = 0, roll = 0, maxG = 1, down = false, flareFrom = FIELD.aoa as number;
   const gsAt = (u: number) => (pr.glide.aim - u) * Math.tan(pr.glide.angle * RAD);
   for (let i = 0; i < 40000; i++) {
     const t = i * DT, p = pr.path.at(s);
@@ -150,7 +152,8 @@ function fly(pr: Profile) {
         if (p.u >= EXIT[0][0]) mark('corner', t);
       }
     } else if (flaring >= 0) decel = 2.5;
-    frames.push({ t, u: p.u, v: p.v, hdg: p.hdg, roll, kt, pitch, gamma, aoa, agl: Math.max(0, agl) });
+    maxG = Math.max(maxG, 1 / Math.cos(roll * RAD));
+    frames.push({ t, u: p.u, v: p.v, hdg: p.hdg, roll, kt, pitch, gamma, aoa, agl: Math.max(0, agl), maxG });
     if (s >= pr.path.length - 1) { mark('end', t); break; }
     if (down || flaring >= 0) kt -= decel * DT;
     else { const [target, rate] = pr.speed(s); kt = toward(kt, target, rate * DT); }
@@ -165,7 +168,7 @@ function fly(pr: Profile) {
       const f = clamp(t / DT, 0, frames.length - 1), i = Math.floor(f), k = f - i;
       const a = frames[i], b = frames[Math.min(frames.length - 1, i + 1)];
       const m = (x: number, y: number) => x + (y - x) * k;
-      return { t, u: m(a.u, b.u), v: m(a.v, b.v), hdg: m(a.hdg, b.hdg), roll: m(a.roll, b.roll), kt: m(a.kt, b.kt), pitch: m(a.pitch, b.pitch), gamma: m(a.gamma, b.gamma), aoa: m(a.aoa, b.aoa), agl: m(a.agl, b.agl) };
+      return { t, u: m(a.u, b.u), v: m(a.v, b.v), hdg: m(a.hdg, b.hdg), roll: m(a.roll, b.roll), kt: m(a.kt, b.kt), pitch: m(a.pitch, b.pitch), gamma: m(a.gamma, b.gamma), aoa: m(a.aoa, b.aoa), agl: m(a.agl, b.agl), maxG: m(a.maxG, b.maxG) };
     },
   };
 }
@@ -189,7 +192,7 @@ export const STRAIGHT_IN = intercept({ u: -72000, offset: 9000, kt: 250, agl: 15
 export const ILS = intercept({ u: -83000, offset: 9000, kt: 220, agl: 2000, glide: { angle: 3, aim: 1000 }, slow: 2, flare: (_p, agl) => agl <= 18 });
 
 /** The overhead: initial up the runway, a right break over the touchdown point, downwind, and one turn from base to final. */
-export const PATTERN_SHAPE = { start: -14000, breakAt: 500, breakR: 3500, finalR: 4200, rollout: -6871 } as const;
+export const PATTERN_SHAPE = { start: -14000, breakAt: 500, breakR: 2850, finalR: 3480, rollout: -6871, lead: 3550 } as const;
 export const PATTERN = (() => {
   const P = PATTERN_SHAPE, run = P.breakAt - P.start, half = Math.PI * P.breakR;
   // Downwind eases out in a shallow S from the break's width to the final turn's.
@@ -202,9 +205,10 @@ export const PATTERN = (() => {
     { length: turn, turn: 180 }, { length: -P.rollout, turn: 0 },
   ]);
   const base = run + half + 2 * leg, rollout = base + turn;
-  const top = 1500, bottom = -P.rollout * Math.tan(2.5 * RAD);
-  // Height through the final turn: the nose lowered over the first part, a steady descent, easing to the 2.5° path.
-  const IN = 0.06, OUT = 0.1, end = Math.tan(2.5 * RAD) * turn;
+  const top = 1500, bottom = 330, from = base - P.lead;
+  // The turn alone is too short to lose the height with the marker no more than 5° low, so the nose goes down
+  // `lead` feet before it: lowered, held in a steady descent, then eased to the 2.5° path at the roll-out.
+  const IN = 0.1, OUT = 0.07, end = Math.tan(2.5 * RAD) * (rollout - from);
   const steady = (top - bottom - (end * OUT) / 2) / (1 - IN / 2 - OUT / 2);
   const fallen = (k: number) => {
     if (k <= IN) return (steady * k * k) / (2 * IN);
@@ -214,9 +218,10 @@ export const PATTERN = (() => {
   };
   return fly({
     path, kt: 300, agl: top, glide: { angle: 2.5, aim: 0 }, flare: overrun,
-    marks: { breakStart: run, breakEnd: run + half, base, rollout },
-    speed: s => (s < run ? [300, 0] : s < run + half ? [220, 3.6] : s < base ? [165, 3] : s < rollout ? [165, 1] : [FIELD.onSpeed, 0.9]),
-    descent: { from: base, to: rollout, height: k => top - fallen(k) },
+    marks: { breakStart: run, breakEnd: run + half, lead: from, base, rollout },
+    // 150.5 knots puts the angle of attack just over 11° wings level and under 13° at the turn's 30° of bank.
+    speed: s => (s < run ? [300, 0] : s < run + half ? [205, 4.6] : s < rollout ? [150.5, 5] : [FIELD.onSpeed, 0.9]),
+    descent: { from, to: rollout, height: k => top - fallen(k) },
   });
 })();
 
@@ -244,7 +249,7 @@ export function approachHud(f: Frame) {
     'hud.aoa': +f.aoa.toFixed(2),
     'hud.roll': +f.roll.toFixed(1),
     'hud.g': +(1 / Math.cos(f.roll * RAD)).toFixed(1),
-    'hud.max-g': 3,
+    'hud.max-g': +f.maxG.toFixed(1),
     'hud.steerpoint-azimuth': shown,
     'hud.steerpoint-elevation': +clamp(-Math.atan2(f.agl, range) / RAD - f.pitch, -25, 10).toFixed(1),
     'hud.steering-cue': +clamp(az, -10, 10).toFixed(1),
@@ -276,17 +281,19 @@ export function approachEhsi(f: Frame, source: 'tacan' | 'ils') {
 
 /**
  * The ILS symbols, in degrees of the HUD about the flight path marker. The guide gives their sense (p. 248) and no
- * scale, so how far they move is an illustration.
+ * scale, so how far they move is an illustration. Without the glideslope the circle steers left and right only.
  */
-export function ilsHud(f: Frame) {
+export function ilsHud(f: Frame, glideslope: boolean) {
   const side = offCourse(f, FIELD.localizer);
   const above = Math.atan2(f.agl, Math.max(500, ILS_AIM - f.u)) / RAD - 3;
   const wantHdg = clamp(-side * 8, -30, 30);
+  // Level from below until the glideslope bar is nearly on the marker, then down to hold it.
+  const climb = above > 0 ? -3 - above * 2 : -3 * clamp(1 + above / 0.15, 0, 1);
   return {
     'hud.ils-localizer': +clamp(-side * 1.2, -2.5, 2.5).toFixed(2),
     'hud.ils-glideslope': +clamp(-above * 3, -3, 3).toFixed(2),
     'hud.ils-steer-x': +clamp((wantHdg - f.hdg) / 6, -3, 3).toFixed(2),
-    'hud.ils-steer-y': +clamp((-3 - above * 2 - f.gamma) * 0.8, -3, 3).toFixed(2),
+    'hud.ils-steer-y': glideslope ? +clamp((climb - f.gamma) * 0.8, -3, 3).toFixed(2) : 0,
   };
 }
 const ILS_AIM = 1000;

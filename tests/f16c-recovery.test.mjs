@@ -39,16 +39,28 @@ test('the overhead flies the guide\u2019s numbers', { skip }, async () => {
   const { T } = f;
   const start = f.at(T.breakStart);
   assert.deepEqual([Math.round(start.kt), Math.round(start.agl)], [300, 1500]);
-  assert.ok(f.at(T.breakStart + 3).roll > 62 && f.at(T.breakStart + 3).roll < 75, 'about 70\u00b0 in the break');
+  const entry = f.at(T.breakStart + 2);
+  assert.ok(entry.roll > 67 && entry.roll < 72 && entry.maxG > 2.7 && entry.maxG < 3.2, 'about 70\u00b0 and 3 G in the break');
+  assert.ok(f.at(T.lead).aoa > 11 && f.at(T.lead).agl > 1480, 'about 11\u00b0 on downwind before the nose is lowered');
+  during(f, T.lead, T.rollout, (p, t) => assert.ok(p.gamma >= -5, `marker no more than 5\u00b0 low at ${t} s`));
+  during(f, T.lead, T.flare, (p, t) => assert.ok(p.aoa > 11 && p.aoa <= 13, `11\u201313\u00b0 at ${t} s`));
   const downwind = f.at(T.breakEnd);
   assert.ok(downwind.kt >= 200 && downwind.kt <= 221 && Math.abs(downwind.hdg - 180) < 1);
   during(f, T.base + 6, T.rollout - 6, (p, t) => {
-    assert.ok(p.roll >= 28 && p.roll <= 45, `bank at ${t} s`);
-    assert.ok(p.gamma < -2.5 && p.gamma > -6, `marker about 5\u00b0 low at ${t} s`);
-    assert.ok(p.aoa > 10 && p.aoa <= 13, `angle of attack at ${t} s`);
+    assert.ok(p.roll >= 29 && p.roll <= 45, `bank at ${t} s`);
+    assert.ok(p.gamma < -4, `marker about 5\u00b0 low at ${t} s`);
   });
   const out = f.at(T.rollout);
   assert.ok(Math.abs(out.agl - 300) < 40 && Math.abs(out.u + 6871) < 20 && Math.abs(out.v) < 20, 'rolled out about 1 NM out and 300 ft up');
+});
+
+test('the ILS steering circle holds level under the glideslope and commands down as the bar meets the marker', { skip }, async () => {
+  const { ILS, ilsHud } = await load();
+  const { T } = ILS;
+  during(ILS, T.turn, T.glide, (p, t) => assert.equal(ilsHud(p, false)['hud.ils-steer-y'], 0, `localizer only at ${t} s`));
+  during(ILS, T.course + 8, T.glide - 15, (p, t) => assert.equal(ilsHud(p, true)['hud.ils-steer-y'], 0, `level at ${t} s`));
+  assert.ok(ilsHud(ILS.at(T.glide), true)['hud.ils-steer-y'] < -1, 'down at the glideslope');
+  during(ILS, T.glide + 20, T.dh, (p, t) => assert.ok(Math.abs(ilsHud(p, true)['hud.ils-steer-y']) < 0.5, `on the glideslope at ${t} s`));
 });
 
 test('the AoA indexer lights follow the guide\u2019s bands', { skip }, async () => {

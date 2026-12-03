@@ -149,7 +149,7 @@ interface Look { gear?: boolean; nws?: boolean; ehsi?: 'tacan' | 'ils'; night?: 
 const recoveryPages = (flight: Flight, seconds: number, o: Look): Pages => {
   const f = flight.at(Math.round(seconds * 30) / 30);
   const lit = [...(o.gear ? [...WHEELS, `aoa-indexer.${indexerLight(f.aoa)}`] : []), ...(o.nws ? [NWS_LIT] : [])];
-  const r = { ...approachHud(f), ...(o.night ? { 'hud.alow': 200 } : {}), ...(o.ehsi ? approachEhsi(f, o.ehsi) : {}), ...(o.ils ? ilsHud(f) : {}) };
+  const r = { ...approachHud(f), 'hud.alow': 200, ...(o.ehsi ? approachEhsi(f, o.ehsi) : {}), ...(o.ils ? ilsHud(f, o.ils === 'on') : {}) };
   return {
     r, lit, x: { 'hud.gear-cues': o.gear ? 'down' : 'none', ...(o.ils ? { 'hud.ils-cues': o.ils } : {}) },
     artwork: { 'hud.ground': takeoffGround({ ...sight(f), approach: o.night ? 'night' : 'day' }) },
@@ -201,7 +201,7 @@ const straightScenario = (): Scenario => {
       flightScan('intercept', F, 0, T.turn, 8000, 'Watch the deviation bar come in.', tcn),
       flightScan('turn', F, T.turn, config, 8000, 'Watch the turn onto the course.', tcn),
       flightScan('slow', F, config, slowed, 8000, 'Watch the speed come back and the nose rise.', { ...tcn, gear: true }),
-      flightScan('glide', F, slowed, T.glide + 6, 8000, 'Watch the dashed line reach the threshold, then the marker follow it.', { ...tcn, gear: true }),
+      flightScan('glide', F, slowed, T.glide + 6, 8000, 'Watch the threshold come down to the dashed line, then the marker follow.', { ...tcn, gear: true }),
       flightScan('approach', F, T.glide + 6, T.flare, 12000, 'Watch the runway come up (speeded up).', { ...tcn, gear: true }),
       ...rolloutScans(F, { gear: true }),
     ],
@@ -209,7 +209,7 @@ const straightScenario = (): Scenario => {
 };
 const patternScenario = (): Scenario => {
   const F = PATTERN, T = F.T, plan: Look = { plan: true }, down: Look = { plan: true, gear: true };
-  const gearAt = T.breakEnd + 3, spacing = T.breakEnd + 12;
+  const gearAt = T.breakEnd + 3, spacing = T.breakEnd + 8;
   return {
     initial: recoveryStart(F, plan, { 'landing-gear.speed-brake': 'closed' }),
     after: {},
@@ -218,9 +218,9 @@ const patternScenario = (): Scenario => {
       flightScan('initial', F, 0, T.breakStart, 7000, 'Watch the run up the runway.', plan),
       flightScan('break', F, T.breakStart, T.breakEnd, 10000, 'Watch the level break.', plan),
       flightScan('downwind', F, T.breakEnd, spacing, 6000, 'Watch the gear lights come on downwind.', s => ({ plan: true, gear: s >= gearAt })),
-      flightScan('spacing', F, spacing, T.base, 6000, 'Watch the speed come back toward the base point.', down),
-      flightScan('base', F, T.base, T.base + 12, 6000, 'Watch the nose lower and the turn begin.', down),
-      flightScan('final-turn', F, T.base + 12, T.rollout - 2, 10000, 'Watch the runway swing into view.', down),
+      flightScan('spacing', F, spacing, T.lead, 6000, 'Watch the speed come back toward the base point.', down),
+      flightScan('base', F, T.lead, T.base + 10, 8000, 'Watch the nose lower and the turn begin.', down),
+      flightScan('final-turn', F, T.base + 10, T.rollout - 2, 10000, 'Watch the runway swing into view.', down),
       flightScan('final', F, T.rollout - 2, T.rollout + 10, 6000, 'Watch the wings roll level on final.', down),
       flightScan('land', F, T.rollout + 10, T.touch + 3, 12000, 'Watch the flare and touchdown.', down),
     ],
@@ -230,19 +230,19 @@ const patternScenario = (): Scenario => {
 };
 const ilsScenario = (): Scenario => {
   const F = ILS, T = F.T, config = T.course + 6, slowed = T.course + 46;
-  const nav: Look = { ehsi: 'ils', night: true }, tuned: Look = { ...nav, ils: 'mode' }, loc: Look = { ...nav, ils: 'loc' }, both: Look = { ...nav, ils: 'on', gear: true };
+  // The jet starts within the localizer's reception, so its symbols come up with the PLS mode.
+  const nav: Look = { ehsi: 'ils', night: true }, loc: Look = { ...nav, ils: 'loc' }, both: Look = { ...nav, ils: 'on', gear: true };
   // Until a PLS mode is selected the EHSI shows the way to the field.
   return {
     initial: { ...recoveryStart(F, { ehsi: 'tacan', night: true }, { ...EHSI_ON, 'hud.ils-cues': 'none' }), ded: 'cni' },
     after: {
       tils: { ded: 'ils-tils' }, 'frq-field': { ded: 'ils-frq' }, 'crs-field': { ded: 'ils-crs' },
-      pls: { ...recoveryPages(F, 0, tuned), x: { 'ehsi.mode': 'nav-pls', 'hud.ils-cues': 'mode' } },
+      pls: { ...recoveryPages(F, 0, loc), x: { 'ehsi.mode': 'nav-pls', 'hud.ils-cues': 'loc' }, ded: 'ils-strg' },
       ...gearAfter(F, config, loc),
     },
-    enter: { capture: { ded: 'ils-strg' } },
     slew: [],
     scans: [
-      flightScan('intercept', F, 0, T.turn, 8000, 'Watch the deviation bar start to move.', tuned),
+      flightScan('intercept', F, 0, T.turn, 8000, 'Watch the deviation bar start to move.', loc),
       flightScan('capture', F, T.turn, config, 8000, 'Watch the turn onto the localizer.', loc),
       flightScan('slow', F, config, slowed, 8000, 'Watch the speed come back, level under the glideslope.', { ...both }),
       flightScan('glide', F, slowed, T.glide + 8, 8000, 'Watch the glideslope bar come down to the marker.', both),
