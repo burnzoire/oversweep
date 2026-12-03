@@ -7,7 +7,7 @@
 import { ccipCue, ccrpCue, hudFont, popCue } from '../data/cockpit/f16c/hud';
 import { FPM_AT } from '../data/cockpit/f16c/hud-ground';
 import { renderHudCue } from '../data/cockpit/render';
-import { FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
+import { FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, steeringError, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
 import { onHud, offBoresight, strikeGround } from '../data/cockpit/f16c/strike-ground';
 
 export interface Frame { x: Record<string, string>; r: Record<string, number>; artwork: Record<string, string> }
@@ -55,9 +55,11 @@ const ccipFrame = (path: (t: number) => Fl, t: number, ref = 90): Frame => {
   return frame(readings(fl, ref, false), ccipCue({ id: 'ccip-run', pip: y - FPM_AT[1], tdc: !(y < 418) }), 'ccip-run');
 };
 const locator = (p: [number, number] | undefined, unseen: number) => String(Math.min(90, Math.round((p ? offBoresight(p) : unseen) / 10) * 10));
+/** The CCRP steering line's offset from the marker: the heading error to the target, not where the target shows through the glass. */
+const steeringLine = (fl: Fl, target: [number, number]) => clamp(steeringError(fl, target), -9, 9);
 const ccrpCueAt = (fl: Fl, tRel: number, t: number, target: [number, number], id: string) => {
-  const p = onHud(fl, fl.gam + fl.aoa, [target[0], target[1], 0]), sl = p ? clamp(p[0], -9, 9) : 0;
-  return ccrpCue({ id, sl, ttr: tRel - t, ...(inGlass(p) ? { td: p! } : { tll: locator(p, 30) }) });
+  const p = onHud(fl, fl.gam + fl.aoa, [target[0], target[1], 0]);
+  return ccrpCue({ id, sl: steeringLine(fl, target), ttr: tRel - t, ...(inGlass(p) ? { td: p! } : { tll: locator(p, 30) }) });
 };
 const ccrpFrame = (path: (t: number) => Fl, tRel: number, t: number, ref: number, ridge = false, extra: Record<string, number> = {}): Frame => {
   const fl = path(t);
@@ -104,15 +106,25 @@ export const ccrp = {
 // ---- Pop-up and toss: a low run-in at 200 ft; the pull-up point is where the clock starts. ----
 const POP_RP: [number, number] = [0, -25500];
 const POP_ERR: [number, number] = [190, 130];
+// The roll-in stops short of fully inverted, so the pull down also turns the jet toward the target; both rolls are flown at low g.
+const PULL_BANK = 176, UNLOADED = 0.2;
 const popPath = (() => {
   const make = (hold: number) => {
-    const t2 = 2 + hold, tD = t2 + 4;
-    const planFor = (hdg: number): Plan => ({ start: { x: 0, y: -20500, h: 200, hdg, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]], roll: [[0, 0], [t2 - 0.5, 0], [t2 + 1.5, 180], [tD, 180], [tD + 2.5, 360], [60, 360]] });
+    const t2 = 2 + hold, tD = t2 + 4, tRel = tD + 12, pull = t2 + 1, upright = tD + 1.5;
+    const planFor = (hdg: number): Plan => ({
+      start: { x: 0, y: -20500, h: 200, hdg, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]],
+      roll: [[0, 0], [t2 - 0.5, 0], [pull, PULL_BANK], [tD, PULL_BANK], [upright, 0], [60, 0]],
+      gLimit: [[t2 - 1, 4.5], [t2 - 0.5, UNLOADED], [pull - 0.3, UNLOADED], [pull, 4.5], [tD - 0.3, 4.5], [tD, UNLOADED], [upright - 0.3, UNLOADED], [upright, 4.5]],
+    });
+    /** Where the bomb lands from the release: along the heading, and right of it. */
+    const miss = (plan: Plan) => {
+      const f = makePath(plan)(tRel), [ix, iy] = impact(f, AIR), a = f.hdg * Math.PI / 180;
+      return { along: iy * Math.cos(a) + ix * Math.sin(a), across: ix * Math.cos(a) - iy * Math.sin(a) };
+    };
     let lo = -20, hi = 6;
-    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (makePath(planFor(m))(tD + 12).x > 0) hi = m; else lo = m; }
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (miss(planFor(m)).across > 0) hi = m; else lo = m; }
     const plan = planFor((lo + hi) / 2);
-    const tRel = tD + 12, f = makePath(plan)(tRel), [ix, iy] = impact(f, AIR);
-    return { plan, t2, tD, tRel, miss: iy * Math.cos(f.hdg * Math.PI / 180) + ix * Math.sin(f.hdg * Math.PI / 180) };
+    return { plan, t2, tD, tRel, miss: miss(plan).along };
   };
   let lo = 1, hi = 14;
   for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (make(m).miss < 0) lo = m; else hi = m; }
@@ -124,13 +136,13 @@ const popSymbols = (t: number, designated: boolean) => {
   const fl = popPath.path(t), pitch = fl.gam + fl.aoa, e = designated ? [0, 0] : POP_ERR;
   const sym = (x: number, y: number) => onHud(fl, pitch, [x + e[0], y + e[1], 0]);
   const pup = sym(0, -20500), oa = sym(OA[0], OA[1]), tgt = sym(0, 0);
-  return { fl, pup, oa, tgt, edge: !inGlass(pup) };
+  return { fl, pup, oa, tgt, sl: steeringLine(fl, [e[0], e[1]]), edge: !inGlass(pup) };
 };
 const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: number): Frame => {
-  const { fl, pup, oa, tgt, edge } = popSymbols(t, designated);
+  const { fl, pup, oa, tgt, sl, edge } = popSymbols(t, designated);
   const ttr = ttrNow ?? clamp(tRel - t, 0, 40);
   const cue = popCue({
-    id: 'pop-run', sl: tgt ? clamp(tgt[0], -9, 9) : 0, ttr,
+    id: 'pop-run', sl, ttr,
     ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
     ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: locator(tgt, 40) }),
   });
@@ -151,7 +163,7 @@ const tossFrame = (t: number): Frame => {
   const fl = tossPath(t), pitch = fl.gam + fl.aoa, y0 = tossPath(0).y;
   const pup = onHud(fl, pitch, [0, y0, 0]), tgt = onHud(fl, pitch, [0, 0, 0]), edge = !inGlass(pup);
   const cue = popCue({
-    id: 'pop-run', sl: tgt ? clamp(tgt[0], -9, 9) : 0, ttr: clamp(12 - t, 0, 40),
+    id: 'pop-run', sl: steeringLine(fl, [0, 0]), ttr: clamp(12 - t, 0, 40),
     ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
     tll: locator(tgt, 40),
   });
