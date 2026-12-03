@@ -11,17 +11,19 @@ New shared-panel states: the FCR standby override page (p. 407 figure), the T-IL
 
 ## Sources
 - Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026). Read from a local copy with the hash below. No community guide is cited or followed.
-- US Air Force, KC-135 Stratotanker fact sheet (af.mil): the tanker's overall length, span and height, and its F108 (CFM56) engines, for the 3D view only.
+- US Air Force, KC-135 Stratotanker fact sheet (af.mil): the tanker's overall length, span and height, and its F108 (CFM56) engines, for the 3D view only. The SME review could not load the page (HTTP 403), so these figures were checked against commonly published values instead; they affect no procedural claim.
 
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 45; 54-55; 58; 66-67; 83-84; 160-165; 236-237; 240; 407; 697-699
+pages: 45; 54-55; 58; 66-67; 75; 83-84; 160-165; 236-237; 240; 407; 697-699; 706
 ```
 
 ## Evidence excerpts
 - p. 45: RDY "Indicates the aerial refueling door is open and ready"; AR/NWS in the air "indicates that the refueling boom is latched"; DISC: "After a 3-second delay, the system will automatically recycle to ready."
 - p. 67: AIR REFUEL OPEN "Opens aerial refueling door, reduces internal tank pressurization and depressurizes external tanks"; below 400 knots "the FLCS gains are set to takeoff/landing configuration".
+- p. 75: RDR ALT switch STBY "The radar altimeter is powered on but will not transmit".
+- p. 706: ECM power switch STBY: the pod is powered and warms up but does not transmit.
 - p. 66: HOT MIC CIPHER switch "(N/I)"; HOT MIC "Activates direct communication to the ground crew or the boom operator".
 - p. 84: "AR Disconnect. When in flight and the AIR REFUEL switch is in the OPEN position, pressing the button manually disconnects the refueling boom".
 - p. 161: pre-refueling checklist, steps 1–8; "This should be done 3-5 minutes prior to refueling if equipped with external fuel tanks".
@@ -41,6 +43,7 @@ pages: 45; 54-55; 58; 66-67; 83-84; 160-165; 236-237; 240; 407; 697-699
 - The DED title spacing for A/A TR, and the 4.2 NM range on the CNI page (its format follows the p. 236 figure).
 - That RDY goes out while AR/NWS is lit is read from the two figures; the text does not say.
 - The guide gives no exterior-lighting step for day, so none is made.
+- That the boom operator normally disconnects once the offload is aboard or the tanks are full (disconnect step caution): general tanker practice, added at the SME review's suggestion; the guide gives the missile step button for ending early (p. 164).
 - The CMDS starting at AUTO, its return to AUTO ("As required", p. 165 step 9), and chaff and flares at 60 each (the p. 697 figure's counts).
 - The tanker's shape: overall dimensions follow the USAF KC-135 Stratotanker fact sheet (length 136 ft 3 in, span 130 ft 10 in, height 41 ft 8 in); fuselage, wing, tail, nacelle, pylon and boom shapes are modelled by eye from the guide's figures. Camera positions for each view, the boom angle (30°) and telescope extension, and which director light each step lights (up and forward on the approach, as the p. 163 figure shows; centred in contact) are illustrative.
 
@@ -55,4 +58,4 @@ In a running DCS build: the CMDS GO and quantity windows at STBY, the AR light s
 ## Reviews
 - Fresh-context agent review of the code and claims: no blockers. Fixed: the CNI TACAN field showed a channel in air-to-air mode, the rendezvous gates were merged, the fuel could finish before the transfer step, and the last step closed before its result could be read.
 - Fresh-context agent review of the CMDS panel, tanker view and procedure changes: no blockers. Fixed: two panels pinned over each other on phones when the tanker shares the row, the ECM jamming condition in the CMDS step (XMIT 1 or 2, deception jamming against a lock), the camera jumping when a step changes mid-move, idle redraws with reduced motion, an unused dispose method, and comment clean-ups. Noted: three.js loads with the page, since the first step shows the tanker; it is still loaded only by this procedure.
-- Fresh-context aviation SME review pending; not yet requested.
+- Fresh-context aviation SME review at a4d1c196: READY, no blockers. Applied its suggestions: the boom operator's normal disconnect in the disconnect caution, pp. 75 and 706 cited for RDR ALT and ECM standby, a stray comma in the intro, and a note that the KC-135 fact sheet could not be loaded. Two inferred readings (REC after A/A T/R; RDY out in contact) stay listed above for checking in DCS.
