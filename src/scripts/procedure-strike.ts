@@ -43,6 +43,11 @@ const away = (path: (t: number) => Fl, tRel: number, drag: number, ref: number, 
   };
 };
 
+/** Where the bomb let go at `tRel` lands from the target: beyond it along the heading, and right of it. */
+const miss = (plan: Plan, tRel: number, drag: number) => {
+  const f = makePath(plan)(tRel), [ix, iy] = impact(f, drag), a = f.hdg * Math.PI / 180;
+  return { along: iy * Math.cos(a) + ix * Math.sin(a), across: ix * Math.cos(a) - iy * Math.sin(a) };
+};
 /** A path whose bomb lands on the target at `tRel`, its start moved along the approach. */
 const solved = (plan: Plan, tRel: number, drag: number) => makePath(solveStart(plan, tRel, drag));
 
@@ -116,15 +121,10 @@ const popPath = (() => {
       roll: [[0, 0], [t2 - 0.5, 0], [pull, PULL_BANK], [tD, PULL_BANK], [upright, 0], [60, 0]],
       gLimit: [[t2 - 1, 4.5], [t2 - 0.5, UNLOADED], [pull - 0.3, UNLOADED], [pull, 4.5], [tD - 0.3, 4.5], [tD, UNLOADED], [upright - 0.3, UNLOADED], [upright, 4.5]],
     });
-    /** Where the bomb lands from the release: along the heading, and right of it. */
-    const miss = (plan: Plan) => {
-      const f = makePath(plan)(tRel), [ix, iy] = impact(f, AIR), a = f.hdg * Math.PI / 180;
-      return { along: iy * Math.cos(a) + ix * Math.sin(a), across: ix * Math.cos(a) - iy * Math.sin(a) };
-    };
     let lo = -20, hi = 6;
-    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (miss(planFor(m)).across > 0) hi = m; else lo = m; }
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (miss(planFor(m), tRel, AIR).across > 0) hi = m; else lo = m; }
     const plan = planFor((lo + hi) / 2);
-    return { plan, t2, tD, tRel, miss: miss(plan).along };
+    return { plan, t2, tD, tRel, miss: miss(plan, tRel, AIR).along };
   };
   let lo = 1, hi = 14;
   for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (make(m).miss < 0) lo = m; else hi = m; }
@@ -132,10 +132,12 @@ const popPath = (() => {
   return { ...best, path: makePath(best.plan) };
 })();
 const OA: [number, number] = (() => { const f = popPath.path(popPath.t2 + 1); return [f.x + 650, f.y]; })();
+/** The pull-up point circle: directly over the point it is out of the projection, so it is held below the glass. */
+const pupAt = (fl: Fl, pitch: number, [x, y]: [number, number], t: number) => onHud(fl, pitch, [x, y, 0]) ?? (t <= 0 ? [0, 90] as [number, number] : undefined);
 const popSymbols = (t: number, designated: boolean) => {
   const fl = popPath.path(t), pitch = fl.gam + fl.aoa, e = designated ? [0, 0] : POP_ERR;
   const sym = (x: number, y: number) => onHud(fl, pitch, [x + e[0], y + e[1], 0]);
-  const pup = sym(0, -20500), oa = sym(OA[0], OA[1]), tgt = sym(0, 0);
+  const pup = pupAt(fl, pitch, [e[0], e[1] - 20500], t), oa = sym(OA[0], OA[1]), tgt = sym(0, 0);
   return { fl, pup, oa, tgt, sl: steeringLine(fl, [e[0], e[1]]), edge: !inGlass(pup) };
 };
 const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: number): Frame => {
@@ -158,21 +160,35 @@ export const popup = {
 };
 export const POP_ROAD = POP_RP;
 
-const tossPath = solved({ start: { x: 0, y: -23000, h: 200, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 20], [60, 20]], roll: [[0, 0]] }, 12, SLICK);
+// The toss: a little left of the target at the start of the run-in, banked right onto the line, then pulled up at time 0.
+const TOSS_RUN = 10, TOSS_REL = 12;
+const tossPlan = (bank: number, y = -31000): Plan => ({ start: { x: 0, y, h: 200, hdg: -0.5, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [TOSS_RUN, 0], [TOSS_RUN + 2, 20], [70, 20]], roll: [[0, 0], [1.5, 0], [2.2, bank], [5.2, bank], [5.9, 0]] });
+const tossPath = (() => {
+  const tRel = TOSS_RUN + TOSS_REL;
+  let plan = tossPlan(8);
+  for (let k = 0; k < 4; k++) {
+    plan = solveStart(plan, tRel, SLICK);
+    let lo = 0, hi = 30;
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (miss(tossPlan(m, plan.start.y), tRel, SLICK).across > 0) hi = m; else lo = m; }
+    plan = tossPlan((lo + hi) / 2, plan.start.y);
+  }
+  const path = makePath(plan);
+  return (t: number) => path(t + TOSS_RUN);
+})();
 const tossFrame = (t: number): Frame => {
-  const fl = tossPath(t), pitch = fl.gam + fl.aoa, y0 = tossPath(0).y;
-  const pup = onHud(fl, pitch, [0, y0, 0]), tgt = onHud(fl, pitch, [0, 0, 0]), edge = !inGlass(pup);
+  const fl = tossPath(t), pitch = fl.gam + fl.aoa, over = tossPath(0);
+  const pup = pupAt(fl, pitch, [over.x, over.y], t), tgt = onHud(fl, pitch, [0, 0, 0]), edge = !inGlass(pup);
   const cue = popCue({
-    id: 'pop-run', sl: steeringLine(fl, [0, 0]), ttr: clamp(12 - t, 0, 40),
+    id: 'pop-run', sl: steeringLine(fl, [0, 0]), ttr: clamp(TOSS_REL - t, 0, 40),
     ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
     tll: locator(tgt, 40),
   });
   return frame(readings(fl, 90, true), cue, 'pop-toss');
 };
 export const toss = {
-  tRel: 12, tHold: 2, frame: tossFrame,
-  releaseFrame: (t: number) => ccrpFrame(tossPath, 12, t, 90, true),
-  away: away(tossPath, 12, SLICK, 90, true, 3, 30),
-  start: () => readings(tossPath(-10), 90, true),
+  tRel: TOSS_REL, tHold: 2, frame: tossFrame,
+  releaseFrame: (t: number) => ccrpFrame(tossPath, TOSS_REL, t, 90, true),
+  away: away(tossPath, TOSS_REL, SLICK, 90, true, 3, 30),
+  start: () => readings(tossPath(-TOSS_RUN), 90, true),
 };
 export type { Keys };

@@ -634,7 +634,7 @@ Object.assign(SCENARIOS, {
     enter: { 'run-in': flown(toss.frame(-10)) },
     slew: [],
     scans: [
-      span('steer', -10, 0, t => flown(toss.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the marker on the line while the circle comes down. Replay it or drag through it below.' }),
+      span('steer', -10, 0, t => flown(toss.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Bring the marker onto the line and hold it there up to the pull-up point. Replay it or drag through it below.' }),
       span('pull-up', 0, toss.tHold, t => flown(toss.frame(t)), { ms: 2500, caption: 'of playback', prompt: 'Pull up smoothly into the climb. Replay it or drag through it below.' }),
       releaseRun('m82', 'ccrp', toss.tRel, toss.frame),
       awayRun('turn-away', 'm82', 'ccrp', toss.away),
