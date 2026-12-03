@@ -260,6 +260,10 @@ import type { ControlDef, IndicatorDef } from '../../data/cockpit/types';
 import type { Reading } from '../../data/cockpit/render.ts';
 import { drumPositions, scaleAngle } from '../../data/cockpit/dial.ts';
 import { formatReadout } from '../../data/cockpit/readout.ts';
+import { watchWorlds } from '../../scripts/world-slots';
+
+// Outside views (behind the HUD, in the pod and seeker pictures) are drawn in 3D as their drawings come into view.
+watchWorlds();
 
 /** Readout digits (kept in step with readoutDigits in render.ts). */
 const digitsOf = (v: number, digits: number, tenths: boolean) => {

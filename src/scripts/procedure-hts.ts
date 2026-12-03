@@ -109,7 +109,11 @@ const HUD_CAP = { 'hud.altitude': 28000, 'hud.velocity': 370, 'hud.mach': 0.92, 
 // The steerpoint diamond sits where the selected steerpoint is: steerpoint 3 on the horizon, 34 NM out and a little left, or the markpoint on the ground ahead.
 const diamond = (to: [number, number]) => {
   const { brg, nm } = bearingRange(JET.start, to);
-  return { az: ((brg - HSD_HEADING + 540) % 360) - 180, down: GROUND.pitch + (Math.atan((GROUND.agl / 6076.12) / nm) * 180) / Math.PI, nm };
+  const az = ((brg - HSD_HEADING + 540) % 360) - 180, h = GROUND.agl / 6076.12, rad = Math.PI / 180;
+  // Placed by the same flat projection as the ground behind the glass (`groundPoint`), so it stays on its landmark.
+  const f = nm * Math.cos(az * rad), tilt = GROUND.pitch * rad, ahead = f * Math.cos(tilt) - h * Math.sin(tilt);
+  if (ahead <= 0) return { az, down: GROUND.pitch + Math.atan(h / nm) / rad, nm };
+  return { az: (nm * Math.sin(az * rad)) / ahead / rad, down: (f * Math.sin(tilt) + h * Math.cos(tilt)) / ahead / rad, nm };
 };
 const hudDiamond = (to: [number, number], n: number) => {
   const d = diamond(to);
@@ -469,12 +473,17 @@ const SCENARIOS: Record<string, Scenario> = {
     slew: { step: 'tgp-slew', on: 'tg-soi', free: 'tg-slew', done: 'tg-slew', freeOnMove: true, ...TGP_SLEW_G },
     // 12 minutes of initialization, compressed (guide p. 486, 504).
     warm: { step: 'power', secs: 720, ms: 7000, label: 'Initializing…', busy: 'The pod is initializing: about 12 minutes in the jet, a few seconds here.', ready: 'Initialization is complete: the pod is in standby. Continue.', after: { mfd: 'tg-stby' } },
-    dial: {
+    dial: [{
       step: 'zoom', control: 'throttle.man-rng', page: 'tg-zoom-{pos}', ok: ['p50', 'p60', 'p70', 'p80', 'p90', 'p100'], seen: ['p10', 'p20', 'p30', 'p40'], display: 'right',
       prompt: 'Press and drag on the MAN RNG knob to turn it up and enlarge the picture.',
       near: 'The picture is only a little larger. Turn the knob further.',
       done: 'The picture is enlarged: the zoom setting at the top reads above 2X.',
-    },
+    }, {
+      step: 'zoom-out', control: 'throttle.man-rng', page: 'tg-zoom-{pos}', ok: ['p0'], seen: ['p10', 'p20', 'p30', 'p40'], display: 'right',
+      prompt: 'Turn the MAN RNG knob all the way back down.',
+      near: 'Nearly there. Turn the knob fully down.',
+      done: 'The zoom setting at the top reads 1.0X.',
+    }],
     scans: [
       { step: 'xr-wait', secs: [0, 2, 4], ms: 1800, caption: 'of processing', prompt: 'Watch the picture while the XR processing runs. Replay it or drag through it below.', pages: [{ mfd: 'tg-xr-proc' }, { mfd: 'tg-xr-proc' }, { mfd: 'tg-xr-done' }] },
       {

@@ -9,7 +9,7 @@ import { IR, underIn, MAV_IR_B_NARROW, MAV_IR_B_WIDE, MAV_IR_T_NARROW, MAV_IR_T_
  * at the HAD's rows). The WPN symbols are traced from the p. 673 image (584 x 568 px, the same MFD seen square-on):
  * its OSBs give x = 329.5 + (x - 290.5) * 1.164 and y = 330.5 + (y - 289) * 1.19 on the 660 px MFD grid.
  *
- * The seeker video is a to-scale placeholder (`maverick-video.ts`), to be replaced by generated art.
+ * The seeker video is a modelled scene (`maverick-video.ts`).
  */
 const PX = 4.8;
 const { mm } = tracer(PX);

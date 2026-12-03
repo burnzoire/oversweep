@@ -1,6 +1,7 @@
 import type { HudTape, PanelSpec } from '../types';
 import { tracer } from '../trace.ts';
 import { ASEC, RETICLE, asecDeg, type MrmView } from './mrm.ts';
+import { worldSlot } from '../world.ts';
 import { FPM_AT, MIDPOINT, airfieldGround } from './hud-ground.ts';
 import { takeoffGround } from './takeoff-ground.ts';
 import { TAKEOFF } from './takeoff-motion.ts';
@@ -270,16 +271,15 @@ export function aimCue(frame: SceneFrame) {
   };
 }
 /**
- * A bandit seen through the glass (not HUD symbology): a fighter nearly nose-on, a dark silhouette 12 reference px
- * across (drawn larger than it would look at a few miles, so it can be seen), and its contrail at high altitude
+ * A bandit seen through the glass (not HUD symbology): a fighter nearly nose-on, modelled in 3D and drawn about 12
+ * reference px across (larger than it would look at a few miles, so it can be seen), and its contrail at high altitude
  * streaming back and up-right. `az` degrees right and `down` degrees below the boresight cross.
  */
 export function bandit(az: number, down: number) {
   const [x, y] = [B[0] + az * DEG, B[1] + down * DEG];
-  const P = (pts: [number, number][], close = true) => rel(pts.map(([u, v]) => [x + u, y + v] as [number, number]), false) + (close ? 'Z' : '');
-  const body = P([[-6, 0.6], [-1.2, -0.4], [-0.6, -3.6], [0.6, -3.6], [1.2, -0.4], [6, 0.6], [6, 1.3], [1.2, 1], [0.8, 2.2], [-0.8, 2.2], [-1.2, 1], [-6, 1.3]]);
-  const trail = P([[0.6, -0.6], [60, -26], [64, -22], [1, 0.6]]);
-  return `<path d="${trail}" fill="#f4f6fa" fill-opacity="0.55" stroke="none"/><path d="${body}" fill="#2a303b" stroke="none"/>`;
+  const trail = rel([[0.6, -0.6], [60, -26], [64, -22], [1, 0.6]].map(([u, v]) => [x + u, y + v] as [number, number]), false) + 'Z';
+  const px = rx(x), py = ry(y);
+  return `<path d="${trail}" fill="#f4f6fa" fill-opacity="0.55" stroke="none"/>` + worldSlot({ k: 'bandit' }, [px - 6, py - 4, 12, 8]);
 }
 /**
  * The missile's smoke trail seen through the glass (illustrative, not symbology): it starts low in the view, under
