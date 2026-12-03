@@ -60,7 +60,7 @@ test('the ILS steering circle holds level under the glideslope and commands down
   const { T } = ILS;
   during(ILS, T.turn, T.glide, (p, t) => assert.equal(ilsHud(p, false, p.roll)['hud.ils-steer-y'], 0, `localizer only at ${t} s`));
   during(ILS, T.course + 8, T.glide - 15, (p, t) => assert.equal(ilsHud(p, true, p.roll)['hud.ils-steer-y'], 0, `level at ${t} s`));
-  assert.ok(ilsHud(ILS.at(T.glide), true, 0)['hud.ils-steer-y'] < -1, 'down at the glideslope');
+  assert.ok(ilsHud(ILS.at(T.glide + 4), true, 0)['hud.ils-steer-y'] < -1, 'down as the descent starts');
   during(ILS, T.glide + 20, T.dh, (p, t) => assert.ok(Math.abs(ilsHud(p, true, p.roll)['hud.ils-steer-y']) < 0.5, `on the glideslope at ${t} s`));
 });
 
@@ -76,6 +76,15 @@ test('the straight-in flare carries the marker 300\u2013500 feet down the runway
   const p = f.at(f.T.touch - 0.1);
   const marker = p.u + p.agl / Math.tan((-p.gamma * Math.PI) / 180);
   assert.ok(marker >= 300 && marker <= 500, `${Math.round(marker)} ft`);
+});
+
+test('the glide path is joined gently from level flight', { skip }, async () => {
+  const { STRAIGHT_IN, ILS } = await load();
+  for (const f of [STRAIGHT_IN, ILS]) {
+    during(f, f.T.glide - 2, f.T.glide + 12, (p, t) => assert.ok(Math.abs(f.at(p.t + 1).gamma - p.gamma) < 0.5, `under half a degree a second at ${t} s`));
+    const glide = f === ILS ? [1000, 3] : [0, 2.5], p = f.at(f.T.glide + 12);
+    assert.ok(Math.abs(p.agl - (glide[0] - p.u) * Math.tan((glide[1] * Math.PI) / 180)) < 5, 'on the path');
+  }
 });
 
 test('the AoA indexer lights follow the guide\u2019s bands', { skip }, async () => {

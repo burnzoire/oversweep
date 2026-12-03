@@ -121,6 +121,8 @@ interface Profile {
 }
 
 const DT = 0.02;
+/** Seconds taken to ease from level flight into the descent on the glide path. */
+const JOIN = 10;
 function fly(pr: Profile) {
   const frames: Frame[] = [];
   const T = {} as Record<Moment, number>;
@@ -150,10 +152,12 @@ function fly(pr: Profile) {
         if (d && s >= d.from && s < d.to) {
           const k = (s - d.from) / (d.to - d.from);
           want = -Math.atan((d.height(k) - d.height(k + 0.001)) / (0.001 * (d.to - d.from))) / RAD;
-        } else if ((!d || s >= d.to) && gsAt(p.u) <= agl + 12) {
+        } else if (T.glide !== undefined || ((!d || s >= d.to) && gsAt(p.u) <= agl + (d ? 12 : (JOIN / 2) * kt * KT * Math.tan(pr.glide.angle * RAD)))) {
+          // From level flight the descent starts half the easing time before the path is reached.
           mark('glide', t);
+          const eased = d ? 1 : smooth((t - T.glide) / JOIN);
           // Follow the glide path, correcting what height is left over from joining it.
-          want = -pr.glide.angle - clamp((agl - gsAt(p.u)) / 120, -0.8, 0.8);
+          want = -pr.glide.angle * eased - clamp((agl - gsAt(p.u)) / 120, -0.8, 0.8) * eased ** 2;
         }
         gamma = toward(gamma, want, 1.2 * DT);
         pitch = gamma + aoa;
