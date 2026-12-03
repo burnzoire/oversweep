@@ -5,7 +5,7 @@ import { AOA, makePath, steeringError } from '../src/data/cockpit/f16c/strike-fl
 
 // The site's own imports leave off the .ts the bundler adds.
 registerHooks({ resolve: (specifier, context, next) => { try { return next(specifier, context); } catch (error) { if (!specifier.startsWith('.')) throw error; return next(`${specifier}.ts`, context); } } });
-const { popup } = await import('../src/scripts/procedure-strike.ts');
+const { popup, toss } = await import('../src/scripts/procedure-strike.ts');
 
 const start = { x: 0, y: 0, h: 2000, hdg: 0, gam: 0, roll: 0, v: 810 };
 const climb = makePath({ start, gam: [[0, 0], [1, 25]], roll: [[0, 0]] });
@@ -50,4 +50,21 @@ test('the pop-up pull down closes the steering error onto the target without pas
     last = sl(t);
   }
   for (let t = popup.tD + 1.5; t <= popup.tRel; t += 0.5) assert.ok(Math.abs(sl(t)) < 0.1, `on the line at ${t.toFixed(2)} s`);
+});
+
+test('the toss run-in steers onto the line, holds it through the release and puts the bomb on the target', () => {
+  const sl = t => { const r = toss.frame(t).r; return steeringError({ x: r['sg.x'], y: r['sg.y'], hdg: r['sg.hdg'] }); };
+  assert.ok(sl(-10) > 0.4 && sl(-10) < 1, 'the line starts a little right');
+  for (let t = -3; t <= toss.tRel; t += 0.5) assert.ok(Math.abs(sl(t)) < 0.05, `on the line at ${t} s`);
+  const away = toss.away;
+  let last;
+  for (let s = 0; away(s).r['sg.bomb']; s += 0.01) last = away(s).r;
+  assert.ok(Math.hypot(last['sg.bx'], last['sg.by']) < 20 && last['sg.bz'] < 20, 'the bomb reaches the target');
+});
+
+test('over the pull-up point the circle is drawn on the edge of the glass', () => {
+  assert.equal(popup.symbols(0, true).edge, true);
+  assert.ok(popup.symbols(0, true).pup);
+  const art = t => toss.frame(t).artwork['hud.harm-cues'].length;
+  assert.ok(art(0) > art(0.5), 'the toss draws it too');
 });
