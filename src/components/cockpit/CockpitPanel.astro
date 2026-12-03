@@ -755,6 +755,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-cockpit-panel]'
         }
       } else if (changed) g.setAttribute('display', 'none');
     }
+    // A playback redraws every frame, before a new <animate> is first sampled, so blinking symbols would be painted steady.
+    if (art !== undefined) { const root = svg as SVGSVGElement; root.setCurrentTime(root.getCurrentTime()); }
     currentPages.set(id, page);
   };
   // Lamps and readings the host page sets (procedures); lamp colour from the indicator definition.
