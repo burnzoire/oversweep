@@ -8,7 +8,7 @@ const L = (x0: number, y0: number, x1: number, y1: number) => 'left-mfd.display'
 const HC = (x0: number, y0: number, x1: number, y1: number) => 'hud.harm-cues' + hudSpotRef(x0, y0, x1, y1);
 const SL = HC(626, 56, 648, 424), CUE = HC(626, 56, 648, 78);
 const SLP = HC(572, 56, 606, 424);
-const PUP_LOOK = HC(581, 156, 613, 188), OA_LOOK = HC(623, 148, 655, 180), PUP_RP = HC(615, 191, 647, 223), OA_RP = HC(666, 158, 698, 190);
+const RP_LOOK = HC(564, 170, 596, 202), PUP_LOOK = HC(581, 156, 613, 188), OA_LOOK = HC(623, 148, 655, 180), PUP_RP = HC(615, 191, 647, 223), OA_RP = HC(666, 158, 698, 190);
 const BFL = HC(569, 160, 581, 400), PUAC = HC(587, 185, 613, 205), TDC = HC(565, 404, 585, 416), TDB = HC(618, 258, 656, 294);
 const WEAPON = L(500, 170, 556, 198), PROFILE = L(500, 240, 556, 276), FUZE = L(108, 320, 166, 350), SGL = L(500, 320, 556, 350), RS = L(500, 398, 556, 430), RP = L(500, 476, 556, 508);
 const APPLICABILITY = 'DCS F-16C Block 50 (circa 2007) carrying two unguided bombs on stations 3 and 7; official guide edition 16 August 2026. In-simulator verification pending.';
@@ -242,13 +242,13 @@ const popup: AircraftProcedure = {
     smsCheck('m82a'),
     masterArm('Arm only when you are ready to employ weapons.'),
     { id: 'vrp-look', section: 'Run in', title: 'Read the pop-up symbols', control: 'HUD',
-      action: 'Look at the {{pull-up point circle|0}} and the {{offset aimpoint triangle|1}} on the HUD, and the {{steering line|2}} toward the target.',
-      expect: 'With VRP sighting mode on, all the sighting point symbols and the pull-up point show on the HUD, whichever one is selected. The circle is where to start the pop-up; the triangle is the offset aimpoint, here marking the pull-down point. The jet is steering you to the target, 4.',
+      action: 'Look at the {{reference point diamond|0}}, the {{pull-up point circle|1}} and the {{offset aimpoint triangle|2}} on the HUD, and the {{steering line|3}} toward the target.',
+      expect: 'With VRP sighting mode on, all the sighting point symbols and the pull-up point show on the HUD, whichever one is selected. The diamond is the reference point, standing for the road junction ahead; the circle is where to start the pop-up; the triangle is the offset aimpoint, here marking the pull-down point. The jet is steering you to the target, 4.',
       caution: 'If the circle is outside the HUD’s field of view it is drawn on the edge of the HUD symbology with a mark over it; it is not drawn at all only when the PUP is not enabled.',
-      evidence: G + ' 344–346', hints: [PUP_LOOK, OA_LOOK, SLP], panels: ['hud'], confirm: 'Circle, triangle and steering line' },
+      evidence: G + ' 344–346', hints: [RP_LOOK, PUP_LOOK, OA_LOOK, SLP], panels: ['hud'], confirm: 'Diamond, circle, triangle and line' },
     { id: 'rp-overfly', section: 'Run in', title: 'Overfly the reference point and designate it', control: 'TMS forward (short)',
       action: 'Fly the flight path marker over the road junction and press the {{TMS forward|0}}, briefly, as you pass over it.',
-      expect: 'The VRP cursor is slewed to put the reference point directly below the jet, which moves the target steerpoint, the {{pull-up point circle|1}} and the {{offset aimpoint triangle|2}} by the same amount in the same direction. The HUD symbols now sit on the ground features they stand for, and the sighting point goes to the target.',
+      expect: 'The diamond has slid off the bottom of the glass as you closed on the junction. The VRP cursor is slewed to put the reference point directly below the jet, which moves the target steerpoint, the {{pull-up point circle|1}} and the {{offset aimpoint triangle|2}} by the same amount in the same direction. The HUD symbols now sit on the ground features they stand for, and the sighting point goes to the target.',
       caution: 'Without an overfly, correct the symbols by slewing with the RDR CURSOR/ENABLE switch while the HUD, FCR or pod is the sensor of interest.',
       evidence: G + ' 345, 349', hints: ['stick.tms-ud', PUP_RP, OA_RP], panels: ['stick:tms', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Symbols aligned' },
     { id: 'to-pup', section: 'Run in', title: 'Fly to the pull-up point', control: 'Stick',
@@ -295,7 +295,7 @@ const toss: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'unguided-toss',
-  intro: `Scenario: a daytime attack on a fictional radar site in the Syria map. Steerpoint 4, the target, was set before flight and a pull-up point (PUP) was planned short of it, with VRP and PUP enabled on the TGT-TO-VRP and TGT-TO-PUP DED pages, as in [Entering an attack plan](procedure:attack-plan) (an assumption: the guide gives no toss procedure). You are at 1,700 ft (200 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The master arm is OFF. ${SIM} The climb is shown by what the HUD shows at each stage, not flown.`,
+  intro: `Scenario: a daytime attack on a fictional radar site in the Syria map. Steerpoint 4, the target, was set before flight and a visual reference point (VRP) and pull-up point (PUP) were planned short of it, with both enabled on the TGT-TO-VRP and TGT-TO-PUP DED pages, as in [Entering an attack plan](procedure:attack-plan) (an assumption: the guide gives no toss procedure). You are at 1,700 ft (200 ft above the ground) at 480 knots on a 090° heading, in the NAV master mode with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The master arm is OFF. ${SIM} The climb is shown by what the HUD shows at each stage, not flown.`,
   description: 'Illustrated DCS F-16C toss (loft) bombing with unguided bombs in CCRP: the low-level run-in, the pull-up point, releasing in the climb along the steering line, and turning away.',
   complete: 'Toss delivered: the bomb was released in the climb and the jet has turned away',
   summary: [
@@ -310,10 +310,10 @@ const toss: AircraftProcedure = {
     smsCheck('m82'),
     masterArm('Arm only when you are ready to employ weapons.'),
     { id: 'run-in', section: 'Run in', title: 'Fly the low-level run-in', control: 'HUD',
-      action: 'Stay low, at about 200 ft above the ground, and fly the marker toward the {{steering line|0}}. Watch the pull-up point circle slide down the HUD.',
-      expect: 'The jet is steered toward the target, 4, which is out of sight beyond the ridge. The circle marks where the pull-up starts.',
+      action: 'Stay low, at about 200 ft above the ground, and fly the marker toward the {{steering line|0}}. Watch the {{reference point diamond|1}} and the pull-up point circle on the HUD.',
+      expect: 'The jet is steered toward the target, 4, which is out of sight beyond the ridge. The diamond is the reference point, which slides off the bottom of the glass as you pass it; the circle marks where the pull-up starts.',
       caution: 'When the target has not been seen, toss relies on accurate information about where it is and what is around it.',
-      evidence: G + ' 288, 346', hints: [SLP], panels: ['hud'], confirm: 'Steering line, circle sliding down' },
+      evidence: G + ' 288, 346', hints: [SLP, HC(562, 230, 594, 262)], panels: ['hud'], confirm: 'Steering line, diamond and circle' },
     { id: 'steer', section: 'Run in', title: 'Keep the marker on the line to the pull-up point', control: 'Stick',
       action: 'Stay low and bank gently right to bring the flight path marker onto the steering line, level the wings, and keep it there as you close on the pull-up point.',
       expect: 'The line closes onto the marker and stays through it. The circle slides down the HUD as you close, and over the pull-up point it is drawn on the bottom edge of the HUD symbology with a cross over it.',

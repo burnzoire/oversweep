@@ -36,7 +36,6 @@ pages: 83-87; 99; 205; 211; 213-214; 303; 316; 338-341; 344-355; 358-359; 373; 6
 - Cursor slewing is described only. Whether the HSD target moves after the overfly is not shown.
 - Typing the VIP pages is not taught.
 - HSD route management is issue #440.
-- The offset pop-up’s HUD does not draw the reference point diamond, though p. 346 lists it with the other symbols; unchanged here.
 - In-simulator verification and the build number are pending, including the HUD’s bottom right data line in VIP mode.
 
 ## Review
@@ -76,5 +75,5 @@ Independent Aviation SME agent review of the restructure, `a3afe348` (2026-12-04
 | N4 The lead and Target row did not fit a steerpoint and VIP mode | Reworded |
 | N5, N6 Missing citations and evidence pages | Added |
 | N7 The modelled hilltop has no height | Unchanged; see assumptions |
-| N8 The pop-up and toss HUDs draw no reference point diamond | Unchanged for both; p. 346 lists it |
+| N8 The pop-up and toss HUDs draw no reference point diamond | Drawn while it is on the glass during the run-in (p. 346); the toss’s reference point is taken as 5,000 ft short of its pull-up point |
 

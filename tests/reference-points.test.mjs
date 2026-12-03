@@ -70,3 +70,11 @@ test('two roads cross at the planned reference point', { skip }, async () => {
   const { roads } = await import('../src/data/cockpit/f16c/strike-ground.ts');
   assert.equal(roads.filter(r => r.pts.some(([x, y]) => x === 0 && y === -25500)).length, 2);
 });
+
+test('the pop-up and toss draw the reference point diamond on the run-in, where the highlight points', { skip }, async () => {
+  const { popup, toss } = await import('../src/scripts/procedure-strike.ts');
+  for (const [name, at, spot] of [['pop-up', popup.symbols(-16, false).rp, [580, 186]], ['toss', toss.symbols(-10).rp, [578, 246]]]) {
+    const px = [575 + at[0] * 25.9, 52.4 + at[1] * 25.9];
+    assert.ok(Math.hypot(px[0] - spot[0], px[1] - spot[1]) < 3, `${name} diamond at ${px.map(Math.round)}`);
+  }
+});

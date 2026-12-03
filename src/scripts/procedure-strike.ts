@@ -143,16 +143,16 @@ const pupAt = (fl: Fl, pitch: number, [x, y]: [number, number], t: number) => on
 const popSymbols = (t: number, designated: boolean) => {
   const fl = popPath.path(t), pitch = fl.gam + fl.aoa, e = designated ? [0, 0] : POP_ERR;
   const sym = (x: number, y: number) => onHud(fl, pitch, [x + e[0], y + e[1], 0]);
-  const pup = pupAt(fl, pitch, [e[0], e[1] - 20500], t), oa = sym(OA[0], OA[1]), tgt = sym(0, 0);
-  return { fl, pup, oa, tgt, sl: steeringLine(fl, [e[0], e[1]]), edge: !inGlass(pup) };
+  const pup = pupAt(fl, pitch, [e[0], e[1] - 20500], t), oa = sym(OA[0], OA[1]), tgt = sym(0, 0), rp = sym(...POP_RP);
+  return { fl, rp, pup, oa, tgt, sl: steeringLine(fl, [e[0], e[1]]), edge: !inGlass(pup) };
 };
 const popFrame = (t: number, designated: boolean, tRel = popPath.tRel, ttrNow?: number): Frame => {
-  const { fl, pup, oa, tgt, sl, edge } = popSymbols(t, designated);
+  const { fl, rp, pup, oa, tgt, sl, edge } = popSymbols(t, designated);
   const ttr = ttrNow ?? clamp(tRel - t, 0, 40);
   const cue = popCue({
     id: 'pop-run', sl, ttr,
     ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
-    ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: locator(tgt, 40) }),
+    ...(inGlass(rp) ? { rp } : {}), ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: locator(tgt, 40) }),
   });
   return frame(readings(fl, 90, true), cue, 'pop-toss');
 };
@@ -212,18 +212,23 @@ const tossPath = (() => {
   const path = makePath(plan);
   return (t: number) => path(t + TOSS_RUN);
 })();
-const tossFrame = (t: number): Frame => {
+/** The toss's reference point is planned 5,000 ft short of its pull-up point, as the pop-up's is. */
+const tossSymbols = (t: number) => {
   const fl = tossPath(t), pitch = fl.gam + fl.aoa, over = tossPath(0);
+  return { rp: onHud(fl, pitch, [over.x, over.y - 5000, 0]) };
+};
+const tossFrame = (t: number): Frame => {
+  const fl = tossPath(t), pitch = fl.gam + fl.aoa, over = tossPath(0), { rp } = tossSymbols(t);
   const pup = pupAt(fl, pitch, [over.x, over.y], t), tgt = onHud(fl, pitch, [0, 0, 0]), edge = !inGlass(pup);
   const cue = popCue({
     id: 'pop-run', sl: steeringLine(fl, [0, 0]), ttr: clamp(TOSS_REL - t, 0, 40),
     ...(pup ? { pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge } : {}),
-    tll: locator(tgt, 40),
+    ...(inGlass(rp) ? { rp } : {}), tll: locator(tgt, 40),
   });
   return frame(readings(fl, 90, true), cue, 'pop-toss');
 };
 export const toss = {
-  tRel: TOSS_REL, tHold: 2, frame: tossFrame,
+  tRel: TOSS_REL, tHold: 2, frame: tossFrame, symbols: tossSymbols,
   releaseFrame: (t: number) => ccrpFrame(tossPath, TOSS_REL, t, 90, true),
   away: away(tossPath, TOSS_REL, SLICK, 90, true, 3, 30),
   start: () => readings(tossPath(-TOSS_RUN), 90, true),
