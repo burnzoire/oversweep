@@ -56,3 +56,5 @@ Also taken up: no down arrow at 15 NM, the HUD as sensor of interest for the ove
 | N2 The overfly view kept the earlier time-to-go | Set to 31 s |
 | N3 The offset aimpoint triangle and modelled hill differ | Unchanged; see assumptions |
 | N4 DEST access page | p. 214 added to the step; the HSD shape statement stays an inference from pp. 205 and 303 |
+
+Copilot PR comments, taken up the same way: the overfly view is its own frame directly over the reference point, with the offset aimpoint at its DEST figures (this also covers that part of N3); the sketch's description names the letters; after an answer the next question takes focus, and the delay holds with reduced motion.

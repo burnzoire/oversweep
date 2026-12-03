@@ -176,6 +176,20 @@ export const studyFrame = (vip = false): Frame => {
   const extra = { 'hud.steerpoint': vip ? 3 : 4, 'hud.slant-range': +(Math.hypot(to, STUDY.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(to / 6076.12), 'hud.ttg': Math.round(to / STUDY.v) };
   return frame(readings(STUDY, 90, true, { 'hud.alow': 200, ...extra }), cue, 'pop-toss');
 };
+// Its own frame: the pop-up's flown path passes beside the reference point.
+const OVERHEAD = makePath({ start: { x: POP_RP[0], y: POP_RP[1], h: 200, hdg: 0, gam: 0, roll: 0, v: 810 }, gam: [[0, 0]], roll: [[0, 0]] })(0);
+/** Directly over the reference point, before and after designating it. */
+export const overflyFrame = (designated: boolean): Frame => {
+  const fl = OVERHEAD, pitch = fl.gam + fl.aoa, e = designated ? [0, 0] : POP_ERR;
+  const sym = ([x, y]: [number, number]) => onHud(fl, pitch, [x + e[0], y + e[1], 0]);
+  const pup = pupAt(fl, pitch, [e[0], e[1] - 20500], 0)!, oa = sym(STUDY_OA), tgt = sym([0, 0]), edge = !inGlass(pup);
+  const cue = popCue({
+    id: 'pop-run', sl: steeringLine(fl, [e[0], e[1]]), ttr: 40,
+    pup: edge ? [clamp(pup[0], -9, 9), clamp(pup[1], -2, 12)] as [number, number] : pup, pupEdge: edge,
+    ...(inGlass(oa) ? { oa } : {}), ...(inGlass(tgt) ? { td: tgt! } : { tll: locator(tgt, 40) }),
+  });
+  return frame(readings(fl, 90, true, { 'hud.ttg': Math.round(-POP_RP[1] / fl.v) }), cue, 'pop-toss');
+};
 
 // The toss: a little left of the target at the start of the run-in, banked right onto the line, then pulled up at time 0.
 const TOSS_RUN = 10, TOSS_REL = 12;

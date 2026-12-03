@@ -37,6 +37,12 @@ test('the VRP view is on the target steerpoint and the VIP view on the initial p
   assert.equal(studyFrame(true).r['hud.steerpoint'], 3);
 });
 
+test('overhead, the jet is on the reference point with the time to the target', { skip }, async () => {
+  const { overflyFrame } = await import('../src/scripts/procedure-strike.ts');
+  const { r } = overflyFrame(false);
+  assert.deepEqual([r['sg.x'], r['sg.y'], r['sg.hdg'], r['hud.ttg']], [0, -25500, 0, 31]);
+});
+
 test('two roads cross at the planned reference point', { skip }, async () => {
   const { roads } = await import('../src/data/cockpit/f16c/strike-ground.ts');
   assert.equal(roads.filter(r => r.pts.some(([x, y]) => x === 0 && y === -25500)).length, 2);

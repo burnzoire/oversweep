@@ -19,7 +19,7 @@ import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
-import { ccip, ccrp, groundOf, popup, studyFrame, toss, type Frame as StrikeFrame } from './procedure-strike';
+import { ccip, ccrp, groundOf, popup, studyFrame, overflyFrame, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -763,7 +763,7 @@ Object.assign(SCENARIOS, {
 
 // Reference points: the offset pop-up's country and figures, already loaded; each step changes what is looked at.
 const study = (vip = false, more: Pages = {}): Pages => flown(studyFrame(vip), { ...more, x: { ...more.x, 'hud.master-mode': vip ? 'vipcrp' : 'vrpcrp' } });
-const overhead = (designated: boolean, more: Pages = {}): Pages => flown(popup.frame(popup.rp, designated), { ...more, x: { ...more.x, 'hud.master-mode': 'vrpcrp' }, r: { ...more.r, 'hud.ttg': 31 } });
+const overhead = (designated: boolean, more: Pages = {}): Pages => flown(overflyFrame(designated), { ...more, x: { ...more.x, 'hud.master-mode': 'vrpcrp' } });
 const QUIZ_VRP: Pages = study(false, { mfd: 'hsd-ref-tgt', ded: 'cni', sketch: 'quiz' });
 Object.assign(SCENARIOS, {
   'reference-points': {
@@ -1260,7 +1260,12 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     say(ask.right);
     stepEls[step].querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(x => { x.disabled = true; });
     const at = step;
-    later(2500, () => { if (step === at && !finished) go(step + 1); });
+    // Not `later`: reduced motion must not cut short the time to read the answer.
+    timers.push(setTimeout(() => {
+      if (step !== at || finished) return;
+      go(step + 1);
+      if (!finished) stepEls[step]?.querySelector('h2')?.focus({ preventScroll: true });
+    }, 2500));
   });
 
   confirm.addEventListener('click', () => {
