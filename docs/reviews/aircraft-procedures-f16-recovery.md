@@ -1,6 +1,6 @@
 # F-16C recovery procedures — review notes
 
-Manual → F-16C → Recovery: overhead pattern entry (8 steps, `pattern-entry`), straight-in approach (18, `straight-in-approach`) and night ILS landing (24, `ils-landing`), all to Batumi runway 13. Issues #450, #448, #449, with the ILS tuning of #446. Source: Eagle Dynamics DCS F-16C Early Access Guide (EN, 16 August 2026); physical PDF pages equal printed pages.
+Manual → F-16C → Recovery: overhead pattern entry (8 steps, `pattern-entry`), straight-in approach (19, `straight-in-approach`) and night ILS landing (25, `ils-landing`), all to Batumi runway 13. Issues #450, #448, #449, with the ILS tuning of #446. Source: Eagle Dynamics DCS F-16C Early Access Guide (EN, 16 August 2026); physical PDF pages equal printed pages.
 
 | Pages | Used for |
 | --- | --- |
@@ -23,6 +23,8 @@ Batumi data (runway 13 heading 124, TACAN 16X BTM, ILS 110.30 runway 13) is the 
 - The 180° turn is too short to lose 1,200 feet with the marker no more than 5° low, so the nose is lowered 3,550 feet (about 14 seconds) before the abeam point, descending at 4.95°, and the jet rolls out about 330 feet up.
 - Downwind holds 205 knots for its first 900 feet while the gear comes down, then slows at 7 knots a second. The straight-in flare eases to a 0.3° descent, the others to 0.6°.
 - The guide does not say what brings up the 2.5° line and AoA bracket; they are drawn from gear extension.
+- The turn off is the map’s taxiway line rounded into one curve, slowed to 10 knots and played at about one and a half times real speed.
+- The landing light’s pool on the night runway (its shape, reach and the height it appears at) is generic.
 - 145 KCAS on speed, decelerations, taxi speeds, the turn off and the flare shape.
 - HUD ILS symbols are drawn from the p. 248 figure; how far the bars and steering circle move per degree is not given. The circle commands level flight under the glideslope until the glideslope bar is within 0.15° of the marker, and left and right only without the glideslope. Left and right it stands off by the bank still to be put on, calling for it 1.5 seconds before the drawn turn. The glideslope bar does not turn with bank. Flashing of AL below the setting is not drawn.
 - The coast off runway 13 is a straight line; approach lights and town lights at night are generic. No terrain is drawn.
@@ -32,6 +34,7 @@ Batumi data (runway 13 heading 124, TACAN 16X BTM, ILS 110.30 runway 13) is the 
 
 ## Not covered
 
+- The overhead pattern entry is held back from publication (`review-only`) until it is reworked.
 - Radio calls: the scenarios start already cleared; the summaries link the Radio Procedures and airfield pattern articles.
 - Go-around, missed approach and crosswind are notes only. Marker beacons and the ADI’s ILS bars are not shown.
 - The After Landing and Shutdown guide (#438) does not exist yet, so the finishes do not link it.

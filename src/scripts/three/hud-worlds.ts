@@ -115,6 +115,31 @@ const SEA: P[] = (() => {
   return [at(-200000, 0), at(200000, 0), at(200000, 200000), at(-200000, 200000)];
 })();
 
+/** The eye's height with the wheels on the runway, feet. */
+const TAKEOFF_EYE = 8.5;
+
+/**
+ * The landing light's pool on the painted ground ahead of the jet, brightening it back toward its daylight colours. It
+ * comes up in the last couple of hundred feet and shortens as the jet gets down. Its shape is an illustration.
+ */
+function landingLight(ground: THREE.Group) {
+  const lamp = { at: { value: new THREE.Vector3() }, ahead: { value: new THREE.Vector2(0, -1) }, power: { value: 0 }, reach: { value: 600 } };
+  for (const mesh of ground.children as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[]) {
+    mesh.material.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, { lampAt: lamp.at, lampAhead: lamp.ahead, lampPower: lamp.power, lampReach: lamp.reach });
+      shader.vertexShader = 'varying vec3 vGround;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvGround = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      shader.fragmentShader = 'uniform vec3 lampAt; uniform vec2 lampAhead; uniform float lampPower; uniform float lampReach; varying vec3 vGround;\n' + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        vec2 from = vGround.xz - lampAt.xz;
+        float along = dot(from, lampAhead), across = dot(from, vec2(-lampAhead.y, lampAhead.x));
+        float spread = across / (13.0 + 0.13 * max(along, 0.0));
+        float beam = smoothstep(10.0, 60.0, along) * (1.0 - smoothstep(0.45 * lampReach, lampReach, along)) * exp(-spread * spread);
+        diffuseColor.rgb *= 1.0 + 8.0 * lampPower * beam * vec3(1.0, 0.97, 0.9);`);
+    };
+    mesh.material.customProgramCacheKey = () => 'landing-light';
+  }
+  return lamp;
+}
+
 /** `day` and `night` are the recoveries to runway 13: the sea off its threshold, and green lights to the approach. */
 const runway = once(key => {
   const approach = key !== '', night = key === 'night';
@@ -186,8 +211,9 @@ const runway = once(key => {
 
   for (const b of BUILDINGS) outline(scene, b.ring.map(rw), b.h, day, night ? 0x1b1d22 : 0xb8b2a2);
   if (!night) for (const v of VEHICLES) place(scene, v.kind === 'car' ? uaz(day) : ural(day, v.kind), rw([v.u, v.v]), 0, FT_PER_M);
-  scene.add(paint.build());
-  return { scene, camera };
+  const flat = paint.build(), lamp = night ? landingLight(flat) : undefined;
+  scene.add(flat);
+  return { scene, camera, lamp };
 });
 
 function takeoff(s: Spec<'takeoff'>, box: Box): Shot {
@@ -195,6 +221,13 @@ function takeoff(s: Spec<'takeoff'>, box: Box): Shot {
   // The HUD's horizon bar moves by the angle, the flat projection by its tangent: pitched so the two meet.
   attitude(w.camera, v3(...rw([s.u, s.v ?? 0]), s.eye), s.hdg ?? 0, Math.atan(s.pitch * RAD) / RAD);
   w.camera.rotation.z = -(s.roll ?? 0) * RAD;
+  if (w.lamp) {
+    const height = Math.max(0, s.eye - TAKEOFF_EYE), hdg = (s.hdg ?? 0) * RAD;
+    w.lamp.at.value.copy(w.camera.position);
+    w.lamp.ahead.value.set(Math.sin(hdg), -Math.cos(hdg));
+    w.lamp.power.value = Math.min(1, Math.max(0, (180 - height) / 130));
+    w.lamp.reach.value = 600 + height * 20;
+  }
   frame(w.camera, HUD_F, box, 1, FAR);
   return w;
 }

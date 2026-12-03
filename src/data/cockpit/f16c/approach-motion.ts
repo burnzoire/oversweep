@@ -27,6 +27,23 @@ interface Segment { length: number; turn: number }
 export const EXIT: [number, number][] = [[6649, 0], [6717, -5], [6796, -52], [6852, -133], [6880, -174]];
 
 const STEP = 10;
+/** Rounds the corners of the map's turn off into one curve: from `from` on, near the exit, each point is averaged with its neighbours. */
+function round(points: Point[], from: number) {
+  const reach = 20, raw = points.map(p => [p.u, p.v]);
+  for (let i = from; i < points.length; i++) {
+    if (raw[i][0] < EXIT[0][0] - 300) continue;
+    const n = Math.min(reach, i, points.length - 1 - i), span = raw.slice(i - n, i + n + 1);
+    points[i].u = span.reduce((sum, p) => sum + p[0], 0) / span.length;
+    points[i].v = span.reduce((sum, p) => sum + p[1], 0) / span.length;
+  }
+  for (let i = from; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1];
+    if (a.u < EXIT[0][0] - 300) continue;
+    const hdg = Math.atan2(b.v - a.v, b.u - a.u) / RAD;
+    a.hdg = hdg + 360 * Math.round((points[i - 1].hdg - hdg) / 360);
+  }
+  points[points.length - 1].hdg = points[points.length - 2].hdg;
+}
 function track(start: { u: number; v: number; hdg: number }, segments: Segment[]) {
   const out: Point[] = [];
   let { u, v, hdg } = start;
@@ -40,12 +57,17 @@ function track(start: { u: number; v: number; hdg: number }, segments: Segment[]
     }
   }
   // Down the runway to the turn off, then along the taxiway.
-  const line: [number, number][] = [[u, 0], ...EXIT];
+  const runway = out.length;
+  // Carried on past the taxiway's end while rounding, so that the curve eases out there.
+  const [a, b] = EXIT.slice(-2), on = 400 / Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const line: [number, number][] = [[u, 0], ...EXIT, [b[0] + (b[0] - a[0]) * on, b[1] + (b[1] - a[1]) * on]];
   for (let k = 1; k < line.length; k++) {
     const [a, b] = [line[k - 1], line[k]], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const n = Math.max(1, Math.round(len / STEP)), head = Math.round(hdg / 360) * 360 + Math.atan2(b[1] - a[1], b[0] - a[0]) / RAD;
     for (let i = 0; i < n; i++) out.push({ u: a[0] + ((b[0] - a[0]) * i) / n, v: a[1] + ((b[1] - a[1]) * i) / n, hdg: head, curve: 0 });
   }
+  round(out, runway);
+  out.splice(-Math.round(400 / STEP));
   const dist = [0];
   for (let i = 1; i < out.length; i++) dist.push(dist[i - 1] + Math.hypot(out[i].u - out[i - 1].u, out[i].v - out[i - 1].v));
   return {
@@ -150,9 +172,9 @@ function fly(pr: Profile) {
       decel = T.lower === undefined ? 4.5 : T.noseDown === undefined ? 3 : t < T.speedbrake ? 5 : 7;
       if (T.nws !== undefined) {
         // Roll on to the turn off, slowing for the corner.
-        const target = p.u > EXIT[0][0] - 400 ? 15 : 25;
+        const target = p.u > EXIT[0][0] - 700 ? 10 : 25;
         decel = clamp(kt - target, -2, 3);
-        if (p.u >= EXIT[0][0]) mark('corner', t);
+        if (p.u >= EXIT[0][0] - 250) mark('corner', t);
       }
     } else if (flaring >= 0) decel = 2.5;
     maxG = Math.max(maxG, 1 / Math.cos(roll * RAD));

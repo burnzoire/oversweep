@@ -173,7 +173,8 @@ const rolloutScans = (flight: Flight, o: Look): Scan[] => {
     flightScan('nose', flight, T.lower, T.noseDown, 4000, 'Watch the horizon rise as the nose comes down.', o),
     flightScan('brakes', flight, T.noseDown, T.speedbrake, 3000, 'Watch the speed fall under the wheel brakes.', o),
     flightScan('slow-30', flight, T.speedbrake, T.nws, 6000, 'Watch the jet slow to taxi speed.', o),
-    flightScan('exit', flight, T.nws, T.end, 12000, 'Watch the jet roll to the turn and leave the runway (the long roll is speeded up).', { ...o, nws: true }),
+    flightScan('exit', flight, T.nws, T.corner, 10000, 'Watch the jet roll toward the exit and slow (the long roll is speeded up).', { ...o, nws: true }),
+    flightScan('turn-off', flight, T.corner, T.end, Math.round((T.end - T.corner) * 650), 'Watch the jet turn off the runway.', { ...o, nws: true }),
   ];
 };
 const HUD_RECOVERY = { 'hud.screen': 'on', 'hud.ground': 'takeoff', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.slant-range-source': 'b' };
