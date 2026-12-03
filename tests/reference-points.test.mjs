@@ -73,8 +73,19 @@ test('two roads cross at the planned reference point', { skip }, async () => {
 
 test('the pop-up and toss draw the reference point diamond on the run-in, where the highlight points', { skip }, async () => {
   const { popup, toss } = await import('../src/scripts/procedure-strike.ts');
-  for (const [name, at, spot] of [['pop-up', popup.symbols(-16, false).rp, [580, 186]], ['toss', toss.symbols(-10).rp, [578, 246]]]) {
+  for (const [name, at, spot] of [['pop-up', popup.symbols(-16, false).rp, [611, 186]], ['toss', toss.symbols(-10).rp, [578, 246]]]) {
     const px = [575 + at[0] * 25.9, 52.4 + at[1] * 25.9];
     assert.ok(Math.hypot(px[0] - spot[0], px[1] - spot[1]) < 3, `${name} diamond at ${px.map(Math.round)}`);
   }
+});
+
+test('the pop-up flies over the reference point, then asks for the HUD as SOI before designating', { skip }, async () => {
+  const { popup } = await import('../src/scripts/procedure-strike.ts');
+  const { unguidedProcedures } = await import('../src/data/aircraft-procedures-unguided.ts');
+  const { r } = popup.frame(popup.rp, false);
+  assert.ok(Math.hypot(r['sg.x'], r['sg.y'] + 25500) < 5, `overhead at ${r['sg.x']}, ${r['sg.y']}`);
+  const steps = unguidedProcedures.find(p => p.slug === 'unguided-popup').steps;
+  const at = steps.findIndex(s => s.id === 'rp-overfly');
+  assert.equal(steps[at - 1].id, 'to-rp');
+  assert.match(steps[at].action, /SOI.*DMS forward.*TMS forward/);
 });

@@ -123,7 +123,8 @@ const popPath = (() => {
   const make = (hold: number) => {
     const t2 = 2 + hold, tD = t2 + 4, tRel = tD + 12, pull = t2 + 1, upright = tD + 1.5;
     const planFor = (hdg: number): Plan => ({
-      start: { x: 0, y: -20500, h: 200, hdg, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]],
+      // Placed so that the straight run-in, flown back from here, crosses the reference point.
+      start: { x: (-20500 - POP_RP[1]) * Math.tan(hdg * Math.PI / 180), y: -20500, h: 200, hdg, gam: 0, roll: 0, v: 810 }, gam: [[0, 0], [2, 28], [t2, 28], [tD, -15], [60, -15]],
       roll: [[0, 0], [t2 - 0.5, 0], [pull, PULL_BANK], [tD, PULL_BANK], [upright, 0], [60, 0]],
       gLimit: [[t2 - 1, 4.5], [t2 - 0.5, UNLOADED], [pull - 0.3, UNLOADED], [pull, 4.5], [tD - 0.3, 4.5], [tD, UNLOADED], [upright - 0.3, UNLOADED], [upright, 4.5]],
     });
@@ -182,7 +183,7 @@ export const studyFrame = (vip = false): Frame => {
   const extra = { 'hud.steerpoint': vip ? 3 : 4, 'hud.slant-range': +(Math.hypot(to, STUDY.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(to / 6076.12), 'hud.ttg': Math.round(to / STUDY.v) };
   return frame(readings(STUDY, 90, true, { 'hud.alow': 200, ...extra }), cue, 'pop-toss');
 };
-// Its own frame: the pop-up's flown path passes beside the reference point.
+// Its own frame: due east, with the offset aimpoint at its DEST figures.
 const OVERHEAD = makePath({ start: { x: POP_RP[0], y: POP_RP[1], h: 200, hdg: 0, gam: 0, roll: 0, v: 810 }, gam: [[0, 0]], roll: [[0, 0]] })(0);
 /** Directly over the reference point, before and after designating it. */
 export const overflyFrame = (designated: boolean): Frame => {

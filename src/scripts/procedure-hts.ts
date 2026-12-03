@@ -719,11 +719,13 @@ Object.assign(SCENARIOS, {
     },
     enter: {
       'vrp-look': flown(popup.frame(-16, false)),
+      'to-rp': flown(popup.frame(-16, false)),
       'rp-overfly': flown(popup.frame(popup.rp, false)),
       'td-box': flown(popup.frame(popup.tD, true)),
     },
     slew: [],
     scans: [
+      span('to-rp', -16, popup.rp, t => flown(popup.frame(t, false)), { ms: 5000, caption: 'of playback', prompt: 'Fly at the junction and watch it come down toward the nose. Replay it or drag through it below.' }),
       span('to-pup', popup.rp, 0, t => flown(popup.frame(t, true)), { ms: 5000, caption: 'of playback', prompt: 'Stay low and fly over the pull-up point. Replay it or drag through it below.' }),
       span('pop', 0, popup.t2, t => flown(popup.frame(t, true)), { ms: 6000, caption: 'of playback', prompt: 'Pull up at the circle and climb. Replay it or drag through it below.' }),
       span('apex', popup.t2, popup.tD, t => flown(popup.frame(t, true)), { ms: 4000, caption: 'of playback', prompt: 'Roll toward the target and pull the nose down onto it. Replay it or drag through it below.' }),

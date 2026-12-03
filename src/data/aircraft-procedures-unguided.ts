@@ -8,7 +8,7 @@ const L = (x0: number, y0: number, x1: number, y1: number) => 'left-mfd.display'
 const HC = (x0: number, y0: number, x1: number, y1: number) => 'hud.harm-cues' + hudSpotRef(x0, y0, x1, y1);
 const SL = HC(626, 56, 648, 424), CUE = HC(626, 56, 648, 78);
 const SLP = HC(572, 56, 606, 424);
-const RP_LOOK = HC(564, 170, 596, 202), PUP_LOOK = HC(581, 156, 613, 188), OA_LOOK = HC(623, 148, 655, 180), PUP_RP = HC(615, 191, 647, 223), OA_RP = HC(666, 158, 698, 190);
+const RP_LOOK = HC(595, 170, 627, 202), PUP_LOOK = HC(597, 156, 629, 188), OA_LOOK = HC(620, 148, 652, 180), PUP_RP = HC(600, 193, 632, 225), OA_RP = HC(636, 157, 668, 189);
 const BFL = HC(569, 160, 581, 400), PUAC = HC(587, 185, 613, 205), TDC = HC(565, 404, 585, 416), TDB = HC(618, 258, 656, 294);
 const WEAPON = L(500, 170, 556, 198), PROFILE = L(500, 240, 556, 276), FUZE = L(108, 320, 166, 350), SGL = L(500, 320, 556, 350), RS = L(500, 398, 556, 430), RP = L(500, 476, 556, 508);
 const APPLICABILITY = 'DCS F-16C Block 50 (circa 2007) carrying two unguided bombs on stations 3 and 7; official guide edition 16 August 2026. In-simulator verification pending.';
@@ -182,7 +182,7 @@ const ccrp: AircraftProcedure = {
     { id: 'target', section: 'Designate', title: 'Check the target', control: 'HUD',
       action: 'Look at the {{target designator box|0}}: it is over the target, ahead and below the horizon.',
       expect: 'CCRP builds its solution from the selected steerpoint, 4, because nothing else is designated. The jet’s steering is toward it: the {{steering line|1}} shows how far to turn.',
-      caution: 'To use a different target, designate it with the targeting pod, or slew the target designator box in the HUD or the pod’s crosshairs with the RDR CURSOR/ENABLE switch to update its position.',
+      caution: 'To use a different target, designate it with the targeting pod, or slew the target designator box in the HUD (with the HUD as SOI: DMS forward) or the pod’s crosshairs with the RDR CURSOR/ENABLE switch to update its position.',
       evidence: G + ' 628–629', hints: [TDB, SL], panels: ['hud'], confirm: 'Steering to steerpoint 4' },
     ccrpLook('The pod is not used here; the jet is steering to the steerpoint.'),
     steer('Roll out early: a bank held until the line is on the marker overshoots it.'),
@@ -226,7 +226,7 @@ const popup: AircraftProcedure = {
   complete: 'Pop-up delivered: the retarded bomb was released in the dive and the jet has pulled off',
   summary: [
     'A pop-up from low altitude gives you time to see the target; the pull-up point tells you where to start it.',
-    'Overfly the visual reference point and press TMS forward (short) to shift the target, pull-up point and offset aimpoints so that the HUD symbols match the ground.',
+    'With the HUD as SOI, overfly the visual reference point and press TMS forward (short) to shift the target, pull-up point and offset aimpoints together; slew afterwards if they are still off.',
     'The jet still releases in CCRP: keep the marker on the steering line and the release button held.',
   ],
   next: 'unguided-toss',
@@ -246,11 +246,16 @@ const popup: AircraftProcedure = {
       expect: 'With VRP sighting mode on, all the sighting point symbols and the pull-up point show on the HUD, whichever one is selected. The diamond is the reference point, standing for the road junction ahead; the circle is where to start the pop-up; the triangle is the offset aimpoint, here marking the pull-down point. The jet is steering you to the target, 4.',
       caution: 'If the circle is outside the HUD’s field of view it is drawn on the edge of the HUD symbology with a mark over it; it is not drawn at all only when the PUP is not enabled.',
       evidence: G + ' 344–346', hints: [RP_LOOK, PUP_LOOK, OA_LOOK, SLP], panels: ['hud'], confirm: 'Diamond, circle, triangle and line' },
-    { id: 'rp-overfly', section: 'Run in', title: 'Overfly the reference point and designate it', control: 'TMS forward (short)',
-      action: 'Fly the flight path marker over the road junction and press the {{TMS forward|0}}, briefly, as you pass over it.',
-      expect: 'The diamond has slid off the bottom of the glass as you closed on the junction. The VRP cursor is slewed to put the reference point directly below the jet, which moves the target steerpoint, the {{pull-up point circle|1}} and the {{offset aimpoint triangle|2}} by the same amount in the same direction. The HUD symbols now sit on the ground features they stand for, and the sighting point goes to the target.',
-      caution: 'Without an overfly, correct the symbols by slewing with the RDR CURSOR/ENABLE switch while the HUD, FCR or pod is the sensor of interest.',
-      evidence: G + ' 345, 349', hints: ['stick.tms-ud', PUP_RP, OA_RP], panels: ['stick:tms', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Symbols aligned' },
+    { id: 'to-rp', section: 'Run in', title: 'Fly straight at the road junction', control: 'Stick',
+      action: 'Stay low and fly so that the road junction, the real one on the ground, will pass directly under you.',
+      expect: 'The junction comes down the HUD toward the nose. The diamond comes down beside it, not on it: the jet’s navigation has drifted by that much. Both leave the bottom of the glass before you are overhead.',
+      caution: 'Fly over the landmark, not the diamond: the diamond is only where the jet thinks the junction is.',
+      evidence: G + ' 345, 349', panels: ['hud'], confirm: 'Junction under the nose' },
+    { id: 'rp-overfly', section: 'Run in', title: 'HUD as SOI: designate overhead', control: 'DMS forward if needed, TMS forward (short)',
+      action: 'Check that the HUD is the [SOI](term:soi): its {{asterisk|0}} shows. If it does not, press DMS forward. Then, as you pass directly over the junction, press {{TMS forward|1}}, briefly.',
+      expect: 'The VRP cursor is slewed to put the reference point directly below the jet, which moves the target steerpoint, the {{pull-up point circle|2}} and the {{offset aimpoint triangle|3}} by the same distance and direction: the whole plan is corrected from that one point. The sighting point goes to the target.',
+      caution: 'The overfly designation needs the HUD as SOI. Entering VRP mode puts it there, but DMS can move it, so look before you press. If symbols are still off afterwards, or you could not overfly the junction, slew them with the RDR CURSOR/ENABLE switch while the HUD, FCR or pod is the SOI.',
+      evidence: G + ' 84, 345, 349–350', hints: ['hud.soi', 'stick.tms-ud', PUP_RP, OA_RP], panels: ['stick:tms', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Plan corrected' },
     { id: 'to-pup', section: 'Run in', title: 'Fly to the pull-up point', control: 'Stick',
       action: 'Stay low and hold your heading toward the pull-up point circle, with the steering line a little right of the marker: the run-in is offset, and the pull-down turns the jet toward the target.',
       expect: 'The circle slides down the HUD as you close on it. When you are over the pull-up point it leaves the bottom of the glass and is drawn on the edge of the HUD symbology with a cross over it. The point was planned to give room for the pop-up, the roll over, a look at the target, alignment and a safe escape.',
@@ -269,7 +274,7 @@ const popup: AircraftProcedure = {
     { id: 'td-box', section: 'Attack', title: 'Confirm the target designator box', control: 'HUD',
       action: 'Look through the canopy and check that the target designator box is on the depot.',
       expect: 'The box marks the target the bombs will be aimed at. If it is on the target, the solution will hit it, and the steering line will take the jet to the release.',
-      caution: 'If the box is off the target, slew it onto the target before committing.',
+      caution: 'If the box is off the target, make sure the HUD is the SOI (DMS forward) and slew it onto the target with the RDR CURSOR/ENABLE switch before committing.',
       evidence: G + ' 345', panels: ['hud'], confirm: 'Box on the target' },
     { id: 'align', section: 'Attack', title: 'Line up on the steering line', control: 'Stick',
       action: 'Roll upright in the dive and bring the flight path marker onto the steering line.',

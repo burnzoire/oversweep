@@ -77,3 +77,4 @@ Independent Aviation SME agent review of the restructure, `a3afe348` (2026-12-04
 | N7 The modelled hilltop has no height | Unchanged; see assumptions |
 | N8 The pop-up and toss HUDs draw no reference point diamond | Drawn while it is on the glass during the run-in (p. 346); the toss’s reference point is taken as 5,000 ft short of its pull-up point |
 
+The owner then asked for the overfly to be a clear step and for the HUD as sensor of interest to be said wherever it is needed (2026-12-04). The pop-up’s run-in now crosses the road junction; flying at it and designating overhead are separate steps, the second checking the HUD asterisk (p. 84) and DMS forward (p. 349). The target box slew, the CCRP target note and the article say the same. Walked in the browser from the brief to the pull-off. Not SME reviewed.
