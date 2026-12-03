@@ -9,6 +9,7 @@
  * each waits for the reader to confirm what it shows.
  */
 import { showStep, type Slots } from './procedure-layout';
+import { scrubKeys } from './procedure-player';
 
 import { HAD_SLEW, HADH, HADX } from '../data/cockpit/f16c/mfd-had';
 import { MAV_D_SLEW3, MAV_D_SLEW7, MAV_SLEW } from '../data/cockpit/f16c/mfd-maverick';
@@ -873,6 +874,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const scrub = one<HTMLInputElement>('[data-scrub]');
   const clock = one<HTMLElement>('[data-clock]');
   let t = 0, frame = 0, lastFrame = 0;
+  // Spoken time: refreshed on each seek but only put on the bar when not playing, so it is not re-announced every frame.
+  let said = '';
   let sceneStart: SceneFrame | undefined;
   const mmss = (v: number) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
   function seek(v: number) {
@@ -894,7 +897,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     }
     scrub.value = String(t);
     clock.textContent = `${mmss(t)} / ${mmss(end)} ${caption}`;
-    scrub.setAttribute('aria-valuetext', `${mmss(t)} ${caption}`);
+    said = `${mmss(t)} ${caption}`;
+    if (playBtn.dataset.state !== 'pause') scrub.setAttribute('aria-valuetext', said);
   }
   const redrawFrame = () => seek(t);
   const holdOf = () => (scanning ? scanOf()?.hold : undefined);
@@ -904,6 +908,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     cancelAnimationFrame(frame);
     playBtn.dataset.state = on ? 'pause' : t >= +scrub.max ? 'replay' : 'play';
     playBtn.setAttribute('aria-label', on ? 'Pause' : t >= +scrub.max ? 'Replay' : 'Play');
+    if (!on) scrub.setAttribute('aria-valuetext', said);
     if (!on) return;
     const { secs, ms, motion, sample } = scanOf()!;
     const duration = motion || sample ? ms : (secs.length - 1) * ms;
@@ -961,6 +966,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (t >= +scrub.max) seek(+scrub.min);
     setPlaying(true);
   });
+  scrubKeys(scrub);
   scrub.addEventListener('input', () => {
     if (player.hidden || holdOf()) return;
     cancelAnimationFrame(frame); seek(+scrub.value); setPlaying(false);

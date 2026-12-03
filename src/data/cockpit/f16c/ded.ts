@@ -29,8 +29,8 @@ const PX = 3.57;
  * the channel) the asterisks round CMD STRG, line 4 channel, line 5 band. The ILS side is the figure's: ON, CMD STRG,
  * 108.10, course 0°.
  */
-const tcnLines = (o: { mode: 'REC' | 'T/R'; bcn?: string; chan: string; band: 'X' | 'Y'; onChan?: boolean; edit?: boolean }) => [
-  ` TCN ${o.mode}     ILS  ON    `,
+const tcnLines = (o: { mode: 'REC' | 'T/R' | 'A/A TR'; bcn?: string; chan: string; band: 'X' | 'Y'; onChan?: boolean; edit?: boolean }) => [
+  ` TCN ${o.mode.padEnd(8)}ILS  ON    `,
   '',
   o.onChan ? `${o.bcn ? `BCN ${o.bcn}` : ''}`.padEnd(15) + 'CMD STRG ' : `${o.bcn ? `BCN ${o.bcn}` : '       '}{*}      {*}CMD STRG `,
   o.onChan ? `CHAN{*}${o.edit ? `{${o.chan.padStart(3)}}` : o.chan.padStart(3)}{*}   FRQ  108.10 ` : `CHAN${o.chan.padStart(4)}    FRQ  108.10 `,
@@ -371,6 +371,10 @@ export const ded: PanelSpec = {
         { id: 'tils-tr-2-edit', lines: tcnLines({ mode: 'T/R', chan: '2', band: 'X', onChan: true, edit: true }) },
         { id: 'tils-tr-21-edit', lines: tcnLines({ mode: 'T/R', chan: '21', band: 'X', onChan: true, edit: true }) },
         { id: 'tils-tr-21x', lines: tcnLines({ mode: 'T/R', bcn: 'DAN', chan: '21', band: 'X', onChan: true }) },
+        // Air-to-air refuelling states: the CNI page, then the T-ILS page in air-to-air TACAN and back in REC.
+        { id: 'cni-aa', lines: cniTcn(' 04.2') },
+        { id: 'tils-aatr-1y', lines: tcnLines({ mode: 'A/A TR', chan: '1', band: 'Y' }) },
+        { id: 'tils-rec-1y', lines: tcnLines({ mode: 'REC', chan: '1', band: 'Y' }) },
         // Steerpoint entry procedure states (STPT page, steerpoint 5).
         // SEAD page (p. 544 figure, 550 x 209 px; grid fitted: pitch 21 px, first cell centre x 55): the designated SEAD target's position, elevation and time on target.
         { id: 'sead', lines: ['   SEAD', ' LAT  N 36°26.2\'', ' LNG  E037°07.7\'', ' ELV  1442FT', ' TOT  00:05:34'] },
@@ -392,6 +396,7 @@ export const ded: PanelSpec = {
         { id: 'tils-rec-1x', label: 'T-ILS: REC, channel 1, band X' }, { id: 'tils-tr-1x', label: 'T-ILS: T/R, channel 1, band X' },
         { id: 'tils-tr-1x-chan', label: 'T-ILS: asterisks on CHAN' }, { id: 'tils-tr-2-edit', label: 'T-ILS: typing 2' },
         { id: 'tils-tr-21-edit', label: 'T-ILS: typing 21' }, { id: 'tils-tr-21x', label: 'T-ILS: 21X, beacon DAN' },
+        { id: 'cni-aa', label: 'CNI page, air-to-air TACAN range 4.2 NM' }, { id: 'tils-aatr-1y', label: 'T-ILS: A/A TR, channel 1, band Y' }, { id: 'tils-rec-1y', label: 'T-ILS: REC, channel 1, band Y' },
         ...STPT_PAGES.map(({ id, label }) => ({ id, label })),
         ...INS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),

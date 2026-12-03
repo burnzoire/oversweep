@@ -248,7 +248,7 @@ function textDisplay(d: TextDisplay, ind: IndicatorDef | undefined, id: string, 
         col++;
       }
     });
-    s += `<g data-page-of="${id}" data-page="${pg.id}"${pg.id === current ? '' : ' display="none"'}>${onGlass(SCREEN.ded, g)}</g>`;
+    s += `<g data-page-of="${id}" data-page="${pg.id}"${pg.id === current ? '' : ' display="none"'}>${onGlass(SCREEN[d.ink ?? 'ded'], g)}</g>`;
   }
   return s;
 }
@@ -259,8 +259,8 @@ export const MFD_COLOURS = { white: '#f2f3f7', grey: '#b9bcc6', cyan: '#3cc3cf',
 const MFD_GLASS = '#0b0c10';
 /** Teaching overlays on a display (not part of the sim's picture): orange, unlike any MFD symbology colour. */
 const MFD_AID = '#ff9a3c';
-/** Every electronic screen is drawn lit on dark glass in the sim's colours (Nathan, 2026-11-21), sampled off the guide's images: DED yellow-green (p. 544), UHF LEDs yellow (p. 262), EHSI white with cyan course and bearing pointers and a yellow heading marker (p. 230), HUD green (p. 90). */
-export const SCREEN = { glass: MFD_GLASS, ded: '#d6f46a', led: '#f2d64b', ehsi: '#f2f3f7', ehsiCyan: '#52bddd', ehsiYellow: '#efd14a', hud: '#5cf08a' } as const;
+/** Every electronic screen is drawn lit on dark glass in the sim's colours (Nathan, 2026-11-21), sampled off the guide's images: DED yellow-green (p. 544), CMDS status and quantity green (p. 697), UHF LEDs yellow (p. 262), EHSI white with cyan course and bearing pointers and a yellow heading marker (p. 230), HUD green (p. 90). */
+export const SCREEN = { glass: MFD_GLASS, ded: '#d6f46a', cmds: '#45c35a', led: '#f2d64b', ehsi: '#f2f3f7', ehsiCyan: '#52bddd', ehsiYellow: '#efd14a', hud: '#5cf08a' } as const;
 /** A group drawing in `ink` over the glass: the shared INK/PAPER become the screen's colour and the glass. */
 const onGlass = (ink: string, body: string, paper: string = MFD_GLASS) => `<g style="--panel-ink:${ink};--panel-paper:${paper}" stroke="${ink}">${body}</g>`;
 /** The HUD's symbology is seen against a desaturated blue sky (Nathan, 2026-11-21): lighter toward the horizon. */

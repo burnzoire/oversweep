@@ -358,6 +358,8 @@ export interface TextDisplay {
   /** Character width (ink), mm. */
   width: number;
   pages: { id: string; lines: string[] }[];
+  /** Screen colour: the DED's yellow-green (default) or the CMDS panel's green. */
+  ink?: 'ded' | 'cmds';
 }
 
 /**

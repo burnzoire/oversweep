@@ -346,7 +346,7 @@ export const KNOBS = {
   'knob-round-small': { r: 7.4, lobes: 0, ridge: [0.98, 0.1], edge: true, fin: 0.3 },
   /** Cross knob on a round base: four straight arms ending on the base circle, the base filling the gaps, index along one arm (AUDIO 2 INTERCOM). */
   'knob-cross': { r: 11, lobes: 0, ridge: [0.98, 0.1], cross: 0.42 },
-  /** Small four-lobed cross knob (AUDIO 2 TACAN). */
+  /** Small four-lobed cross knob (AUDIO 2 TACAN, CMDS PRGM and MODE). */
   'knob-cross-small': { r: 7.9, lobes: 0, ridge: [0.98, 0.13], cross: 0.42 },
   /**
    * Large radio selector (UHF backup function and mode knobs): a broad skirt
