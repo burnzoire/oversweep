@@ -13,7 +13,7 @@ const proc = (slug: string) => sitePath(procedureRoute(visibleProcedures.find(p 
 ---
 <SiteLayout title="Reference points: VRP, VIP, PUP and offset aimpoints" activeSection="manual" description="The DCS F-16C points a low-level attack is planned from: the visual reference point, visual initial point, pull-up point and offset aimpoints, on the HUD, DED and HSD.">
   <article class="prose">
-    <p class="lead">A target on a low-level attack is often hidden until late. So the attack is planned from points around it: something you can find by eye, a place to start the pop-up, a mark to pull down on. The jet is told where each one is as a bearing and distance, and draws it on the <Term>HUD</Term>. <a href="#source-1">[1, pp. 338, 344]</a></p>
+    <p class="lead">A target on a low-level attack is often hidden until late. So the attack is planned from points around it: something you can find by eye, a place to start the pop-up, a mark to pull down on. The jet holds one of them as a steerpoint, is told where the others are as a bearing and distance, and draws them on the <Term>HUD</Term>. <a href="#source-1">[1, pp. 338, 344]</a></p>
 
     <h2>Procedures</h2>
     <GroupCards node={node} />
@@ -23,7 +23,7 @@ const proc = (slug: string) => sitePath(procedureRoute(visibleProcedures.find(p 
     <div class="article-table" role="region" aria-label="The reference points" tabindex="0"><table>
       <thead><tr><th scope="col">Point</th><th scope="col">What it is</th><th scope="col">Measured from</th><th scope="col">Entered on</th><th scope="col">HUD symbol</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Target (TGT)</th><td>What the weapon is aimed at</td><td>A steerpoint in its own right in VRP mode</td><td>The steerpoint</td><td>Target designator box</td></tr>
+        <tr><th scope="row">Target (TGT)</th><td>What the weapon is aimed at</td><td>VRP mode: its own steerpoint. VIP mode: the initial point</td><td>VRP mode: the steerpoint. VIP mode: VIP-TO-TGT</td><td>Target designator box</td></tr>
         <tr><th scope="row">Visual reference point (VRP)</th><td>A landmark you can see, standing in for the target</td><td>The target</td><td>TGT-TO-VRP (LIST, 9)</td><td>Diamond</td></tr>
         <tr><th scope="row">Visual initial point (VIP)</th><td>A landmark the attack starts from</td><td>It is a steerpoint; the target is measured from it</td><td>VIP-TO-TGT (LIST, 3)</td><td>Diamond</td></tr>
         <tr><th scope="row">Pull-up point (PUP)</th><td>Where the pop-up starts; it need not be anything you can see</td><td>The target (VRP mode) or the initial point (VIP mode)</td><td>TGT-TO-PUP or VIP-TO-PUP</td><td>Circle</td></tr>
@@ -38,14 +38,15 @@ const proc = (slug: string) => sitePath(procedureRoute(visibleProcedures.find(p 
 
     <h2>VRP or VIP</h2>
     <p>In VRP mode the selected steerpoint is the target, and the reference point and pull-up point are measured from it. In VIP mode the measurements turn round: the selected steerpoint is a visible initial point, and the target and pull-up point are measured from it. Use VRP when the target is the surveyed point; use VIP when the landmark is what you can plan and find well, and the target’s own position is less certain. <a href="#source-1">[1, pp. 344, 351–354]</a></p>
-    <p>VRP-page ranges are in feet; VIP-TO-TGT takes its range in nautical miles. One steerpoint cannot be a VRP target and an initial point at once: enabling one mode on it disables the other. <a href="#source-1">[1, pp. 347, 353]</a></p>
-    <p>Either mode is entered only when it is enabled, its steerpoint is selected, the master mode is A-G and the delivery sub-mode is a pre-planned one such as <Term>CCRP</Term>. <a href="#source-1">[1, pp. 344–345, 347, 351]</a></p>
+    <p>VRP-page ranges are in feet; VIP-TO-TGT and VIP-TO-PUP take theirs in nautical miles. One steerpoint cannot be a VRP target and an initial point at once: enabling one mode on it disables the other. <a href="#source-1">[1, pp. 347–348, 353–354]</a></p>
+    <p>Either mode is entered only when it is enabled, its steerpoint is selected, the master mode is A-G and the delivery sub-mode is a pre-planned one such as <Term>CCRP</Term>. On entering it the <Term>SOI</Term> moves to the HUD, and the sighting point is set to the target in VRP mode or the initial point in VIP mode. <a href="#source-1">[1, pp. 344–345, 347, 351]</a></p>
 
     <h2>Correcting the symbols</h2>
     <p>The symbols are only as good as the jet’s own position. With VRP mode entered and the HUD the <Term>SOI</Term>, fly directly over the reference point and press TMS forward, briefly. The reference point is put below the jet, and the target, pull-up point and offset aimpoints move by the same distance and direction: one look at one landmark corrects the whole plan, as far as the planned figures are right. Without an overfly, slew the diamond onto the landmark with the RDR CURSOR/ENABLE switch. <a href="#source-1">[1, pp. 345, 349]</a></p>
+    <p>In VIP mode the overfly is of the initial point, with it selected as the sighting point and the HUD the SOI. The same TMS press moves the target, pull-up point and offset aimpoints, switches the <Term>EHSI</Term> steering and the sighting point to the target, and moves the SOI to the radar format, if it is displayed. <a href="#source-1">[1, pp. 351, 355]</a></p>
 
     <h2>Offset aimpoints</h2>
-    <p>Offset aimpoints are not part of VRP or VIP mode. Each of steerpoints 1 to 25 can carry two, entered as a range, true bearing and elevation on its DEST pages. One can mark a pull-down point, a landmark for correcting the symbols, or an object the radar can find when the target itself will not show. <a href="#source-1">[1, pp. 205, 214, 339]</a></p>
+    <p>Offset aimpoints belong to a steerpoint, not to VRP or VIP mode, and can be used without either. With VRP or VIP mode enabled on that steerpoint, both are also drawn on the HUD and move with an overfly correction. Each of steerpoints 1 to 25 can carry two, entered as a range, true bearing and elevation on its DEST pages. One can mark a pull-down point, a landmark for correcting the symbols, or an object the radar can find when the target itself will not show. <a href="#source-1">[1, pp. 205, 211, 214, 339, 345–346, 352, 355]</a></p>
 
     <section class="sources" aria-labelledby="ref-sources"><h2 id="ref-sources">Sources</h2><ol><li id="source-1"><a href={sourceUrl}>DCS F-16C Viper Early Access Guide (EN, 16 August 2026)</a> — Eagle Dynamics. Steerpoint symbols and offset aimpoints p. 205; offset aimpoint symbol display p. 211; DEST pages pp. 213–214; planned steerpoint types p. 303; sighting point options pp. 338–339; “Visual Reference Point (VRP) &amp; Visual Initial Point (VIP) Sighting Modes” pp. 344–355. A sim manual: it describes the DCS F-16C, which models the real aircraft’s avionics in simplified form.</li></ol></section>
   </article>

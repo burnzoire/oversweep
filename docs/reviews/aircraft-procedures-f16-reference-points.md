@@ -5,7 +5,7 @@ Manual → F-16C → Navigation: the article “Reference points (VIP, VRP, PUP,
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 205; 211; 213-214; 303; 316; 338-341; 344-355; 358-359; 373
+pages: 83-87; 99; 205; 211; 213-214; 303; 316; 338-341; 344-355; 358-359; 373; 617-620; 628-630
 ```
 
 | Pages | Used for |
@@ -16,6 +16,7 @@ pages: 205; 211; 213-214; 303; 316; 338-341; 344-355; 358-359; 373
 | 338–341 | Sighting point rotary, offset aimpoint triangle, initial and reference point diamond, cursor slewing |
 | 344–350 | VRP and VIP modes, mode entry criteria, HUD symbols, TGT-TO-VRP and TGT-TO-PUP pages, overflight and slew corrections |
 | 351–355 | VIP sighting, VIP-TO-TGT (range in nautical miles) and VIP-TO-PUP pages, initial point overflight |
+| 83–87, 99, 617–620, 628–630 | HOTAS, master modes, the SMS bomb page and CCRP in the entry procedure |
 | 358–359, 373 | HSD depressed-format ranges; TMS right as the HUD sighting point step |
 
 ## Drawn as assumptions (not in the guide)
@@ -63,3 +64,17 @@ Copilot PR comments, taken up the same way: the overfly view is its own frame di
 ## Restructure (2026-12-04)
 
 The owner found the 13-step walkthrough achieved nothing as a procedure. It was replaced by the article (reading, with four switchable HUD, HSD and DED views and the plan sketch) and the entry procedure; the quiz was dropped. The offset pop-up and toss HUDs now read VRPCRP once CCRP is selected, as the p. 346 figure shows with VRP sighting mode. The reviews above predate this restructure.
+
+Independent Aviation SME agent review of the restructure, `a3afe348` (2026-12-04): blocked, one finding. The changes below were made afterwards and have not had an SME review.
+
+| Finding | Resolution |
+| --- | --- |
+| B1 The article said offset aimpoints are not part of VRP or VIP mode | They belong to a steerpoint; with either mode on it they are drawn and move with an overfly (pp. 211, 345–346, 352, 355) |
+| N1 VIP view's bottom right distance is to the initial point; the p. 352 figure labels it range to target | Unchanged: pp. 93 and 229 give the selected steerpoint; pending in-sim verification |
+| N2 VIP-TO-PUP range is also in nautical miles | Added (p. 354) |
+| N3 Overfly covered only VRP; SOI and sighting point on mode entry not said | VIP overfly paragraph; both stated in the article and the entry procedure (pp. 345, 351, 355) |
+| N4 The lead and Target row did not fit a steerpoint and VIP mode | Reworded |
+| N5, N6 Missing citations and evidence pages | Added |
+| N7 The modelled hilltop has no height | Unchanged; see assumptions |
+| N8 The pop-up and toss HUDs draw no reference point diamond | Unchanged for both; p. 346 lists it |
+
