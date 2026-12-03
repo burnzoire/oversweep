@@ -617,7 +617,7 @@ Object.assign(SCENARIOS, {
     scans: [
       span('to-pup', popup.rp, 0, t => flown(popup.frame(t, true)), { ms: 5000, caption: 'of playback', prompt: 'Stay low and fly over the pull-up point. Replay it or drag through it below.' }),
       span('pop', 0, popup.t2, t => flown(popup.frame(t, true)), { ms: 6000, caption: 'of playback', prompt: 'Pull up at the circle and climb. Replay it or drag through it below.' }),
-      span('apex', popup.t2, popup.tD, t => flown(popup.frame(t, true)), { ms: 4000, caption: 'of playback', prompt: 'Roll toward the target and pull the nose down onto it, then roll upright. Replay it or drag through it below.' }),
+      span('apex', popup.t2, popup.tD, t => flown(popup.frame(t, true)), { ms: 4000, caption: 'of playback', prompt: 'Roll toward the target and pull the nose down onto it. Replay it or drag through it below.' }),
       span('align', popup.tD, popup.tRel - 10, t => flown(popup.frame(t, true)), { ms: 2500, caption: 'of playback', prompt: 'Bring the marker onto the line. Replay it or drag through it below.' }),
       releaseRun('m82a', 'ccrp', popup.tRel, t => popup.frame(t, true)),
       awayRun('pull-off', 'm82a', 'ccrp', popup.away),

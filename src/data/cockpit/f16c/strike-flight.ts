@@ -31,7 +31,7 @@ export const ramp = (keys: Keys, t: number) => {
   return keys[keys.length - 1][1];
 };
 
-export interface Plan { start: FlStart; /** Climb angle to fly to and bank by time from the start, in degrees. */ gam?: Keys; roll?: Keys; /** Most g the pilot pulls. */ nMax?: number }
+export interface Plan { start: FlStart; /** Climb angle to fly to and bank by time from the start, in degrees. */ gam?: Keys; roll?: Keys; /** Most g the pilot pulls. */ nMax?: number; /** Most g by time, to unload for a roll. */ gLimit?: Keys }
 const STEP = 0.05, SPAN = 80;
 const V_REF = 810, ONSET = 8, TAU = 0.5, DRAG_ACC = 6, PULL_DRAG = 0.5, AOA_MAX = 18;
 
@@ -49,6 +49,7 @@ export function makePath(plan: Plan): (t: number) => Fl {
       const target = plan.gam ? ramp(plan.gam, t) : p.gam, rate = Math.max(-25, Math.min(25, (target - p.gam) / TAU));
       nCmd = Math.max(c > 0 ? 0.5 : 0, Math.min(nMax, (rate * RAD * p.v / G + Math.cos(p.gam * RAD)) / c));
     }
+    if (plan.gLimit) nCmd = Math.min(nCmd, ramp(plan.gLimit, t));
     const n = p.n + Math.max(-ONSET * STEP, Math.min(ONSET * STEP, nCmd - p.n));
     const gam = p.gam + ((G * (n * c - Math.cos(p.gam * RAD))) / p.v) * STEP / RAD;
     const hdg = p.hdg + ((G * n * Math.sin(roll * RAD)) / (p.v * Math.cos(p.gam * RAD))) * STEP / RAD;
@@ -87,6 +88,8 @@ export function bombAt(f: Fl, drag: number, t: number): [number, number, number]
 }
 /** Ground distance from the jet to a point. */
 export const ground = (f: Fl, [px, py]: [number, number] = [0, 0]) => Math.hypot(px - f.x, py - f.y);
+/** Degrees from the heading to the bearing of a ground point, positive to the right. Bank and pitch do not move it. */
+export const steeringError = (f: Fl, [px, py]: [number, number] = [0, 0]) => ((Math.atan2(px - f.x, py - f.y) / RAD - f.hdg) % 360 + 540) % 360 - 180;
 
 /**
  * Move the start back or forward along the approach (`y`) until the bomb let go at `tRel` seconds lands on the target.
