@@ -12,6 +12,8 @@ test('HSD and route management is a procedure in the Navigation group, run by th
   assert.match(menu, /proc\('hsd-route', 'HSD and route management'\)/);
   assert.ok(script.includes("'hsd-route': {"));
   assert.match(route, /config\.model === 'hsd-route'/);
+  // The last step is a question: the engine must take its answers, and the step has no confirm button to fall back on.
+  assert.ok(script.includes("closest<HTMLButtonElement>('[data-answer]')") && script.includes('ask.wrong') && script.includes('go(step + 1)'));
 });
 
 test('every HSD and DED page the route steps use exists, and the cross-check matches the scene', { skip }, async () => {
