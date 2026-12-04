@@ -21,7 +21,7 @@ import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMoti
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
-import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
+import { HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
 import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/takeoff-motion';
 import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
@@ -30,7 +30,8 @@ import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
 interface Typing { keys: string[]; pages: string[] }
-interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
+interface Ask { question: string; options: string[]; answer: number; right: string; wrong: string }
+interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string; ask?: Ask }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
 /** `pod`: ms of pod warm-up left (-1 off); `cur`: the HAD cursor while it is slewed by hand (page units); the rest name pages. */
 interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number] }
@@ -182,6 +183,11 @@ const HUD_RECOVERY = { 'hud.screen': 'on', 'hud.ground': 'takeoff', 'hud.master-
 const recoveryStart = (flight: Flight, o: Look, x: Record<string, string> = {}): Pages => {
   const p = recoveryPages(flight, 0, o);
   return { mfd: 'off', left: 'off', ded: 'off', ...p, x: { ...HUD_RECOVERY, 'landing-gear.speed-brake': 'closed', ...p.x, ...x } };
+};
+/** The EHSI's readings in the route procedure (heading and course 270°): steerpoint 2, 22 NM dead ahead; steerpoint 3, 40 NM on 285°. */
+const ROUTE_EHSI = {
+  2: { 'ehsi.heading': 270, 'ehsi.heading-set': 270, 'ehsi.course': 270, 'ehsi.course-set': 270, 'ehsi.bearing': 270, 'ehsi.range': 22, 'ehsi.deviation': 0 },
+  3: { 'ehsi.heading': 270, 'ehsi.heading-set': 270, 'ehsi.course': 270, 'ehsi.course-set': 270, 'ehsi.bearing': NAV_TO_3.brg, 'ehsi.range': NAV_TO_3.nm, 'ehsi.deviation': 2.5 },
 };
 const EHSI_ON = { 'ehsi.screen': 'on', 'ehsi.mode': 'nav', 'ehsi.to-from': 'none', 'ehsi.notice': 'none', 'ehsi.warning': 'none' };
 /** The gear, speed brake and runway steps that every flown recovery shares; `look` is the displays at that moment. */
@@ -369,6 +375,16 @@ const SCENARIOS: Record<string, Scenario> = {
     },
     // Flying on: the picture moves as each step opens.
     enter: { overfly: { mfd: 'hsd-over' }, 'fly-on': { mfd: 'hsd-on' } },
+    slew: [],
+  },
+  'hsd-route': {
+    // Heading 270, route 1 with steerpoint 2 selected 22 NM ahead: the HSD at 60 NM on the right MFD, the CNI page, the EHSI in NAV.
+    initial: { mfd: 'hsd-nav-60', ded: 'cni-2', x: EHSI_ON, r: ROUTE_EHSI[2] },
+    after: {
+      'range-down': { mfd: 'hsd-nav-30' }, 'range-out-1': { mfd: 'hsd-nav-60' }, 'range-out': { mfd: 'hsd-nav-120' },
+      cntl: { mfd: 'hsd-nav-cntl' }, 'nav1-off': { mfd: 'hsd-nav-cntl-off' }, 'nav1-on': { mfd: 'hsd-nav-cntl' }, back: { mfd: 'hsd-nav-120' },
+      'sel-next': { ded: 'cni-3', mfd: 'hsd-nav-120-3', r: ROUTE_EHSI[3] },
+    },
     slew: [],
   },
   'markpoint-manual': {
@@ -941,6 +957,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     restart.hidden = !finished;
     confirm.textContent = s.confirm ?? 'Confirm';
     confirm.disabled = false;
+    stepEls[step]?.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(b => { b.disabled = false; });
     const shown = new Set(s.panels);
     for (const p of panels) {
       p.hidden = !shown.has(p.dataset.procPanel!);
@@ -955,6 +972,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     else if (slewing()) say(`Steer the ${moved()} onto the ${sl().what ?? 'radar'}: press and drag on the RDR CURSOR switch.`);
     else if (dialing()) say(dialNow()!.ok.includes(dialAt()) ? `${dialNow()!.done} Check the indications, then continue.` : dialNow()!.prompt);
     else if (scanning) say(scanOf()?.prompt ?? 'Watch the HAD: each scan refines the position. Replay it or drag through it below.');
+    else if (s.ask) say('Pick the correct answer.');
     else say('Check the indications, then confirm.');
     showPad();
     indicate();
@@ -1238,6 +1256,17 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (confirm.disabled || confirm.hidden) return;
     go(step + 1);
     stepEls[step]?.querySelector('h2')?.focus({ preventScroll: true });
+  });
+  // A question step: a wrong answer says why, the right one moves on.
+  root.addEventListener('click', e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-answer]');
+    const ask = cfg.steps[step]?.ask;
+    if (!b || !ask || finished || !stepEls[step]?.contains(b)) return;
+    if (Number(b.dataset.answer) === ask.answer) {
+      say(ask.right);
+      stepEls[step].querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(x => { x.disabled = true; });
+      later(2500, () => go(step + 1));
+    } else say(ask.wrong, true);
   });
   previous.addEventListener('click', () => {
     timers.splice(0).forEach(clearTimeout);

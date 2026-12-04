@@ -53,9 +53,11 @@ interface HsdState {
   /** Markpoint 26's position when stored (the cyan X shown). */
   mark: P | false;
   /** Range scale (DEP), NM. */
-  scale: 15 | 30 | 60;
+  scale: 15 | 30 | 60 | 120;
   /** Another scenario's map in place of the markpoint one: its heading and route, the selected steerpoint solid; `type` as planned (p. 205). */
-  nav?: { heading: number; route: { p: P; selected?: boolean; type?: 'ip' | 'tgt' }[] };
+  nav?: { heading: number; route: { p: P; selected?: boolean; type?: 'ip' | 'tgt' }[]; /** Route 1 switched off on the Control page: only the selected steerpoint stays drawn. */ hidden?: boolean };
+  /** The HSD Control page, page 1 (p. 362), with route 1's option lit or not. */
+  cntl?: { nav1: boolean };
 }
 
 /** Where a map point is drawn: heading up about the ownship, at the range scale's px per NM. */
@@ -75,6 +77,16 @@ function labels(scale: number) {
     w('DEP', 186, 117.5), w('DCPL', 259.5, 117.5), w('NORM', 332.5, 117.5), w('MSG', 405, 117.5), w('CNTL', 477.5, 117.5),
     w(String(scale), 128.5, 223),
     w('XMT', 551.5, 178, 'end'), w('TNDL', 551.5, 195, 'end'), w('FZ', 551.5, 258, 'end'), w('FR', 551.5, 392, 'end'), w('ON', 551.5, 408.5, 'end'),
+    w('SWAP', 186, 538.5), w('SMS', 259, 538.5), w('HSD', 332, 538.5, undefined, true), w('TGP', 405, 538.5), w('DCLT', 477.5, 538.5),
+  ];
+}
+/** The Control page's labels (p. 362 figure: options that are on drawn in reverse video, AIFF off): FCR, PRE and AIFF on the top row; NAV1-3 and RINGS down the left; LINE1-4 and PAGE 1 on the right. */
+function cntlLabels(nav1: boolean) {
+  const row = (k: number) => 188.5 + 71.4 * k, left = (t: string, k: number, inv?: boolean) => w(t, 111.5, row(k), 'start', inv);
+  return [
+    w('FCR', 186, 117.5, undefined, true), w('PRE', 259.5, 117.5, undefined, true), w('AIFF', 332.5, 117.5), w('CNTL', 477.5, 117.5),
+    left('NAV1', 0, nav1), left('NAV2', 1, true), left('NAV3', 2, true), left('RINGS', 3, true),
+    ...[1, 2, 3, 4].map(k => w(`LINE${k}`, 551.5, row(k - 1), 'end', true)), w('PAGE', 551.5, 463, 'end'), w('1', 551.5, 481, 'end'),
     w('SWAP', 186, 538.5), w('SMS', 259, 538.5), w('HSD', 332, 538.5, undefined, true), w('TGP', 405, 538.5), w('DCLT', 477.5, 538.5),
   ];
 }
@@ -116,8 +128,8 @@ function reference(rel: number) {
 }
 
 function hsd(id: string, s: HsdState): Page {
-  const words = labels(s.scale);
-  let marks = s.scale === 15 ? RANGE_UP : RANGE_ARROWS, fills = '';
+  const words = s.cntl ? cntlLabels(s.cntl.nav1) : labels(s.scale);
+  let marks = s.cntl ? '' : s.scale === 15 ? RANGE_UP : RANGE_ARROWS, fills = '';
   const paths: NonNullable<Page['paths']> = [];
   const heading = s.nav?.heading ?? HSD_HEADING;
   const card = cardinals(heading);
@@ -125,10 +137,11 @@ function hsd(id: string, s: HsdState): Page {
   // The route, white; the selected steerpoint solid.
   const points = s.nav?.route ?? ([2, 3, 4] as const).map(n => ({ p: SPT[n] as P, selected: n === s.sel, type: undefined }));
   const route = points.map(q => at(s, q.p));
-  marks += routeLine(route);
+  const hidden = s.nav?.hidden ?? false;
+  if (!hidden) marks += routeLine(route);
   points.forEach((q, i) => {
     const p = route[i];
-    if (!inBox(p)) return;
+    if (!inBox(p) || (hidden && !q.selected)) return;
     const corners = q.type === 'ip' ? [45, 135, 225, 315] : q.type === 'tgt' ? [0, 120, 240] : undefined;
     const shape = corners ? corners.map(d => polar(p, d, 8)) : Array.from({ length: 24 }, (_, j) => polar(p, j * 15, 6));
     if (q.selected) fills += poly(shape, true);
@@ -163,6 +176,13 @@ const REF_JUNCTION: P = [-4.2, 0];
 const VRP_PLAN = { heading: 90, route: [{ p: [-16, 3] as P }, { p: [0, 0] as P, selected: true, type: 'tgt' as const }] };
 const VIP_PLAN = { heading: 90, route: [{ p: [-16, 3] as P }, { p: REF_JUNCTION, selected: true, type: 'ip' as const }] };
 
+/** The route procedure's scenario, NM east and north of the jet: heading 270°, steerpoints 1 to 4 on route 1, 3 at 40 NM on 285°. */
+export const NAV_PTS = { 1: [8, -5] as P, 2: [-22, 0] as P, 3: [-38.637, 10.353] as P, 4: [-70, 5] as P };
+const navPlan = (sel: 2 | 3, hidden = false) => ({ heading: 270, hidden, route: ([1, 2, 3, 4] as const).map(n => ({ p: NAV_PTS[n], selected: n === sel })) });
+const NAV_JET: P = [0, 0];
+/** Range from the jet to steerpoint 3 and its bearing (what the EHSI reads). */
+export const NAV_TO_3 = { nm: 40, brg: 285 };
+
 /** The states the markpoint and reference points procedures pass through. */
 export const HSD_STATES = {
   'hsd-manual-start': { jet: MANUAL_JET, sel: 3, mark: false, scale: 60 },
@@ -181,6 +201,12 @@ export const HSD_STATES = {
   'hsd-ref-tgt': { jet: [-6.9, 0.2], sel: 3, mark: false, scale: 15, nav: VRP_PLAN },
   'hsd-ref-junction': { jet: REF_JUNCTION, sel: 3, mark: false, scale: 15, nav: VRP_PLAN },
   'hsd-ref-vip': { jet: [-6.9, 0.2], sel: 3, mark: false, scale: 15, nav: VIP_PLAN },
+  'hsd-nav-60': { jet: NAV_JET, sel: 3, mark: false, scale: 60, nav: navPlan(2) },
+  'hsd-nav-30': { jet: NAV_JET, sel: 3, mark: false, scale: 30, nav: navPlan(2) },
+  'hsd-nav-120': { jet: NAV_JET, sel: 3, mark: false, scale: 120, nav: navPlan(2) },
+  'hsd-nav-cntl': { jet: NAV_JET, sel: 3, mark: false, scale: 120, nav: navPlan(2), cntl: { nav1: true } },
+  'hsd-nav-cntl-off': { jet: NAV_JET, sel: 3, mark: false, scale: 120, nav: navPlan(2, true), cntl: { nav1: false } },
+  'hsd-nav-120-3': { jet: NAV_JET, sel: 3, mark: false, scale: 120, nav: navPlan(3) },
 } satisfies Record<string, HsdState>;
 export const hsdPages: Page[] = Object.entries(HSD_STATES).map(([id, s]) => hsd(id, s as HsdState));
 export const hsdPageLabels: Record<keyof typeof HSD_STATES, string> = {
@@ -199,4 +225,10 @@ export const hsdPageLabels: Record<keyof typeof HSD_STATES, string> = {
   'hsd-ref-tgt': 'HSD (15 NM, depressed): steerpoint 4, the target, selected ahead',
   'hsd-ref-junction': 'HSD: over the road junction, steerpoint 4 ahead',
   'hsd-ref-vip': 'HSD (15 NM, depressed): initial point steerpoint 3 selected, drawn as a square',
+  'hsd-nav-60': 'HSD (60 NM, depressed): route 1, steerpoint 2 selected ahead',
+  'hsd-nav-30': 'HSD (30 NM, depressed): steerpoints 3 and 4 beyond the edge',
+  'hsd-nav-120': 'HSD (120 NM, depressed): the whole route, steerpoint 2 selected',
+  'hsd-nav-cntl': 'HSD Control page 1: NAV1 on',
+  'hsd-nav-cntl-off': 'HSD Control page 1: NAV1 off, route 1 not drawn',
+  'hsd-nav-120-3': 'HSD (120 NM, depressed): steerpoint 3 selected, on the innermost ring',
 };
