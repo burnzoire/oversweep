@@ -59,12 +59,24 @@ const runIn = (path: (t: number) => Fl, target: Point, carrier: string) => ({
 export const jdamPre = runIn(prePath, PRE, 'jdam-run');
 export const jdamVis = runIn(visPath, SHED, 'jdam-vis');
 
-/** The designator box slewed by hand on the second run-in: from the flight path marker to the shed. */
+/** The ground point under a place on the HUD, wings level (the inverse of `onHud`); at or above the horizon it is held at `FAR` ahead. */
+const FAR = 120000, RAD = Math.PI / 180;
+function groundUnder(fl: Fl, [az, down]: Point): Point {
+  const th = (fl.gam + fl.aoa) * RAD, c = Math.cos(th), sn = Math.sin(th), k = down * RAD, yaw = fl.hdg * RAD;
+  const ahead = k * c > sn ? Math.min(FAR, fl.h * (c + k * sn) / (k * c - sn)) : FAR;
+  const right = az * RAD * (ahead * c - fl.h * sn);
+  return [fl.x + ahead * Math.sin(yaw) + right * Math.cos(yaw), fl.y + ahead * Math.cos(yaw) - right * Math.sin(yaw)];
+}
+
+/** The designator box slewed by hand on the second run-in: from the flight path marker to the shed. The steering is to the point under the box. */
 const start = visPath(0), shedAt = onHud(start, start.gam + start.aoa, [SHED[0], SHED[1], 0])!;
-const boxAt = ([x, y]: Point, id = 'jdam-slew') => jdamCue({ id, ...cueAt(start, SHED), td: [(x - B[0]) / DEG, (y - B[1]) / DEG], shed: shedAt });
-export const JDAM_SLEW = { target: [B[0] + shedAt[0] * DEG, B[1] + shedAt[1] * DEG] as Point, start: FPM_AT, cue: boxAt };
-/** The second run-in before the box is moved, and with it on the shed. */
-export const visSlewFrame = (carrier: 'jdam-slew' | 'jdam-on'): Frame => ({
-  r: flownReadings(start, SHED),
-  x: { 'hud.harm-cues': carrier }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, boxAt(carrier === 'jdam-on' ? JDAM_SLEW.target : FPM_AT, carrier)) },
+const offsets = ([x, y]: Point): Point => [(x - B[0]) / DEG, (y - B[1]) / DEG];
+const boxAt = (at: Point, id = 'jdam-slew') => jdamCue({ id, ...cueAt(start, groundUnder(start, offsets(at))), td: offsets(at), shed: shedAt });
+const marker: Point = [FPM_AT[0], B[1] + start.aoa * DEG];
+export const JDAM_SLEW = { target: [B[0] + shedAt[0] * DEG, B[1] + shedAt[1] * DEG] as Point, start: marker, cue: boxAt };
+/** The second run-in with the box not yet moved. */
+export const visSlewFrame = (): Frame => ({
+  r: flownReadings(start, groundUnder(start, offsets(marker))),
+  x: { 'hud.harm-cues': 'jdam-slew' }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, boxAt(marker)) },
 });
+export const visOnShed = flownReadings(start, SHED);

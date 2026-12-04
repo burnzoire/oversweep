@@ -20,7 +20,7 @@ import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
-import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visSlewFrame } from './procedure-jdam';
+import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visOnShed, visSlewFrame } from './procedure-jdam';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -686,7 +686,7 @@ const awayRun = (step: string, key: string, sub: 'ccip' | 'ccrp', frameAt: (s: n
 const jdamRuns = (run: typeof jdamPre, ids: [steer: string, range: string, release: string, away: string], sms: { before: string; after: string }): Scan[] => [
   span(ids[0], 0, STEER_END, t => flown(run.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank until the flight path marker is on the steering line, then level the wings. Replay it or drag through it below.' }),
   span(ids[1], STEER_END, run.rangeAt, t => flown(run.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Hold the line and watch the range caret come down into the bracket. Replay it or drag through it below.' }),
-  { ...span(ids[2], run.rangeAt, run.tRel, t => flown(run.frame(t), { left: t >= run.tRel - 0.001 ? sms.after : sms.before }), { ms: 3000, caption: 'of the hold', prompt: 'Keep holding the release button until the bomb has gone. Replay it or drag through it below.', ...HOLD_RELEASE }), advance: true },
+  { ...span(ids[2], run.rangeAt, run.tRel, t => flown(run.frame(t), { left: t >= run.tRel - 0.001 ? sms.after : sms.before }), { ms: 3000, caption: 'of the hold', prompt: 'Keep holding the release button until the bomb has gone. Replay it or drag through it below.', hold: HOLD_RELEASE.hold, holdPrompt: 'The release button is up. In the jet, letting go now could leave a hung store; here, press and hold it again to carry on.' }), advance: true },
   span(ids[3], 0, 8, s => flown(run.away(s), { left: sms.after }), { ms: 5000, caption: 'after the release', prompt: 'Level out and roll into the turn away. Replay it or drag through it below.' }),
 ];
 Object.assign(SCENARIOS, {
@@ -699,10 +699,10 @@ Object.assign(SCENARIOS, {
       power: { left: 'sms-jd-align' },
       cntl: { left: 'sms-jd-cntl' }, 'cntl-back': { left: 'sms-jd-pre' },
       'master-arm': flown(jdamPre.frame(0), { left: 'sms-jd-pre-rdy', x: { 'hud.master-arm': 'arm' } }),
-      vis: flown(visSlewFrame('jdam-slew'), { left: 'sms-jd-vis', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on' } }),
+      vis: flown(visSlewFrame(), { left: 'sms-jd-vis', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on' } }),
       safe: { left: 'sms-jd-safe', x: { 'hud.master-arm': 'none' } },
     },
-    enter: { 'vis': { r: visSlewFrame('jdam-slew').r, x: { 'hud.harm-cues': 'none' }, artwork: {} } },
+    enter: { vis: { r: visOnShed, x: { 'hud.harm-cues': 'none' }, artwork: {} }, designate: { r: visOnShed } },
     warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The GBU-38s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-jd-pre' } },
     slew: { hud: true, step: 'slew', on: 'jdam-slew', free: 'jdam-slew', done: 'jdam-on', noun: 'target designator box', what: 'shed', target: JDAM_SLEW.target, start: JDAM_SLEW.start, cue: JDAM_SLEW.cue, reach: 7, speed: 170, box: [395, 70, 755, 415] },
     scans: [

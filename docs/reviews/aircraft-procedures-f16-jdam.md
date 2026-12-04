@@ -10,7 +10,7 @@ A guided exercise on the shared panels (ICP, left MFD SMS, MISC panel, HUD, DED,
 - `procedure-jdam.ts`: the two flown run-ins and the slewed box; `procedure-hts.ts`: the `jdam` scenario, and a `cue` option on HUD slews so something other than the mark cue can be slewed.
 
 ## Sources
-Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: Joint Direct Attack Munitions pp. 639–645 (SMS format, control page, HUD symbology, PRE and VIS employment); sensor point of interest pp. 332–333; SMS weapon codes pp. 367–368; HUD master mode p. 551; MISC panel p. 47.
+Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: Joint Direct Attack Munitions pp. 639–645 (SMS format, control page, HUD symbology, PRE and VIS employment); sensor point of interest pp. 332–333; SMS weapon codes pp. 367–368; HUD master mode p. 551; MISC panel p. 47; HOTAS pp. 83–87.
 
 ## Illustrative, not sourced
 Terrain and targets, 8,000 ft and 450 kt run-ins, the launch zone's 15 NM scale and 2–7 NM bracket, release ranges, the alignment time (the guide says "a few minutes"), the release download's length, and the profile values (taken from the pp. 639–640 figures, which differ from each other on fuzing). The shed is drawn larger than life, as a pale block through the glass.
@@ -22,6 +22,17 @@ Terrain and targets, 8,000 ft and 450 kt run-ins, the launch zone's 15 NM scale 
 - How the HUD shows the steerpoint's box in PRE, and the lines at the lower right (the bearing and distance line is placed from the p. 641 figure).
 - Release follows a held button while in range, with no CCRP-style solution cue: the guide shows and names none for JDAM.
 - The profile settings are read, not edited: the guide lists the options but not how each is entered.
+- With no bombs left the SMS reads 0GB38 and keeps PWR ON and RDY.
+- The JDAM HUD cues are first drawn at MASTER ARM to ARM, not at the A-G selection.
+- The boxed X at the foot of the steering line is read from the p. 641 figure as standing in for the box when the target is off the glass; the guide does not label it.
+- With the VIS box on the horizon, the point under it is held 120,000 ft ahead, so the range reads about 20 NM until the box comes down.
+
+## Simplifications
+- The alignment countdown is not drawn: A10 holds until RDY.
+- Letting go of the release button during a release playback pauses it, and holding it again carries on. The step text and prompt say what the jet would do (a hung store).
 
 ## Verification
-No DCS build was available: in-simulator verification pending. Every step (20) was walked in the built page with Playwright, with control and cursor events sent by script: each step completes, no console errors; screenshots checked at 1400 px wide, and the first step at 390 px for overflow. `tsc --noEmit` and the production build pass. `npm test` has the same 7 failures on this branch as on unchanged `main` on this Windows checkout.
+No DCS build was available: in-simulator verification pending. Every step (20) was walked in the built page with Playwright, with control and cursor events sent by script: each step completes, no console errors; screenshots checked at 1400 px wide, and the first step at 390 px for overflow. `tsc --noEmit`, the production build and the four generated-site checks pass. `npm test` has the same 7 failures on this branch as on unchanged `main` on this Windows checkout.
+
+## Independent review
+A fresh-context agent reviewed commit `2af5296b` against the guide. Fixed: VIS steering and range ignored the slewed box (high); the let-go prompt contradicted the hung-store warning; the VIS box started slightly off the marker; the shed clipped a village house; and the CZ, GND DLY, countdown, boxed X, DED, launch zone and citation wording. Left: pressing Previous from a "Turn away" step replays the release with the button still held, from the player logic shared with the other held-release procedures.

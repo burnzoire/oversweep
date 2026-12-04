@@ -11,7 +11,7 @@ test('each JDAM release is consented, then runs only while the button is held, w
   assert.ok(order.every((at, i) => at >= 0 && (!i || at > order[i - 1])), `step order ${order}`);
   const release = data.slice(data.indexOf('const release ='), data.indexOf('const consent ='));
   assert.doesNotMatch(release, /confirm:/);
-  assert.match(script, /\.\.\.HOLD_RELEASE \}\), advance: true \}/);
+  assert.match(script, /hold: HOLD_RELEASE\.hold, holdPrompt: [^\n]*hung store[^\n]*advance: true \}/);
 });
 
 test('the JDAM HUD cue pages are listed on the HUD panel, or they are never drawn', async () => {
