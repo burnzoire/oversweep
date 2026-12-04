@@ -85,3 +85,8 @@ Report actual changes, evidence, next steps and genuine blockers, not percentage
 Opening a PR is In Review; Complete requires delivered criteria, applicable checks,
 review and authorised merge. Keep aviation content maturity separate. No secrets
 or restricted/copyrighted manual dumps. See docs/development.md for details.
+
+Checking in DCS is not a completion criterion, even where an issue's text asks for
+it: do not hold an issue open for it or ask the owner to fly it. Problems are
+reported as bug issues as they are found. Say plainly when something has not been
+checked in the sim, and never claim an in-sim result or build number.
