@@ -52,7 +52,7 @@ const away = (path: (t: number) => Fl, tRel: number, target: Point) => {
   return (s: number): Frame => ({ r: flownReadings(after(s), target), x: { 'hud.harm-cues': 'none' }, artwork: { 'hud.harm-cues': '' } });
 };
 
-const T_RANGE = 30, T_REL = 32;
+const T_RANGE = 49, T_REL = 51;
 const runIn = (path: (t: number) => Fl, target: Point, carrier: string) => ({
   rangeAt: T_RANGE, tRel: T_REL, frame: (t: number) => frame(path, target, carrier, t), away: away(path, T_REL, target),
 });
@@ -68,10 +68,10 @@ function groundUnder(fl: Fl, [az, down]: Point): Point {
   return [fl.x + ahead * Math.sin(yaw) + right * Math.cos(yaw), fl.y + ahead * Math.cos(yaw) - right * Math.sin(yaw)];
 }
 
-/** The designator box slewed by hand on the second run-in: from the flight path marker to the shed. The steering is to the point under the box. */
+/** The designator box slewed by hand on the second run-in: from the flight path marker to the shed. The readouts are to the point under the box. */
 const start = visPath(0), shedAt = onHud(start, start.gam + start.aoa, [SHED[0], SHED[1], 0])!;
 const offsets = ([x, y]: Point): Point => [(x - B[0]) / DEG, (y - B[1]) / DEG];
-const boxAt = (at: Point, id = 'jdam-slew') => jdamCue({ id, ...cueAt(start, groundUnder(start, offsets(at))), td: offsets(at), shed: shedAt });
+const boxAt = (at: Point, id = 'jdam-slew') => jdamCue({ id, ...cueAt(start, groundUnder(start, offsets(at))), td: offsets(at), shed: shedAt, undesignated: true });
 const marker: Point = [FPM_AT[0], B[1] + start.aoa * DEG];
 const readingsAt = (at: Point) => flownReadings(start, groundUnder(start, offsets(at)));
 export const JDAM_SLEW = { target: [B[0] + shedAt[0] * DEG, B[1] + shedAt[1] * DEG] as Point, start: marker, cue: boxAt, readings: readingsAt };
@@ -80,5 +80,8 @@ export const visSlewFrame = (): Frame => ({
   r: readingsAt(marker),
   x: { 'hud.harm-cues': 'jdam-slew' }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, boxAt(marker)) },
 });
-/** The same moment before VIS: the sensor point of interest is still the steerpoint. */
-export const visBefore = flownReadings(start, PRE);
+/** The same moment before VIS: still PRE, so the cues are for the steerpoint. */
+export const visBeforeFrame = (): Frame => ({
+  r: flownReadings(start, PRE),
+  ...draw('jdam-run', { id: 'jdam-run', ...cueAt(start, PRE), td: onGlass(onHud(start, start.gam + start.aoa, [PRE[0], PRE[1], 0])), shed: shedAt }),
+});

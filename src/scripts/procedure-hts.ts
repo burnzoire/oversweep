@@ -20,7 +20,7 @@ import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
-import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBefore, visSlewFrame } from './procedure-jdam';
+import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame } from './procedure-jdam';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -700,9 +700,10 @@ Object.assign(SCENARIOS, {
       cntl: { left: 'sms-jd-cntl' }, 'cntl-back': { left: 'sms-jd-pre' },
       'master-arm': flown(jdamPre.frame(0), { left: 'sms-jd-pre-rdy', x: { 'hud.master-arm': 'arm' } }),
       vis: flown(visSlewFrame(), { left: 'sms-jd-vis', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on' } }),
+      designate: flown(jdamVis.frame(0)),
       safe: { left: 'sms-jd-safe', x: { 'hud.master-arm': 'none' } },
     },
-    enter: { vis: { r: visBefore, x: { 'hud.harm-cues': 'none' }, artwork: {} } },
+    enter: { vis: flown(visBeforeFrame()) },
     warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The GBU-38s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-jd-pre' } },
     slew: { hud: true, step: 'slew', on: 'jdam-slew', free: 'jdam-slew', done: 'jdam-on', noun: 'target designator box', what: 'shed', target: JDAM_SLEW.target, start: JDAM_SLEW.start, cue: JDAM_SLEW.cue, readings: JDAM_SLEW.readings, reach: 7, speed: 170, box: [395, 70, 755, 415] },
     scans: [

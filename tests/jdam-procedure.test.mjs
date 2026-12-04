@@ -20,6 +20,12 @@ test('the JDAM HUD cue pages are listed on the HUD panel, or they are never draw
   assert.match(hud, /\.\.\.JDAM_CUES\.map\(c => \(\{ id: c\.id/);
 });
 
+test('in VIS the steering line and launch zone wait for designation', async () => {
+  const flown = await read('src/scripts/procedure-jdam.ts'), script = await read('src/scripts/procedure-hts.ts');
+  assert.match(flown, /const boxAt = [^\n]*\n?[^\n]*undesignated: true/);
+  assert.match(script, /designate: flown\(jdamVis\.frame\(0\)\)/);
+});
+
 test('every JDAM SMS page the scenario names exists', async () => {
   const script = await read('src/scripts/procedure-hts.ts'), sms = await read('src/data/cockpit/f16c/mfd-sms-jdam.ts');
   const named = new Set(script.match(/sms-jd-[a-z-]+/g));

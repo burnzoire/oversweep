@@ -421,22 +421,25 @@ harmCues.pages.push(...POP_CUES);
  * the scale length (15 NM) and the bracket's ends are illustrative. `sl` is the line's offset from the marker in
  * degrees, `nm` the range, `brg` the bearing, `td` the box in degrees right of and below the boresight cross.
  */
-export interface JdamCue { id: string; sl: number; nm: number; brg: number; td?: [number, number]; /** A building seen through the glass (not symbology), drawn larger than life so it can be found. */ shed?: [number, number] }
-export const JDAM_DLZ = { scale: 15, min: 2, max: 7 };
+export interface JdamCue { id: string; sl: number; nm: number; brg: number; td?: [number, number]; /** VIS before designation: no steering line or launch zone scale (p. 645). */ undesignated?: boolean; /** A building seen through the glass (not symbology), drawn larger than life so it can be found. */ shed?: [number, number] }
+export const JDAM_DLZ = { scale: 15, min: 2, max: 4.5 };
 export function jdamCue(o: JdamCue) {
   const x = FPM_AT[0] + o.sl * DEG, top = 95, bottom = 205;
   const y = (nm: number) => B[1] + bottom - (Math.min(nm, JDAM_DLZ.scale) / JDAM_DLZ.scale) * (bottom - top);
   const bar = (x0: number, x1: number, at: number) => rel([[B[0] + x0, at], [B[0] + x1, at]], false);
   const foot = rel([[x - 9, 430], [x - 9, 415], [x + 9, 415], [x + 9, 430]]) + rel([[x - 6, 418], [x + 6, 427]], false) + rel([[x + 6, 418], [x - 6, 427]], false);
   const box = ([px, py]: [number, number]) => rel([[px - 8, py - 8], [px + 8, py - 8], [px + 8, py + 8], [px - 8, py + 8]]) + rel([[px - 1, py], [px + 1, py]], false);
-  const art = rel([[x, B[1] - 45], [x, o.td ? 430 : 415]], false) + (o.td ? box([B[0] + o.td[0] * DEG, B[1] + o.td[1] * DEG]) : foot) +
+  const td = o.td ? box([B[0] + o.td[0] * DEG, B[1] + o.td[1] * DEG]) : '';
+  const art = o.undesignated ? td : rel([[x, B[1] - 45], [x, o.td ? 430 : 415]], false) + (td || foot) +
     rel([[B[0] + 107, y(JDAM_DLZ.max)], [B[0] + 97, y(JDAM_DLZ.max)], [B[0] + 97, y(JDAM_DLZ.min)], [B[0] + 107, y(JDAM_DLZ.min)]], false) +
     bar(97, 108, B[1] + top) + bar(97, 108, B[1] + bottom);
   const shed = o.shed && (([px, py]: [number, number]) => `<path d="${rel([[px - 7, py - 3], [px + 7, py - 3], [px + 7, py + 3], [px - 7, py + 3]])}" fill="#e6e1d2" stroke="none"/>`)([B[0] + o.shed[0] * DEG, B[1] + o.shed[1] * DEG]);
   return {
     id: o.id, art, ...(shed ? { scene: shed } : {}), texts: [
-      { t: String(JDAM_DLZ.scale), at: r(B[0] + 102, B[1] + top - 10), anchor: 'middle' as const },
-      { t: '>', at: r(B[0] + 95, y(o.nm)), anchor: 'end' as const },
+      ...(o.undesignated ? [] : [
+        { t: String(JDAM_DLZ.scale), at: r(B[0] + 102, B[1] + top - 10), anchor: 'middle' as const },
+        { t: '>', at: r(B[0] + 95, y(o.nm)), anchor: 'end' as const },
+      ]),
       { t: `${String(Math.round(o.brg)).padStart(3, '0')} ${Math.round(o.nm)}`, at: r(665.8, 368), anchor: 'start' as const },
     ],
   };
