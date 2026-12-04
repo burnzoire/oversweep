@@ -5,7 +5,7 @@ import { HSD_STATES, NAV_PTS, hsdBox, hsdSpot } from './cockpit/f16c/mfd-hsd';
 const G = 'Eagle Dynamics pp.';
 const HS = (state: keyof typeof HSD_STATES, n: keyof typeof NAV_PTS, r?: number) => 'right-mfd.display' + hsdSpot(HSD_STATES[state], NAV_PTS[n], r);
 const HB = (x0: number, y0: number, x1: number, y1: number) => 'right-mfd.display' + hsdBox(x0, y0, x1, y1);
-const OSB1 = HB(170, 106, 204, 130), DCPL = HB(236, 106, 284, 130), RINGS = HB(106, 458, 170, 487);
+const OSB1 = HB(170, 106, 204, 130), DCPL = HB(236, 106, 284, 130), RINGS = HB(106, 386, 170, 420), OWN_CEN = HB(314, 298, 350, 344);
 /** Label boxes in the HSD figure's pixels: the range arrows and scale (left), CNTL (top), NAV1 on the Control page. */
 const UP = HB(108, 186, 150, 212), DOWN = HB(108, 234, 150, 258), SCALE = HB(110, 212, 148, 234), CNTL = HB(450, 106, 506, 130), NAV1 = HB(106, 174, 162, 203), OWN = HB(314, 400, 352, 446);
 
@@ -43,7 +43,7 @@ export const hsdRouteProcedure: AircraftProcedure = {
       action: 'Press the [OSB](term:osb) beside {{DEP|0}}.',
       expect: 'The label reads {{CEN|0}}: the format is centered. You are now the {{cyan symbol|1}} in the middle of the screen, the route extends in every direction, and {{steerpoint 1|2}} behind you is visible as well as steerpoint 2 ahead. There are only two rings, at the full scale and at half of it, and the scale is one of the centered values (10, 20, 40, 80 and 160 NM): 80 here.',
       caution: 'The scale numbers are different in the two formats because they describe the outer ring: depressed, the outer ring is 15, 30, 60, 120 or 240 NM; centered, 10, 20, 40, 80 or 160. Drawn here as an assumption: the scale keeps its place in the list, so 120 becomes 80.',
-      evidence: G + ' 358 (item 1), 359 (items 6–7)', hints: [OSB1, OWN, HS('hsd-nav-cen', 1)], panels: ['right-mfd'], do: { control: 'right-mfd.osb-1', to: 'in' }, confirm: 'CEN, ownship centred' },
+      evidence: G + ' 358 (item 1), 359 (items 6–7)', hints: [OSB1, OWN_CEN, HS('hsd-nav-cen', 1)], panels: ['right-mfd'], do: { control: 'right-mfd.osb-1', to: 'in' }, confirm: 'CEN, ownship centred' },
     { id: 'depress', section: 'Change the range', title: 'Depress it again', control: 'Right MFD, OSB 1 (DEP / CEN)',
       action: 'Press the [OSB](term:osb) beside {{CEN|0}} again.',
       expect: 'The label reads DEP again and the ownship is back near the bottom of the screen with the scale at 120 NM: the screen shows what is ahead.',
