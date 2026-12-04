@@ -313,6 +313,7 @@ function manualMarkPages(): SPage[] {
   return pages;
 }
 const MARK_PAGES: SPage[] = [
+  { id: 'cni-2', label: 'CNI page, steerpoint 2 selected', lines: cniLines('T 21X', 2) },
   { id: 'cni-3', label: 'CNI page, steerpoint 3 selected', lines: cniLines('T 21X', 3) },
   { id: 'mark-hud', label: 'MARK page: HUD sensor option, markpoint 26 empty', lines: markLines('HUD', EMPTY_MARK) },
   { id: 'mark-ofly', label: 'MARK page: OFLY sensor option, markpoint 26 empty', lines: markLines('OFLY', EMPTY_MARK) },

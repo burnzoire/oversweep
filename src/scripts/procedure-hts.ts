@@ -21,7 +21,7 @@ import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMoti
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
-import { HSD_HEADING, JET, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
+import { HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
 import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/takeoff-motion';
 import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
@@ -182,6 +182,11 @@ const HUD_RECOVERY = { 'hud.screen': 'on', 'hud.ground': 'takeoff', 'hud.master-
 const recoveryStart = (flight: Flight, o: Look, x: Record<string, string> = {}): Pages => {
   const p = recoveryPages(flight, 0, o);
   return { mfd: 'off', left: 'off', ded: 'off', ...p, x: { ...HUD_RECOVERY, 'landing-gear.speed-brake': 'closed', ...p.x, ...x } };
+};
+/** The EHSI's readings in the route procedure (heading and course 270°): steerpoint 2, 22 NM dead ahead; steerpoint 3, 40 NM on 285°. */
+const ROUTE_EHSI = {
+  2: { 'ehsi.heading': 270, 'ehsi.heading-set': 270, 'ehsi.course': 270, 'ehsi.course-set': 270, 'ehsi.bearing': 270, 'ehsi.range': 22, 'ehsi.deviation': 0 },
+  3: { 'ehsi.heading': 270, 'ehsi.heading-set': 270, 'ehsi.course': 270, 'ehsi.course-set': 270, 'ehsi.bearing': NAV_TO_3.brg, 'ehsi.range': NAV_TO_3.nm, 'ehsi.deviation': 2.5 },
 };
 const EHSI_ON = { 'ehsi.screen': 'on', 'ehsi.mode': 'nav', 'ehsi.to-from': 'none', 'ehsi.notice': 'none', 'ehsi.warning': 'none' };
 /** The gear, speed brake and runway steps that every flown recovery shares; `look` is the displays at that moment. */
@@ -369,6 +374,16 @@ const SCENARIOS: Record<string, Scenario> = {
     },
     // Flying on: the picture moves as each step opens.
     enter: { overfly: { mfd: 'hsd-over' }, 'fly-on': { mfd: 'hsd-on' } },
+    slew: [],
+  },
+  'hsd-route': {
+    // Heading 270, route 1 with steerpoint 2 selected 22 NM ahead: the HSD at 60 NM on the right MFD, the CNI page, the EHSI in NAV.
+    initial: { mfd: 'hsd-nav-60', ded: 'cni-2', x: EHSI_ON, r: ROUTE_EHSI[2] },
+    after: {
+      'range-down': { mfd: 'hsd-nav-30' }, 'range-out-1': { mfd: 'hsd-nav-60' }, 'range-out': { mfd: 'hsd-nav-120' },
+      cntl: { mfd: 'hsd-nav-cntl' }, 'nav1-off': { mfd: 'hsd-nav-cntl-off' }, 'nav1-on': { mfd: 'hsd-nav-cntl' }, back: { mfd: 'hsd-nav-120' },
+      'sel-next': { ded: 'cni-3', mfd: 'hsd-nav-120-3', r: ROUTE_EHSI[3] },
+    },
     slew: [],
   },
   'markpoint-manual': {
