@@ -20,6 +20,7 @@ import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
+import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visSlewFrame } from './procedure-jdam';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -71,7 +72,7 @@ interface Scenario {
 }
 interface Dial { step: string; control: string; page: string; ok: string[]; /** Positions where the thing looked for shows, but off `ok`. */ seen: string[]; display: 'left' | 'right'; prompt: string; near: string; done: string }
 /** A slew: from page `on` (drawn as `free` while slewed), ending on `done` once the cursor is within `reach` of `target`. Several may run, one per step. */
-interface Slew { /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean }
+interface Slew { /** For a `hud` slew of something other than the mark cue: what is drawn with it at `at`. */ cue?: (at: [number, number]) => Parameters<typeof renderHudCue>[1]; /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean }
 /**
  * `advance`: the step has no button; it moves on by itself when the playback ends.
  * `hold`: the playback runs only while the reader holds this control (pausing when it is let go, with `holdPrompt`), and its
@@ -682,6 +683,34 @@ const releaseRun = (key: string, sub: 'ccip' | 'ccrp', tRel: number, frameAt: (t
   span(step, tRel - 10, tRel, t => flown(frameAt(t), { left: `sms-${key}-${sub}-${t >= tRel - 0.001 ? to : from}` }), { ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE });
 const awayRun = (step: string, key: string, sub: 'ccip' | 'ccrp', frameAt: (s: number) => StrikeFrame, last = 'away'): Scan =>
   span(step, 0, 5, s => flown(frameAt(s), { left: `sms-${key}-${sub}-${last}` }), { ms: 5000, caption: 'after the release', prompt: AWAY_PROMPT });
+const jdamRuns = (run: typeof jdamPre, ids: [steer: string, range: string, release: string, away: string], sms: { before: string; after: string }): Scan[] => [
+  span(ids[0], 0, STEER_END, t => flown(run.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank until the flight path marker is on the steering line, then level the wings. Replay it or drag through it below.' }),
+  span(ids[1], STEER_END, run.rangeAt, t => flown(run.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Hold the line and watch the range caret come down into the bracket. Replay it or drag through it below.' }),
+  { ...span(ids[2], run.rangeAt, run.tRel, t => flown(run.frame(t), { left: t >= run.tRel - 0.001 ? sms.after : sms.before }), { ms: 3000, caption: 'of the hold', prompt: 'Keep holding the release button until the bomb has gone. Replay it or drag through it below.', ...HOLD_RELEASE }), advance: true },
+  span(ids[3], 0, 8, s => flown(run.away(s), { left: sms.after }), { ms: 5000, caption: 'after the release', prompt: 'Level out and roll into the turn away. Replay it or drag through it below.' }),
+];
+Object.assign(SCENARIOS, {
+  // GBU-38 JDAM: a pre-planned drop on the steerpoint, then a target designated through the HUD in VIS (mfd-sms-jdam.ts, procedure-jdam.ts).
+  jdam: {
+    ground: groundOf,
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { ...BOMB_X, 'hud.soi': 'off' }, r: { ...BOMB_HUD, ...jdamPre.frame(0).r } },
+    after: {
+      'a-g': { left: 'sms-jd-off', x: { 'hud.master-mode': 'pre' } },
+      power: { left: 'sms-jd-align' },
+      cntl: { left: 'sms-jd-cntl' }, 'cntl-back': { left: 'sms-jd-pre' },
+      'master-arm': flown(jdamPre.frame(0), { left: 'sms-jd-pre-rdy', x: { 'hud.master-arm': 'arm' } }),
+      vis: flown(visSlewFrame('jdam-slew'), { left: 'sms-jd-vis', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on' } }),
+      safe: { left: 'sms-jd-safe', x: { 'hud.master-arm': 'none' } },
+    },
+    enter: { 'vis': { r: visSlewFrame('jdam-slew').r, x: { 'hud.harm-cues': 'none' }, artwork: {} } },
+    warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The GBU-38s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-jd-pre' } },
+    slew: { hud: true, step: 'slew', on: 'jdam-slew', free: 'jdam-slew', done: 'jdam-on', noun: 'target designator box', what: 'shed', target: JDAM_SLEW.target, start: JDAM_SLEW.start, cue: JDAM_SLEW.cue, reach: 7, speed: 170, box: [395, 70, 755, 415] },
+    scans: [
+      ...jdamRuns(jdamPre, ['steer', 'range', 'release', 'away'], { before: 'sms-jd-pre-rdy', after: 'sms-jd-pre-away' }),
+      ...jdamRuns(jdamVis, ['vis-steer', 'vis-range', 'vis-release', 'vis-away'], { before: 'sms-jd-vis', after: 'sms-jd-empty' }),
+    ],
+  },
+});
 const bombAfter = (key: string, sub: 'ccip' | 'ccrp'): Record<string, Pages> => ({
   'a-g': { x: { 'hud.master-mode': 'ccip' } },
   'master-arm': { left: `sms-${key}-${sub}-rdy`, x: { 'hud.master-arm': 'arm' } },
@@ -883,7 +912,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (slewing() && s.hud) {
       const moving = st.cur[0] !== s.start[0] || st.cur[1] !== s.start[1];
       pages['hud.harm-cues'] = moving ? s.free : s.on;
-      if (moving) artwork['hud.harm-cues'] = renderHudCue(hudFont, markCue(s.free, st.cur));
+      if (moving) artwork['hud.harm-cues'] = renderHudCue(hudFont, s.cue?.(st.cur) ?? markCue(s.free, st.cur));
     }
     if (frame) {
       const cue = aimCue(frame);
@@ -924,6 +953,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     st.cur = [Math.min(x1, Math.max(x0, st.cur[0] + speed(defl.x) * dt)), Math.min(y1, Math.max(y0, st.cur[1] - speed(defl.y) * dt))];
     if (offTarget(st.cur) < sl().reach) {
       st.cur = [...sl().target];
+      const drawn = sl().cue?.(st.cur);
+      if (drawn) st.artwork = { ...st.artwork, 'hud.harm-cues': renderHudCue(hudFont, { ...drawn, id: sl().done }) };
       if (sl().hud) st.x = { ...st.x, 'hud.harm-cues': sl().done };
       else if (slewLeft()) st.left = sl().done; else st.mfd = sl().done;
       stopSlew();
