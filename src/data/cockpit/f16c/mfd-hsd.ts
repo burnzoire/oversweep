@@ -25,6 +25,8 @@ type P = [number, number];
 
 const OWN: P = [332.5, 421];
 const RINGS = [92.2, 184.4, 276.6];
+/** Centered format (p. 359 items 6-7): the ownship in the middle of the drawing area, rings at the full scale and half of it. Not traced: the outer ring's radius is chosen to fit the area. */
+const CEN_OWN: P = [332, 319], CEN_RINGS = [95, 190];
 /** Drawing area, as the HAD's: inside the frame and above the format-select row. */
 const BOX = { x0: 113, x1: 551, y0: 110, y1: 528 };
 const inBox = ([x, y]: P) => x >= BOX.x0 && x <= BOX.x1 && y >= BOX.y0 && y <= BOX.y1;
@@ -53,7 +55,11 @@ interface HsdState {
   /** Markpoint 26's position when stored (the cyan X shown). */
   mark: P | false;
   /** Range scale (DEP), NM. */
-  scale: 15 | 30 | 60 | 120;
+  scale: 10 | 15 | 20 | 30 | 40 | 60 | 80 | 120;
+  /** Centered format (OSB 1), ownship in the middle, scales 10-160 NM (p. 359 item 7). */
+  cen?: boolean;
+  /** Range rings and cardinal marks switched off at RINGS on the Control page (p. 362). */
+  noRings?: boolean;
   /** Another scenario's map in place of the markpoint one: its heading and route, the selected steerpoint solid; `type` as planned (p. 205). */
   nav?: { heading: number; route: { p: P; selected?: boolean; type?: 'ip' | 'tgt' }[]; /** Route 1 switched off on the Control page: only the selected steerpoint stays drawn. */ hidden?: boolean };
   /** The HSD Control page, page 1 (p. 362), with route 1's option lit or not. */
@@ -61,8 +67,10 @@ interface HsdState {
 }
 
 /** Where a map point is drawn: heading up about the ownship, at the range scale's px per NM. */
+const ownOf = (s: HsdState): P => (s.cen ? CEN_OWN : OWN);
+const ringsOf = (s: HsdState) => (s.cen ? CEN_RINGS : RINGS);
 const at = (s: HsdState, p: P): P => {
-  const k = RINGS[2] / s.scale, dx = p[0] - s.jet[0], dy = p[1] - s.jet[1];
+  const OWN = ownOf(s), k = ringsOf(s).at(-1)! / s.scale, dx = p[0] - s.jet[0], dy = p[1] - s.jet[1];
   const a = ((s.nav?.heading ?? HSD_HEADING) * Math.PI) / 180;
   // Rotate the east/north offset so the heading points up the screen (screen y down).
   const rx = dx * Math.cos(a) - dy * Math.sin(a), ry = dx * Math.sin(a) + dy * Math.cos(a);
@@ -72,20 +80,20 @@ const at = (s: HsdState, p: P): P => {
 const polar = (cx: P, deg: number, r: number): P => [cx[0] + r * Math.sin((deg * Math.PI) / 180), cx[1] - r * Math.cos((deg * Math.PI) / 180)];
 
 /** Fixed labels (p. 230): top row, range scale with its arrows, the right column, and the format-select row (HSD current). */
-function labels(scale: number) {
+function labels(scale: number, cen = false) {
   return [
-    w('DEP', 186, 117.5), w('DCPL', 259.5, 117.5), w('NORM', 332.5, 117.5), w('MSG', 405, 117.5), w('CNTL', 477.5, 117.5),
+    w(cen ? 'CEN' : 'DEP', 186, 117.5), w('DCPL', 259.5, 117.5), w('NORM', 332.5, 117.5), w('MSG', 405, 117.5), w('CNTL', 477.5, 117.5),
     w(String(scale), 128.5, 223),
     w('XMT', 551.5, 178, 'end'), w('TNDL', 551.5, 195, 'end'), w('FZ', 551.5, 258, 'end'), w('FR', 551.5, 392, 'end'), w('ON', 551.5, 408.5, 'end'),
     w('SWAP', 186, 538.5), w('SMS', 259, 538.5), w('HSD', 332, 538.5, undefined, true), w('TGP', 405, 538.5), w('DCLT', 477.5, 538.5),
   ];
 }
 /** The Control page's labels (p. 362 figure: options that are on drawn in reverse video, AIFF off): FCR, PRE and AIFF on the top row; NAV1-3 and RINGS down the left; LINE1-4 and PAGE 1 on the right. */
-function cntlLabels(nav1: boolean) {
+function cntlLabels(nav1: boolean, rings = true) {
   const row = (k: number) => 188.5 + 71.4 * k, left = (t: string, k: number, inv?: boolean) => w(t, 111.5, row(k), 'start', inv);
   return [
     w('FCR', 186, 117.5, undefined, true), w('PRE', 259.5, 117.5, undefined, true), w('AIFF', 332.5, 117.5), w('CNTL', 477.5, 117.5),
-    left('NAV1', 0, nav1), left('NAV2', 1, true), left('NAV3', 2, true), left('RINGS', 3, true),
+    left('NAV1', 0, nav1), left('NAV2', 1, true), left('NAV3', 2, true), left('RINGS', 3, rings),
     ...[1, 2, 3, 4].map(k => w(`LINE${k}`, 551.5, row(k - 1), 'end', true)), w('PAGE', 551.5, 463, 'end'), w('1', 551.5, 481, 'end'),
     w('SWAP', 186, 538.5), w('SMS', 259, 538.5), w('HSD', 332, 538.5, undefined, true), w('TGP', 405, 538.5), w('DCLT', 477.5, 538.5),
   ];
@@ -95,8 +103,8 @@ const RANGE_UP = poly([[129, 192], [145, 208], [113, 208]], true);
 const RANGE_ARROWS = RANGE_UP + poly([[113, 237], [145, 237], [129, 254]], true);
 
 /** The inner ring's cardinal marks (p. 359 item 6), turned with the heading. */
-function cardinals(heading: number) {
-  const r = RINGS[0], n = -heading;
+function cardinals(heading: number, OWN: P, r: number) {
+  const n = -heading;
   const tick = (deg: number, r0: number, r1: number) => poly([polar(OWN, deg, r0), polar(OWN, deg, r1)]);
   const marks = tick(n + 180, r - 6.5, r + 6.5) + tick(n + 90, r - 6, r) + tick(n - 90, r - 6, r);
   // North: a filled arrow from the ring outward, 15 px long, 8 px across its base.
@@ -128,12 +136,13 @@ function reference(rel: number) {
 }
 
 function hsd(id: string, s: HsdState): Page {
-  const words = s.cntl ? cntlLabels(s.cntl.nav1) : labels(s.scale);
-  let marks = s.cntl ? '' : s.scale === 15 ? RANGE_UP : RANGE_ARROWS, fills = '';
+  const words = s.cntl ? cntlLabels(s.cntl.nav1, !s.noRings) : labels(s.scale, s.cen);
+  const OWN = ownOf(s), rings = ringsOf(s);
+  let marks = s.cntl ? '' : s.scale === 15 || s.scale === 10 ? RANGE_UP : RANGE_ARROWS, fills = '';
   const paths: NonNullable<Page['paths']> = [];
   const heading = s.nav?.heading ?? HSD_HEADING;
-  const card = cardinals(heading);
-  paths.push({ d: RINGS.map(r => clipCircle(OWN, r)).join('') + card.marks, c: 'magenta' }, { d: card.fill, c: 'magenta', fill: true });
+  const card = cardinals(heading, OWN, rings[0]);
+  if (!s.noRings) paths.push({ d: rings.map(r => clipCircle(OWN, r)).join('') + card.marks, c: 'magenta' }, { d: card.fill, c: 'magenta', fill: true });
   // The route, white; the selected steerpoint solid.
   const points = s.nav?.route ?? ([2, 3, 4] as const).map(n => ({ p: SPT[n] as P, selected: n === s.sel, type: undefined }));
   const route = points.map(q => at(s, q.p));
@@ -206,6 +215,9 @@ export const HSD_STATES = {
   'hsd-nav-120': { jet: NAV_JET, sel: 3, mark: false, scale: 120, nav: navPlan(2) },
   'hsd-nav-cntl': { jet: NAV_JET, sel: 3, mark: false, scale: 120, nav: navPlan(2), cntl: { nav1: true } },
   'hsd-nav-cntl-off': { jet: NAV_JET, sel: 3, mark: false, scale: 120, nav: navPlan(2, true), cntl: { nav1: false } },
+  // Centered format: the scale stays at the same place in its list (120 depressed is 80 centered). Drawn here as an assumption.
+  'hsd-nav-cen': { jet: NAV_JET, sel: 3, mark: false, scale: 80, cen: true, nav: navPlan(2) },
+  'hsd-nav-cntl-norings': { jet: NAV_JET, sel: 3, mark: false, scale: 120, nav: navPlan(2), cntl: { nav1: true }, noRings: true },
   'hsd-nav-120-3': { jet: NAV_JET, sel: 3, mark: false, scale: 120, nav: navPlan(3) },
 } satisfies Record<string, HsdState>;
 export const hsdPages: Page[] = Object.entries(HSD_STATES).map(([id, s]) => hsd(id, s as HsdState));
@@ -230,5 +242,7 @@ export const hsdPageLabels: Record<keyof typeof HSD_STATES, string> = {
   'hsd-nav-120': 'HSD (120 NM, depressed): the whole route, steerpoint 2 selected',
   'hsd-nav-cntl': 'HSD Control page 1: NAV1 on',
   'hsd-nav-cntl-off': 'HSD Control page 1: NAV1 off, route 1 not drawn',
+  'hsd-nav-cen': 'HSD (80 NM, centered): the whole route, steerpoint 2 selected ahead',
+  'hsd-nav-cntl-norings': 'HSD Control page 1: RINGS off, range rings not drawn',
   'hsd-nav-120-3': 'HSD (120 NM, depressed): steerpoint 3 selected, on the innermost ring',
 };

@@ -382,7 +382,8 @@ const SCENARIOS: Record<string, Scenario> = {
     initial: { mfd: 'hsd-nav-60', ded: 'cni-2', x: EHSI_ON, r: ROUTE_EHSI[2] },
     after: {
       'range-down': { mfd: 'hsd-nav-30' }, 'range-out-1': { mfd: 'hsd-nav-60' }, 'range-out': { mfd: 'hsd-nav-120' },
-      cntl: { mfd: 'hsd-nav-cntl' }, 'nav1-off': { mfd: 'hsd-nav-cntl-off' }, 'nav1-on': { mfd: 'hsd-nav-cntl' }, back: { mfd: 'hsd-nav-120' },
+      centre: { mfd: 'hsd-nav-cen' }, depress: { mfd: 'hsd-nav-120' },
+      cntl: { mfd: 'hsd-nav-cntl' }, 'nav1-off': { mfd: 'hsd-nav-cntl-off' }, 'nav1-on': { mfd: 'hsd-nav-cntl' }, 'rings-off': { mfd: 'hsd-nav-cntl-norings' }, 'rings-on': { mfd: 'hsd-nav-cntl' }, back: { mfd: 'hsd-nav-120' },
       'sel-next': { ded: 'cni-3', mfd: 'hsd-nav-120-3', r: ROUTE_EHSI[3] },
     },
     slew: [],

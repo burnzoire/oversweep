@@ -24,7 +24,7 @@ test('every HSD and DED page the route steps use exists, and the cross-check mat
   const hsd = hsdPages.map(p => p.id), dedIds = ded.placements.flatMap(p => p.display?.pages ?? []).map(p => p.id);
   for (const id of new Set([...script.slice(script.indexOf("'hsd-route': {")).split("'markpoint-manual'")[0].matchAll(/mfd: '([a-z0-9-]+)'/g)].map(m => m[1]))) assert.ok(hsd.includes(id), id);
   for (const id of ['cni-2', 'cni-3']) assert.ok(dedIds.includes(id), id);
-  assert.deepEqual(hsdRouteProcedure.steps.map(s => s.id), ['start', 'range-down', 'range-out', 'cntl', 'nav1-off', 'nav1-on', 'back', 'sel-next', 'check']);
+  assert.deepEqual(hsdRouteProcedure.steps.map(s => s.id), ['start', 'range-down', 'range-out', 'centre', 'depress', 'dcpl', 'cntl', 'nav1-off', 'nav1-on', 'rings-off', 'rings-on', 'back', 'sel-next', 'check']);
   // Steerpoint 3 is 40 NM on 285° from the jet at the origin: the innermost ring at 120 NM.
   const { nm, brg } = bearingRange([0, 0], NAV_PTS[3]);
   assert.ok(Math.abs(nm - 40) < 0.01 && Math.abs(brg - 285) < 0.01);
