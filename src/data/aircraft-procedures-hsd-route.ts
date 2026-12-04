@@ -5,6 +5,7 @@ import { HSD_STATES, NAV_PTS, hsdBox, hsdSpot } from './cockpit/f16c/mfd-hsd';
 const G = 'Eagle Dynamics pp.';
 const HS = (state: keyof typeof HSD_STATES, n: keyof typeof NAV_PTS, r?: number) => 'right-mfd.display' + hsdSpot(HSD_STATES[state], NAV_PTS[n], r);
 const HB = (x0: number, y0: number, x1: number, y1: number) => 'right-mfd.display' + hsdBox(x0, y0, x1, y1);
+const OSB1 = HB(170, 106, 204, 130), DCPL = HB(236, 106, 284, 130), RINGS = HB(106, 386, 170, 420), OWN_CEN = HB(314, 298, 350, 344);
 /** Label boxes in the HSD figure's pixels: the range arrows and scale (left), CNTL (top), NAV1 on the Control page. */
 const UP = HB(108, 186, 150, 212), DOWN = HB(108, 234, 150, 258), SCALE = HB(110, 212, 148, 234), CNTL = HB(450, 106, 506, 130), NAV1 = HB(106, 174, 162, 203), OWN = HB(314, 400, 352, 446);
 
@@ -14,7 +15,7 @@ export const hsdRouteProcedure: AircraftProcedure = {
   airframe: 'f-16c',
   addedAt: '2026-12-04T05:00:00Z',
   title: 'F-16C — HSD and route management',
-  objective: 'Read the route on the HSD, change its range scale and route view, step to the next steerpoint, and check the picture against the EHSI.',
+  objective: 'Read the route on the HSD, change its range scale, format and route view, step to the next steerpoint, and check the picture against the EHSI.',
   applicability: 'DCS F-16C Block 50 (circa 2007); official guide edition 16 August 2026. In-simulator verification pending.',
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
@@ -38,6 +39,20 @@ export const hsdRouteProcedure: AircraftProcedure = {
       expect: 'The scale reads {{120|1}}: the rings are 40, 80 and 120 NM. The whole route is on the screen: {{steerpoint 4|2}} is the farthest, 70 NM ahead, and {{steerpoint 3|3}} sits on the innermost ring, 40 NM away. Steerpoint 2 is still the solid circle.',
       caution: 'Depressed scales are 15, 30, 60, 120 and 240 NM. At the highest or lowest the arrow that cannot be used is removed.',
       evidence: G + ' 358–359 (item 7)', hints: [UP, SCALE, HS('hsd-nav-120', 4), HS('hsd-nav-120', 3)], panels: ['right-mfd'], do: { control: 'right-mfd.osb-20', to: 'in', times: 2 }, confirm: '120 NM, route in view' },
+    { id: 'centre', section: 'Change the range', title: 'Centre the ownship', control: 'Right MFD, OSB 1 (DEP / CEN)',
+      action: 'Press the [OSB](term:osb) beside {{DEP|0}}.',
+      expect: 'The label reads {{CEN|0}}: the format is centered. You are now the {{cyan symbol|1}} in the middle of the screen, the whole route is on the screen, with {{steerpoint 1|2}} behind you as well as steerpoint 2 ahead. There are only two rings, at the full scale and at half of it, and the scale is one of the centered values (10, 20, 40, 80 and 160 NM): 80 here.',
+      caution: 'The scale numbers are different in the two formats because they describe the outer ring: depressed, the outer ring is 15, 30, 60, 120 or 240 NM; centered, 10, 20, 40, 80 or 160. Drawn here as an assumption: the scale keeps its place in the list, so 120 becomes 80 in this trainer.',
+      evidence: G + ' 358 (item 1), 359 (items 6–7)', hints: [OSB1, OWN_CEN, HS('hsd-nav-cen', 1)], panels: ['right-mfd'], do: { control: 'right-mfd.osb-1', to: 'in' }, confirm: 'CEN, ownship centred' },
+    { id: 'depress', section: 'Change the range', title: 'Depress it again', control: 'Right MFD, OSB 1 (DEP / CEN)',
+      action: 'Press the [OSB](term:osb) beside {{CEN|0}} again.',
+      expect: 'The label reads DEP again and the ownship is back near the bottom of the screen with the scale at 120 NM: the screen shows what is ahead.',
+      evidence: G + ' 358 (item 1)', hints: [OSB1], panels: ['right-mfd'], do: { control: 'right-mfd.osb-1', to: 'in' }, confirm: 'Depressed, 120 NM' },
+    { id: 'dcpl', section: 'Change the range', title: 'Check the radar coupling', control: 'Right MFD, OSB 2 (DCPL / CPL)',
+      action: 'Find the {{DCPL label|0}} on the [HSD](term:hsd) and read what it means.',
+      expect: 'DCPL means decoupled: the [FCR](term:fcr) range scale has no effect on the HSD scale. CPL means coupled: the HSD follows the radar, at the same scale when centered, and at 1.5 times the radar scale when depressed. The radar is silent here, so leave it decoupled.',
+      evidence: G + ' 358 (item 2)', hints: [DCPL], panels: ['right-mfd'],
+      ask: { question: 'The HSD is depressed and coupled to the radar, and the radar is on its 40 NM scale. What does the HSD scale read?', options: ['40 NM, the same as the radar.', '60 NM, 1.5 times the radar.', '120 NM, three times the radar.'], answer: 1, right: 'Right. Depressed and coupled, the HSD shows 1.5 times the radar scale, so one more range ring lies in front of the radar search volume.', wrong: 'Not quite: the same scale applies only when the HSD is centered. Depressed and coupled, the HSD scale is 1.5 times the radar scale.' } },
     { id: 'cntl', section: 'Change the route view', title: 'Open the Control page', control: 'Right MFD, OSB 5 (CNTL)',
       action: 'Press the [OSB](term:osb) beside {{CNTL|0}}.',
       expect: 'The [HSD](term:hsd) Control page shows. Down its left side are {{NAV1|1}}, NAV2 and NAV3, the three navigation routes a mission can carry; an option that is on is in reverse video. NAV1 is on: it is the route you have been looking at.',
@@ -51,6 +66,15 @@ export const hsdRouteProcedure: AircraftProcedure = {
       action: 'Press the [OSB](term:osb) beside {{NAV1|0}} again.',
       expect: 'NAV1 is back in reverse video and the route is drawn again, as it was.',
       evidence: G + ' 362 (NAV1)', hints: [NAV1], panels: ['right-mfd'], do: { control: 'right-mfd.osb-20', to: 'in' }, confirm: 'Route back' },
+    { id: 'rings-off', section: 'Change the route view', title: 'Switch the range rings off', control: 'Right MFD, OSB 17 (RINGS)',
+      action: 'Press the [OSB](term:osb) beside {{RINGS|0}}.',
+      expect: 'RINGS is no longer in reverse video, and the magenta range rings and the north, south, east and west marks are gone from the picture. The route and the steerpoints stay.',
+      caution: 'Without the rings you can no longer read distance off the screen, only its scale number. Switch them back on before relying on the picture.',
+      evidence: G + ' 359 (item 6), 362 (RINGS)', hints: [RINGS], panels: ['right-mfd'], do: { control: 'right-mfd.osb-17', to: 'in' }, confirm: 'Rings gone' },
+    { id: 'rings-on', section: 'Change the route view', title: 'Switch them back on', control: 'Right MFD, OSB 17 (RINGS)',
+      action: 'Press the [OSB](term:osb) beside {{RINGS|0}} again.',
+      expect: 'RINGS is back in reverse video and the rings and cardinal marks are drawn again.',
+      evidence: G + ' 362 (RINGS)', hints: [RINGS], panels: ['right-mfd'], do: { control: 'right-mfd.osb-17', to: 'in' }, confirm: 'Rings back' },
     { id: 'back', section: 'Change the route view', title: 'Return to the HSD', control: 'Right MFD, OSB 5 (CNTL)',
       action: 'Press the [OSB](term:osb) beside {{CNTL|0}} again.',
       expect: 'The [HSD](term:hsd) base page is back, at 120 NM, with route 1 and steerpoint 2 selected.',
