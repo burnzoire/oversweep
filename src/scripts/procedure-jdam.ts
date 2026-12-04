@@ -73,10 +73,12 @@ const start = visPath(0), shedAt = onHud(start, start.gam + start.aoa, [SHED[0],
 const offsets = ([x, y]: Point): Point => [(x - B[0]) / DEG, (y - B[1]) / DEG];
 const boxAt = (at: Point, id = 'jdam-slew') => jdamCue({ id, ...cueAt(start, groundUnder(start, offsets(at))), td: offsets(at), shed: shedAt });
 const marker: Point = [FPM_AT[0], B[1] + start.aoa * DEG];
-export const JDAM_SLEW = { target: [B[0] + shedAt[0] * DEG, B[1] + shedAt[1] * DEG] as Point, start: marker, cue: boxAt };
+const readingsAt = (at: Point) => flownReadings(start, groundUnder(start, offsets(at)));
+export const JDAM_SLEW = { target: [B[0] + shedAt[0] * DEG, B[1] + shedAt[1] * DEG] as Point, start: marker, cue: boxAt, readings: readingsAt };
 /** The second run-in with the box not yet moved. */
 export const visSlewFrame = (): Frame => ({
-  r: flownReadings(start, groundUnder(start, offsets(marker))),
+  r: readingsAt(marker),
   x: { 'hud.harm-cues': 'jdam-slew' }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, boxAt(marker)) },
 });
-export const visOnShed = flownReadings(start, SHED);
+/** The same moment before VIS: the sensor point of interest is still the steerpoint. */
+export const visBefore = flownReadings(start, PRE);

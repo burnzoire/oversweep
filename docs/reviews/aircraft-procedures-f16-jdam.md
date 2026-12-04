@@ -6,7 +6,7 @@ A guided exercise on the shared panels (ICP, left MFD SMS, MISC panel, HUD, DED,
 ## New cockpit states
 - `mfd-sms-jdam.ts`: GBU-38 SMS pages (power off, aligning A10, RDY, control page, PRE and VIS, after each release).
 - `hud.ts`: JDAM cues (azimuth steering line, launch zone scale with bracket and caret, bearing and distance, target designator box, boxed X when the target is off the glass).
-- `strike-ground.ts`: a long shed beside the dirt road, the second target.
+- `strike-ground.ts`: a long shed west of the approach, the second target.
 - `procedure-jdam.ts`: the two flown run-ins and the slewed box; `procedure-hts.ts`: the `jdam` scenario, and a `cue` option on HUD slews so something other than the mark cue can be slewed.
 
 ## Sources
@@ -35,4 +35,4 @@ Terrain and targets, 8,000 ft and 450 kt run-ins, the launch zone's 15 NM scale 
 No DCS build was available: in-simulator verification pending. Every step (20) was walked in the built page with Playwright, with control and cursor events sent by script: each step completes, no console errors; screenshots checked at 1400 px wide, and the first step at 390 px for overflow. `tsc --noEmit`, the production build and the four generated-site checks pass. `npm test` has the same 7 failures on this branch as on unchanged `main` on this Windows checkout.
 
 ## Independent review
-A fresh-context agent reviewed commit `2af5296b` against the guide. Fixed: VIS steering and range ignored the slewed box (high); the let-go prompt contradicted the hung-store warning; the VIS box started slightly off the marker; the shed clipped a village house; and the CZ, GND DLY, countdown, boxed X, DED, launch zone and citation wording. Left: pressing Previous from a "Turn away" step replays the release with the button still held, from the player logic shared with the other held-release procedures.
+A fresh-context agent reviewed commit `2af5296b` against the guide. Fixed: VIS steering and range ignored the slewed box (high); the let-go prompt contradicted the hung-store warning; the VIS box started slightly off the marker; the shed clipped a village house; and the CZ, GND DLY, countdown, boxed X, DED, launch zone and citation wording. A re-review of the fixes found the slant range and time to go not following the slewed box, and two hint boxes off their symbols; fixed. Left: a scenery tree stands inside the shed's footprint, and pressing Previous from a "Turn away" step replays the release with the button still held, from the player logic shared with the other held-release procedures.
