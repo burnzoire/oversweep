@@ -57,7 +57,7 @@ export const cardMedia: Record<string, CardMedia> = {
     },
   },
   'procedure.dcs-f16c.pattern-entry': {
-    summary: 'Watch the overhead pattern from the initial through the break, downwind and final turn to touchdown.',
+    summary: 'The overhead pattern from the initial through the break, downwind and final turn to touchdown.',
     photo: {
       src: 'manual/cards/f16c-viper.webp',
       alt: 'An F-16C Viper banking hard with white vapour streaming over the wings.',
@@ -121,7 +121,7 @@ export const cardMedia: Record<string, CardMedia> = {
     },
   },
   'procedure.dcs-f16c.harm-hts-shot': {
-    summary: 'Arm and power the AGM-88s, designate an SA-11 on the HAD so the HTS hands it to the missile, fly to its engagement zone and fire.',
+    summary: 'Arm and power the AGM-88s, designate an SA-11 on the HAD so the HTS hands it to the missile, fly until the SA-11 is inside the missile’s engagement zone, and fire.',
     photo: {
       src: 'manual/cards/f16c-harm-pylon.webp',
       alt: 'An AGM-88 HARM on an F-16’s wing pylon in flight, with a second F-16 beyond it over farmland.',
