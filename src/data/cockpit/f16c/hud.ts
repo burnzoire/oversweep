@@ -6,6 +6,7 @@ import { FPM_AT, MIDPOINT, airfieldGround } from './hud-ground.ts';
 import { takeoffGround } from './takeoff-ground.ts';
 import { TAKEOFF } from './takeoff-motion.ts';
 import { MOMENTS, SCENE_MOTIONS, relativeBearing, sceneFrame, sceneView, type MomentId, type SceneFrame } from './aim120-scene.ts';
+import { DT_SHOT, TWS_SHOT, look, type Moment as ShotMoment } from './aim120-multi-scene.ts';
 
 /**
  * F-16C head-up display (HUD), DCS: the combiner glass between its two posts,
@@ -309,7 +310,32 @@ export function boreAwayCue(trail: number) {
   return mrmCue({ id: 'mrm-bore-away', view: { rdy: '' }, bore: true, scene });
 }
 
+/** Where the target of interest is at a moment of a multi-target shot: in the HUD (TD box) or outside it (locator line). */
+const toiAz = (m: ShotMoment) => look(m.toi, m.t, { x: m.jet[0], y: m.jet[1], hdg: m.hdg }).az;
+const inHud = (az: number) => Math.abs(az) <= 10;
+const shotCue = (set: string, m: ShotMoment) => {
+  const az = toiAz(m);
+  return mrmCue({ id: `mrm-${set}-${m.id}`, view: m.view, scale: m.scale, ...(inHud(az) ? { td: [az, 0.9] as [number, number] } : { tll: az }) });
+};
+const SHOT_CUES = [...Object.values(DT_SHOT).map(m => shotCue('dtx', m)), ...Object.values(TWS_SHOT).map(m => shotCue('twx', m))];
+/** Hint boxes on a multi-target shot's HUD, round the parts of the missile symbology at a moment. */
+export const hudShotSpot = (m: ShotMoment, part: 'target' | 'asec' | 'closure' | 'pole' | 'timer' | 'scale') => {
+  const v = m.view, ty = 437 - (Math.min(v.nm!, m.scale) / m.scale) * 377;
+  const boxed = (a: [number, number], b: [number, number]) => hudSpotRef(...a, ...b);
+  if (part === 'target') {
+    const az = toiAz(m);
+    if (inHud(az)) return hudSpotRef(B[0] + az * DEG - 24, B[1] + 0.9 * DEG - 24, B[0] + az * DEG + 24, B[1] + 0.9 * DEG + 24);
+    return az < 0 ? hudSpotRef(B[0] - 120, B[1] - 14, B[0] + 4, B[1] + 14) : hudSpotRef(B[0] - 4, B[1] - 14, B[0] + 120, B[1] + 14);
+  }
+  if (part === 'asec') return hudSpotRef(B[0] - 62, B[1] + ASEC.down * DEG - 62, B[0] + 62, B[1] + ASEC.down * DEG + 62);
+  if (part === 'closure') return boxed(S5(60, ty - 22), S5(180, ty + 22));
+  if (part === 'pole') return boxed(S5(45, ty + 32), S5(135, ty + 76));
+  if (part === 'timer') return boxed(S5(105, 445), S5(210, v.post ? 535 : 490));
+  return boxed(S5(100, 10), S5(215, 445));
+};
+
 export const MRM_CUES = [
+  ...SHOT_CUES,
   mrmCue({ id: 'mrm-bore', view: { rdy: '' }, bore: true }),
   // The visual shot (BORE): the bandit 5° right, level with you, then on the missile diamond.
   { id: 'scene-bandit', art: '', texts: [], keepHeading: true, scene: bandit(5, 0) },
@@ -588,7 +614,7 @@ export const hud: PanelSpec = {
     num('max-g', 'Maximum G', 'g', 5.7, [-9.9, 9.9, 0.1], 'Highest load factor of the flight; WARN RESET on the ICP resets it to 1.0.'),
     word('align', 'INS alignment cue (ALIGN)', [{ id: 'none', label: '(blank)' }, { id: 'align', label: 'ALIGN' }], 'none', 'ALIGN, in the place of the maximum G readout, while the INS alignment is usable for navigation (steady) and fully aligned (flashing); gone once the INS knob is in NAV. While it shows, the maximum G is not drawn.'),
     word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...TGP_CUES.map(c => ({ id: c.id, label: ({ mask: 'TGP mask warning: MASK TGP', tisl: 'TGP laser spot track: TISL box on the detected spot', 'ptr-fire': 'TGP IR pointer firing: flashing P' } as Record<string, string>)[c.id] })), ...CCIP_CUES.map(c => ({ id: c.id, label: `CCIP: ${c.id.slice(5)} (bomb fall line, pipper, pull-up anticipation cue)` })), ...POP_CUES.map(c => ({ id: c.id, label: `Pop-up: ${c.id.slice(4)} (pull-up point circle, offset aimpoint triangle, target designator box)` })), ...JDAM_CUES.map(c => ({ id: c.id, label: `JDAM: ${c.id.slice(5)} (steering line, launch zone scale, bearing and distance, target designator box)` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (pp. 405-406). AGM-88: the POS launch cues (pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
-    word('master-mode', 'Master mode', [...P(...MODES), { id: 'mrm4', label: '4 MRM' }, { id: 'mrm3', label: '3 MRM' }], 'nav', 'Master mode, air-to-air missile type or air-to-ground submode.'),
+    word('master-mode', 'Master mode', [...P(...MODES), { id: 'mrm4', label: '4 MRM' }, { id: 'mrm3', label: '3 MRM' }, { id: 'mrm2', label: '2 MRM' }, { id: 'mrm1', label: '1 MRM' }], 'nav', 'Master mode, air-to-air missile type or air-to-ground submode.'),
     num('bullseye-bearing', 'Bullseye bearing', '°', 324, [0, 359, 1], 'Ownship bearing from the bullseye, when bullseye is on and no fuel message shows.'),
     num('bullseye-range', 'Bullseye range', 'NM', 53, [0, 999, 1], 'Ownship range from the bullseye, nautical miles.'),
     num('radar-alt', 'Radar altitude', 'ft', 7040, [0, 50000, 10], 'Radar altitude to the nearest 10 ft, boxed with R; blank when the radar altimeter is in standby or not transmitting.'),

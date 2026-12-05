@@ -155,7 +155,7 @@ const LIMITS_X10 = (() => {
  */
 const DLZ_X = 513.3, DLZ_0 = 436.7, DLZ_H = 210;
 const ASEC_C: P = [331.9, 329], ASEC_R = 49.4;
-function mrmMarks(m: MrmView, scale: Scale) {
+export function mrmMarks(m: MrmView, scale: Scale) {
   const words: Page['words'] = [];
   let marks = '';
   if (m.rdy) words.push(w(m.rdy, 332, 511));
@@ -184,7 +184,7 @@ function mrmMarks(m: MrmView, scale: Scale) {
  * px, on the far side of the ring from the heading line, from the key's proportions), flashing once the missile is
  * active; a red X (26 px) over it for the last 8 s, flashing for 5 s after.
  */
-function mrmTarget([x, y]: P, hot: boolean, m: MrmView, out: { fills: string; flashFill: string; red: string; redFlash: string }) {
+export function mrmTarget([x, y]: P, hot: boolean, m: MrmView, out: { fills: string; flashFill: string; red: string; redFlash: string }) {
   if (m.tail) {
     const t = hot ? rect(x - 5, y - 19, x + 5, y - 13) : rect(x - 5, y + 13, x + 5, y + 19);
     if (m.tail === 'flash') out.flashFill += t; else out.fills += t;

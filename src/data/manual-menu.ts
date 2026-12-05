@@ -120,7 +120,7 @@ const weapons = group('f16c-weapons', 'Weapons and tactics', [
     plan('Dogfight and missile override modes', ['Air combat setup']),
     plan('M61 gun', ['EEGS with radar', 'EEGS without radar']),
     plan('AIM-9 Sidewinder', ['Radar-cued shot (SLAVE FCR)', 'Pod-cued shot (SLAVE TGP)', 'Helmet-cued shot (BORE HMCS)', 'Uncued shot (BORE)']),
-    { ...group('weapon-aim-120', 'AIM-120 AMRAAM', [{ ...proc('aim120-single-target'), title: 'Single-target shot (SAM, STT)' }, plan('Two-target shot (DT SAM, DTT)'), plan('Several-target shot (TWS)'), { ...proc('aim120-bore', 'Visual shot (BORE)'), title: 'Visual shot (BORE)' }], `${F16C_HREF}weapons-and-tactics/air-to-air/aim-120/`, 'The active radar missile for shots beyond visual range: how it guides, its launch modes and symbols, and firing it.'), article: true },
+    { ...group('weapon-aim-120', 'AIM-120 AMRAAM', [{ ...proc('aim120-single-target'), title: 'Single-target shot (SAM, STT)' }, { ...proc('aim120-two-targets'), title: 'Two-target shot (DT SAM)' }, { ...proc('aim120-tws'), title: 'Several-target shot (TWS)' }, { ...proc('aim120-bore', 'Visual shot (BORE)'), title: 'Visual shot (BORE)' }], `${F16C_HREF}weapons-and-tactics/air-to-air/aim-120/`, 'The active radar missile for shots beyond visual range: how it guides, its launch modes and symbols, and firing it.'), article: true },
   ], `${F16C_HREF}weapons-and-tactics/air-to-air/`, 'Missiles and the gun for fighting other aircraft.'),
   group('weapons-air-to-ground', 'Air-to-ground weapons', [
     group('weapon-gbu-12', 'GBU-12 Paveway II', [{ ...proc('gbu-12-tgp'), title: 'TGP laser delivery' }], `${F16C_HREF}weapons-and-tactics/air-to-ground/gbu-12/`, 'The 500 lb laser-guided bomb, lased by the targeting pod.'),

@@ -16,6 +16,8 @@ import { MAV_D_SLEW3, MAV_D_SLEW7, MAV_SLEW } from '../data/cockpit/f16c/mfd-mav
 import { TGP_SLEW_B, TGP_SLEW_G, TGP_SLEW_T, GB_LASE_S, GB_STOP_S, gbImpactPage, gbRange } from '../data/cockpit/f16c/mfd-tgp';
 import { AIM_SLEW, FCR_SLEW, aimFcr } from '../data/cockpit/f16c/mfd-fcr';
 import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
+import { SHOT_SLEW } from '../data/cockpit/f16c/mfd-fcr-shots';
+import { DT_SHOT, TWS_SHOT, type Moment as ShotMoment } from '../data/cockpit/f16c/aim120-multi-scene';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
@@ -284,7 +286,53 @@ const steerFrame = (s: number): Pages => {
   const left = STEER_LINE * (1 - steerTurned(s) / STEER_TOTAL);
   return ccrpFrame('ccrp-steer', Math.max(0, left), 34 - s, false, { 'hud.roll': +steerBank(s).toFixed(1), 'hud.heading': 30 + (STEER_LINE - left) });
 };
+// The AIM-120 shots at several targets: the pages each step leaves, from the shot's moments (aim120-multi-scene.ts).
+const shotAt = (set: 'dtx' | 'twx', m: ShotMoment, sms?: string, mode?: string): Pages => ({
+  left: `${set}-${m.id}`, ...(sms ? { mfd: sms } : {}),
+  x: { 'hud.harm-cues': `mrm-${set}-${m.id}`, ...(mode ? { 'hud.master-mode': mode } : {}), 'hud.slant-range-source': 'f' },
+  r: { 'hud.heading': m.hdg, 'hud.slant-range': m.view.nm! },
+});
+const shotStart = (set: 'dtx' | 'twx'): Pick<Scenario, 'initial'> & { after: Record<string, Pages> } => ({
+  initial: { left: `${set}-msl`, mfd: 'sms-msl', ded: 'cni', x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b' }, r: { ...HUD_CAP, ...levelHud(3.75) } },
+  after: {
+    msl: { x: { 'hud.master-mode': 'mrm4', 'hud.harm-cues': 'mrm-bore' } },
+    arm: { left: `${set}-rdy`, mfd: 'sms-msl-rdy', x: { 'hud.master-arm': 'arm' } },
+    soi: { left: `${set}-soi` }, range: { left: `${set}-80` },
+  },
+});
+const dtShot = (): Scenario => {
+  const { initial, after } = shotStart('dtx'), at = (id: string, sms?: string, mode?: string) => shotAt('dtx', DT_SHOT[id], sms, mode);
+  return {
+    initial,
+    after: {
+      ...after, bug: { ...at('bugged'), left: 'dtx-sam' }, second: { left: 'dtx-bugged' },
+      shoot: at('fox-1', 'sms-msl-3', 'mrm3'), swap: at('swap-1'), 'shoot-2': at('fox-2', 'sms-msl-2', 'mrm2'),
+    },
+    enter: { turn: at('turned-1'), close: at('rpi-1'), 'turn-2': at('rpi-2'), crank: at('cranked'), support: at('first-active'), active: at('all-active') },
+    slew: [
+      { step: 'slew', on: 'dtx-80', free: 'dtx-free', done: 'dtx-lead', display: 'left', cursor: true, what: 'lead', ...SHOT_SLEW.lead },
+      { step: 'slew-wing', on: 'dtx-sam', free: 'dtx-sam-free', done: 'dtx-sam-wing', display: 'left', cursor: true, what: 'wingman', ...SHOT_SLEW.wing },
+    ],
+  };
+};
+const twsShot = (): Scenario => {
+  const { initial, after } = shotStart('twx'), at = (id: string, sms?: string, mode?: string) => shotAt('twx', TWS_SHOT[id], sms, mode);
+  const slewTo = (step: string, on: string, what: string, k: keyof typeof SHOT_SLEW): Slew => ({ step, on: `twx-${on}`, free: `twx-${k}-free`, done: `twx-${k}`, display: 'left', cursor: true, what, ...SHOT_SLEW[k] });
+  return {
+    initial,
+    after: {
+      ...after, 'mode-1': { left: 'twx-vsr' }, mode: { left: 'twx-search' },
+      'sys-lead': { left: 'twx-sys-lead' }, 'sys-wing': { left: 'twx-sys-wing' }, 'sys-trail': { left: 'twx-sys-trail' },
+      bug: at('bugged'), shoot: at('fox-1', 'sms-msl-3', 'mrm3'), step: at('swap-1'), 'shoot-2': at('fox-2', 'sms-msl-2', 'mrm2'),
+      'step-2': at('swap-2'), 'shoot-3': at('fox-3', 'sms-msl-1', 'mrm1'),
+    },
+    enter: { tracks: { left: 'twx-tracks' }, turn: at('turned-1'), close: at('rpi-1'), 'turn-2': at('rpi-2'), 'turn-3': at('rpi-3'), crank: at('cranked'), support: at('first-active'), active: at('all-active') },
+    slew: [slewTo('slew', 'tracks', 'lead’s track', 'lead'), slewTo('slew-wing', 'sys-lead', 'wingman’s track', 'wing'), slewTo('slew-trail', 'sys-wing', 'third track', 'trail')],
+  };
+};
 const SCENARIOS: Record<string, Scenario> = {
+  'aim120-two': dtShot(),
+  'aim120-tws': twsShot(),
   // F-16C air-to-air radar (mfd-fcr.ts): the FCR on the left MFD; a CAP at 28,000 ft heading 360°, the CAP point 10 NM ahead.
   'fcr-tws': {
     initial: { left: 'tw-rws', mfd: 'menu-blank', ded: 'cni' },
