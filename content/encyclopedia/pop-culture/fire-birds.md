@@ -7,8 +7,8 @@ facts:
   aircraft: "AH-64 Apache, with the UH-60 Black Hawk, AH-1 Cobra, OH-58 Kiowa, MD 500 and Saab 35 Draken [1]"
 photos:
   - src: "encyclopedia/aircraft/ah-64d.jpg"
-    alt: "A grey AH-64D Apache flying low over farmland, with no radar dome fitted above its rotor"
-    caption: "An AH-64D Apache Longbow of the 1st Battalion, 101st Aviation Regiment, flying from Forward Operating Base Speicher, Iraq, December 2005. This one is not carrying the mast-mounted Longbow radar."
+    alt: "An olive drab AH-64D Apache flying low over farmland, with no radar dome fitted above its rotor"
+    caption: "An AH-64D Apache Longbow of the 1st Battalion, 101st Aviation Regiment, flying from Forward Operating Base Speicher, Iraq, December 2005. This one is not carrying the mast-mounted Longbow radar. The 1990 film predates the AH-64D."
     author: "Tech. Sgt. Andy Dunaway, US Air Force"
     licence: "Public domain"
     sourceUrl: "https://commons.wikimedia.org/wiki/File:AH-64D_Apache_Longbow.jpg"

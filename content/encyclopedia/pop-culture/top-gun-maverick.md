@@ -54,7 +54,7 @@ sources:
 
 ## The film
 
-Maverick, now a captain, is sent back to the Fighter Weapons School to prepare younger aviators, including Goose’s son Rooster, for a strike mission. Joseph Kosinski directed this sequel to [Top Gun](record:top-gun). [[1]](#source-1)
+Maverick, now a captain, is sent back to Top Gun to prepare younger aviators, including Goose’s son Rooster, for a strike mission. Joseph Kosinski directed this sequel to [Top Gun](record:top-gun). [[1]](#source-1)
 
 ## The flying
 

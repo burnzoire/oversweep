@@ -4,7 +4,7 @@ facts:
   director: "Philip Kaufman [1]"
   studio: "The Ladd Company; distributed by Warner Bros. [1]"
   cast: "Sam Shepard (Chuck Yeager), Ed Harris (John Glenn), Scott Glenn (Alan Shepard), Dennis Quaid (Gordon Cooper), Fred Ward (Gus Grissom), Levon Helm (Jack Ridley) [1]"
-  aircraft: "Bell X-1 and Lockheed NF-104, among others [1]"
+  aircraft: "Bell X-1 (a replica) [4] and Lockheed NF-104 (played by an F-104G) [1], among others"
 photos: []
 poster:
   src: "encyclopedia/pop-culture/the-right-stuff-poster.jpg"
@@ -19,8 +19,8 @@ poster:
 quotes:
   - speaker: "Chuck Yeager"
     line: "Hey, Ridley, ya got any Beeman’s?"
-    cite: 3
-    reply: {"speaker":"Jack Ridley","line":"Yeah, I think I got me a stick."}
+    cite: 2
+    reply: {"speaker":"Jack Ridley","line":"Yeah, I think I got me a stick.","cite":3}
     cues: ["Hey Ridley, you got any Beeman’s?","Got any Beeman’s?"]
   - speaker: "Alan Shepard"
     line: "Dear Lord, please don’t let me fuck up."
