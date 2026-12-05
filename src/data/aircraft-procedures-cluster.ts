@@ -6,7 +6,7 @@ import { hadSpot } from './cockpit/f16c/mfd-had';
 
 const G = 'Eagle Dynamics pp.';
 const L = (x0: number, y0: number, x1: number, y1: number) => 'left-mfd.display' + hadSpot(x0, y0, x1, y1);
-const BFL = 'hud.cue-bfl', PUAC = 'hud.cue-puac', TDC = 'hud.cue-tdc';
+const BFL = 'hud.cue-bfl', PUAC = 'hud.cue-puac', TDC = 'hud.cue-tdc', PIPPER = 'hud.cue-pipper';
 const BOMB_WEAPON = L(488, 170, 556, 198), BOMB_PROFILE = L(500, 240, 556, 276), FUZE = L(108, 320, 166, 350), SGL = L(500, 320, 556, 350), HOF = L(248, 250, 420, 326);
 const WEAPON = L(478, 172, 556, 206), MODE = L(230, 103, 290, 132), POWER = L(500, 236, 556, 282), STATUS = L(354, 172, 406, 200);
 const CNTL = L(446, 103, 510, 132), OPTIONS = L(248, 226, 440, 398), RIPPLE = L(108, 244, 156, 274), STATIONS = L(100, 456, 124, 486), RDY = L(300, 495, 365, 525);
@@ -25,7 +25,7 @@ const cbu87: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'cbu87-ccip',
-  intro: `Scenario: a daytime attack on a column of trucks parked by a road in open country. You have rolled in at about 6,400 ft (4,900 ft above the ground) in a 30° dive at 450 knots on a 090° heading, about 1.6 NM short, in the NAV master mode with the INS aligned. The jet carries two [CBU-87](record:cbu-87) bombs on stations 3 and 7. Each opens above the ground and scatters 202 BLU-97/B bomblets, effective against lightly armoured and unarmoured targets. Their dials were set on the ground. The master arm switch is OFF and nothing is designated. ${SIM}`,
+  intro: `Scenario: a daytime attack on a column of trucks parked by a road in open country. You have rolled in at about 6,400 ft (4,900 ft above the ground) in a 30° dive at 450 knots on a 090° heading, about 1.1 NM short, in the NAV master mode with the INS aligned. The jet carries two [CBU-87](record:cbu-87) bombs on stations 3 and 7. Each opens above the ground and scatters 202 BLU-97/B bomblets, effective against lightly armoured and unarmoured targets. Their dials were set on the ground. The master arm switch is OFF and nothing is designated. ${SIM}`,
   description: 'Illustrated DCS F-16C CBU-87 cluster bomb delivery in CCIP: the SMS settings including height of function, spin rate and fuze option, the CCIP pipper and bomb fall line, release, and where the bomblets go.',
   complete: 'CBU-87 delivered on the column, and the jet is safe again',
   summary: [
@@ -34,7 +34,7 @@ const cbu87: AircraftProcedure = {
     'Keep the fuze option at NSTL: NOSE opens the canister as soon as it leaves the jet, and TAIL makes it a dud.',
   ],
   next: 'cbu105',
-  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Cluster Bombs” pp. 617–618; SMS weapon codes p. 368; “Unguided/Laser Guided Bombs SMS Page” and the CBU-87/97 fuze options pp. 618–622; “Unguided Bombs CCIP Attack” pp. 623–626; MISC panel p. 47; HUD master arm p. 91; HOTAS pp. 83–87; master modes p. 99.',
+  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Cluster Bombs” pp. 617–618; SMS weapon codes p. 368; “Unguided/Laser Guided Bombs SMS Page” and the CBU-87/97 fuze options pp. 618–622; “Unguided Bombs CCIP Attack” pp. 623–628; MISC panel p. 47; HUD master arm p. 91; HOTAS pp. 83–87; master modes p. 99.',
   steps: [
     { id: 'a-g', section: 'Set up the attack', title: 'Select air-to-ground', control: 'ICP, A-G', action: 'Press the A-G button on the [ICP](term:icp).',
       expect: 'The air-to-ground master mode is selected. The left [SMS](term:sms) page shows {{2CB87B|0}}, two CBU-87s, and the [HUD](term:hud) shows {{CCIP|1}}.',
@@ -57,9 +57,9 @@ const cbu87: AircraftProcedure = {
       caution: 'Releasing with the cue showing is the post-designate technique, taught in [unguided bombs: CCIP](procedure:unguided-ccip). Here you wait for the pipper.',
       evidence: G + ' 623–627', hints: [BFL, TDC, PUAC], panels: ['hud'], confirm: 'Time delay cue, no pipper' },
     { id: 'dive', section: 'Find the target', title: 'Hold the dive until the pipper is on the glass', control: 'Stick',
-      action: 'Hold the dive toward the column until the {{time delay cue|0}} goes and the pipper appears on the bomb fall line.',
+      action: 'Hold the dive toward the column until the {{time delay cue|0}} goes and the {{pipper|1}} appears on the bomb fall line.',
       expect: 'The pipper is on the glass, still short of the vehicles.',
-      evidence: G + ' 624', hints: [TDC], panels: ['hud'], confirm: 'Pipper on the glass, short of the column' },
+      evidence: G + ' 624', hints: [TDC, PIPPER], panels: ['hud'], confirm: 'Pipper on the glass, short of the column' },
     { id: 'track', section: 'Fly the pipper', title: 'Let the pipper climb onto the middle of the column', control: 'Stick',
       action: 'Fly the bomb fall line over the middle of the column and let the pipper track up the line as the range closes.',
       expect: 'The column comes down the glass as the pipper climbs to meet it. Aim for the centre of the group: the bomblets spread around the aim.',
@@ -67,11 +67,11 @@ const cbu87: AircraftProcedure = {
     { id: 'puac', section: 'Fly the pipper', title: 'Check the pull-up anticipation cue', control: 'HUD',
       action: 'Look at the {{pull-up anticipation cue|0}}: it must not be above the {{flight path marker|1}}.',
       expect: 'The cue is below the marker. It shows the altitude the bomb needs to arm, or to start a pull-up, whichever is more urgent.',
-      caution: 'A bomb released with the marker below the cue will not have time to arm and results in a dud. Release also has to be well above the height of function, or the canister has no room to open there.',
+      caution: 'A bomb released with the marker below the cue will not have time to arm and results in a dud.',
       evidence: G + ' 625', hints: [PUAC, 'hud.flight-path-marker'], panels: ['hud'], confirm: 'Marker above the cue' },
     { id: 'release', section: 'Release', title: 'Press the release button', control: 'Weapon release button',
       action: 'With the pipper on the column, press and hold the {{weapon release button|0}} on the stick.',
-      expect: 'The bomb leaves station 3 and the [SMS](term:sms) page shows {{1CB87B|1}}, with station 7 next. The flight path marker flashes after the release.',
+      expect: 'The bomb leaves station 3 and the [SMS](term:sms) page shows {{1CB87B|1}}, with station 7 next. In the jet the flight path marker flashes after the release.',
       caution: 'Hold the button long enough for all the selected weapons to come off.',
       evidence: G + ' 625', hints: ['stick.weapon-release', BOMB_WEAPON], panels: ['stick:weapon-release', 'hud', 'left-mfd'], do: { control: 'stick.weapon-release', to: 'in' }, confirm: 'One bomb away' },
     { id: 'pull-up', section: 'Release', title: 'Pull up and break away', control: 'Stick',
@@ -102,7 +102,7 @@ const cbu105: AircraftProcedure = {
   summary: [
     'WCMD adds an inertial unit and a steering tail to a cluster bomb, so it flies to coordinates given at release and can allow for the winds aloft.',
     'Burst altitude is above mean sea level: add the target’s elevation to the height you want the submunitions released at.',
-    'In PRE the target is the sensor point of interest, by default the selected steerpoint.',
+    'In PRE the bomb is sent to the sensor point of interest: confirm the steerpoint, the sighting point and that no cursor slew is left in.',
     'Release inside the bracket and hold the button until the bomb has gone, or it becomes a hung store.',
   ],
   sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Wind-Corrected Munitions Dispensers (WCMD)”, SMS format, HUD symbology, control page, employment in pre-planned and visual modes pp. 651–656; CBU-97 pp. 38, 617–618; sensor point of interest pp. 332–333; SMS weapon codes p. 368; MISC panel p. 47; HOTAS pp. 83–87; master modes p. 99.',
@@ -117,7 +117,7 @@ const cbu105: AircraftProcedure = {
     { id: 'cntl', section: 'Check the profile', title: 'Open the control page', control: 'Left MFD, OSB 5', action: 'Press the [OSB](term:osb) under {{CNTL|0}}.',
       expect: 'The control page: {{attack azimuth|0}}, {{arming delay|1}}, {{burst altitude|2}}, {{spin rate|3}} and the {{target winds and wind source|4}}. MP means the winds come from mission planning, the only source the guide says is available.',
       caution: 'The guide marks attack azimuth, arming delay and manual target winds as not implemented in DCS. Spin rate is for the CBU-103 only, although its figure shows it on a CB105 page.',
-      evidence: G + ' 653', hints: [ATK, AD, BA, SPIN, WINDS], panels: ['left-mfd'], do: { control: 'left-mfd.osb-5', to: 'in' }, confirm: 'Control page read' },
+      evidence: G + ' 651, 653', hints: [ATK, AD, BA, SPIN, WINDS], panels: ['left-mfd'], do: { control: 'left-mfd.osb-5', to: 'in' }, confirm: 'Control page read' },
     { id: 'burst', section: 'Check the profile', title: 'Check the burst altitude', control: 'Left MFD, control page', action: 'Look at the burst altitude, {{BA 3000FT|0}}.',
       expect: 'This is the height of function, the altitude above mean sea level at which the submunitions are released. The target is at 1,500 ft, so 3,000 ft puts that 1,500 ft above it. A higher burst spreads the pattern wider.',
       caution: 'The value is made up for this scenario and is not a recommendation. Do not read it as a height above the target: against ground at 4,000 ft, a 3,000 ft setting would be 1,000 ft below it.',
@@ -135,7 +135,7 @@ const cbu105: AircraftProcedure = {
       caution: 'Arm only when you are ready to employ weapons.', evidence: G + ' 47, 651, 653', hints: ['hud.master-arm', RDY, STATIONS], panels: ['misc', 'hud', 'left-mfd'], do: { control: 'misc.master-arm', to: 'arm' }, confirm: 'ARM, RDY' },
     { id: 'spi', section: 'Confirm the target', title: 'Confirm where the bomb will go', control: 'HUD, DED', action: 'Check the selected steerpoint number on the [DED](term:ded) and the {{bearing and distance|0}} at the lower right of the [HUD](term:hud).',
       expect: 'Steerpoint 4 is selected, about 090° and 10 NM. With no cursor slewed and nothing designated, the sensor point of interest (SPI) is that steerpoint, and the {{target designator box|1}} sits over it. The bomb will fly to the SPI it has at release.',
-      caution: 'A slewed cursor or a designation moves the SPI. Cursor zero (CZ) removes a cursor slew. A halted column is the right target: the bomb goes to a point, and one that drives away is not followed by the tail kit.',
+      caution: 'A slewed cursor or a designation moves the SPI, and so does a different sighting point. Before release, confirm that the sighting point on the FCR or TGP page is the target steerpoint (TGT): with an offset point selected the bomb is sent there, while the release calculations stay on the target. Cursor zero (CZ) removes a cursor slew. A halted column is the right target: the bomb goes to a point, and one that drives away is not followed by the tail kit.',
       evidence: G + ' 332–333, 652, 654', hints: [BEARING, TD], panels: ['hud', 'ded'], confirm: 'SPI on steerpoint 4' },
     { id: 'steer', section: 'Fly the run-in', title: 'Put the marker on the steering line', control: 'Stick', action: 'Bank right to bring the flight path marker onto the {{azimuth steering line|0}}, then roll the wings level.',
       expect: 'The line, right of the marker at first, closes as the jet turns. The HUD also carries the {{release cue|1}}, a short bar across the line above the marker.',

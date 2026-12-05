@@ -390,7 +390,7 @@ export function ccipCue(o: CcipCue) {
     (o.tdc ? rel([[x - 8, 410], [x + 8, 410]], false) : ringAt([x, pipY], 6, 24) + ringAt([x, pipY], 1.1, 10));
   const scene = o.target === undefined ? undefined
     : `<path d="${rel([[x - 9, y0 + o.target - 4], [x + 9, y0 + o.target - 4], [x + 9, y0 + o.target + 4], [x - 9, y0 + o.target + 4]])}" fill="#2a303b" stroke="none"/>`;
-  const marks = [mark('bfl', x, 6, y0 + 8, o.tdc ? 424 : pipY - 7), mark('tdc', x, 10, 404, 416), mark('puac', x + 25, 11, y0 + 36, y0 + 56)];
+  const marks = [mark('bfl', x, 6, y0 + 8, o.tdc ? 424 : pipY - 7), o.tdc ? mark('tdc', x, 10, 404, 416) : around('pipper', [x, pipY], 10), mark('puac', x + 25, 11, y0 + 36, y0 + 56)];
   return { id: o.id, art, marks, texts: [], keepHeading: true, ...(scene ? { scene } : {}) };
 }
 export const CCIP_CUES = [

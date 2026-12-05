@@ -286,7 +286,8 @@ if (root && configEl) {
     first?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     ringTimer = setTimeout(clearRings, 4000);
   });
-  addEventListener('cockpit:change', clearRings);
+  // Not on the cursor switch: a ring has to stay while it slews the symbol.
+  addEventListener('cockpit:change', e => { if (!(e as CustomEvent<{ control: string }>).detail.control.startsWith('cursor-')) clearRings(); });
 
 }
 </script>

@@ -41,11 +41,20 @@ test('the CBU-105 HUD cue page is listed on the HUD panel, or it is never drawn'
   assert.match(hud, /JDAM_CUES = \[[^\]]*'wcmd-run'/);
 });
 
-test('every flown HUD hint names a box some cue draws, so its ring can follow the symbol', async () => {
-  const hud = await read('src/data/cockpit/f16c/hud.ts');
-  const drawn = new Set([...hud.matchAll(/(?:mark|around)\('([a-z]+)'/g)].map(m => m[1]).concat('rp', 'pup', 'oa'));
+test('every flown HUD hint names a box some cue draws, so its ring can follow the symbol', { skip: !process.features?.typescript }, async () => {
+  const { CCRP_CUES, CCIP_CUES, popCue, jdamCue } = await import('../src/data/cockpit/f16c/hud.ts');
+  const jdam = jdamCue({ id: 'x', sl: 0, nm: 4, brg: 90, releaseCue: true });
+  const pop = popCue({ id: 'x', rp: [0, 1], pup: [0, 2], oa: [0, 3], td: [0, 4], sl: 0 });
+  const drawn = new Set([...CCRP_CUES, ...CCIP_CUES, pop, jdam].flatMap(p => (p.marks ?? []).map(([name]) => name)));
   for (const file of ['', '-cluster', '-jdam', '-unguided']) {
     const data = await read(`src/data/aircraft-procedures${file}.ts`);
-    for (const [, name] of data.matchAll(/'hud\.cue-([a-z]+)'/g)) assert.ok(drawn.has(name), `${file}: ${name}`);
+    for (const [, name] of data.matchAll(/'hud\.(cue-[a-z]+)'/g)) assert.ok(drawn.has(name.slice(4)) || drawn.has(name), `${file}: ${name}`);
   }
+});
+
+test('the CCIP cue boxes the time delay cue or the pipper, whichever it draws', { skip: !process.features?.typescript }, async () => {
+  const { ccipCue } = await import('../src/data/cockpit/f16c/hud.ts');
+  const names = o => ccipCue({ id: 'x', pip: 100, ...o }).marks.map(([name]) => name);
+  assert.ok(names({ tdc: true }).includes('tdc') && !names({ tdc: true }).includes('pipper'));
+  assert.ok(names({}).includes('pipper') && !names({}).includes('tdc'));
 });

@@ -676,6 +676,7 @@ const flown = (f: StrikeFrame, more: Pages = {}): Pages => ({ ...more, x: { ...m
 const span = (step: string, t0: number, t1: number, frameAt: (t: number) => Pages, o: { ms: number; caption: string; prompt: string; hold?: Scan['hold']; holdPrompt?: string }): Scan => ({
   step, secs: [0, +(t1 - t0).toFixed(2)], ms: o.ms, caption: o.caption, prompt: o.prompt, ...(o.hold ? { hold: o.hold, holdPrompt: o.holdPrompt } : {}), sample: s => frameAt(t0 + s),
 });
+const diveRun = span('dive', 0, ccip.t1, t => flown(ccip.frame(t)), { ms: 2500, caption: 'of playback', prompt: 'Hold the dive until the pipper comes onto the glass. Replay it or drag through it below.' });
 const HOLD_RELEASE = { hold: { control: 'stick.weapon-release', to: 'in' }, holdPrompt: 'The release button is up. Press and hold it: the jet releases only while you hold it, so the run waits.' } as const;
 const AWAY_PROMPT = 'Level out and roll into the turn away. Replay it or drag through it below.';
 /** The release run: the last 10 s to the bomb coming off, gated on the button. */
@@ -730,11 +731,11 @@ Object.assign(SCENARIOS, {
       'pd-hold': flown(ccip.hold2(2)),
     },
     enter: {
-      dive: flown(ccip.frame(ccip.t1)),
       'pd-tdc': flown(ccip.frame2(0), { left: 'sms-m82-ccip-away' }),
     },
     slew: [],
     scans: [
+      diveRun,
       span('track', ccip.t1, ccip.tRel, t => flown(ccip.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the dive and let the pipper climb the line onto the truck. Replay it or drag through it below.' }),
       awayRun('pull-up', 'm82', 'ccip', ccip.away),
       releaseRun('m82', 'ccip', ccip.tRel2, ccip.hold2, 'pd-release', 'away', 'empty'),
@@ -813,9 +814,9 @@ Object.assign(SCENARIOS, {
       release: flown(ccip.frame(ccip.tRel), { left: 'sms-cb87-ccip-away' }),
       safe: { left: 'sms-cb87-ccip-safe', x: { 'hud.master-arm': 'none' } },
     },
-    enter: { dive: flown(ccip.frame(ccip.t1)) },
     slew: [],
     scans: [
+      diveRun,
       span('track', ccip.t1, ccip.tRel, t => flown(ccip.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the dive and let the pipper climb the line onto the column. Replay it or drag through it below.' }),
       awayRun('pull-up', 'cb87', 'ccip', ccip.away),
     ],

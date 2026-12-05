@@ -13,12 +13,12 @@ Issue #486 is titled "CBU-105 CCRP". The guide gives the wind-corrected dispense
 - `hud.ts`: the WCMD release cue on the JDAM cues. The CBU-105 flies the JDAM's pre-planned run-in; the CBU-87 flies the unguided CCIP dive.
 
 ## Sources
-Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: CBU-97 p. 38; sensor point of interest pp. 332–333; SMS weapon codes p. 368; cluster bombs pp. 617–618; bomb SMS page and fuze options pp. 618–622; CCIP pp. 623–626; WCMD pp. 651–656; MISC panel p. 47; HOTAS pp. 83–87.
+Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: CBU-97 p. 38; sensor point of interest pp. 332–333; SMS weapon codes p. 368; cluster bombs pp. 617–618; bomb SMS page and fuze options pp. 618–622; CCIP pp. 623–628; WCMD pp. 651–656; MISC panel p. 47; HOTAS pp. 83–87.
 
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 38; 47; 83-87; 91; 99; 332-333; 368; 617-626; 651-656
+pages: 38; 47; 83-87; 91; 99; 332-333; 368; 617-628; 651-656
 ```
 
 ## Illustrative, not sourced
@@ -39,6 +39,11 @@ Terrain, targets, speeds, altitudes and ranges; the CBU-87's 1,500 ft height of 
 
 ## Verification
 No DCS build was available: in-simulator verification pending.
+
+On Windows with Node 24: `tsc --noEmit` and `astro check` with no errors; build, `check_site`, `check_experiences`, `check_modules`, `check_encyclopedia` and `check_docs` pass; `npm test` 488 of 495, the 7 failures being the ones this checkout also shows on unchanged main. In a browser, both cluster procedures, JDAM and the four unguided procedures were walked to the end with their flown hint rings present while the symbol is drawn; the GBU-12 run-in was walked only to its tracking step.
+
+## Independent review
+A fresh-context agent reviewed the change against the guide and the code. Fixed from it: the time delay cue's box was emitted with the cue gone and ringed the pipper (the dive step is now a playback, with its own pipper box); the CBU-105 SPI step omitted the p. 333 sighting point check; the CCIP intros gave 1.6 NM for 1.1; rings were cleared by the cursor switch; the mark test could not fail for the pop-up names; three citations and one unsourced caution.
 
 ## Aviation SME review
 Not yet requested.
