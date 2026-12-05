@@ -3685,5 +3685,16 @@
     "maturity": "Drafted — not technically validated",
     "publication": "published",
     "summary": "Jim Abrahams’ parody of the fighter pilot film, aimed squarely at Top Gun."
+  },
+  {
+    "id": "encyclopedia.pop-culture.fire-birds",
+    "slug": "fire-birds",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Fire Birds",
+    "designation": "Film, 1990",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "Nicolas Cage and Tommy Lee Jones fly the AH-64 Apache against a drug cartel; also known as Wings of the Apache."
   }
 ]
