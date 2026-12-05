@@ -1,0 +1,70 @@
+---
+facts:
+  released: "May 1986 [1]"
+  director: "Tony Scott [1]"
+  studio: "Paramount Pictures [1]"
+  cast: "Tom Cruise (Maverick), Kelly McGillis (Charlie), Val Kilmer (Iceman), Anthony Edwards (Goose), Tom Skerritt (Viper) [1]"
+  aircraft: "F-14A Tomcat, with F-5 and A-4 aircraft; the MiG-28 adversary is fictional [1]"
+photos:
+  - src: "encyclopedia/aircraft/f-14.jpg"
+    alt: "A grey F-14D Tomcat in flight with its wings swept forward over a hazy sea"
+    caption: "An F-14D of VF-31 \"Tomcatters\" over the Persian Gulf in November 2005, in the last full year of Tomcat service."
+    author: "US Navy"
+    licence: "Public domain"
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:US_Navy_051105-F-5480T-005_An_F-14D_Tomcat_conducts_a_mission_over_the_Persian_Gulf-region.jpg"
+    accessed: "2026-10-25"
+quotes:
+  - speaker: "Maverick"
+    line: "Requesting fly-by."
+    cite: 3
+    reply: {"speaker":"Air Boss Johnson","line":"Negative, Ghostrider. The pattern is full."}
+    cues: ["Request fly-by","Requesting a fly-by","Tower, requesting fly-by","Ghost Rider requesting a fly-by","This is Ghost Rider requesting a fly-by","Tower, this is Ghost Rider requesting a fly-by"]
+  - speaker: "Iceman"
+    line: "You can be my wingman any time."
+    cite: 2
+    reply: {"speaker":"Maverick","line":"Bullshit! You can be mine."}
+  - speaker: "Maverick"
+    line: "I feel the need…"
+    cite: 2
+    reply: {"speaker":"Maverick and Goose","line":"…the need for speed!"}
+    cues: ["I feel the need for speed"]
+  - speaker: "Stinger"
+    line: "Son, your ego is writing checks your body can’t cash."
+    cite: 2
+    answer: "Yes, sir. I’ll check my balance."
+    cues: ["Your ego is writing checks your body can’t cash"]
+    finish: {"cue":"Your ego is writing checks","rest":"…your body can’t cash."}
+  - speaker: "Maverick"
+    line: "It’s classified. I could tell you but then I’d have to kill you."
+    cite: 2
+    answer: "Understood. I never asked."
+    finish: {"cue":"I could tell you","rest":"…but then I’d have to kill you."}
+sources:
+  - n: 1
+    title: "Top Gun"
+    publisher: "Wikipedia"
+    url: "https://en.wikipedia.org/wiki/Top_Gun"
+    accessed: "2026-12-06"
+  - n: 2
+    title: "Top Gun"
+    publisher: "Wikiquote"
+    url: "https://en.wikiquote.org/wiki/Top_Gun"
+    accessed: "2026-12-06"
+  - n: 3
+    title: "Duke Stroud"
+    publisher: "Wikipedia"
+    url: "https://en.wikipedia.org/wiki/Duke_Stroud"
+    accessed: "2026-12-06"
+---
+
+## The film
+
+*Top Gun* follows Lieutenant Pete “Maverick” Mitchell and his radar intercept officer, Goose, through the Navy Fighter Weapons School. Jim Cash and Jack Epps Jr. wrote the screenplay from Ehud Yonay’s magazine article “Top Guns”. [[1]](#source-1)
+
+## The flying
+
+The Navy provided aircraft and crews from Carrier Air Wing Fifteen and had a say in the script, and Paramount paid operating costs for flying outside normal duties. [[1]](#source-1) The star of the flying is the [F-14 Tomcat](record:f-14). [[1]](#source-1)
+
+## Recognition
+
+“Take My Breath Away”, performed by Berlin, won the Academy Award for Best Original Song, and the film entered the National Film Registry in 2015. [[1]](#source-1)

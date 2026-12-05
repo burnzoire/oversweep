@@ -492,6 +492,25 @@ export interface ReferenceTableData {
   rows: Record<string, string | null>[];
 }
 export interface ReferenceData { short: string; photo?: Photo; tables: ReferenceTableData[]; sources: Source[] }
+export interface Quote {
+  speaker: string;
+  line: string;
+  cite: number;
+  reply?: { speaker: string; line: string; cite?: number };
+  // Ask Oversweep's own comeback, for a line the film does not answer.
+  answer?: string;
+  // Other ways of typing the line.
+  cues?: string[];
+  finish?: { cue: string; rest: string };
+}
+export interface PopCultureData {
+  facts: { released: string; director: string; studio: string; cast: string; aircraft?: string };
+  photos: Photo[];
+  quotes: Quote[];
+  sources: Source[];
+}
+export const popCultureContent = (r: EncyclopediaRecord) => contentFile(r) as unknown as RecordFile<PopCultureData>;
+
 export const referenceContent = (r: EncyclopediaRecord) => contentFile(r) as unknown as RecordFile<ReferenceData>;
 export function referenceTable(slug: string, id: string) {
   const record = records.find((r) => r.category === 'reference-data' && r.slug === slug);

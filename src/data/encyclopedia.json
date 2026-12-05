@@ -3630,5 +3630,60 @@
     "maturity": "Drafted — not technically validated",
     "publication": "published",
     "summary": "The lettered military time zones from Zulu round the world, and the formats of the US military date-time group."
+  },
+  {
+    "id": "encyclopedia.pop-culture.top-gun",
+    "slug": "top-gun",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Top Gun",
+    "designation": "Film, 1986",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "Tony Scott’s naval aviation film: F-14 Tomcats, the Navy Fighter Weapons School and Maverick."
+  },
+  {
+    "id": "encyclopedia.pop-culture.top-gun-maverick",
+    "slug": "top-gun-maverick",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Top Gun: Maverick",
+    "designation": "Film, 2022",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "The sequel: Maverick returns to train a new generation for a Super Hornet strike."
+  },
+  {
+    "id": "encyclopedia.pop-culture.the-right-stuff",
+    "slug": "the-right-stuff",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "The Right Stuff",
+    "designation": "Film, 1983",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "Philip Kaufman’s film of Tom Wolfe’s book: Chuck Yeager, the X-1 and the Mercury astronauts."
+  },
+  {
+    "id": "encyclopedia.pop-culture.airplane",
+    "slug": "airplane",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Airplane!",
+    "designation": "Film, 1980",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "The airliner disaster spoof: a sick flight crew, a nervous ex-pilot and a doctor not called Shirley."
+  },
+  {
+    "id": "encyclopedia.pop-culture.hot-shots",
+    "slug": "hot-shots",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Hot Shots!",
+    "designation": "Film, 1991",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "Jim Abrahams’ parody of the fighter pilot film, aimed squarely at Top Gun."
   }
 ]

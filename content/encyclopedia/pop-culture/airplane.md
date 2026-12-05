@@ -1,0 +1,53 @@
+---
+facts:
+  released: "June 1980 [1]"
+  director: "Jim Abrahams, David Zucker and Jerry Zucker [1]"
+  studio: "Paramount Pictures [1]"
+  cast: "Robert Hays (Ted Striker), Julie Hagerty (Elaine), Leslie Nielsen (Dr. Rumack), Peter Graves (Captain Oveur), Lloyd Bridges (McCroskey), Robert Stack (Kramer) [1]"
+  aircraft: "A fictional jet airliner [1]"
+photos: []
+quotes:
+  - speaker: "Ted Striker"
+    line: "Surely you can’t be serious."
+    cite: 2
+    reply: {"speaker":"Dr. Rumack","line":"I am serious. And don’t call me Shirley."}
+    cues: ["Surely you cannot be serious","Shirley you can’t be serious"]
+  - speaker: "Captain Oveur"
+    line: "Roger, Roger."
+    cite: 2
+    reply: {"speaker":"Captain Oveur","line":"What’s our vector, Victor?"}
+  - speaker: "Ted Striker"
+    line: "The cockpit… what is it?"
+    cite: 2
+    reply: {"speaker":"Randy","line":"It’s the little room in the front of the plane where the pilots sit, but that’s not important right now."}
+  - speaker: "Captain Oveur"
+    line: "You ever been in a cockpit before?"
+    cite: 2
+    reply: {"speaker":"Joey","line":"No sir, I’ve never been up in a plane before."}
+    cues: ["Have you ever been in a cockpit before?","Joey, have you ever been in a cockpit before?","Joey, you ever been in a cockpit before?"]
+  - speaker: "McCroskey"
+    line: "Looks like I picked the wrong week to quit smoking."
+    cite: 2
+    answer: "There’s never a good one."
+    cues: ["I picked the wrong week to quit smoking"]
+    finish: {"cue":"Looks like I picked the wrong week","rest":"…to quit smoking."}
+sources:
+  - n: 1
+    title: "Airplane!"
+    publisher: "Wikipedia"
+    url: "https://en.wikipedia.org/wiki/Airplane!"
+    accessed: "2026-12-06"
+  - n: 2
+    title: "Airplane!"
+    publisher: "Wikiquote"
+    url: "https://en.wikiquote.org/wiki/Airplane!"
+    accessed: "2026-12-06"
+---
+
+## The film
+
+When food poisoning strikes the crew of an airliner, a former military pilot afraid of flying has to bring it down. It was the first film directed by Abrahams and the Zucker brothers, and was released as *Flying High!* in some countries. [[1]](#source-1)
+
+## Recognition
+
+The film won the Writers Guild of America Award for Best Adapted Comedy and entered the National Film Registry in 2010. [[1]](#source-1)

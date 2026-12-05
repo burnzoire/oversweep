@@ -25,4 +25,5 @@ export const encyclopediaCategories = [
   { slug: "locations", title: "Locations", summary: "Theatres, simulator maps and airfields: geography, military history, facilities and simulator coverage." },
   { slug: "terminology", title: "Terminology", summary: "Brevity words, abbreviations and terms used across the services." },
   { slug: "reference-data", title: "Reference Data", summary: "Tables pilots look things up in: threat tables, codes, units and conversions, shared with the Manual modules that use them." },
+  { slug: "pop-culture", title: "Aviation in Pop Culture", summary: "Flying on screen: the films pilots quote at each other, the aircraft in them and their best-known lines." },
 ] as const;
