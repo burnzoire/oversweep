@@ -71,7 +71,7 @@ const uncage = (id: string, expect: string, evidence: string, panels: string[], 
 const fire = (expect: string, evidence: string, panels: string[], hints: string[], tone = 'a steady high tone'): Step => ({
   id: 'shoot', section: 'Shoot', title: 'Fire', control: 'Weapon release button', action: `With ${tone}, press and hold the {{weapon release button|0}} until the missile leaves the rail.`,
   expect: '“Viper 1-1, [FOX](term:fox) 2.” ' + expect, evidence, hints: ['stick.weapon-release', ...hints],
-  panels: ['stick:weapon-release', ...panels], do: { control: 'stick.weapon-release', to: 'in', hold: 1000 }, confirm: 'Fox 2',
+  panels: ['stick:weapon-release', ...panels], do: { control: 'stick.weapon-release', to: 'in', hold: 1000, early: 'Let go too soon: hold the button until the missile leaves the rail.' }, confirm: 'Fox 2',
 });
 
 const L = FCR_SHOT;
@@ -144,7 +144,7 @@ const podCued: AircraftProcedure = {
       expect: '{{MT|0}} is highlighted: the pod now picks out aircraft by their heat against the background and marks the {{one it has found|1}}.',
       evidence: G + ' 520, 584', hints: ['right-mfd.display' + fcrBox(105, 305, 130, 357), 'right-mfd.display' + fcrBox(355, 272, 405, 322)], panels: ['right-mfd'], do: { control: 'right-mfd.osb-18', to: 'in' }, confirm: 'Aircraft marked' },
     { id: 'slew', section: 'Track the bandit', title: 'Slew to it', control: 'TMS forward (long)', action: 'Press the {{TMS forward|0}} and hold it for a second.',
-      expect: 'The pod swings onto the marked aircraft, which is now {{under the crosshairs|1}}.', evidence: G + ' 520', hints: ['stick.tms-ud', 'right-mfd.display' + fcrBox(300, 295, 365, 360)], panels: ['stick:tms', 'right-mfd'], do: { control: 'stick.tms-ud', to: 'fwd', hold: 600 }, confirm: 'On the crosshairs' },
+      expect: 'The pod swings onto the marked aircraft, which is now {{under the crosshairs|1}}.', evidence: G + ' 520', hints: ['stick.tms-ud', 'right-mfd.display' + fcrBox(300, 295, 365, 360)], panels: ['stick:tms', 'right-mfd'], do: { control: 'stick.tms-ud', to: 'fwd', hold: 600, early: 'That was a short press. Push TMS forward again and hold it.' }, confirm: 'On the crosshairs' },
     { id: 'point', section: 'Track the bandit', title: 'Point track', control: 'TMS forward (short)', action: 'Press the {{TMS forward|0}}, briefly.',
       expect: 'The pod is in [point track](term:point-track) and multi-target track switches off. The seeker follows it: in the HUD a {{dotted box|1}}, the pod’s target, with the diamond on it.',
       evidence: G + ' 520, 571, 574, 585', hints: ['stick.tms-ud', HC(srmAt(8, 3))], panels: ['stick:tms', 'right-mfd', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Dotted box' },
@@ -154,7 +154,7 @@ const podCued: AircraftProcedure = {
       evidence: G + ' 521, 585', hints: ['misc.laser-arm', 'right-mfd.display' + fcrBox(325, 500, 360, 522)], panels: ['misc', 'right-mfd', 'hud'], do: { control: 'misc.laser-arm', to: 'arm' }, confirm: 'Laser ready' },
     { id: 'range', section: 'Range it', title: 'Fire the laser', control: 'Trigger, first detent', action: 'Squeeze the {{trigger|0}} to its first detent and hold it.',
       expect: 'The pod reads {{L6.0|1}} and the HUD {{L006.0|2}}: 6 NM, measured. There is no missile scale: that needs a radar track.',
-      evidence: G + ' 521, 574, 585', hints: ['stick.trigger', 'right-mfd.display' + fcrBox(150, 502, 215, 522), RANGE], panels: ['stick:trigger', 'right-mfd', 'hud'], do: { control: 'stick.trigger', to: 'first', hold: 1000 }, confirm: '6 miles' },
+      evidence: G + ' 521, 574, 585', hints: ['stick.trigger', 'right-mfd.display' + fcrBox(150, 502, 215, 522), RANGE], panels: ['stick:trigger', 'right-mfd', 'hud'], do: { control: 'stick.trigger', to: 'first', hold: 1000, early: 'Let go too soon: hold the first detent until the range reads.' }, confirm: '6 miles' },
     { id: 'close', section: 'Shoot', title: 'Close on it', control: 'Flight controls', action: 'Turn a little right to keep the box near the nose, and close, ranging again as you go.',
       expect: 'At {{3.0 NM|0}}, hot and closing fast, this scenario calls it a good shot. In the jet the judgement is yours: aspect, closure and height all change the real launch zone.',
       evidence: G + ' 585', hints: [RANGE, HC(srmAt(2, 3))], panels: ['hud', 'right-mfd'], confirm: 'In range' },
@@ -184,7 +184,7 @@ const helmet: AircraftProcedure = {
     call('The AWACS calls: “Viper 1-1, Darkstar, [BRAA](term:braa) 060, 2, 28 thousand, hot, hostile.”', 'One aircraft 60° right of your nose, 2 NM, at your height: far outside the HUD, and at the very edge of what the radar can point at.', ['hmcs-view']),
     { id: 'hmcs', section: 'Set up', title: 'Helmet sight on', control: 'HMCS SYMBOLOGY INT knob', action: 'Turn the {{SYMBOLOGY INT knob|0}} up from OFF.',
       expect: 'Symbology appears on your visor and moves with your head, with the {{aiming cross|1}} in the middle of your view.', evidence: G + ' 57, 576, 586',
-      hints: ['hmcs.symbology', VIEW(256, 205, 312, 261)], panels: ['hmcs', 'hmcs-view'], do: { control: 'hmcs.symbology', to: '50' }, confirm: 'Cross on the visor' },
+      hints: ['hmcs.symbology', VIEW(256, 205, 312, 261)], panels: ['hmcs', 'hmcs-view'], do: { control: 'hmcs.symbology', to: '50', through: ['off', '10', '20', '30', '40'] }, confirm: 'Cross on the visor' },
     { id: 'dgft', section: 'Set up', title: 'Select dogfight', control: 'DOG FIGHT switch', action: 'Slide the {{DOG FIGHT switch|0}} outboard, to DOGFIGHT.',
       expect: 'Dogfight mode brings up the gun and the Sidewinder together: {{DGFT|1}} on the visor and HUD, and the SMS page shows {{2A-9X|2}}. The {{seeker diamond|3}}, doubled for the AIM-9X, sits at the nose, below your cross.',
       evidence: G + ' 558–559, 573, 576, 586', hints: ['throttle.dogfight', MODE, TYPE('right'), VIEW(260, 244, 308, 292)], panels: ['throttle:dogfight', 'hud', 'right-mfd', 'hmcs-view'], do: { control: 'throttle.dogfight', to: 'dogfight' }, confirm: 'DGFT' },

@@ -17,7 +17,7 @@ const HC = (box: string) => 'hud.harm-cues' + box;
 
 const dogfight = (id: string, title: string, action: string, to: string, expect: string, hints: string[], panels: string[], confirm: string): Step => ({
   id, section: 'The override positions', title, control: 'DOG FIGHT switch', action, expect, evidence: G + ' 558–559',
-  hints: ['throttle.dogfight', ...hints], panels: ['throttle:dogfight', ...panels], do: { control: 'throttle.dogfight', to }, confirm,
+  hints: ['throttle.dogfight', ...hints], panels: ['throttle:dogfight', ...panels], do: { control: 'throttle.dogfight', to, through: ['center'] }, confirm,
 });
 const osb7 = (id: string, title: string, action: string, expect: string, hints: string[], confirm: string): Step => ({
   id, section: 'The override positions', title, control: 'Right MFD, OSB 7', action, expect, evidence: G + ' 558, 579–581',
@@ -60,7 +60,7 @@ const setup: AircraftProcedure = {
     },
     {
       id: 'audio', section: 'Fence check', title: 'Turn up the missile tone', control: 'AUDIO 1, MSL knob', action: 'Turn the {{MSL volume knob|0}} up to 4.',
-      expect: 'You will hear the AIM-9 seeker’s growl and tone.', evidence: G + ' 65, 559', hints: ['audio.msl'], panels: ['audio'], do: { control: 'audio.msl', to: 'v4' }, confirm: 'Volume set',
+      expect: 'You will hear the AIM-9 seeker’s growl and tone.', evidence: G + ' 65, 559', hints: ['audio.msl'], panels: ['audio'], do: { control: 'audio.msl', to: 'v4', through: ['min', 'v1', 'v2', 'v3'] }, confirm: 'Volume set',
     },
     {
       id: 'aa', section: 'Check each mode', title: 'Air-to-air', control: 'ICP, A-A', action: 'Press {{A-A|0}} on the [ICP](term:icp).',

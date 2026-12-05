@@ -19,4 +19,13 @@ for (const file of files) {
       }
     }
   });
+
+  test(`${file}: a held press waits for the hold, and passed positions exist`, async () => {
+    const source = await readFile(new URL(`../src/data/${file}`, import.meta.url), 'utf8');
+    for (const [text] of source.matchAll(/do: \{[^}]*\bhold:[^}]*\}/g)) assert.match(text, /early:/);
+    for (const [text, panel, control, list] of source.matchAll(/control: '([\w-]+)\.([\w-]+)', to: '[\w-]+', through: \[([^\]]*)\]/g)) {
+      const positions = panels.get(panel)?.controls.find(c => c.id === control)?.positions ?? [];
+      for (const [, id] of list.matchAll(/'([\w-]+)'/g)) assert.ok(positions.some(p => p.id === id), text);
+    }
+  });
 }

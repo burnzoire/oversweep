@@ -362,14 +362,17 @@ const srmDiamond = ([x, y]: [number, number], size: 'small' | 'large' | 'hob') =
 export function srmCue(o: SrmCue) {
   const texts: { t: string; at: [number, number]; anchor?: 'start' | 'middle' | 'end' }[] = [];
   const at = ([a, d]: [number, number]): [number, number] => [B[0] + a * DEG, B[1] + d * DEG];
-  let art = '';
+  let art = '', flash = '';
+  const v = o.view;
+  const inZone = (far: 'max1' | 'max2', near: 'min1' | 'min2') => v?.nm !== undefined && !!v.dlz && v.nm < v.dlz[far] && v.nm > v.dlz[near];
+  const draw = (shape: string, flashing: boolean) => { if (flashing) flash += shape; else art += shape; };
   if (o.reticle) {
-    const c = at([0, SRM_BORE.down]), R = SRM_BORE.r * DEG;
-    art += ringAt(c, R, 48);
+    const c = at([0, SRM_BORE.down]), R = SRM_BORE.r * DEG, flashing = inZone('max2', 'min2');
+    draw(ringAt(c, R, 48), flashing);
     if (o.aspect !== undefined) {
       const ph = o.aspect * RAD, ux = Math.sin(ph), uy = Math.cos(ph), tx = -uy, ty = ux;
       const ap: [number, number] = [c[0] + R * ux, c[1] + R * uy], bc: [number, number] = [c[0] + (R + 6) * ux, c[1] + (R + 6) * uy];
-      art += rel([ap, [bc[0] + 3.8 * tx, bc[1] + 3.8 * ty], [bc[0] - 3.8 * tx, bc[1] - 3.8 * ty]]);
+      draw(rel([ap, [bc[0] + 3.8 * tx, bc[1] + 3.8 * ty], [bc[0] - 3.8 * tx, bc[1] - 3.8 * ty]]), flashing);
     }
   }
   if (o.td) {
@@ -379,7 +382,7 @@ export function srmCue(o: SrmCue) {
       rel([0.25, 0.7].map(e => [a[0] + ((b[0] - a[0]) * (k + e)) / 4, a[1] + ((b[1] - a[1]) * (k + e)) / 4] as [number, number]), false);
     art += o.dotted ? corners.flatMap((a, i) => [0, 1, 2, 3].map(k => dash(a, corners[(i + 1) % 4], k))).join('') : rel(corners);
   }
-  if (o.diamond) art += srmDiamond(at(o.diamond.at), o.diamond.size);
+  if (o.diamond) draw(srmDiamond(at(o.diamond.at), o.diamond.size), inZone('max1', 'min1'));
   if (o.tll !== undefined) {
     const L = 91 / K, n = Math.hypot(o.tll, 3), ux = o.tll / n, uy = 3 / n, end: [number, number] = [B[0] + L * ux, B[1] + L * uy];
     const head = (back: number) => {
@@ -389,7 +392,6 @@ export function srmCue(o: SrmCue) {
     art += rel([B, end], false) + head(0) + (o.tracking ? head(9) : '');
     texts.push({ t: `F${Math.abs(Math.round(o.tll))}`, at: r(end[0] + (o.tll < 0 ? -4 : 4), end[1] - 6), anchor: o.tll < 0 ? 'end' : 'start' });
   }
-  const v = o.view;
   if (v?.nm !== undefined && v.dlz && o.scale) {
     const d = v.dlz, sy = (nm: number) => 437 - (Math.min(nm, o.scale!) / o.scale!) * 377;
     art += rel([S5(145, sy(d.max1)), S5(145, sy(d.min1))], false) + [d.max1, d.min1].map(nm => rel([S5(145, sy(nm)), S5(176.5, sy(nm))], false)).join('');
@@ -400,7 +402,7 @@ export function srmCue(o: SrmCue) {
     texts.push({ t: `${v.closure}>`, at: r(...S5(150, sy(v.nm))), anchor: 'end' });
     [v.tof, v.tti].forEach((t, i) => { if (t) texts.push({ t, at: r(...S5(156, 465 + 45.5 * i)), anchor: 'middle' }); });
   }
-  return { id: o.id, art, texts, keepHeading: true, ...(o.scene ? { scene: o.scene } : {}) };
+  return { id: o.id, art, texts, keepHeading: true, ...(flash ? { flash } : {}), ...(o.scene ? { scene: o.scene } : {}) };
 }
 /** Hint boxes on the AIM-9 HUD. */
 export const srmSpot = (part: 'reticle' | 'tll' | 'scale' | 'time' | 'range') => {

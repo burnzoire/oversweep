@@ -39,7 +39,7 @@ const slew = (id: string, section: string, title: string, what: string, expect: 
 const fire = (id: string, section: string, title: string, m: Moment, after: Moment, expect: string, extra: string[] = []): Step => ({
   id, section, title, control: 'Weapon release button', action: 'With the {{ASC in the ASEC|1}}, press and hold the {{weapon release button|0}} until the missile leaves the rail.',
   expect, evidence: G + ' 595–596, 598, 600, 604, 606', hints: ['stick.weapon-release', H(m, 'asec'), SMS_COUNT, H(after, 'timer'), ...extra],
-  panels: ['stick:weapon-release', 'hud', 'left-mfd', 'right-mfd'], do: { control: 'stick.weapon-release', to: 'in', hold: 1000 }, confirm: 'Fox 3',
+  panels: ['stick:weapon-release', 'hud', 'left-mfd', 'right-mfd'], do: { control: 'stick.weapon-release', to: 'in', hold: 1000, early: 'Let go too soon: hold the button until the missile leaves the rail.' }, confirm: 'Fox 3',
 });
 
 const D = DT_SHOT;

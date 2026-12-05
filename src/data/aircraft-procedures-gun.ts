@@ -40,7 +40,7 @@ const arm: Step = {
 const fire = (m: typeof GUN_RADAR.fire | typeof GUN_VISUAL.fire, action: string, expect: string, evidence: string): Step => ({
   id: 'shoot', section: 'Shoot', title: 'Fire', control: 'Trigger, second detent', action, expect, evidence,
   caution: 'The gun fires about 100 rounds a second: short bursts. Fire only at an aircraft you have identified as hostile, with no friendly beyond it.',
-  hints: ['stick.trigger', HC(gunSpot(m, 'target')), ROUNDS], panels: ['stick:trigger', 'hud', 'right-mfd'], do: { control: 'stick.trigger', to: 'second', hold: 1000 }, confirm: 'Guns',
+  hints: ['stick.trigger', HC(gunSpot(m, 'target')), ROUNDS], panels: ['stick:trigger', 'hud', 'right-mfd'], do: { control: 'stick.trigger', to: 'second', hold: 1000, early: 'Let go too soon: hold the trigger for a one-second burst.' }, confirm: 'Guns',
 });
 
 const R = GUN_RADAR;

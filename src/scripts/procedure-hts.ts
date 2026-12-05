@@ -34,7 +34,7 @@ import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
 import { ILS, PATTERN, STRAIGHT_IN, approachEhsi, approachHud, ilsHud, indexerLight, sight, type Flight } from '../data/cockpit/f16c/approach-motion';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
-interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** The step is the hold itself: it counts once held, and this is said if let go early. */ early?: string; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
+interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** The step is the hold itself: it counts once held, and this is said if let go early. */ early?: string; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number; /** Positions the control passes on the way to `to`. */ through?: string[] }
 interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
@@ -334,7 +334,7 @@ const twsShot = (): Scenario => {
   };
 };
 const srmStart = (x: Record<string, string> = {}): Pick<Pages, 'x' | 'r'> => ({
-  x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b', ...x }, r: { ...HUD_CAP, ...levelHud(1) },
+  x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b', 'hud.declutter': 'none', ...x }, r: { ...HUD_CAP, ...levelHud(1) },
 });
 const srmHud = (cue: string, mode?: string): Record<string, string> => ({ 'hud.harm-cues': cue, ...(mode ? { 'hud.master-mode': mode } : {}) });
 const srmAtMoment = (left: string, cue: string, m: SrmMoment, x: Record<string, string> = {}): Pages => ({
@@ -394,7 +394,7 @@ const aim9Helmet: Scenario = {
   slew: [],
 };
 const gunStart = (x: Record<string, string> = {}): Pages => ({
-  left: 'gun-crm', mfd: 'menu-blank', ded: 'cni', ...srmStart({ 'hud.declutter': 'none', ...x }),
+  left: 'gun-crm', mfd: 'menu-blank', ded: 'cni', ...srmStart(x),
   r: { ...HUD_CAP, ...levelHud(1), 'hud.altitude': 15000, 'hud.velocity': 420, 'hud.mach': 0.8, 'hud.heading': 90, 'hud.g': 1 },
 });
 const gunHud = (cue: string, m: GunMoment): Pages => ({ x: { 'hud.harm-cues': cue, 'hud.declutter': 'gun', 'hud.master-mode': 'dgft' }, r: { 'hud.g': m.g } });
@@ -1473,6 +1473,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     }
     // Springing back from a momentary press, or a press that completes nothing.
     if (d.phase === 'release') { indicate(); return; }
+    const passing = pending(s).find(w => w.control === key && w.through?.includes(d.position));
+    if (passing) { indicate(); say(`Keep going: ${instruction(passing)}.`); return; }
     // Pressed again on a step done by letting go (the earlier press was a short click): hold it, then let go.
     const hold = pending(s).find(w => w.on === 'release' && w.control === key && w.to === d.position);
     if (hold) { indicate(); say(`Now ${instruction(hold)}.`); return; }
