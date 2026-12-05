@@ -1,4 +1,4 @@
-// Every guided procedure only asks for control moves that its panels can make, and rings only displays and controls they have.
+// Every guided procedure only asks for control moves that its panels can make.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -6,7 +6,6 @@ import { f16cCockpit, builtPanels } from '../src/data/cockpit/f16c/index.ts';
 
 const files = ['aircraft-procedures-aim120.ts', 'aircraft-procedures-aim9.ts'];
 const panels = new Map(builtPanels(f16cCockpit).map(({ panel, spec }) => [panel.id, spec]));
-const aliases = { throttle: 'throttle' };
 
 for (const file of files) {
   test(`${file}: every step's move exists on its panel`, async () => {
@@ -14,7 +13,7 @@ for (const file of files) {
     const moves = [...source.matchAll(/control:\s*(['`])([\w-]+|\$\{side\}-mfd)\.([\w-]+)\1,\s*to:\s*'([\w-]+)'/g)];
     assert.ok(moves.length > 5);
     for (const [text, , panel, control, to] of moves) {
-      for (const id of panel === '${side}-mfd' ? ['left-mfd', 'right-mfd'] : [aliases[panel] ?? panel]) {
+      for (const id of panel === '${side}-mfd' ? ['left-mfd', 'right-mfd'] : [panel]) {
         const found = panels.get(id)?.controls.find(c => c.id === control);
         assert.ok(found?.positions.some(p => p.id === to), text);
       }

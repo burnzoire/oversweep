@@ -333,7 +333,7 @@ const twsShot = (): Scenario => {
   };
 };
 const srmStart = (x: Record<string, string> = {}): Pick<Pages, 'x' | 'r'> => ({
-  x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b', ...x }, r: { ...HUD_CAP, ...levelHud(3) },
+  x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b', ...x }, r: { ...HUD_CAP, ...levelHud(1) },
 });
 const srmHud = (cue: string, mode?: string): Record<string, string> => ({ 'hud.harm-cues': cue, ...(mode ? { 'hud.master-mode': mode } : {}) });
 const srmAtMoment = (left: string, cue: string, m: SrmMoment, x: Record<string, string> = {}): Pages => ({
