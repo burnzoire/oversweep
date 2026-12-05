@@ -5,6 +5,16 @@ facts:
   studio: "Distributed by 20th Century Fox [1]"
   cast: "Charlie Sheen (Topper Harley), Cary Elwes (Kent Gregory), Valeria Golino (Ramada), Lloyd Bridges (Admiral Benson), Jon Cryer (Wash Out) [1]"
 photos: []
+poster:
+  src: "encyclopedia/pop-culture/hot-shots-poster.jpg"
+  width: 250
+  height: 375
+  alt: "Hot Shots! poster: a winged red, white and blue title badge on white, with the line The mother of all movies"
+  title: "Hot Shots! (1991)"
+  owner: "20th Century Fox"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Hot_Shots_2.jpg"
+  accessed: "2026-12-06"
+  review: ["No aircraft and no stars, only a winged badge that anyone who has seen the Top Gun logo will recognise, surrounded by overblown sales talk.","It is a confident joke for a parody: the target is so familiar that its lettering alone does the work. The film is at its best when it is that economical and weaker when it wanders into spoofing whatever else was popular."]
 quotes:
   - speaker: "Block"
     line: "Admiral Benson!"

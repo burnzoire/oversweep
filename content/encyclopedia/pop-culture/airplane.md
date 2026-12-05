@@ -6,6 +6,16 @@ facts:
   cast: "Robert Hays (Ted Striker), Julie Hagerty (Elaine), Leslie Nielsen (Dr. Rumack), Peter Graves (Captain Oveur), Lloyd Bridges (McCroskey), Robert Stack (Kramer) [1]"
   aircraft: "A fictional jet airliner [1]"
 photos: []
+poster:
+  src: "encyclopedia/pop-culture/airplane-poster.jpg"
+  width: 258
+  height: 386
+  alt: "Airplane! poster: an airliner with its fuselage tied in a knot above the red block-letter title"
+  title: "Airplane! (1980)"
+  owner: "Paramount Pictures"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Airplane!_(1980_film).jpg"
+  accessed: "2026-12-06"
+  review: ["An airliner tied in a knot, painted with the straight face of a disaster film poster. “Thank God it’s only a motion picture!” finishes the job.","The picture states the method of the whole film: copy the serious thing precisely, then break one part of it. The jokes land because nobody on screen, or on the poster, admits that anything is funny."]
 quotes:
   - speaker: "Ted Striker"
     line: "Surely you can’t be serious."

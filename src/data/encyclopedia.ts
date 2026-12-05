@@ -503,7 +503,21 @@ export interface Quote {
   cues?: string[];
   finish?: { cue: string; rest: string };
 }
+// A studio's poster, not freely licensed: shown only beside the review that discusses it,
+// never as a card thumbnail, cover or share image.
+export interface Poster {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+  title: string;
+  owner: string;
+  sourceUrl: string;
+  accessed: string;
+  review: string[];
+}
 export interface PopCultureData {
+  poster: Poster;
   facts: { released: string; director: string; studio: string; cast: string; aircraft?: string };
   photos: Photo[];
   quotes: Quote[];

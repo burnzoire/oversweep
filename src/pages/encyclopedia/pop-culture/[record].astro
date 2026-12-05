@@ -5,7 +5,7 @@ import Cited from '../../../components/encyclopedia/Cited.astro';
 import PhotoFigure from '../../../components/encyclopedia/PhotoFigure.astro';
 import { categoryRecords, popCultureContent, type EncyclopediaRecord, type Quote } from '../../../data/encyclopedia';
 import { categoryTitle } from '../../../data/availability';
-import { sitePath } from '../../../lib/paths';
+import { assetPath, sitePath } from '../../../lib/paths';
 import '../../../styles/encyclopedia.css';
 
 export function getStaticPaths() {
@@ -16,6 +16,7 @@ const { record } = Astro.props as { record: EncyclopediaRecord };
 const { frontmatter: data, Content } = popCultureContent(record);
 const category = categoryTitle(record.category);
 const [photo] = data.photos;
+const { poster } = data;
 const { released, director, studio, cast, aircraft } = data.facts;
 const plate: [string, string | undefined][] = [['Released', released], ['Directed by', director], ['Studio', studio], ['Cast', cast], ['Aircraft', aircraft]];
 const exchange = (q: Quote) => [q, ...(q.reply ? [{ ...q.reply, cite: q.reply.cite ?? q.cite }] : [])];
@@ -39,6 +40,15 @@ const exchange = (q: Quote) => [q, ...(q.reply ? [{ ...q.reply, cite: q.reply.ci
 
     <div class="record-body"><LinkedText><Content /></LinkedText></div>
 
+    <h2 id="review">Review: the poster and the film</h2>
+    <div class="poster-review">
+      <figure>
+        <img src={assetPath(poster.src)} width={poster.width} height={poster.height} alt={poster.alt} loading="lazy" decoding="async" />
+        <figcaption>Poster for <cite>{poster.title}</cite>, {poster.owner}. Copyright remains with the rights holder; shown at low resolution for criticism and review. <a href={poster.sourceUrl}>Source</a> (accessed {poster.accessed}).</figcaption>
+      </figure>
+      <div>{poster.review.map((paragraph) => <p>{paragraph}</p>)}</div>
+    </div>
+
     <h2 id="quotes">Quotes</h2>
     {data.quotes.map((q) => (
       <blockquote class="film-quote">
@@ -59,6 +69,12 @@ const exchange = (q: Quote) => [q, ...(q.reply ? [{ ...q.reply, cite: q.reply.ci
 </SiteLayout>
 
 <style>
+  .poster-review { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+  .poster-review figure { margin: 0; max-width: 16rem; }
+  .poster-review img { max-width: 100%; height: auto; }
+  .poster-review figcaption { font-size: .8rem; }
+  .poster-review > div { flex: 1 1 16rem; }
+  .poster-review p:first-child { margin-top: 0; }
   .film-quote { margin: 0 0 1rem; padding-left: 1rem; border-left: 3px solid currentColor; }
   .film-quote p { margin: .25rem 0; }
 </style>

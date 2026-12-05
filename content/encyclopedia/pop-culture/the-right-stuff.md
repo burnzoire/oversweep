@@ -6,6 +6,16 @@ facts:
   cast: "Sam Shepard (Chuck Yeager), Ed Harris (John Glenn), Scott Glenn (Alan Shepard), Dennis Quaid (Gordon Cooper), Fred Ward (Gus Grissom), Levon Helm (Jack Ridley) [1]"
   aircraft: "Bell X-1 and Lockheed NF-104, among others [1]"
 photos: []
+poster:
+  src: "encyclopedia/pop-culture/the-right-stuff-poster.jpg"
+  width: 253
+  height: 392
+  alt: "The Right Stuff poster: seven astronauts in silver pressure suits standing in a row on a white background"
+  title: "The Right Stuff (1983)"
+  owner: "The Ladd Company and Warner Bros."
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Right_stuff_ver1.jpg"
+  accessed: "2026-12-06"
+  review: ["Seven silver suits in a line on plain white, under the words “How the future began.” There is no rocket, no explosion and no single hero, which is a bold way to sell a long film.","It also leaves out the man many viewers remember best. Yeager’s story runs beside the astronauts’ and quietly questions what the line-up celebrates, and that tension is what makes the film worth its length."]
 quotes:
   - speaker: "Chuck Yeager"
     line: "Hey, Ridley, ya got any Beeman’s?"

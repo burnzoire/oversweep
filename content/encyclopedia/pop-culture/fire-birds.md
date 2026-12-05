@@ -13,6 +13,16 @@ photos:
     licence: "Public domain"
     sourceUrl: "https://commons.wikimedia.org/wiki/File:AH-64D_Apache_Longbow.jpg"
     accessed: "2026-10-25"
+poster:
+  src: "encyclopedia/pop-culture/fire-birds-poster.jpg"
+  width: 256
+  height: 389
+  alt: "Fire Birds poster: Apache helicopters flying out of a huge setting sun in an orange sky, with faces faintly above"
+  title: "Fire Birds (1990)"
+  owner: "Touchstone Pictures"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Firebirdsposter.jpg"
+  accessed: "2026-12-06"
+  review: ["A column of Apaches comes straight out of an enormous sun while the cast fade into the orange sky above. “The best just got better” makes plain which earlier film it has in mind.","The poster has its priorities right, because the helicopters are the attraction. The film borrows the shape of Top Gun without its pull, and is most enjoyable when Cage is at full volume or the aircraft are on screen."]
 quotes:
   - speaker: "Jake Preston"
     line: "I am the greatest!"

@@ -13,6 +13,16 @@ photos:
     licence: "Public domain"
     sourceUrl: "https://commons.wikimedia.org/wiki/File:FA-18C_of_VFA-34_on_catapult_of_USS_George_Washington_(CVN-73)_in_October_2015.JPG"
     accessed: "2026-10-25"
+poster:
+  src: "encyclopedia/pop-culture/top-gun-maverick-poster.jpg"
+  width: 261
+  height: 381
+  alt: "Top Gun: Maverick poster: Tom Cruise in flight gear looking over his shoulder, surrounded by angled panels showing the cast"
+  title: "Top Gun: Maverick (2022)"
+  owner: "Paramount Pictures"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Top_Gun_Maverick_Poster.jpg"
+  accessed: "2026-12-06"
+  review: ["Cruise stands in the middle with his back half turned, and the rest of the cast sit in panels that fan out around him. The warm evening light and the beach silhouettes openly borrow the mood of the first film.","That is an honest advertisement. The sequel leans hard on memory, but it earns it by giving the younger crews a mission with clear stakes and flying that is easy to follow."]
 quotes:
   - speaker: "Hammer"
     line: "The end is inevitable, Maverick. Your kind is headed for extinction."
