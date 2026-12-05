@@ -87,7 +87,7 @@ export const epu: PanelSpec = {
       initial: 'closed',
       guards: { control: 'epu', closesTo: 'norm' },
       description: 'Red guard over the EPU switch. The switch is kept at NORM with the guard closed; closing the guard pushes the switch back to NORM.',
-      source: `${src} (image); the guard is not described in the guide text`,
+      source: `${src} (image)`,
     },
     {
       id: 'epu', name: 'EPU switch', type: 'toggle', travel: 'horizontal',

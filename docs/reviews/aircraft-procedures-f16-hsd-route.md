@@ -1,7 +1,7 @@
 # Aircraft Procedures — F-16C HSD and route management (issue #440)
 
 ## Scope
-A guided exercise on the shared panels (DED, ICP rocker, right MFD HSD, EHSI): read a four-steerpoint route on the HSD with steerpoint 2 selected, change the range scale (30, then out to 120 NM), switch between depressed and centered format, read the radar-coupling label (a question step), open the HSD Control page and switch NAV1 and then the range rings off and on, return to the base page, select steerpoint 3 with the DED increment/decrement rocker, and cross-check the EHSI range against the HSD rings.
+A guided exercise on the shared panels (DED, ICP rocker, right MFD HSD, EHSI): read a four-steerpoint route on the HSD with steerpoint 2 selected, change the range scale (30, then out to 120 NM), switch between depressed and centered format, read the radar-coupling label, open the HSD Control page and switch NAV1 and then the range rings off and on, return to the base page, select steerpoint 3 with the DED increment/decrement rocker, and cross-check the EHSI range against the HSD rings.
 
 ## New cockpit states
 - `mfd-hsd.ts`: centered format (`cen`, ownship mid-screen, scales 10–160, two rings) and the RINGS-off Control page (`noRings`); scale 120; the HSD Control page 1 (`cntl`, labels from the p. 362 figure, options that are on in reverse video, AIFF off); `nav.hidden` (route 1 off); the route scenario (`NAV_PTS`, heading 270°, jet at the origin) and states `hsd-nav-60/30/120/cen/cntl/cntl-off/cntl-norings/120-3`.

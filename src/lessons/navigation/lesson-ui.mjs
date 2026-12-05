@@ -654,7 +654,7 @@ function setupAaTacan(root) {
     msgs.push(para(band === 'X'
       ? 'Both aircraft must be in the X band. Some receivers have only X, which is why the tanker sets the band the receiver can use.'
       : 'Both aircraft must be in the Y band, which most receivers use.', 'derived'));
-    if ([lo, hi].some((c) => c === 68 || c === 69)) msgs.push(para('In DCS, the F/A-18C guide says to avoid channels 68 and 69, which conflict with its datalink.', 'derived'));
+    if ([lo, hi].some((c) => c === 68 || c === 69)) msgs.push(para('In the DCS F/A-18C, avoid channels 68 and 69, which conflict with its datalink.', 'derived'));
     out.replaceChildren(...msgs);
   }
   root.querySelectorAll('input').forEach((i) => i.addEventListener('input', draw));

@@ -127,7 +127,7 @@ export const icp: PanelSpec = {
     shown: { 'drift-warn': 'norm', 'flir-mode': 'lvl', 'dcs-ud': 'center', 'dcs-lr': 'center', 'ded-incdec': 'center', 'flir-incdec': 'center' },
     unresolved: [
       'The keypad caps stand tall; the guide camera sees their tops shifted from their bases. Each key is drawn where its top face is, on one 90 px grid.',
-      'The thumbwheels are seen edge-on in the panel sides; the guide does not show how many detents they have. SYM and BRT are drawn with five brightness steps and an OFF stop at the bottom (the OFF legends sit below them), CONT with five steps, RET DEPR in 20-mil steps from 0 to 260 mils (guide p. 99). Which way RET DEPR rolls to lower the reticle is not stated; down is drawn as more depression.',
+      'The thumbwheels are seen edge-on in the panel sides; the guide does not show how many detents they have. SYM and BRT are drawn with five brightness steps and an OFF stop at the bottom (the OFF legends sit below them), CONT with five steps, RET DEPR in 20-mil steps from 0 to 260 mils (p. 99). Which way RET DEPR rolls to lower the reticle is not stated; down is drawn as more depression.',
       'The HUD symbology brightness the reader sees, and every DED page change, depend on aircraft power and are left to the procedures (no systems logic on this page).',
       'The DCS lever is drawn as a flat block in a round well; the guide image shows its top only.',
       'The FLIR GAIN/LVL/AUTO switch has three positions; whether any is spring-loaded is not stated (no function in the Block 50).',

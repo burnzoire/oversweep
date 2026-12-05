@@ -31,8 +31,7 @@ import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** The step is the hold itself: it counts once held, and this is said if let go early. */ early?: string; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
 interface Typing { keys: string[]; pages: string[] }
-interface Ask { question: string; options: string[]; answer: number; right: string; wrong: string }
-interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string; ask?: Ask }
+interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
 /** `pod`: ms of pod warm-up left (-1 off); `cur`: the HAD cursor while it is slewed by hand (page units); the rest name pages. */
 interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number] }
@@ -1031,7 +1030,6 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     restart.hidden = !finished;
     confirm.textContent = s.confirm ?? 'Confirm';
     confirm.disabled = false;
-    stepEls[step]?.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(b => { b.disabled = false; });
     const shown = new Set(s.panels);
     for (const p of panels) {
       p.hidden = !shown.has(p.dataset.procPanel!);
@@ -1046,7 +1044,6 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     else if (slewing()) say(`Steer the ${moved()} onto the ${sl().what ?? 'radar'}: press and drag on the RDR CURSOR switch.`);
     else if (dialing()) say(dialNow()!.ok.includes(dialAt()) ? `${dialNow()!.done} Check the indications, then continue.` : dialNow()!.prompt);
     else if (scanning) say(scanOf()?.prompt ?? 'Watch the HAD: each scan refines the position. Replay it or drag through it below.');
-    else if (s.ask) say('Pick the correct answer.');
     else say('Check the indications, then confirm.');
     showPad();
     indicate();
@@ -1332,17 +1329,6 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (confirm.disabled || confirm.hidden) return;
     go(step + 1);
     stepEls[step]?.querySelector('h2')?.focus({ preventScroll: true });
-  });
-  // A question step: a wrong answer says why, the right one moves on.
-  root.addEventListener('click', e => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-answer]');
-    const ask = cfg.steps[step]?.ask;
-    if (!b || !ask || finished || !stepEls[step]?.contains(b)) return;
-    if (Number(b.dataset.answer) === ask.answer) {
-      say(ask.right);
-      stepEls[step].querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(x => { x.disabled = true; });
-      later(2500, () => go(step + 1));
-    } else say(ask.wrong, true);
   });
   previous.addEventListener('click', () => {
     timers.splice(0).forEach(clearTimeout);

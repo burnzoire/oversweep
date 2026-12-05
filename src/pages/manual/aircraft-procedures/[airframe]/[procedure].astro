@@ -56,7 +56,7 @@ const genericOf = (st: typeof steps[number]) => {
   return (locator?.eitherOf ?? []).flatMap(e => e.ids.filter(id => ids.includes(id) && !e.ids.every(i => ids.includes(i)) && !SIDE.test(text)).map(id => [id, e.title] as const));
 };
 const areaTitle = new Map(cockpit.areas.flatMap(a => a.panels.map(p => [p.id, a.title] as const)));
-const config = {slots: anchored ? anchoredSlots(steps, panelRank) : undefined, aircraft:`${cockpit.id}:${scope}`, initial, labels, names, orders, model: guide.model, lamps: usedPanels.flatMap(id => built.get(id)!.spec.indicators.filter(i => i.type === 'lamp').map(i => `${id}.${i.id}`)), steps: steps.map(s => ({id:s.id, panels:s.panels, do:s.do, also:s.also, type:s.type, confirm:s.confirm, turn:s.turn, ask:s.ask, hints:s.hints}))};
+const config = {slots: anchored ? anchoredSlots(steps, panelRank) : undefined, aircraft:`${cockpit.id}:${scope}`, initial, labels, names, orders, model: guide.model, lamps: usedPanels.flatMap(id => built.get(id)!.spec.indicators.filter(i => i.type === 'lamp').map(i => `${id}.${i.id}`)), steps: steps.map(s => ({id:s.id, panels:s.panels, do:s.do, also:s.also, type:s.type, confirm:s.confirm, turn:s.turn, hints:s.hints}))};
 const recordLink = (l:{slug:string;anchor?:string}) => { const r = includedRecords.find(x => x.slug === l.slug); if (!r) throw new Error(`${guide.id}: no Encyclopedia record ${l.slug}`); return sitePath(recordRoute(r)) + (l.anchor ? '#' + l.anchor : ''); };
 // `{{phrase|k}}` in a step's text becomes a button that rings hint k on the panels for a moment.
 const esc = (t:string) => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -109,7 +109,6 @@ const rich = (t:string) => esc(t)
           <p><strong>Expect</strong> · <Fragment set:html={rich(s.expect)} /></p>
           {s.caution && <p class="procedure-warning"><strong>Note</strong> · <Fragment set:html={rich(s.caution)} /></p>}
           {s.links && <p class="procedure-panels">Encyclopedia: {s.links.map((l, k) => <>{k > 0 && ', '}<a href={recordLink(l)}>{l.label}</a></>)}</p>}
-          {s.ask && <div class="procedure-ask" data-cross-check><p><strong>{s.ask.question}</strong></p><ul>{s.ask.options.map((o, k) => <li><button type="button" data-answer={k}>{o}</button></li>)}</ul></div>}
           <p class="procedure-cite">Evidence: {s.evidence}</p>
           {s.panels.length > 0 && <p class="procedure-panels">Panels: {[...new Set(s.panels.map(baseOf))].map((id, k) => <>{k > 0 && ', '}<a href={sitePath(panelRoute(cockpit, id))}>{genericOf(s).find(g => g[0] === id)?.[1] ?? built.get(id)!.panel.title}</a></>)}</p>}
           </div>
@@ -307,9 +306,6 @@ if (root && configEl) {
 .procedure-kicker{font-size:.8rem;color:var(--color-muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .procedure-action{padding:.7rem;background:var(--color-surface)}
 .procedure-warning{border-left:4px solid var(--color-warning);padding-left:.7rem}
-.procedure-ask ul{list-style:none;padding:0;margin:.5rem 0}
-.procedure-ask button{display:block;width:100%;text-align:left;min-height:2.75rem;padding:.5rem .75rem;margin:.35rem 0;border:1px solid var(--color-outline);background:var(--color-page);color:var(--color-text);cursor:pointer;font:inherit}
-.procedure-ask button:disabled{opacity:.5;cursor:default}
 :global(.hint-link){font:inherit;color:var(--color-link,#005fcc);background:none;border:0;padding:0;border-bottom:2px dotted #c99700;cursor:pointer}
 :global(.hint-link):hover,:global(.hint-link):focus-visible{background:var(--color-hint-surface)}
 .proc-panel :global(.hint-ring[hidden]){display:none}
