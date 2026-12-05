@@ -152,7 +152,7 @@ test('procedure text speaks in its own voice, never about "the guide"', async ()
   for (const file of ['', '-attack-plan', '-hsd-route', '-recovery', '-refuel']) {
     const text = await readFile(new URL(`../src/data/aircraft-procedures${file}.ts`, import.meta.url), 'utf8');
     for (const field of ['applicability', 'intro', 'action', 'expect', 'caution', 'complete', 'confirm', 'title']) {
-      for (const m of text.matchAll(new RegExp(`${field}: ?'((?:[^'\\\\]|\\\\.)*)'`, 'g'))) assert.doesNotMatch(m[1], /\b(the|official|DCS|sim) guide\b|\bguide[’']s\b|\bguide (says|does not|gives|shows|lists)\b/i, `${file} ${field}: ${m[1].slice(0, 80)}`);
+      for (const m of text.matchAll(new RegExp(`${field === 'applicability' ? '(?:applicability:|const APPLIES =)' : `${field}:`} ?'((?:[^'\\\\]|\\\\.)*)'`, 'g'))) assert.doesNotMatch(m[1], /\b(the|official|DCS|sim) guide\b|\bguide[’']s\b|\bguide (says|does not|gives|shows|lists)\b/i, `${file} ${field}: ${m[1].slice(0, 80)}`);
     }
   }
 });
