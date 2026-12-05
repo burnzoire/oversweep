@@ -2,6 +2,7 @@
 import ArticlePhoto from '../../../../../../../components/ArticlePhoto.astro';
 import GroupCards from '../../../../../../../components/GroupCards.astro';
 import Term from '../../../../../../../components/Term.astro';
+import ReferenceTable from '../../../../../../../components/encyclopedia/ReferenceTable.astro';
 import { sitePath } from '../../../../../../../lib/paths';
 import SiteLayout from '../../../../../../../layouts/SiteLayout.astro';
 import { sourceUrl } from '../../../../../../../data/aircraft-procedures';
@@ -22,15 +23,7 @@ const node = groupPages().find(n => n.id === 'weapon-agm-65')!;
 
     <h2>The four F-16C Mavericks</h2>
     <p>The DCS F-16C carries four models. Two see in infrared and two in visible light, and each pair comes with a 125 lb shaped-charge warhead or a 300 lb penetrating one, for harder targets. <a href="#source-1">[1, p. 36]</a></p>
-    <div class="article-table" role="region" aria-label="The four F-16C Mavericks" tabindex="0"><table>
-      <thead><tr><th scope="col">Model</th><th scope="col">Seeker</th><th scope="col">Warhead</th><th scope="col">Use</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">AGM-65D</th><td>Imaging infrared</td><td>125 lb shaped charge</td><td>Day and night, in clear or restricted visibility</td></tr>
-        <tr><th scope="row">AGM-65G</th><td>Imaging infrared</td><td>300 lb penetrating</td><td>As the D, against hardened targets; can force correlate</td></tr>
-        <tr><th scope="row">AGM-65H</th><td>TV (CCD camera)</td><td>125 lb shaped charge</td><td>Daylight only; can force correlate</td></tr>
-        <tr><th scope="row">AGM-65K</th><td>TV (CCD camera)</td><td>300 lb penetrating</td><td>As the H, against hardened targets</td></tr>
-      </tbody>
-    </table></div>
+    <ReferenceTable record="f-16c-maverick-variants" table="dcs-maverick-variants" />
     <p>The <a href={sitePath('encyclopedia/ordnance/agm-65/')}>AGM-65 Encyclopedia entry</a> covers the other versions (A, B, C, E, F, J), weights, dimensions and carriers; its figures come from other sources, so a few differ from this DCS-based page (the shaped-charge warhead is 126 lb there). One Maverick hangs on an LAU-117 rail, or up to three on an LAU-88. Its maximum range is about 13 NM. <a href="#source-1">[1, p. 36]</a> The ground crew set its fuze delay and a LAND or SHIP switch, which picks a tracking method suited to vehicles or to ships. <a href="#source-1">[1, p. 671]</a></p>
 
     <h2>Warming up</h2>

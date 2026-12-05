@@ -3577,6 +3577,17 @@
     "summary": "The HTS pod's threat classes and the AGM-88 HARM's threat tables and codes in the two F-16 sims, with the symbols each radar shows."
   },
   {
+    "id": "encyclopedia.reference-data.f-16c-maverick-variants",
+    "slug": "f-16c-maverick-variants",
+    "category": "reference-data",
+    "revision": 1,
+    "title": "F-16C Maverick variants",
+    "designation": "DCS F-16C",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "The four AGM-65 Mavericks the DCS F-16C carries, with each one's seeker, warhead and use."
+  },
+  {
     "id": "encyclopedia.reference-data.radio-and-visual-signals",
     "slug": "radio-and-visual-signals",
     "category": "reference-data",

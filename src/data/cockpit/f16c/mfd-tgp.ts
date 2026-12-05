@@ -72,7 +72,8 @@ const SPI: Record<string, Spi> = {
 /** `cz`: the Navigation cursor has been slewed, so CZ shows at OSB 9 (p. 341: it goes out once the slews are zeroed). */
 interface Mav { mbc: string; next: '3' | '7'; at: [number, number]; k: number; cz?: boolean }
 function tgp(id: string, spi: Spi, soi: boolean, track = false, mav?: Mav): Page {
-  const showCz = mav ? mav.cz : !spi.navigationPreview;
+  // CZ shows only while a slew is in: the Maverick pages say when; the slaved, HTS-designated and tracking pages never are slewed.
+  const showCz = !!mav?.cz;
   const words: Word[] = [
     w('A-G', 186, 117.5), w('PTR', 258, 117.5), w(mav ? 'NARO' : 'WIDE', 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 478, 117.5),
     sm(spi.lat, 180, 140, 'start'), sm(spi.lon, 180, 153.5, 'start'), sm(spi.elv, 272.5, 170, 'end'),
