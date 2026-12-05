@@ -1,17 +1,14 @@
 // F-16C GBU-38 JDAM: a pre-planned (PRE) drop on a steerpoint, then a target of opportunity designated through the HUD (VIS).
 import type { AircraftProcedure } from './aircraft-procedures';
 import { hadSpot } from './cockpit/f16c/mfd-had';
-import { hudSpotRef } from './cockpit/f16c/hud';
 
 const G = 'Eagle Dynamics pp.';
 const L = (x0: number, y0: number, x1: number, y1: number) => 'left-mfd.display' + hadSpot(x0, y0, x1, y1);
-const HC = (x0: number, y0: number, x1: number, y1: number) => 'hud.harm-cues' + hudSpotRef(x0, y0, x1, y1);
 const WEAPON = L(496, 172, 556, 200), MODE = L(230, 103, 290, 132), POWER = L(500, 236, 556, 282), STATUS = L(354, 172, 406, 200);
 const CNTL = L(446, 103, 510, 132), OPTIONS = L(248, 226, 440, 446), STATIONS = L(100, 456, 124, 486), RDY = L(300, 495, 365, 525);
 const IMPACT = L(470, 164, 556, 362), FUZING = L(108, 244, 190, 430), PROFILE = L(108, 164, 166, 210);
-/** The steering line 2.4° right of the marker, and 3° left of it. */
-const ASL_PRE = HC(626, 10, 648, 424), ASL_VIS = HC(486, 10, 508, 424);
-const DLZ = HC(660, 132, 690, 262), BEARING = HC(662, 358, 728, 378);
+const ASL = 'hud.cue-line';
+const DLZ = 'hud.cue-dlz', BEARING = 'hud.cue-bearing';
 
 const release = (id: string, left: string) => ({
   id, section: 'Release', title: 'Release', control: 'Weapon release button',
@@ -70,10 +67,10 @@ export const jdamProcedure: AircraftProcedure = {
     { id: 'spi', section: 'Confirm the target', title: 'Confirm where the bomb will go', control: 'HUD, DED', action: 'Check the selected steerpoint number on the [DED](term:ded) and the {{bearing and distance|0}} at the lower right of the [HUD](term:hud).',
       expect: 'Steerpoint 4 is selected, about 090° and 10 NM. With no cursor slewed and nothing designated, the sensor point of interest (SPI) is that steerpoint, and the {{target designator box|1}} sits over it. The SPI’s position is what the bomb is given at release.',
       caution: 'Whatever is the SPI at release is where the bomb goes: a slewed cursor or a different sighting point moves it. Cursor zero (CZ) removes a cursor slew; check too that the sighting point is the target steerpoint.',
-      evidence: G + ' 332–333, 641–642', hints: [BEARING, HC(618, 328, 658, 368)], panels: ['hud', 'ded'], confirm: 'SPI on steerpoint 4' },
+      evidence: G + ' 332–333, 641–642', hints: [BEARING, 'hud.cue-td'], panels: ['hud', 'ded'], confirm: 'SPI on steerpoint 4' },
     { id: 'steer', section: 'Fly the run-in', title: 'Put the marker on the steering line', control: 'Stick', action: 'Bank right to bring the flight path marker onto the {{azimuth steering line|0}}, then roll the wings level.',
       expect: 'The line, right of the marker at first, closes as the jet turns. Centred, it is the quickest course to the launch acceptability region, where the bomb can be released.',
-      evidence: G + ' 641–642', hints: [ASL_PRE], panels: ['hud'], confirm: 'Marker on the line' },
+      evidence: G + ' 641–642', hints: [ASL], panels: ['hud'], confirm: 'Marker on the line' },
     range('range'),
     release('release', 'The [SMS](term:sms) page shows 1GB38, with station 7 next.'),
     { id: 'away', section: 'After the release', title: 'Turn away', control: 'Stick', action: 'Fly level for a moment, then roll into a turn away from the target.',
@@ -86,16 +83,16 @@ export const jdamProcedure: AircraftProcedure = {
     { id: 'vis', section: 'Target of opportunity', title: 'Select VIS', control: 'Left MFD, OSB 2',
       action: 'Press the [OSB](term:osb) under {{PRE|0}}.',
       expect: 'The mode reads {{VIS|0}} on the [SMS](term:sms) page and the [HUD](term:hud). A {{target designator box|1}} appears on the HUD, drawn here at the flight path marker, and the HUD becomes the sensor of interest ([SOI](term:soi)).',
-      evidence: G + ' 643–644', hints: [MODE, HC(558, 146, 592, 179)], panels: ['left-mfd', 'hud'], do: { control: 'left-mfd.osb-2', to: 'in' }, confirm: 'VIS, box on the HUD' },
+      evidence: G + ' 643–644', hints: [MODE, 'hud.cue-td'], panels: ['left-mfd', 'hud'], do: { control: 'left-mfd.osb-2', to: 'in' }, confirm: 'VIS, box on the HUD' },
     { id: 'slew', section: 'Target of opportunity', title: 'Put the box on the gun', control: 'RDR CURSOR/ENABLE',
       action: 'Slew the target designator box with the {{RDR CURSOR/ENABLE switch|0}} onto the point the tracer climbs from, low and left on the HUD: press and drag on the switch like a joystick.',
       expect: 'The {{bearing and distance|1}} follows the point under the box as it moves, and describes the gun once the box is on it. There is no steering line or launch zone scale yet.',
       caution: 'The picture holds still while you slew. At this range the gun itself is no more than a speck: follow the tracer back down to it. You can refine the box as you close.', evidence: G + ' 87, 333, 641, 644–645', hints: ['throttle.cursor-ud', BEARING], panels: ['throttle:cursor', 'hud'] },
     { id: 'designate', section: 'Target of opportunity', title: 'Designate', control: 'TMS forward', action: 'Press the {{TMS forward|0}}.',
       expect: 'The gun is designated: the box stays over that point on the ground, and the SPI is there. The {{azimuth steering line|1}} and the {{launch zone scale|2}} appear. You can still move the box with the cursor.',
-      evidence: G + ' 333, 644–645', hints: ['stick.tms-ud', ASL_VIS, DLZ], panels: ['stick:tms', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Gun designated' },
+      evidence: G + ' 333, 644–645', hints: ['stick.tms-ud', ASL, DLZ], panels: ['stick:tms', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Gun designated' },
     { id: 'vis-steer', section: 'Fly the run-in', title: 'Steer onto the new line', control: 'Stick', action: 'Bank left to bring the flight path marker onto the {{azimuth steering line|0}}, then level the wings.',
-      expect: 'The steering is to the designated point, not the steerpoint. The gun keeps firing in bursts as you run in.', evidence: G + ' 645', hints: [ASL_VIS], panels: ['hud'], confirm: 'Marker on the line' },
+      expect: 'The steering is to the designated point, not the steerpoint. The gun keeps firing in bursts as you run in.', evidence: G + ' 645', hints: [ASL], panels: ['hud'], confirm: 'Marker on the line' },
     range('vis-range'),
     release('vis-release', 'Both bombs are gone: here the [SMS](term:sms) page shows 0GB38.'),
     { id: 'vis-away', section: 'After the release', title: 'Turn away', control: 'Stick', action: 'Roll into a turn away from the target.',

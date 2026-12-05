@@ -112,7 +112,7 @@ function gunScene(fl: Fl, clock: number) {
 }
 
 const draw = (carrier: string, cue: JdamCue): Pick<Frame, 'x' | 'artwork'> => ({
-  x: { 'hud.harm-cues': carrier }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, jdamCue({ ...cue, id: carrier })) },
+  x: { 'hud.harm-cues': carrier }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, jdamCue({ ...cue, id: carrier, releaseCue: carrier === 'wcmd-run' })) },
 });
 /** The run-in at `t`, the box over the target while it is on the glass. */
 const frame = (path: (t: number) => Fl, target: Point, carrier: string, t: number): Frame => {
@@ -134,6 +134,8 @@ const runIn = (path: (t: number) => Fl, target: Point, carrier: string, rangeMs:
 });
 export const jdamPre = runIn(prePath, PRE, 'jdam-run', RANGE_MS.pre);
 export const jdamVis = runIn(visPath, GUN, 'jdam-vis', RANGE_MS.vis);
+/** The CBU-105 flies the same pre-planned run-in, with the dispenser's release cue on the HUD. */
+export const wcmdPre = runIn(prePath, PRE, 'wcmd-run', RANGE_MS.pre);
 
 /** The ground point under a place on the HUD, wings level (the inverse of `onHud`); at or above the horizon it is held at `FAR` ahead. */
 const FAR = 120000;

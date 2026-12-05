@@ -46,6 +46,9 @@ const X0 = 290;
 const B: [number, number] = [575, 52.4];
 const r = (x: number, y: number): [number, number] => [mm(x - B[0]), mm(y - B[1])];
 const rx = (x: number) => mm(x - B[0]), ry = (y: number) => mm(y - B[1]);
+/** A hint box `cue-<name>` in reference px, `dx` either side of `x` and from `y0` to `y1`. */
+const mark = (name: string, x: number, dx: number, y0: number, y1: number): [string, [number, number], [number, number]] => [name, r(x - dx, y0), r(x + dx, y1)];
+const around = (name: string, [x, y]: [number, number], d: number) => mark(name, x, d, y - d, y + d);
 /** Path in reference px, moved to the boresight frame (mm). */
 const rel = (pts: [number, number][], close = true) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${+rx(x).toFixed(3)} ${+ry(y).toFixed(3)}`).join('') + (close ? 'Z' : '');
 /** For artwork drawn outside this file in reference px: HUD pictures are in mm from the boresight. */
@@ -358,7 +361,11 @@ export function ccrpCue(o: CcrpCue) {
   const art = rel([[x, top - 8], [x, 425]], false) + rel([[x - 9, y], [x + 9, y]], false) + rel([[FPM_AT[0] + 16, fpmY + 46], [FPM_AT[0] + 34, fpmY + 46]], false) +
     (o.tll && !o.td ? rel([B, [B[0], B[1] + 86]], false) : '') +
     (o.td ? rel([[B[0] + o.td[0] * DEG - 8, B[1] + o.td[1] * DEG - 8], [B[0] + o.td[0] * DEG + 8, B[1] + o.td[1] * DEG - 8], [B[0] + o.td[0] * DEG + 8, B[1] + o.td[1] * DEG + 8], [B[0] + o.td[0] * DEG - 8, B[1] + o.td[1] * DEG + 8]]) : '');
-  return { id: o.id, art, texts: o.tll && !o.td ? [{ t: o.tll, at: r(B[0] + 8, B[1] + 90), anchor: 'start' as const }] : [], keepHeading: true };
+  const marks = [
+    mark('line', x, 11, top - 8, 424), mark('solution', x, 11, y - 11, y + 11), mark('puac', FPM_AT[0] + 25, 11, fpmY + 36, fpmY + 56),
+    ...(o.td ? [around('td', [B[0] + o.td[0] * DEG, B[1] + o.td[1] * DEG], 19)] : o.tll ? [mark('tll', B[0] + 5, 20, B[1] + 4, B[1] + 94)] : []),
+  ];
+  return { id: o.id, art, marks, texts: o.tll && !o.td ? [{ t: o.tll, at: r(B[0] + 8, B[1] + 90), anchor: 'start' as const }] : [], keepHeading: true };
 }
 export const CCRP_CUES = [
   ccrpCue({ id: 'ccrp-off', sl: 2.4, ttr: 40, tll: '20' }),
@@ -383,7 +390,8 @@ export function ccipCue(o: CcipCue) {
     (o.tdc ? rel([[x - 8, 410], [x + 8, 410]], false) : ringAt([x, pipY], 6, 24) + ringAt([x, pipY], 1.1, 10));
   const scene = o.target === undefined ? undefined
     : `<path d="${rel([[x - 9, y0 + o.target - 4], [x + 9, y0 + o.target - 4], [x + 9, y0 + o.target + 4], [x - 9, y0 + o.target + 4]])}" fill="#2a303b" stroke="none"/>`;
-  return { id: o.id, art, texts: [], keepHeading: true, ...(scene ? { scene } : {}) };
+  const marks = [mark('bfl', x, 6, y0 + 8, o.tdc ? 424 : pipY - 7), mark('tdc', x, 10, 404, 416), mark('puac', x + 25, 11, y0 + 36, y0 + 56)];
+  return { id: o.id, art, marks, texts: [], keepHeading: true, ...(scene ? { scene } : {}) };
 }
 export const CCIP_CUES = [
   ccipCue({ id: 'ccip-tdc', pip: 0, tdc: true }),
@@ -405,7 +413,8 @@ export function popCue(o: PopCue) {
     (o.rp ? (([x, y]) => rel([[x, y - 9], [x + 9, y], [x, y + 9], [x - 9, y]]))(at(o.rp)) : '') +
     (o.oa ? (([x, y]) => rel([[x, y - 8], [x + 7, y + 5], [x - 7, y + 5]]))(at(o.oa)) : '') +
     (o.td ? (([x, y]) => rel([[x - 8, y - 8], [x + 8, y - 8], [x + 8, y + 8], [x - 8, y + 8]]))(at(o.td)) : '');
-  return { id: o.id, art, texts: line?.texts ?? [], keepHeading: true };
+  const marks = [...(line?.marks ?? []), ...(['rp', 'pup', 'oa'] as const).flatMap(k => o[k] ? [around(k, at(o[k]), 16)] : []), ...(o.td ? [around('td', at(o.td), 19)] : [])];
+  return { id: o.id, art, marks, texts: line?.texts ?? [], keepHeading: true };
 }
 export const POP_CUES = [
   popCue({ id: 'pop-ingress', pup: [0, 7], oa: [4, 5], sl: 1.2 }),
@@ -423,7 +432,7 @@ harmCues.pages.push(...POP_CUES);
  * the scale length (15 NM) and the bracket's ends are illustrative. `sl` is the line's offset from the marker in
  * degrees, `nm` the range, `brg` the bearing, `td` the box in degrees right of and below the boresight cross.
  */
-export interface JdamCue { id: string; sl: number; nm: number; brg: number; td?: [number, number]; /** VIS before designation: no steering line or launch zone scale (p. 645). */ undesignated?: boolean; /** What is seen through the glass beyond the ground (not symbology), as SVG. */ scene?: string }
+export interface JdamCue { id: string; sl: number; nm: number; brg: number; td?: [number, number]; /** VIS before designation: no steering line or launch zone scale (p. 645). */ undesignated?: boolean; /** What is seen through the glass beyond the ground (not symbology), as SVG. */ scene?: string; /** The WCMD release cue: a bar across the steering line above the marker (p. 652). */ releaseCue?: boolean }
 export const JDAM_DLZ = { scale: 15, min: 2, max: 4.5 };
 export function jdamCue(o: JdamCue) {
   const x = FPM_AT[0] + o.sl * DEG, top = 95, bottom = 205;
@@ -434,9 +443,18 @@ export function jdamCue(o: JdamCue) {
   const td = o.td ? box([B[0] + o.td[0] * DEG, B[1] + o.td[1] * DEG]) : '';
   const art = o.undesignated ? td : rel([[x, B[1] - 45], [x, o.td ? 430 : 415]], false) + (td || foot) +
     rel([[B[0] + 107, y(JDAM_DLZ.max)], [B[0] + 97, y(JDAM_DLZ.max)], [B[0] + 97, y(JDAM_DLZ.min)], [B[0] + 107, y(JDAM_DLZ.min)]], false) +
-    bar(97, 108, B[1] + top) + bar(97, 108, B[1] + bottom);
+    bar(97, 108, B[1] + top) + bar(97, 108, B[1] + bottom) + (o.releaseCue ? rel([[x - 8, FPM_AT[1] - 24], [x + 8, FPM_AT[1] - 24]], false) : '');
+  const marks = [
+    mark('bearing', B[0] + 120, 33, 358, 378),
+    ...(o.td ? [around('td', [B[0] + o.td[0] * DEG, B[1] + o.td[1] * DEG], 19)] : []),
+    ...(o.undesignated ? [] : [
+      mark('line', x, 11, B[1] - 45, 430), mark('dlz', B[0] + 100, 15, B[1] + top - 18, B[1] + bottom + 8),
+      ...(o.td ? [] : [mark('td', x, 20, 408, 434)]),
+    ]),
+    ...(o.releaseCue ? [mark('release', x, 13, FPM_AT[1] - 34, FPM_AT[1] - 14)] : []),
+  ];
   return {
-    id: o.id, art, ...(o.scene ? { scene: o.scene } : {}), texts: [
+    id: o.id, art, marks, ...(o.scene ? { scene: o.scene } : {}), texts: [
       ...(o.undesignated ? [] : [
         { t: String(JDAM_DLZ.scale), at: r(B[0] + 102, B[1] + top - 10), anchor: 'middle' as const },
         { t: '>', at: r(B[0] + 95, y(o.nm)), anchor: 'end' as const },
@@ -446,7 +464,7 @@ export function jdamCue(o: JdamCue) {
   };
 }
 // Carriers for the flown frames and the slewed box, which are drawn over them.
-export const JDAM_CUES = ['jdam-run', 'jdam-vis', 'jdam-slew', 'jdam-on'].map(id => jdamCue({ id, sl: 0, nm: 10, brg: 90 }));
+export const JDAM_CUES = ['jdam-run', 'jdam-vis', 'jdam-slew', 'jdam-on', 'wcmd-run'].map(id => jdamCue({ id, sl: 0, nm: 10, brg: 90 }));
 harmCues.pages.push(...JDAM_CUES);
 const MODES = ['NAV', 'CCIP', 'CCRP', 'DTOS', 'LADD', 'MAN', 'VIS', 'PRE', 'BORE', 'STRF', 'HARM', 'HTS', 'AAM', 'MSL', 'DGFT', 'MRM', 'SRM', 'HOB', 'EEGS', 'JETT', 'VRPCRP', 'VIPCRP'];
 const num = (id: string, name: string, unit: string, rest: number, range: [number, number, number], description: string) =>

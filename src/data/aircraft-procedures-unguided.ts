@@ -1,15 +1,13 @@
 // F-16C unguided bomb deliveries: CCIP, CCRP, the offset (VRP) pop-up and the loft (toss). The HUD and SMS pictures are drawn by the shared panels; the cues are in cockpit/f16c/hud.ts.
 import type { AircraftProcedure } from './aircraft-procedures';
 import { hadSpot } from './cockpit/f16c/mfd-had';
-import { hudSpotRef } from './cockpit/f16c/hud';
 
 const G = 'Eagle Dynamics pp.';
 const L = (x0: number, y0: number, x1: number, y1: number) => 'left-mfd.display' + hadSpot(x0, y0, x1, y1);
-const HC = (x0: number, y0: number, x1: number, y1: number) => 'hud.harm-cues' + hudSpotRef(x0, y0, x1, y1);
-const SL = HC(626, 56, 648, 424), CUE = HC(626, 56, 648, 78);
-const SLP = HC(572, 56, 606, 424);
-const RP_LOOK = HC(595, 170, 627, 202), PUP_LOOK = HC(597, 156, 629, 188), OA_LOOK = HC(620, 148, 652, 180), PUP_RP = HC(600, 193, 632, 225), OA_RP = HC(636, 157, 668, 189);
-const BFL = HC(569, 160, 581, 400), PUAC = HC(587, 185, 613, 205), TDC = HC(565, 404, 585, 416), TDB = HC(618, 258, 656, 294);
+const SL = 'hud.cue-line', CUE = 'hud.cue-solution';
+const SLP = 'hud.cue-line';
+const RP_LOOK = 'hud.cue-rp', PUP_LOOK = 'hud.cue-pup', OA_LOOK = 'hud.cue-oa', PUP_RP = 'hud.cue-pup', OA_RP = 'hud.cue-oa';
+const BFL = 'hud.cue-bfl', PUAC = 'hud.cue-puac', TDC = 'hud.cue-tdc', TDB = 'hud.cue-td';
 const WEAPON = L(500, 170, 556, 198), PROFILE = L(500, 240, 556, 276), FUZE = L(108, 320, 166, 350), SGL = L(500, 320, 556, 350), RS = L(500, 398, 556, 430), RP = L(500, 476, 556, 508);
 const APPLICABILITY = 'DCS F-16C Block 50 (circa 2007) carrying two unguided bombs on stations 3 and 7; official guide edition 16 August 2026. In-simulator verification pending.';
 const SIM = 'The panels beside the steps are a teaching simulation, not connected to DCS: the terrain, ranges, speeds and angles are illustrative, and the HUD picture holds still while you read each step except in the playbacks.';
@@ -44,7 +42,7 @@ const ccrpMode = {
   do: { control: 'stick.msl-step', to: 'in' }, confirm: 'CCRP, steering line on the HUD',
 };
 
-const masterArm = (arm: string) => ({
+export const masterArm = (arm: string) => ({
   id: 'master-arm', section: 'Arm', title: 'Master arm to ARM', control: 'MISC panel, MASTER ARM',
   action: 'On the MISC panel (instrument panel, upper left), set the MASTER ARM switch up to ARM.',
   expect: 'The [HUD](term:hud) shows {{ARM|0}} and the [SMS](term:sms) page {{RDY|1}}: a weapon can now be released.',
@@ -318,7 +316,7 @@ const toss: AircraftProcedure = {
       action: 'Stay low, at about 200 ft above the ground, and fly the marker toward the {{steering line|0}}. Watch the {{reference point diamond|1}} and the pull-up point circle on the HUD.',
       expect: 'The jet is steered toward the target, 4, which is out of sight beyond the ridge. The diamond is the reference point, which slides off the bottom of the glass as you pass it; the circle marks where the pull-up starts.',
       caution: 'When the target has not been seen, toss relies on accurate information about where it is and what is around it.',
-      evidence: G + ' 288, 346', hints: [SLP, HC(562, 230, 594, 262)], panels: ['hud'], confirm: 'Steering line, diamond and circle' },
+      evidence: G + ' 288, 346', hints: [SLP, 'hud.cue-rp'], panels: ['hud'], confirm: 'Steering line, diamond and circle' },
     { id: 'steer', section: 'Run in', title: 'Keep the marker on the line to the pull-up point', control: 'Stick',
       action: 'Stay low and bank gently right to bring the flight path marker onto the steering line, level the wings, and keep it there as you close on the pull-up point.',
       expect: 'The line closes onto the marker and stays through it. The circle slides down the HUD as you close, and over the pull-up point it is drawn on the bottom edge of the HUD symbology with a cross over it.',
