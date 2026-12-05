@@ -35,7 +35,7 @@ Terrain, targets, speeds, altitudes and ranges; the CBU-87's 1,500 ft height of 
 - The CBU-87's canister opening and bomblets are not drawn: they are behind and below the jet during the pull away.
 - The CBU-105's fall and attack are not drawn.
 - Pairs release and VIS are not flown.
-- The truck column and yard are the unguided bombs' scenery; its trucks stand for the vehicle column.
+- The truck column and yard are the unguided bombs' scenery; its trucks stand for the vehicle column, and the pipper ends at its far end, not its middle.
 
 ## Verification
 No DCS build was available: in-simulator verification pending.
