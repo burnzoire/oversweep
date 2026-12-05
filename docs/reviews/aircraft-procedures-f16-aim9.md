@@ -28,6 +28,8 @@ Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): pp. 558
 - Selecting AIM-9 with OSB 7 in missile override steps straight from AIM-120B to the AIM-9 variant aboard.
 - A long TMS forward in multi-target track slews to the circled aircraft with no prior list step.
 - The pod is already in A-A mode when the exercise starts.
+- A radar target of interest takes the seeker ahead of the pod unless the pod is in A-A mode, point track and SOI (p. 571); the p. 584 engagement does not mention the exception.
+- SLAVE/BORE is on OSB 19 (pp. 580, 582, 586, 603); pp. 571 and 592 say OSB 18.
 - The training laser shows T in the HUD.
 - The seeker diamond in dogfight SLAVE with nothing tracked sits at the boresight in the visor.
 - The AIM-9X caged diamond is doubled and the uncaged one single and large.
@@ -35,4 +37,5 @@ Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): pp. 558
 ## Checks
 - `tests/procedure-moves.test.mjs` (every move exists on its panel), plus the procedures, cockpit and menu tests.
 - Every step of all four walked in the running page; panel pages checked by eye.
-- Not checked in the sim. No independent review yet.
+- Not checked in the sim.
+- Aviation SME agent review of 28ac0b27: blocked on three findings (AIM-9X off-boresight tone, pod-cue priority wording, missile RDY while warm) plus minor ones. Addressed afterwards; not re-reviewed.

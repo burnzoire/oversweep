@@ -116,7 +116,7 @@ const visual: AircraftProcedure = {
   steps: [
     {
       id: 'braa', section: 'Before the merge', title: 'Take the call', control: 'Radio', action: '“Viper 1-1, single [HOSTILE](term:hostile) Fulcrum, your nose, 8 miles.”',
-      expect: 'A MiG-29’s wingspan is about 37 ft. There is time to tell the gun sight.', evidence: G + ' 568', panels: ['icp', 'ded'], confirm: 'Copy',
+      expect: 'Take the Fulcrum’s wingspan as 37 ft. There is time to tell the gun sight.', evidence: G + ' 568', panels: ['icp', 'ded'], confirm: 'Copy',
     },
     {
       id: 'list', section: 'Set the wingspan', title: 'Open the LIST page', control: 'ICP, LIST', action: 'Press LIST on the [ICP](term:icp).',

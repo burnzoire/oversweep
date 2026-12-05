@@ -61,16 +61,16 @@ interface SmsSrm {
   gun?: number;
 }
 function srm(id: string, s: SmsSrm): Page {
-  const dgft = s.mode === 'DGFT', sel = s.left[0];
+  const dgft = s.mode === 'DGFT', sel = s.left[0], missileRdy = s.rdy && s.cool !== 'WARM';
   const st = (k: '2' | '8') => (s.left.includes(k) ? [w(k, X[k], 471.5, undefined, k === sel)] : []);
   return {
     id, words: [
       w(s.mode, 185.5, 117), ...(dgft ? [w('EEGS', 258, 117)] : []), ...(s.type === 'A-9LM' ? [w('SPOT', 331, 117)] : []), w('INV', 406, 117),
       ...(dgft ? [w('SCOR', 111, 178, 'start'), w('OFF', 111, 196, 'start'), ...(s.rdy ? [w('RDY', 391, 187)] : []), w(`${s.gun ?? 51}GUN`, 551, 187, 'end')] : []),
-      ...(s.los ? [w(s.los, 112, 257, 'start')] : []), ...(s.rdy ? [w('RDY', dgft ? 391 : 373.5, 257)] : []), w(`${s.left.length}${s.type}`, 551, 257, 'end'),
+      ...(s.los ? [w(s.los, 112, 257, 'start')] : []), ...(missileRdy ? [w('RDY', dgft ? 391 : 373.5, 257)] : []), w(`${s.left.length}${s.type}`, 551, 257, 'end'),
       ...(s.cool ? [w(s.cool, 551, 330, 'end', dgft && s.cool === 'COOL')] : []),
       w('M', X[1], 471.5), ...st('2'), w('M', X[3], 471.5), w('M', X[7], 471.5), ...st('8'), w('M', X[9], 471.5),
-      ...(s.rdy ? [w('RDY', 332, 511)] : []),
+      ...(missileRdy ? [w('RDY', 332, 511)] : []),
       w('SWAP', 186.5, 538.5), w('SMS', 259.5, 538.5, undefined, true), w('S-J', 478, 538.5),
     ],
   };
@@ -82,9 +82,9 @@ const X9 = { mode: 'DGFT', type: 'A-9X', los: 'BORE', cool: 'COOL', rdy: true, l
 const D9 = { ...LM, mode: 'DGFT', cool: 'WARM' } satisfies SmsSrm;
 const SRM_STATES: Record<string, [SmsSrm, string]> = {
   'sms9d': [{ ...D9, rdy: false }, 'dogfight, gun and 2 AIM-9LM, MASTER ARM off'],
-  'sms9d-rdy': [D9, 'dogfight, gun and 2 AIM-9LM, ready, 510 rounds'],
+  'sms9d-rdy': [D9, 'dogfight, gun ready with 510 rounds, 2 AIM-9LM warm'],
   'sms9d-cool': [{ ...D9, cool: 'COOL' }, 'dogfight, gun and 2 AIM-9LM, ready and cooled'],
-  'sms9d-fired': [{ ...D9, gun: 41 }, 'dogfight, gun and 2 AIM-9LM, 410 rounds left'],
+  'sms9d-fired': [{ ...D9, gun: 41 }, 'dogfight, gun ready with 410 rounds left, 2 AIM-9LM warm'],
   'sms9-warm': [{ ...LM, cool: 'WARM', rdy: false }, 'missile override, 2 AIM-9LM, SLAVE, warm'],
   'sms9-cool': [{ ...LM, rdy: false }, 'missile override, 2 AIM-9LM, SLAVE, cooling'],
   'sms9-rdy': [LM, 'missile override, 2 AIM-9LM, SLAVE, ready'],

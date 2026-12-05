@@ -65,11 +65,11 @@ const cursor = (set: 'sw' | 'swp', expect: string): Step => ({
 });
 const uncage = (id: string, expect: string, evidence: string, panels: string[], hints: string[]): Step => ({
   id, section: 'Shoot', title: 'Uncage the seeker', control: 'MAN RNG/UNCAGE knob, press', action: 'Press the {{MAN RNG/UNCAGE knob|0}} on the throttle.',
-  expect, caution: 'An uncaged seeker follows whatever is hottest in its view: an aircraft, a flare or the sun. Be sure it has the bandit, and no friendly, before you fire. Pressing again cages it.',
+  expect, caution: 'An uncaged seeker may follow another heat source in its view: another aircraft, a flare or the sun. Be sure it has the bandit, and no friendly, before you fire. Pressing again cages it.',
   evidence, hints: ['throttle.uncage', ...hints], panels: ['throttle:man-rng', ...panels], do: { control: 'throttle.uncage', to: 'in' }, confirm: 'Seeker tracking',
 });
-const fire = (expect: string, evidence: string, panels: string[], hints: string[]): Step => ({
-  id: 'shoot', section: 'Shoot', title: 'Fire', control: 'Weapon release button', action: 'With a steady high tone, press and hold the {{weapon release button|0}} until the missile leaves the rail.',
+const fire = (expect: string, evidence: string, panels: string[], hints: string[], tone = 'a steady high tone'): Step => ({
+  id: 'shoot', section: 'Shoot', title: 'Fire', control: 'Weapon release button', action: `With ${tone}, press and hold the {{weapon release button|0}} until the missile leaves the rail.`,
   expect: '“Viper 1-1, [FOX](term:fox) 2.” ' + expect, evidence, hints: ['stick.weapon-release', ...hints],
   panels: ['stick:weapon-release', ...panels], do: { control: 'stick.weapon-release', to: 'in', hold: 1000 }, confirm: 'Fox 2',
 });
@@ -86,8 +86,8 @@ const radarCued: AircraftProcedure = {
   description: 'Illustrated DCS F-16C radar-cued AIM-9 shot: missile override, AIM-9 selected and cooled, a radar track, the seeker slaved to it, the launch zone, uncage and fire.',
   complete: 'Missile away, guiding itself',
   summary: [
-    'In SLAVE the seeker looks where the radar’s target is, even outside the HUD.',
-    'Judge the shot on the missile scale: inside RMAX2 and outside RMIN2 the bandit cannot easily escape.',
+    'In SLAVE the seeker looks where the radar’s target is, even outside the HUD: out to 30° off the nose with an AIM-9M.',
+    'Judge the shot on the missile scale: inside RMAX2 and outside RMIN2 an intercept is likely even if the bandit manoeuvres.',
     'Uncage, check for the steady high tone, then fire. The missile needs nothing more from you.',
   ],
   sources: SRC + '; AIM-9 radar-cued engagement pp. 582–583.',
@@ -109,7 +109,7 @@ const radarCued: AircraftProcedure = {
       expect: 'Inside RMAX1 the diamond flashes and a {{time of flight|0}} appears under the scale: T11, 11 seconds if fired now. A shot here still depends on the bandit not turning away.',
       evidence: G + ' 573–574', hints: [TIME, SCALE], panels: ['hud', 'left-mfd'], confirm: 'Inside RMAX1' },
     { id: 'stt', section: 'Close', title: 'Inside RMAX2', control: 'HUD and FCR', action: 'Let the range close below 3 NM.',
-      expect: 'Below 3 NM the radar goes to [single target track](term:single-target-track) by itself. The caret is between RMAX2 and RMIN2, the manoeuvre zone, and the {{reticle|0}} flashes: a turning bandit should not escape this shot. The tone has risen: the {{seeker|1}} sees its heat.',
+      expect: 'Below 3 NM the radar goes to [single target track](term:single-target-track) by itself. The caret is between RMAX2 and RMIN2, the manoeuvre zone, and the {{reticle|0}} flashes: an intercept is likely even against a turning bandit. The tone has risen: the {{seeker|1}} sees its heat.',
       evidence: G + ' 574, 578, 582–583', hints: [RETICLE, HC(srmAt(0, 3)), F(srmTarget(L.stt))], panels: ['hud', 'left-mfd'], confirm: 'In the manoeuvre zone' },
     uncage('uncage', 'The {{diamond|1}} grows large and stays on the bandit, with a steady high tone: the seeker is now tracking on its own.', G + ' 573, 578, 583', ['hud'], [HC(srmAt(0, 3))]),
     fire('The missile guides itself. The SMS steps to {{1A-9LM|1}} on station 8, and the {{timer|2}} under the scale counts down to impact. You are free to manoeuvre.', G + ' 574, 581, 583', ['right-mfd', 'hud', 'left-mfd'], [TYPE('right'), TIME]),
@@ -127,7 +127,7 @@ const podCued: AircraftProcedure = {
   description: 'Illustrated DCS F-16C targeting-pod-cued AIM-9 shot: missile override, AIM-9 cooled in SLAVE, the pod’s multi-target and point track, laser ranging, uncage and fire.',
   complete: 'Missile away without a radar track',
   summary: [
-    'The seeker follows the pod only while the pod is the SOI, in point track, in A-A mode, with no radar target of interest.',
+    'A radar target of interest takes the seeker ahead of the targeting pod, unless the pod is in A-A mode, in point track and is the SOI.',
     'With no radar track there is no launch zone: range with the laser and judge the shot yourself.',
     'This is a way to stay quiet at longer range. In a close fight, use dogfight mode with radar or helmet cueing.',
   ],
@@ -150,10 +150,10 @@ const podCued: AircraftProcedure = {
       evidence: G + ' 520, 571, 574, 585', hints: ['stick.tms-ud', HC(srmAt(8, 3))], panels: ['stick:tms', 'right-mfd', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Dotted box' },
     { id: 'laser', section: 'Range it', title: 'Arm the laser', control: 'LASER ARM switch', action: 'Set the {{LASER ARM switch|0}} to LASER ARM.',
       expect: 'In air-to-air the laser only ranges, in its eye-safe training mode: {{T|1}} shows on the pod’s page. It can take 8 seconds to be ready.',
-      caution: 'A bandit with a laser warning receiver will know. Leave the laser off if surprise matters more than the range.',
+      caution: 'Firing the laser may reveal you to a bandit with a laser warning receiver. Leave it off if surprise matters more than the range.',
       evidence: G + ' 521, 585', hints: ['misc.laser-arm', 'right-mfd.display' + fcrBox(325, 500, 360, 522)], panels: ['misc', 'right-mfd', 'hud'], do: { control: 'misc.laser-arm', to: 'arm' }, confirm: 'Laser ready' },
     { id: 'range', section: 'Range it', title: 'Fire the laser', control: 'Trigger, first detent', action: 'Squeeze the {{trigger|0}} to its first detent and hold it.',
-      expect: 'The pod reads {{L6.0|1}} and the HUD {{L 006.0|2}}: 6 NM, measured. There is no missile scale: that needs a radar track.',
+      expect: 'The pod reads {{L6.0|1}} and the HUD {{L006.0|2}}: 6 NM, measured. There is no missile scale: that needs a radar track.',
       evidence: G + ' 521, 574, 585', hints: ['stick.trigger', 'right-mfd.display' + fcrBox(150, 502, 215, 522), RANGE], panels: ['stick:trigger', 'right-mfd', 'hud'], do: { control: 'stick.trigger', to: 'first', hold: 1000 }, confirm: '6 miles' },
     { id: 'close', section: 'Shoot', title: 'Close on it', control: 'Flight controls', action: 'Turn a little right to keep the box near the nose, and close, ranging again as you go.',
       expect: 'At {{3.0 NM|0}}, hot and closing fast, this scenario calls it a good shot. In the jet the judgement is yours: aspect, closure and height all change the real launch zone.',
@@ -197,9 +197,9 @@ const helmet: AircraftProcedure = {
     { id: 'look', section: 'Shoot', title: 'Look at the bandit', control: 'Your head', action: 'Look right, over the canopy rail, and find the bandit.',
       expect: 'The {{bandit|0}} is near the cross. The symbology came with your eyes; the HUD behind you shows no seeker.', evidence: G + ' 576, 586', hints: [VIEW(348, 176, 396, 216)], panels: ['hmcs-view', 'hud'], confirm: 'Bandit in sight' },
     { id: 'aim', section: 'Shoot', title: 'Cross on the bandit', control: 'Your head', action: 'Move your head until the aiming cross and diamond are on the bandit, and hold them there.',
-      expect: 'The tone changes from static to a chirping growl, then a low, scratchy tone: the seeker can track {{what is under it|0}}. Check that it is the bandit and that no friendly is near.', evidence: G + ' 578, 586–587', hints: [VIEW(256, 205, 312, 261)], panels: ['hmcs-view'], confirm: 'Good tone' },
-    uncage('uncage', 'The {{diamond|1}} grows large and stays on the bandit as your head moves, with a steady high, scratchy tone.', G + ' 573, 578, 587', ['hmcs-view'], [VIEW(290, 194, 346, 250)]),
-    fire('The AIM-9X turns off the rail toward the bandit. The SMS steps to {{1A-9X|1}} on station 8. Keep fighting: it needs nothing from you.', G + ' 581, 587', ['right-mfd', 'hmcs-view'], [TYPE('right')]),
+      expect: 'A quick rising three-note tone marks the seeker passing 30° off the nose: high off-boresight. The static changes to a chirping growl, then a steady low, scratchy tone: the seeker can track {{what is under it|0}}. Check that it is the bandit and that no friendly is near.', evidence: G + ' 578, 586–587', hints: [VIEW(256, 205, 312, 261)], panels: ['hmcs-view'], confirm: 'Good tone' },
+    uncage('uncage', 'The {{diamond|1}} grows large and stays on the bandit as your head moves. The scratchy tone alternates between high and low: the high off-boresight track tone, because the bandit is more than 30° off the nose. Inside 30° it would be steady and high.', G + ' 573, 578, 587', ['hmcs-view'], [VIEW(290, 194, 346, 250)]),
+    fire('The AIM-9X turns off the rail toward the bandit. The SMS steps to {{1A-9X|1}} on station 8. Keep fighting: it needs nothing from you.', G + ' 581, 587', ['right-mfd', 'hmcs-view'], [TYPE('right')], 'the alternating high and low tone'),
   ],
 };
 
@@ -236,7 +236,7 @@ const uncued: AircraftProcedure = {
       evidence: G + ' 574, 578, 589', hints: [RETICLE, TIME], panels: ['hud', 'left-mfd'], confirm: 'Rising growl' },
     { id: 'close', section: 'Shoot', title: 'Close to the manoeuvre zone', control: 'Flight controls', action: 'Keep it on the diamond and close.',
       expect: 'At 1.5 NM the caret is between RMAX2 and RMIN2 and the {{reticle|0}} flashes.', evidence: G + ' 572, 574, 589', hints: [RETICLE, SCALE, F(srmTarget(P.close))], panels: ['hud', 'left-mfd'], confirm: 'In the manoeuvre zone' },
-    uncage('uncage', 'The {{diamond|1}} grows large: the seeker may now move off the boresight to follow the bandit, with a steady high tone.', G + ' 573, 578, 589', ['hud'], [HC(srmAt(0, 3.4))]),
+    uncage('uncage', 'The {{diamond|1}} grows large but stays fixed in the middle of the reticle. The seeker may now follow the bandit off the boresight, though the symbol does not show it. The tone is steady and high.', G + ' 573, 578, 589', ['hud'], [HC(srmAt(0, 3.4))]),
     fire('The SMS steps to {{1A-9NP|1}} on station 8 and the {{timer|2}} counts down to impact.', G + ' 574, 581, 589', ['right-mfd', 'hud'], [TYPE('right'), TIME]),
   ],
 };

@@ -493,17 +493,21 @@ const targetOf = (m: GunMoment): [number, number] => (Array.isArray(m.at) ? [B[0
 const polar = ([x, y]: [number, number], R: number, deg: number): [number, number] => [x + R * Math.sin(deg * RAD), y - R * Math.cos(deg * RAD)];
 const arcPath = (c: [number, number], R: number, a0: number, a1: number) =>
   rel(Array.from({ length: 25 }, (_, i) => polar(c, R, a0 + ((a1 - a0) * i) / 24)), false);
-/** The bandit seen through the glass from behind, its wings across the funnel. */
+/** How far the bandit's back is turned to the eye as it pulls round the turn, and its aspect before the radar gives one. */
+const BANDIT_TILT = 0.6, UNLOCKED_ASPECT = -35;
+/**
+ * The bandit seen through the glass from behind. Its wingtips are put on a line square across the funnel, as long as its
+ * wingspan looks at that range, whatever its aspect does to the rest of it.
+ */
 function gunTarget(m: GunMoment) {
-  const p = targetOf(m), s = halfSpanPx(m.ft);
-  const u = Array.isArray(m.at) ? FUNNEL_END / 2 : m.at.u, { t, across } = funnelAt(m, u);
-  const q = (x: number, y: number) => along(along(p, across, x * s), t, -y * s * 1.5);
-  const shape = (pts: [number, number][]) => rel(pts.map(([x, y]) => q(x, y)));
-  const d = shape([[-1, -0.04], [-0.12, 0.14], [0.12, 0.14], [1, -0.04], [0.12, -0.1], [-0.12, -0.1]]) +
-    shape([[-0.14, 0.05], [0, 0.34], [0.14, 0.05], [0.1, -0.2], [-0.1, -0.2]]) +
-    shape([[-0.3, 0.52], [-0.17, 0.05], [-0.1, 0.05]]) + shape([[0.3, 0.52], [0.17, 0.05], [0.1, 0.05]]) +
-    shape([[-0.45, -0.16], [0.45, -0.16], [0.1, -0.04], [-0.1, -0.04]]);
-  return `<path d="${d}" fill="#11141a" stroke="#11141a" stroke-width="0.45" stroke-linejoin="round"/>`;
+  const [x, y] = targetOf(m), span = 2 * halfSpanPx(m.ft);
+  const u = Array.isArray(m.at) ? FUNNEL_END / 2 : m.at.u, { t } = funnelAt(m, u);
+  const yaw = -(m.lock?.aspect ?? UNLOCKED_ASPECT) * RAD, tilt = BANDIT_TILT;
+  const wing = [Math.cos(yaw), Math.sin(yaw) * Math.sin(tilt)];
+  const foreshortened = Math.hypot(wing[0], wing[1]), slope = Math.atan2(wing[1], wing[0]);
+  const side = 2.4 * (span / foreshortened);
+  const pose = { span: mm(span / foreshortened), yaw: +yaw.toFixed(3), tilt, roll: +(Math.atan2(t[0], t[1]) - slope).toFixed(3) };
+  return worldSlot({ k: 'bandit', pose }, [rx(x - side / 2), ry(y - side / 2), mm(side), mm(side)]);
 }
 export function gunCue(id: string, m: GunMoment) {
   const texts: { t: string; at: [number, number]; anchor?: 'start' | 'middle' | 'end' }[] = [];

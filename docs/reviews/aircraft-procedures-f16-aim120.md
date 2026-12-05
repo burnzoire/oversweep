@@ -13,7 +13,8 @@ Two guided exercises on the shared cockpit panels, each starting from an AWACS B
 - `aim120-multi-scene.ts` works every time, pole and steering value out of relative motion: contacts fly straight, the jet turns at 6 deg/s onto each collision course, fires inside RPI, then holds the leftmost target 50 deg left. Launch zone and missile speed are the single-target shot's illustration.
 - Illustrative, to check in the sim: the jet's turn rate, the time between shots, the third contact's position, the radar's step between 80 and 40 NM during the engagement, and that the launch zone stays fixed.
 - Checked: `tests/aim120-multi-scene.test.mjs`; every step of both walked in the running page (the only console error is the dev server's missing favicon).
-- Not checked in the sim. No independent review yet.
+- Not checked in the sim.
+- Aviation SME agent review of 28ac0b27: one minor finding for these two lessons (collision closure is 943 kt), addressed; not re-reviewed.
 
 ## New cockpit parts
 - **SMS A-A page** (`mfd-sms-aa.ts`): traced from the p. 599 figure (660 x 660 px, same MFD as p. 122): AAM/MSL, INV, SLAVE/BORE, RDY, nA120B, stations 1, M, 3 / 7, M, 9 with the selected one inverse, the lower RDY, and the format row.

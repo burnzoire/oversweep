@@ -15,7 +15,14 @@ export type WorldSpec =
   | { k: 'depot'; jet: P3; aim: P3; fov: number; sensor: Sensor; aftermath: Aftermath; since: number; /** The pod's digital zoom: the video enlarged this many times without more detail. */ digital?: number }
   | { k: 'air'; fov: number; range: number; at: [number, number]; sensor: Sensor }
   | { k: 'still'; id: StillId }
-  | { k: 'bandit' };
+  | { k: 'bandit'; pose?: BanditPose };
+
+/**
+ * A bandit seen from behind: `yaw` its nose swung left of straight away, `tilt` how far its back is turned to the eye,
+ * `roll` its turn on the glass (counter-clockwise), all in radians; `span` the length its wingtip line covers, in the
+ * drawing's units.
+ */
+export interface BanditPose { span: number; yaw: number; tilt: number; roll: number }
 
 export type StillId =
   | 'mav-tv-wide' | 'mav-tv-bore' | 'mav-tv-narrow'

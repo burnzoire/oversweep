@@ -36,7 +36,7 @@ export interface SrmMoment {
 }
 
 const lm = (az: number, nm: number, hdg: number, scale: 10 | 20, track: 'SAM' | 'STT', closure: number, more: Partial<SrmView> = {}): SrmMoment =>
-  ({ az, nm, hdg, scale, track, aspect: az ? '16R' : '18', trk: '200°', kcas: '300', view: { rdy: 'RDY', nm, closure, dlz: LM_DLZ, ...more } });
+  ({ az, nm, hdg, scale, track, aspect: '18', trk: '200°', kcas: '300', view: { rdy: 'RDY', nm, closure, dlz: LM_DLZ, ...more } });
 /** The radar-cued shot: a bandit 20° right, 12 NM, hot, at your height. */
 export const FCR_SHOT = {
   bugged: lm(20, 11, 360, 20, 'SAM', 900),

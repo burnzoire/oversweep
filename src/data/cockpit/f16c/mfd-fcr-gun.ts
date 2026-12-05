@@ -20,6 +20,8 @@ function acm(id: string, soi: boolean): Page {
   };
 }
 const TRACK_AZ = 3;
+/** The bandit's bearing in the AWACS call and the radar's picture, which with the aspect gives its ground track. */
+const BEARING = 93;
 const nmOf = (ft: number) => ft / 6076.1;
 function track(id: string, ft: number, closure: number, aspect: number): Page {
   const base = acm(id, true), at = scope(TRACK_AZ, nmOf(ft), 10), b = bugged(at, false), p = fromStpt(TRACK_AZ, nmOf(ft));
@@ -28,7 +30,7 @@ function track(id: string, ft: number, closure: number, aspect: number): Page {
     marks: (base.marks ?? '') + b.marks, fills: (base.fills ?? '') + b.fills,
     words: [
       ...base.words,
-      w(`${Math.round(Math.abs(aspect) / 10)}${aspect < 0 ? 'L' : 'R'}`, 128, 136.5, 'start'), w('090°', 186, 136.5, 'start'), w('380', 405, 136.5), w(`+${closure}K`, 513.5, 136.5, 'end'),
+      w(`${Math.round(Math.abs(aspect) / 10)}${aspect < 0 ? 'L' : 'R'}`, 128, 136.5, 'start'), w(`${pad(BEARING + aspect, 3)}°`, 186, 136.5, 'start'), w('380', 405, 136.5), w(`+${closure}K`, 513.5, 136.5, 'end'),
       w('15', at[0], at[1] - 24), w(pad(p.brg, 3), 112.5, 440, 'start'), w(pad(p.nm, 2), 151, 440, 'start'),
     ],
   };

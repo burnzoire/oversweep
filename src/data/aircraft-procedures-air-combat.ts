@@ -39,7 +39,7 @@ const setup: AircraftProcedure = {
   description: 'Illustrated DCS F-16C air combat setup: fence check, the A-A master mode, missile override and dogfight on the DOG FIGHT switch, and back.',
   complete: 'Ready to fight',
   summary: [
-    'Do the fence check before the fight: emissions, master arm, missile audio, radar and the stores page in each mode.',
+    'Do the fence check before the fight. Its air-to-air items are emissions, master arm, missile audio, radar and the stores page in each mode; the full check covers more.',
     'DOG FIGHT inboard gives missiles only, for beyond visual range; outboard gives missiles and gun, for a turning fight.',
     'Each mode remembers its own missile type. Either switch position overrides the master mode until it is centred.',
     'Carrying tanks or air-to-ground stores into a turning fight? S-J on the stores page jettisons them selectively; EMER STORES JETTISON, held for a second, drops them all.',
