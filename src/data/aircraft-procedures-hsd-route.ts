@@ -16,7 +16,7 @@ export const hsdRouteProcedure: AircraftProcedure = {
   addedAt: '2026-12-04T05:00:00Z',
   title: 'F-16C — HSD and route management',
   objective: 'Read the route on the HSD, change its range scale, format and route view, step to the next steerpoint, and check the picture against the EHSI.',
-  applicability: 'DCS F-16C Block 50 (circa 2007); official guide edition 16 August 2026. In-simulator verification pending.',
+  applicability: 'DCS F-16C Block 50 (circa 2007). In-simulator verification pending.',
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'hsd-route',
