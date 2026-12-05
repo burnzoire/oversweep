@@ -119,7 +119,7 @@ const weapons = group('f16c-weapons', 'Weapons and tactics', [
   group('weapons-air-to-air', 'Air-to-air weapons', [
     plan('Dogfight and missile override modes', ['Air combat setup']),
     plan('M61 gun', ['EEGS with radar', 'EEGS without radar']),
-    plan('AIM-9 Sidewinder', ['Radar-cued shot (SLAVE FCR)', 'Pod-cued shot (SLAVE TGP)', 'Helmet-cued shot (BORE HMCS)', 'Uncued shot (BORE)']),
+    group('weapon-aim-9', 'AIM-9 Sidewinder', [{ ...proc('aim9-radar-cued'), title: 'Radar-cued shot (SLAVE FCR)' }, { ...proc('aim9-pod-cued'), title: 'Pod-cued shot (SLAVE TGP)' }, { ...proc('aim9-helmet-cued'), title: 'Helmet-cued shot (BORE HMCS)' }, { ...proc('aim9-uncued'), title: 'Uncued shot (BORE)' }]),
     { ...group('weapon-aim-120', 'AIM-120 AMRAAM', [{ ...proc('aim120-single-target'), title: 'Single-target shot (SAM, STT)' }, { ...proc('aim120-two-targets'), title: 'Two-target shot (DT SAM)' }, { ...proc('aim120-tws'), title: 'Several-target shot (TWS)' }, { ...proc('aim120-bore', 'Visual shot (BORE)'), title: 'Visual shot (BORE)' }], `${F16C_HREF}weapons-and-tactics/air-to-air/aim-120/`, 'The active radar missile for shots beyond visual range: how it guides, its launch modes and symbols, and firing it.'), article: true },
   ], `${F16C_HREF}weapons-and-tactics/air-to-air/`, 'Missiles and the gun for fighting other aircraft.'),
   group('weapons-air-to-ground', 'Air-to-ground weapons', [

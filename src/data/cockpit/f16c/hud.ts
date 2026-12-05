@@ -7,6 +7,7 @@ import { takeoffGround } from './takeoff-ground.ts';
 import { TAKEOFF } from './takeoff-motion.ts';
 import { MOMENTS, SCENE_MOTIONS, relativeBearing, sceneFrame, sceneView, type MomentId, type SceneFrame } from './aim120-scene.ts';
 import { DT_SHOT, TWS_SHOT, look, type Moment as ShotMoment } from './aim120-multi-scene.ts';
+import { FCR_SHOT, NP_SHOT, type SrmMoment, type SrmView } from './aim9-scene.ts';
 
 /**
  * F-16C head-up display (HUD), DCS: the combiner glass between its two posts,
@@ -334,7 +335,105 @@ export const hudShotSpot = (m: ShotMoment, part: 'target' | 'asec' | 'closure' |
   return boxed(S5(100, 10), S5(215, 445));
 };
 
+/** The AIM-9's boresight: the missile reticle and the caged diamond sit 3° below the boresight cross (pp. 571-572). */
+export const SRM_BORE = { down: 3.2, r: 2 };
+export interface SrmCue {
+  id: string;
+  /** The missile reticle (not in DGFT, p. 572), with the radar target's aspect caret (degrees round from its tail). */
+  reticle?: boolean;
+  aspect?: number;
+  /** The seeker head: degrees right and down of the boresight cross; large once uncaged and tracking, doubled for the AIM-9X caged (p. 573). */
+  diamond?: { at: [number, number]; size: 'small' | 'large' | 'hob' };
+  /** The target designator box: solid for the radar's target, dotted for the pod's (p. 574). */
+  td?: [number, number];
+  dotted?: boolean;
+  /** The target locator line toward a target off the glass (degrees off the nose), double-headed once the seeker tracks it (p. 575). */
+  tll?: number;
+  tracking?: boolean;
+  view?: SrmView;
+  scale?: number;
+  scene?: string;
+}
+const srmDiamond = ([x, y]: [number, number], size: 'small' | 'large' | 'hob') => {
+  const d = (a: number) => rel([[x, y - a], [x + a, y], [x, y + a], [x - a, y]]);
+  return size === 'large' ? d(0.75 * DEG) : size === 'hob' ? d(0.45 * DEG) + d(0.25 * DEG) : d(0.3 * DEG);
+};
+export function srmCue(o: SrmCue) {
+  const texts: { t: string; at: [number, number]; anchor?: 'start' | 'middle' | 'end' }[] = [];
+  const at = ([a, d]: [number, number]): [number, number] => [B[0] + a * DEG, B[1] + d * DEG];
+  let art = '';
+  if (o.reticle) {
+    const c = at([0, SRM_BORE.down]), R = SRM_BORE.r * DEG;
+    art += ringAt(c, R, 48);
+    if (o.aspect !== undefined) {
+      const ph = o.aspect * RAD, ux = Math.sin(ph), uy = Math.cos(ph), tx = -uy, ty = ux;
+      const ap: [number, number] = [c[0] + R * ux, c[1] + R * uy], bc: [number, number] = [c[0] + (R + 6) * ux, c[1] + (R + 6) * uy];
+      art += rel([ap, [bc[0] + 3.8 * tx, bc[1] + 3.8 * ty], [bc[0] - 3.8 * tx, bc[1] - 3.8 * ty]]);
+    }
+  }
+  if (o.td) {
+    const [x, y] = at(o.td), h = 0.75 * DEG;
+    const corners: [number, number][] = [[x - h, y - h], [x + h, y - h], [x + h, y + h], [x - h, y + h]];
+    const dash = (a: [number, number], b: [number, number], k: number) =>
+      rel([0.25, 0.7].map(e => [a[0] + ((b[0] - a[0]) * (k + e)) / 4, a[1] + ((b[1] - a[1]) * (k + e)) / 4] as [number, number]), false);
+    art += o.dotted ? corners.flatMap((a, i) => [0, 1, 2, 3].map(k => dash(a, corners[(i + 1) % 4], k))).join('') : rel(corners);
+  }
+  if (o.diamond) art += srmDiamond(at(o.diamond.at), o.diamond.size);
+  if (o.tll !== undefined) {
+    const L = 91 / K, n = Math.hypot(o.tll, 3), ux = o.tll / n, uy = 3 / n, end: [number, number] = [B[0] + L * ux, B[1] + L * uy];
+    const head = (back: number) => {
+      const [x, y] = [end[0] - back * ux, end[1] - back * uy];
+      return rel([[x, y], [x - 9 * ux - 4 * uy, y - 9 * uy + 4 * ux], [x - 9 * ux + 4 * uy, y - 9 * uy - 4 * ux]]);
+    };
+    art += rel([B, end], false) + head(0) + (o.tracking ? head(9) : '');
+    texts.push({ t: `F${Math.abs(Math.round(o.tll))}`, at: r(end[0] + (o.tll < 0 ? -4 : 4), end[1] - 6), anchor: o.tll < 0 ? 'end' : 'start' });
+  }
+  const v = o.view;
+  if (v?.nm !== undefined && v.dlz && o.scale) {
+    const d = v.dlz, sy = (nm: number) => 437 - (Math.min(nm, o.scale!) / o.scale!) * 377;
+    art += rel([S5(145, sy(d.max1)), S5(145, sy(d.min1))], false) + [d.max1, d.min1].map(nm => rel([S5(145, sy(nm)), S5(176.5, sy(nm))], false)).join('');
+    art += rel([S5(145, sy(d.max2)), S5(176.5, sy(d.max2)), S5(176.5, sy(d.min2)), S5(145, sy(d.min2))]);
+    art += rel([S5(149, sy(d.aero)), S5(176, sy(d.aero) - 13), S5(176, sy(d.aero) + 13)]);
+    art += rel([S5(143, 60.5), S5(177, 60.5)], false);
+    texts.push({ t: String(o.scale), at: r(...S5(160, 31)), anchor: 'middle' });
+    texts.push({ t: `${v.closure}>`, at: r(...S5(150, sy(v.nm))), anchor: 'end' });
+    [v.tof, v.tti].forEach((t, i) => { if (t) texts.push({ t, at: r(...S5(156, 465 + 45.5 * i)), anchor: 'middle' }); });
+  }
+  return { id: o.id, art, texts, keepHeading: true, ...(o.scene ? { scene: o.scene } : {}) };
+}
+/** Hint boxes on the AIM-9 HUD. */
+export const srmSpot = (part: 'reticle' | 'tll' | 'scale' | 'time' | 'range') => {
+  const y = B[1] + SRM_BORE.down * DEG;
+  if (part === 'reticle') return hudSpotRef(B[0] - 62, y - 62, B[0] + 62, y + 62);
+  if (part === 'tll') return hudSpotRef(B[0] - 6, B[1] - 12, B[0] + 122, B[1] + 28);
+  if (part === 'scale') return hudSpotRef(...S5(100, 10), ...S5(215, 445));
+  if (part === 'time') return hudSpotRef(...S5(105, 445), ...S5(215, 535));
+  return hudSpotRef(655, 314, 745, 330);
+};
+export const srmAt = (az: number, down: number, half = 24) => hudSpotRef(B[0] + az * DEG - half, B[1] + down * DEG - half, B[0] + az * DEG + half, B[1] + down * DEG + half);
+
+const BORE_AT: [number, number] = [0, SRM_BORE.down];
+const aspectDeg = (s: string) => parseInt(s, 10) * 10 * (s.endsWith('L') ? -1 : 1);
+const fcrSrm = (id: string, m: SrmMoment, size: 'small' | 'large', seeker?: [number, number]) => srmCue({
+  id: `srm-fcr-${id}`, reticle: true, aspect: aspectDeg(m.aspect), view: m.view, scale: m.scale, td: [m.az, 3], diamond: { at: seeker ?? [m.az, 3], size },
+});
+const npSrm = (id: string, m: SrmMoment, size: 'small' | 'large' = 'small', seeker = BORE_AT) =>
+  srmCue({ id: `srm-np-${id}`, reticle: true, aspect: aspectDeg(m.aspect), view: m.view, scale: m.scale, td: [m.az, 3.4], diamond: { at: seeker, size } });
+const tgpSrm = (id: string, az: number, size: 'small' | 'large' = 'small', seeker: [number, number] = [az, 3]) =>
+  srmCue({ id: `srm-tgp-${id}`, reticle: true, td: [az, 3], dotted: true, diamond: { at: seeker, size } });
+export const SRM_CUES = [
+  srmCue({ id: 'srm-bore', reticle: true, diamond: { at: BORE_AT, size: 'small' } }),
+  srmCue({ id: 'srm-fcr-bugged', reticle: true, aspect: aspectDeg(FCR_SHOT.bugged.aspect), view: FCR_SHOT.bugged.view, scale: 20, tll: 20 }),
+  fcrSrm('turned', FCR_SHOT.turned, 'small'), fcrSrm('zone', FCR_SHOT.zone, 'small'), fcrSrm('stt', FCR_SHOT.stt, 'small'),
+  fcrSrm('uncaged', FCR_SHOT.stt, 'large'), fcrSrm('fired', FCR_SHOT.fired, 'small', BORE_AT),
+  npSrm('bugged', NP_SHOT.bugged), npSrm('aim', NP_SHOT.aim), npSrm('close', NP_SHOT.close), npSrm('uncaged', NP_SHOT.close, 'large', [0, 3.4]), npSrm('fired', NP_SHOT.fired),
+  srmCue({ id: 'srm-np-sight', reticle: true, diamond: { at: BORE_AT, size: 'small' }, scene: bandit(5, 3.4) }),
+  tgpSrm('point', 8), tgpSrm('turned', 2), tgpSrm('uncaged', 2, 'large'), tgpSrm('fired', 2, 'small', BORE_AT),
+  srmCue({ id: 'srm-dgft', diamond: { at: BORE_AT, size: 'hob' } }),
+];
+
 export const MRM_CUES = [
+  ...SRM_CUES,
   ...SHOT_CUES,
   mrmCue({ id: 'mrm-bore', view: { rdy: '' }, bore: true }),
   // The visual shot (BORE): the bandit 5° right, level with you, then on the missile diamond.
@@ -609,12 +708,12 @@ export const hud: PanelSpec = {
     word('soi', 'Sensor of interest marker', [{ id: 'off', label: '' }, { id: 'on', label: '*' }], 'off', 'An asterisk above the G readout while the HUD is the sensor of interest (p. 663 shows it). Blank when another display, such as the HAD, is the SOI.'),
     num('harm-asl', 'Azimuth steering line (position)', '°', 0, [-10, 10, 0.1], 'The azimuth steering line of the HARM launch cues: its offset from the boresight is how far you must turn to be on bearing to the target. Aligned through the flight path marker when on bearing (p. 663).'),
     word('master-arm', 'Master arm status', [{ id: 'none', label: '(blank)' }, { id: 'arm', label: 'ARM' }, { id: 'sim', label: 'SIM' }], 'arm', 'MASTER ARM switch: ARM, SIM (simulate) or blank (OFF).'),
-    word('laser', 'Laser status', [{ id: 'none', label: '(blank)' }, { id: 'l', label: 'L' }, { id: 'p', label: 'P' }], 'none', 'LASER ARM switch at ARM and the targeting pod laser ready to fire in CMBT mode: L, to the right of the master arm status (p. 511); P instead while the IR pointer is enabled (p. 516).'),
+    word('laser', 'Laser status', [{ id: 'none', label: '(blank)' }, { id: 'l', label: 'L' }, { id: 'p', label: 'P' }, { id: 't', label: 'T' }], 'none', 'LASER ARM switch at ARM and the targeting pod laser ready to fire in CMBT mode: L, to the right of the master arm status (p. 511); P instead while the IR pointer is enabled (p. 516).'),
     num('mach', 'Mach', 'M', 0.61, [0, 2.2, 0.01], 'Mach number to the hundredth.'),
     num('max-g', 'Maximum G', 'g', 5.7, [-9.9, 9.9, 0.1], 'Highest load factor of the flight; WARN RESET on the ICP resets it to 1.0.'),
     word('align', 'INS alignment cue (ALIGN)', [{ id: 'none', label: '(blank)' }, { id: 'align', label: 'ALIGN' }], 'none', 'ALIGN, in the place of the maximum G readout, while the INS alignment is usable for navigation (steady) and fully aligned (flashing); gone once the INS knob is in NAV. While it shows, the maximum G is not drawn.'),
     word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...TGP_CUES.map(c => ({ id: c.id, label: ({ mask: 'TGP mask warning: MASK TGP', tisl: 'TGP laser spot track: TISL box on the detected spot', 'ptr-fire': 'TGP IR pointer firing: flashing P' } as Record<string, string>)[c.id] })), ...CCIP_CUES.map(c => ({ id: c.id, label: `CCIP: ${c.id.slice(5)} (bomb fall line, pipper, pull-up anticipation cue)` })), ...POP_CUES.map(c => ({ id: c.id, label: `Pop-up: ${c.id.slice(4)} (pull-up point circle, offset aimpoint triangle, target designator box)` })), ...JDAM_CUES.map(c => ({ id: c.id, label: `JDAM: ${c.id.slice(5)} (steering line, launch zone scale, bearing and distance, target designator box)` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (pp. 405-406). AGM-88: the POS launch cues (pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
-    word('master-mode', 'Master mode', [...P(...MODES), { id: 'mrm4', label: '4 MRM' }, { id: 'mrm3', label: '3 MRM' }, { id: 'mrm2', label: '2 MRM' }, { id: 'mrm1', label: '1 MRM' }], 'nav', 'Master mode, air-to-air missile type or air-to-ground submode.'),
+    word('master-mode', 'Master mode', [...P(...MODES), { id: 'mrm4', label: '4 MRM' }, { id: 'mrm3', label: '3 MRM' }, { id: 'mrm2', label: '2 MRM' }, { id: 'mrm1', label: '1 MRM' }, { id: 'srm2', label: '2 SRM' }, { id: 'srm1', label: '1 SRM' }], 'nav', 'Master mode, air-to-air missile type or air-to-ground submode.'),
     num('bullseye-bearing', 'Bullseye bearing', '°', 324, [0, 359, 1], 'Ownship bearing from the bullseye, when bullseye is on and no fuel message shows.'),
     num('bullseye-range', 'Bullseye range', 'NM', 53, [0, 999, 1], 'Ownship range from the bullseye, nautical miles.'),
     num('radar-alt', 'Radar altitude', 'ft', 7040, [0, 50000, 10], 'Radar altitude to the nearest 10 ft, boxed with R; blank when the radar altimeter is in standby or not transmitting.'),

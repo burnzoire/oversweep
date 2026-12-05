@@ -259,6 +259,8 @@ export interface Tg {
   laser?: 'off' | 'armed' | 'firing'; laserMode?: 'CMBT' | 'TRNG';
   lst?: 'search' | 'detect' | 'track'; ptr?: 'on' | 'firing';
   mt?: { targets: P3[]; selected: number };
+  /** A-A mode's multi-target track (p. 520): OSB 18's MT lit or not, and the circle on the selected aircraft (glass mm about the crosshairs). */
+  airMt?: { on: boolean; at?: [number, number] };
   sp?: boolean; cz?: boolean; declutter?: boolean; mask?: 'warn' | 'masked'; pip?: boolean;
   /** A picture in place of the depot (the sky), and a laser spot (glass mm about the crosshairs). */
   picture?: (sensor: Sensor) => string; spot?: [number, number];
@@ -290,7 +292,7 @@ export function tgPage(id: string, g: Tg): Page {
   const words: Word[] = [
     w(mode, 186, 117.5), ...(stby ? [] : [w('PTR', 258, 117.5, undefined, !!g.ptr), w(fovWord, 332, 117.5)]), w('OVRD', 405, 117.5, undefined, !!g.ovrd), w('CNTL', 478, 117.5),
     ...(stby ? [] : [w(`${zoom.toFixed(1)}X`, 332.5, 144), w(polWord, 551.5, 186, 'end')]),
-    ...(stby ? [] : air ? [...stack(g.nt ?? 'NT', 547, 259.5), ...range] : [
+    ...(stby ? [] : air ? [...(g.airMt ? stackInv('MT', 117, 330.5, g.airMt.on) : []), ...stack(g.nt ?? 'NT', 547, 259.5), ...range] : [
       sm(spi.lat, 180, 140, 'start'), sm(spi.lon, 180, 153.5, 'start'), sm(spi.elv, 272.5, 170, 'end'),
       ...(g.spi === 'stpt' ? [sm('HQ', 190, 181, 'start')] : []),
       ...stackInv('LST', 117, 185, !!lst), ...(lst ? [sm('1688', 134, 185, 'start')] : []), ...stackInv('MT', 117, 330.5, !!g.mt),
@@ -309,7 +311,8 @@ export function tgPage(id: string, g: Tg): Page {
   const cross = (lst ? CROSS_FULL : trk || xr === 'proc' ? CROSS_SMALL : CROSS) + (g.ptr ? PTR_TICKS : '');
   const crossShown = stby || quiet ? '' : cross;
   const boxes = g.mt && !quiet ? g.mt.targets.map((t, i) => { const p = glassPx(podPoint(view, t)); return i === g.mt!.selected ? circleAt(p, 11) : squareAt(p, 7); }).join('') : '';
-  const marks = (g.mask === 'warn' ? '' : crossShown) + (trk === 'POINT' && !quiet ? TRACK_BOX : '') + (wide && zoom === 1 && !stby && !air ? BRACKETS : '') +
+  const airBox = g.airMt?.at ? circleAt(glassPx(g.airMt.at), 16) : '';
+  const marks = airBox + (g.mask === 'warn' ? '' : crossShown) + (trk === 'POINT' && !quiet ? TRACK_BOX : '') + (wide && zoom === 1 && !stby && !air ? BRACKETS : '') +
     (stby || air ? '' : NORTH) + (xr === 'done' ? XR_BOX : '') + boxes + (g.sai && !stby ? SAI_BOX + squareAt([SAI_AT[0] + g.sai[0] * 10, SAI_AT[1] + g.sai[1] * 10], 2) : '');
   let scene = '';
   if (!g.blank && !stby && g.mask !== 'masked' && lst !== 'search' && lst !== 'detect') {
@@ -385,6 +388,19 @@ export const tgD: Page[] = [
   tgPage('tg-aa', { view: V.slave, soi: true, spi: 'target', range: 'E6.0', nm: 6, mode: 'A-A', picture: sensor => skyScene({ fov: FOV.wide, range: 6, at: [8, -6], sensor }), sai: [0.1, -0.5] }),
   tgPage('tg-aa-point', { view: V.slave, soi: true, spi: 'target', range: 'T6.0', nm: 6, mode: 'A-A', trackMode: 'POINT', picture: sensor => skyScene({ fov: FOV.wide, range: 6, sensor }), sai: [0.1, -0.5] }),
   tgPage('tg-aa-narrow', { view: { ...V.slave, fov: FOV.narrow }, soi: true, spi: 'target', range: 'T6.0', nm: 6, mode: 'A-A', trackMode: 'POINT', picture: sensor => skyScene({ fov: FOV.narrow, range: 6, sensor }), sai: [0.1, -0.5] }),
+  ...([
+    ['tg-aa-off', { soi: false, airMt: { on: false }, at: [8, -6] }],
+    ['tg-aa-soi', { airMt: { on: false }, at: [8, -6] }],
+    ['tg-aa-mt', { airMt: { on: true, at: [8, -6] }, at: [8, -6] }],
+    ['tg-aa-mt-on', { airMt: { on: true, at: [0, 0] }, at: [0, 0] }],
+    ['tg-aa-trk', { airMt: { on: false }, trackMode: 'POINT', range: 'T6.0' }],
+    ['tg-aa-arm', { airMt: { on: false }, trackMode: 'POINT', range: 'T6.0', laser: 'armed' }],
+    ['tg-aa-lase', { airMt: { on: false }, trackMode: 'POINT', range: 'L6.0', laser: 'firing' }],
+    ['tg-aa-close', { airMt: { on: false }, trackMode: 'POINT', range: 'L3.0', laser: 'firing', nm: 3 }],
+  ] as [string, Partial<Tg> & { at?: [number, number] }][]).map(([id, { at, ...over }]) => tgPage(id, {
+    view: V.slave, soi: true, spi: 'target', range: 'E6.0', nm: 6, mode: 'A-A', laserMode: 'TRNG', sai: [0.1, -0.5], ...over,
+    picture: sensor => skyScene({ fov: FOV.wide, range: over.nm ?? 6, at, sensor }),
+  })),
   tgPage('tg-mt-on', TK(V.nearWide, { trackMode: 'AREA', range: 'T7.2', nm: 7.2, mt: { targets: [], selected: 0 } })),
   tgPage('tg-mt-1', TK(V.nearNarrow, { range: 'T7.2', nm: 7.2, mt: { targets: [YARD[0]], selected: 0 } })),
   tgPage('tg-mt-3', TK(V.nearNarrow, { range: 'T7.2', nm: 7.2, mt: { targets: YARD, selected: 1 } })),
@@ -412,6 +428,10 @@ export const tgLabels: Record<string, string> = {
   'tg-aa': 'TGP format, A-A: an aircraft off the crosshairs', 'tg-aa-point': 'TGP format, A-A: point track on the aircraft', 'tg-aa-narrow': 'TGP format, A-A: NARO',
   'tg-mt-on': 'TGP format: multi-target track on, no targets', 'tg-mt-1': 'TGP format: one target in the multi-target list', 'tg-mt-3': 'TGP format: three targets, the second selected (circle)',
   'tg-sp': 'TGP format: Snowplow on (SP highlighted)',
+  'tg-aa-off': 'TGP format, A-A: not SOI, an aircraft off the crosshairs', 'tg-aa-soi': 'TGP format, A-A: SOI, an aircraft off the crosshairs',
+  'tg-aa-mt': 'TGP format, A-A: multi-target track on, the aircraft circled', 'tg-aa-mt-on': 'TGP format, A-A: multi-target track, slewed to the aircraft',
+  'tg-aa-trk': 'TGP format, A-A: point track', 'tg-aa-arm': 'TGP format, A-A: point track, laser armed (TRNG, T)',
+  'tg-aa-lase': 'TGP format, A-A: point track, laser ranging at 6.0 NM', 'tg-aa-close': 'TGP format, A-A: point track, laser ranging at 3.0 NM',
 };
 
 // Fixed, reframed view of a fictional airfield. Keep the picture under the shared symbology.

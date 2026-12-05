@@ -33,7 +33,7 @@ type P = [number, number];
 /* ------------------------------------------------------------------ geometry */
 
 export const AZ0 = 330.75, PX_DEG = 220.75 / 60, R0 = 548, RH = 441;
-export type Scale = 20 | 40 | 80;
+export type Scale = 10 | 20 | 40 | 80;
 export const local = ([x, y]: P): P => [f(mm(x - SC[0])), f(mm(y - SC[1]))];
 /** Where a point at `az` degrees off the nose and `nm` range is drawn on the B-scope. */
 export const scope = (az: number, nm: number, scale: Scale): P => [AZ0 + az * PX_DEG, R0 - (nm / scale) * RH];

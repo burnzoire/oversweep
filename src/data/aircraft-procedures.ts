@@ -16,6 +16,7 @@ import { attackPlanProcedure } from './aircraft-procedures-attack-plan';
 import { hsdRouteProcedure } from './aircraft-procedures-hsd-route';
 import { jdamProcedure } from './aircraft-procedures-jdam';
 import { aim120MultiProcedures } from './aircraft-procedures-aim120';
+import { aim9Procedures } from './aircraft-procedures-aim9';
 import { clusterProcedures } from './aircraft-procedures-cluster';
 
 export interface ProcedureStep {
@@ -55,7 +56,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'engine-start' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling';
+  model: 'engine-start' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -1075,6 +1076,7 @@ const aim120Bore: AircraftProcedure = {
 };
 procedures.push(aim120Bore);
 procedures.push(...aim120MultiProcedures);
+procedures.push(...aim9Procedures);
 
 
 // Takeoff: from the lineup on Batumi's runway 13 to gear up, on the HUD over the airfield drawn from its map data.
