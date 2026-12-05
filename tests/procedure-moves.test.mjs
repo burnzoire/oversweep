@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { f16cCockpit, builtPanels } from '../src/data/cockpit/f16c/index.ts';
 
-const files = ['aircraft-procedures-aim120.ts', 'aircraft-procedures-aim9.ts'];
+const files = ['aircraft-procedures-aim120.ts', 'aircraft-procedures-aim9.ts', 'aircraft-procedures-gun.ts'];
 const panels = new Map(builtPanels(f16cCockpit).map(({ panel, spec }) => [panel.id, spec]));
 
 for (const file of files) {

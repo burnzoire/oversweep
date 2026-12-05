@@ -17,6 +17,7 @@ import { TGP_SLEW_B, TGP_SLEW_G, TGP_SLEW_T, GB_LASE_S, GB_STOP_S, gbImpactPage,
 import { AIM_SLEW, FCR_SLEW, aimFcr } from '../data/cockpit/f16c/mfd-fcr';
 import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { SHOT_SLEW } from '../data/cockpit/f16c/mfd-fcr-shots';
+import { GUN_RADAR, GUN_VISUAL, type GunMoment } from '../data/cockpit/f16c/gun-scene';
 import { SRM_SLEW } from '../data/cockpit/f16c/mfd-fcr-srm';
 import { FCR_SHOT, NP_SHOT, type SrmMoment } from '../data/cockpit/f16c/aim9-scene';
 import { DT_SHOT, TWS_SHOT, type Moment as ShotMoment } from '../data/cockpit/f16c/aim120-multi-scene';
@@ -392,7 +393,37 @@ const aim9Helmet: Scenario = {
   enter: { look: { x: { 'hmcs-view.display': 'hv-look', 'hud.harm-cues': 'none' } }, aim: { x: { 'hmcs-view.display': 'hv-on' } } },
   slew: [],
 };
+const gunStart = (x: Record<string, string> = {}): Pages => ({
+  left: 'gun-crm', mfd: 'menu-blank', ded: 'cni', ...srmStart({ 'hud.declutter': 'none', ...x }),
+  r: { ...HUD_CAP, ...levelHud(1), 'hud.altitude': 15000, 'hud.velocity': 420, 'hud.mach': 0.8, 'hud.heading': 90, 'hud.g': 1 },
+});
+const gunHud = (cue: string, m: GunMoment): Pages => ({ x: { 'hud.harm-cues': cue, 'hud.declutter': 'gun', 'hud.master-mode': 'dgft' }, r: { 'hud.g': m.g } });
+const gunDogfight = (cue: string, m: GunMoment): Pages => ({ left: 'gun-norad', mfd: 'sms9d', ...gunHud(cue, m) });
+const gunArm: Pages = { mfd: 'sms9d-rdy', x: { 'hud.master-arm': 'arm' } };
+const gunRadar = (): Scenario => {
+  const at = (id: keyof typeof GUN_RADAR): Pages => ({ left: `gun-stt-${id}`, ...gunHud(`gun-r-${id}`, GUN_RADAR[id]) });
+  return {
+    initial: gunStart({ 'hud.harm-cues': 'scene-bandit' }),
+    after: { dgft: gunDogfight('gun-r-norad', GUN_RADAR.norad), arm: gunArm, soi: { left: 'gun-soi' }, lock: at('lock'), shoot: { ...at('fire'), mfd: 'sms9d-fired' } },
+    enter: { plane: at('plane'), pipper: at('pipper') },
+    slew: [],
+  };
+};
+const gunVisual = (): Scenario => {
+  const at = (id: keyof typeof GUN_VISUAL) => gunHud(`gun-v-${id}`, GUN_VISUAL[id]);
+  return {
+    initial: gunStart(),
+    after: {
+      list: { ded: 'list' }, man: { ded: 'man' }, span: { ded: 'man-done' }, rtn: { ded: 'cni' },
+      dgft: gunDogfight('gun-v-norad', GUN_VISUAL.norad), arm: gunArm, shoot: { ...at('fire'), mfd: 'sms9d-fired' },
+    },
+    enter: { plane: at('plane'), range: at('tips') },
+    slew: [],
+  };
+};
 const SCENARIOS: Record<string, Scenario> = {
+  'gun-radar': gunRadar(),
+  'gun-visual': gunVisual(),
   'aim9-fcr': aim9Fcr(),
   'aim9-tgp': aim9Tgp,
   'aim9-helmet': aim9Helmet,

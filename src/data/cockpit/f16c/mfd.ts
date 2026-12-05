@@ -7,6 +7,7 @@ import { hsdPageLabels, hsdPages } from './mfd-hsd.ts';
 import { aimFcrLabels, fcrPageLabels, fcrPages } from './mfd-fcr.ts';
 import { twoPageLabels, twoPages } from './mfd-fcr-two.ts';
 import { shotPageLabels, shotPages } from './mfd-fcr-shots.ts';
+import { gunFcrPageLabels, gunFcrPages } from './mfd-fcr-gun.ts';
 import { srmPageLabels, srmPages } from './mfd-fcr-srm.ts';
 import { gmPageLabels, gmPages } from './mfd-fcr-gm.ts';
 import { smsAaPageLabels, smsAaPages } from './mfd-sms-aa.ts';
@@ -114,6 +115,7 @@ export const mfdDisplay: MfdDisplay = {
     ...twoPages,
     ...shotPages,
     ...srmPages,
+    ...gunFcrPages,
     ...gmPages,
     ...smsAaPages,
     ...smsBombPages,
@@ -253,6 +255,7 @@ function build(side: 'left' | 'right'): PanelSpec {
           ...Object.entries(twoPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(shotPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(srmPageLabels).map(([id, label]) => ({ id, label })),
+          ...Object.entries(gunFcrPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(gmPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(aimFcrLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(smsAaPageLabels).map(([id, label]) => ({ id, label })),

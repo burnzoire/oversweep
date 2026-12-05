@@ -7,6 +7,7 @@ import { takeoffGround } from './takeoff-ground.ts';
 import { TAKEOFF } from './takeoff-motion.ts';
 import { MOMENTS, SCENE_MOTIONS, relativeBearing, sceneFrame, sceneView, type MomentId, type SceneFrame } from './aim120-scene.ts';
 import { DT_SHOT, TWS_SHOT, look, type Moment as ShotMoment } from './aim120-multi-scene.ts';
+import { GUN_RADAR, GUN_VISUAL, WINGSPAN_FT, type GunMoment } from './gun-scene.ts';
 import { FCR_SHOT, NP_SHOT, type SrmMoment, type SrmView } from './aim9-scene.ts';
 
 /**
@@ -473,6 +474,94 @@ harmCues.pages.push(...TGP_CUES);
 harmCues.pages.push(...MARK_CUES);
 harmCues.pages.push(...MRM_CUES);
 /**
+ * EEGS gun symbology (pp. 561-564), measured off the p. 562 level figures (about 1.83 image px to a reference px) and
+ * the attitude awareness arc off the p. 561 HUD picture. The funnel's half width `h` against its unstretched length `u`
+ * puts a 37 ft wingspan on both edges at 600 ft at the top and 3,000 ft at the bottom.
+ */
+const FUNNEL: [number, number][] = [[4, 48], [10, 35], [20, 25], [38, 17], [60, 12], [85, 10], [114, 9.2]];
+const FUNNEL_END = 114;
+const ARC = { down: 146, r: 118 };
+const TD_R = 31;
+const halfSpanPx = (ft: number) => (Math.atan(WINGSPAN_FT / 2 / ft) / RAD) * DEG;
+const funnelAt = (m: GunMoment, u: number) => {
+  const c: [number, number] = [B[0] + m.bend * (u / FUNNEL_END) ** 2, B[1] + u * m.stretch];
+  const d = [(2 * m.bend * u) / FUNNEL_END ** 2, m.stretch], len = Math.hypot(d[0], d[1]);
+  const t: [number, number] = [d[0] / len, d[1] / len], across: [number, number] = [t[1], -t[0]];
+  return { c, t, across };
+};
+const along = (p: [number, number], v: [number, number], k: number): [number, number] => [p[0] + v[0] * k, p[1] + v[1] * k];
+const targetOf = (m: GunMoment): [number, number] => (Array.isArray(m.at) ? [B[0] + m.at[0], B[1] + m.at[1]] : funnelAt(m, m.at.u).c);
+const polar = ([x, y]: [number, number], R: number, deg: number): [number, number] => [x + R * Math.sin(deg * RAD), y - R * Math.cos(deg * RAD)];
+const arcPath = (c: [number, number], R: number, a0: number, a1: number) =>
+  rel(Array.from({ length: 25 }, (_, i) => polar(c, R, a0 + ((a1 - a0) * i) / 24)), false);
+/** The bandit seen through the glass from behind, its wings across the funnel. */
+function gunTarget(m: GunMoment) {
+  const p = targetOf(m), s = halfSpanPx(m.ft);
+  const u = Array.isArray(m.at) ? FUNNEL_END / 2 : m.at.u, { t, across } = funnelAt(m, u);
+  const q = (x: number, y: number) => along(along(p, across, x * s), t, -y * s * 1.5);
+  const shape = (pts: [number, number][]) => rel(pts.map(([x, y]) => q(x, y)));
+  const d = shape([[-1, -0.04], [-0.12, 0.14], [0.12, 0.14], [1, -0.04], [0.12, -0.1], [-0.12, -0.1]]) +
+    shape([[-0.14, 0.05], [0, 0.34], [0.14, 0.05], [0.1, -0.2], [-0.1, -0.2]]) +
+    shape([[-0.3, 0.52], [-0.17, 0.05], [-0.1, 0.05]]) + shape([[0.3, 0.52], [0.17, 0.05], [0.1, 0.05]]) +
+    shape([[-0.45, -0.16], [0.45, -0.16], [0.1, -0.04], [-0.1, -0.04]]);
+  return `<path d="${d}" fill="#11141a" stroke="#11141a" stroke-width="0.45" stroke-linejoin="round"/>`;
+}
+export function gunCue(id: string, m: GunMoment) {
+  const texts: { t: string; at: [number, number]; anchor?: 'start' | 'middle' | 'end' }[] = [];
+  const edge = (side: number) => rel(FUNNEL.map(([u, h]) => { const f = funnelAt(m, u); return along(f.c, f.across, side * h); }), false);
+  let art = edge(-1) + edge(1);
+  const arcC: [number, number] = [B[0], B[1] + ARC.down], mid = 180 - m.roll;
+  art += arcPath(arcC, ARC.r, mid - 90, mid + 90) + [mid - 90, mid + 90].map(a => rel([polar(arcC, ARC.r, a), polar(arcC, ARC.r + 8, a)], false)).join('');
+  const level = m.lock?.level ?? 2;
+  if (level < 4) {
+    const end = funnelAt(m, FUNNEL_END);
+    art += [-2, -1, 0, 1, 2].map(k => rel([along(along(end.c, end.t, 32), end.across, k * 11.6), along(along(end.c, end.t, 59), end.across, k * 14.6)], false)).join('');
+  }
+  if (m.noRad) {
+    texts.push({ t: 'NO RAD', at: r(B[0], 31), anchor: 'middle' }, { t: 'XXX', at: r(666, 323) }, { t: '000', at: r(690, 338) });
+  }
+  if (m.lock) {
+    const nm = m.ft / 6076.1;
+    texts.push(
+      { t: nm >= 1 ? `F${nm.toFixed(1).padStart(5, '0')}` : `F ${String(Math.round(m.ft / 100)).padStart(3, '0')}`, at: r(666, 323) },
+      { t: String(m.lock.closure).padStart(3, '0'), at: r(690, 338) },
+    );
+    const target = targetOf(m), clock = Math.min(360, (m.ft / 12000) * 360);
+    art += arcPath(target, TD_R, 0, clock) + rel([polar(target, TD_R, clock), polar(target, TD_R - 9, clock)], false);
+    for (let a = clock + 6; a < 357; a += 14) art += arcPath(target, TD_R, a, Math.min(a + 7, 360));
+    const caret = 180 - m.lock.aspect;
+    art += rel([polar(target, TD_R + 1, caret), polar(target, TD_R + 8, caret - 6), polar(target, TD_R + 8, caret + 6)]);
+    const pip = level === 5 ? target : undefined;
+    const tee = Array.isArray(m.at) ? funnelAt(m, level === 3 ? 36 : 52) : funnelAt(m, m.at.u);
+    const one = pip ? along(pip, tee.t, -24) : tee.c, nine = along(one, tee.t, level === 5 ? 50 : 40), reach = 19 + 43 * Math.min(1, m.ft / 6000);
+    art += [-1, 1].map(s => rel([along(one, tee.across, s * 19), along(one, tee.across, s * reach)], false)).join('');
+    art += rel([along(one, tee.across, -5), along(one, tee.across, 5)], false) + rel([along(one, tee.t, -5), along(one, tee.t, 5)], false);
+    art += rel([along(nine, tee.across, -6), along(nine, tee.across, 6)], false);
+    if (pip) art += ringAt(pip, 3, 16);
+    if (m.firing) art += ringAt(along(target, tee.across, 9), 2, 12);
+  }
+  const rounds = m.firing
+    ? `<path d="${[0, 1, 2].map(i => rel([[B[0] - 2 + m.bend * 0.04 * i, B[1] + 26 + 22 * i], [B[0] - 2 + m.bend * 0.05 * i - 1, B[1] + 36 + 22 * i]], false)).join('')}" stroke="#ffd9a0" stroke-width="1.1" fill="none"/>`
+    : '';
+  return { id, art, texts, keepHeading: true, scene: gunTarget(m) + rounds };
+}
+/** Hint boxes on the gun HUD for one moment. */
+export const gunSpot = (m: GunMoment, part: 'funnel' | 'mrgs' | 'arc' | 'target' | 'range' | 'norad') => {
+  const around = ([x, y]: [number, number], h: number) => hudSpotRef(x - h, y - h, x + h, y + h);
+  if (part === 'funnel') return hudSpotRef(B[0] - 52 + Math.min(0, m.bend), B[1], B[0] + 52, B[1] + FUNNEL_END * m.stretch);
+  if (part === 'mrgs') return around(along(funnelAt(m, FUNNEL_END).c, funnelAt(m, FUNNEL_END).t, 46), 36);
+  if (part === 'arc') return hudSpotRef(B[0] - 20, B[1] + ARC.down - ARC.r - 8, B[0] + ARC.r + 10, B[1] + ARC.down + ARC.r + 8);
+  if (part === 'target') return around(targetOf(m), 38);
+  if (part === 'range') return hudSpotRef(660, 314, 725, 346);
+  return hudSpotRef(548, 23, 602, 40);
+};
+export const GUN_CUES = [
+  ...Object.entries(GUN_RADAR).map(([id, m]) => gunCue(`gun-r-${id}`, m)),
+  ...Object.entries(GUN_VISUAL).map(([id, m]) => gunCue(`gun-v-${id}`, m)),
+];
+harmCues.pages.push(...GUN_CUES);
+
+/**
  * CCRP cues for a laser-guided bomb (guide pp. 633, 635-637): the steering line to fly the flight path marker onto, the
  * solution cue that sits at the top of the line and falls to the marker in the last 10 seconds before release, the pull-up
  * anticipation cue under the marker, and, with the target off the bottom of the glass, the target locator line from the
@@ -676,6 +765,7 @@ export const hud: PanelSpec = {
         approach: { line: 2.5, dash: [mm(9.5), mm(4.5)], reach: mm(52), bracket: { left: mm(30), height: mm(52), tick: mm(10), top: 11, bottom: 15 } },
         // Measured on the p. 248 figure, which is this HUD at about 1.16 times the p. 90 scale.
         ils: { bar: mm(39), r: mm(4.5), tick: mm(9), legend: r(456.7, 275.4) },
+        declutter: 'declutter',
         cues: harmCues,
         ground: { id: 'ground', pages: { none: '', strike: '', airfield: airfieldGround(), takeoff: takeoffGround({ u: TAKEOFF.start, eye: TAKEOFF.eye, pitch: TAKEOFF.pitchOnGround }) } },
       },
@@ -691,6 +781,7 @@ export const hud: PanelSpec = {
     num('ils-glideslope', 'Glideslope deviation bar', '°', 0, [-3, 3, 0.01], 'How far the level bar stands above or below the flight path marker on the glass: above it, the jet is below the glideslope.'),
     num('ils-steer-x', 'Command steering (left/right)', '°', 0, [-3, 3, 0.01], 'Bank toward the command steering circle until it sits on the flight path marker.'),
     num('ils-steer-y', 'Command steering (up/down)', '°', 0, [-3, 3, 0.01], 'Bring the flight path marker up or down to the command steering circle with the throttle.'),
+    word('declutter', 'Gun declutter', [{ id: 'none', label: '(full symbology)' }, { id: 'gun', label: 'Dogfight / gun: decluttered' }], 'none', 'In the dogfight and gun modes the attitude bars, horizon line and roll indicator give way to the attitude awareness arc (p. 561). This view also drops the flight path marker, steerpoint, heading scale and lower-right fields, as the p. 561 pictures show.'),
     word('screen', 'HUD', [{ id: 'on', label: 'On' }, { id: 'off', label: 'Off' }], 'off', 'The HUD picture. Cold and dark it is blank.'),
     num('fpm-azimuth', 'Flight path marker (left/right)', '°', -0.35, [-10, 10, 0.1], 'Flight path marker: the aircraft\'s inertial velocity vector, a circle with wings at 3 and 9 o\'clock and a tail at 12. Its offset left or right of the boresight cross, in degrees (drift); the attitude bars slide sideways with it.'),
     num('fpm-elevation', 'Flight path marker (up/down)', '°', -3.42, [-20, 5, 0.1], 'The flight path marker\'s height above (+) or below (−) the boresight cross, in degrees; below it by about the angle of attack.'),
@@ -712,7 +803,7 @@ export const hud: PanelSpec = {
     num('mach', 'Mach', 'M', 0.61, [0, 2.2, 0.01], 'Mach number to the hundredth.'),
     num('max-g', 'Maximum G', 'g', 5.7, [-9.9, 9.9, 0.1], 'Highest load factor of the flight; WARN RESET on the ICP resets it to 1.0.'),
     word('align', 'INS alignment cue (ALIGN)', [{ id: 'none', label: '(blank)' }, { id: 'align', label: 'ALIGN' }], 'none', 'ALIGN, in the place of the maximum G readout, while the INS alignment is usable for navigation (steady) and fully aligned (flashing); gone once the INS knob is in NAV. While it shows, the maximum G is not drawn.'),
-    word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...TGP_CUES.map(c => ({ id: c.id, label: ({ mask: 'TGP mask warning: MASK TGP', tisl: 'TGP laser spot track: TISL box on the detected spot', 'ptr-fire': 'TGP IR pointer firing: flashing P' } as Record<string, string>)[c.id] })), ...CCIP_CUES.map(c => ({ id: c.id, label: `CCIP: ${c.id.slice(5)} (bomb fall line, pipper, pull-up anticipation cue)` })), ...POP_CUES.map(c => ({ id: c.id, label: `Pop-up: ${c.id.slice(4)} (pull-up point circle, offset aimpoint triangle, target designator box)` })), ...JDAM_CUES.map(c => ({ id: c.id, label: `JDAM: ${c.id.slice(5)} (steering line, launch zone scale, bearing and distance, target designator box)` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (pp. 405-406). AGM-88: the POS launch cues (pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
+    word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })), ...GUN_CUES.map(c => ({ id: c.id, label: `EEGS gun: ${c.id.slice(4)} (funnel, attitude awareness arc${c.id.startsWith('gun-r-') ? ', radar symbols' : ''})` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...TGP_CUES.map(c => ({ id: c.id, label: ({ mask: 'TGP mask warning: MASK TGP', tisl: 'TGP laser spot track: TISL box on the detected spot', 'ptr-fire': 'TGP IR pointer firing: flashing P' } as Record<string, string>)[c.id] })), ...CCIP_CUES.map(c => ({ id: c.id, label: `CCIP: ${c.id.slice(5)} (bomb fall line, pipper, pull-up anticipation cue)` })), ...POP_CUES.map(c => ({ id: c.id, label: `Pop-up: ${c.id.slice(4)} (pull-up point circle, offset aimpoint triangle, target designator box)` })), ...JDAM_CUES.map(c => ({ id: c.id, label: `JDAM: ${c.id.slice(5)} (steering line, launch zone scale, bearing and distance, target designator box)` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (pp. 405-406). AGM-88: the POS launch cues (pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
     word('master-mode', 'Master mode', [...P(...MODES), { id: 'mrm4', label: '4 MRM' }, { id: 'mrm3', label: '3 MRM' }, { id: 'mrm2', label: '2 MRM' }, { id: 'mrm1', label: '1 MRM' }, { id: 'srm2', label: '2 SRM' }, { id: 'srm1', label: '1 SRM' }], 'nav', 'Master mode, air-to-air missile type or air-to-ground submode.'),
     num('bullseye-bearing', 'Bullseye bearing', '°', 324, [0, 359, 1], 'Ownship bearing from the bullseye, when bullseye is on and no fuel message shows.'),
     num('bullseye-range', 'Bullseye range', 'NM', 53, [0, 999, 1], 'Ownship range from the bullseye, nautical miles.'),
