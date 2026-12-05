@@ -83,6 +83,7 @@ const D9 = { ...LM, mode: 'DGFT', cool: 'WARM' } satisfies SmsSrm;
 const SRM_STATES: Record<string, [SmsSrm, string]> = {
   'sms9d': [{ ...D9, rdy: false }, 'dogfight, gun and 2 AIM-9LM, MASTER ARM off'],
   'sms9d-rdy': [D9, 'dogfight, gun and 2 AIM-9LM, ready, 510 rounds'],
+  'sms9d-cool': [{ ...D9, cool: 'COOL' }, 'dogfight, gun and 2 AIM-9LM, ready and cooled'],
   'sms9d-fired': [{ ...D9, gun: 41 }, 'dogfight, gun and 2 AIM-9LM, 410 rounds left'],
   'sms9-warm': [{ ...LM, cool: 'WARM', rdy: false }, 'missile override, 2 AIM-9LM, SLAVE, warm'],
   'sms9-cool': [{ ...LM, rdy: false }, 'missile override, 2 AIM-9LM, SLAVE, cooling'],
@@ -105,6 +106,7 @@ export const SMS_AA_STATES = {
   'sms-msl-2': { mode: 'MSL', los: 'SLAVE', rdy: true, left: ['3', '7'], sel: '3' },
   'sms-msl-1': { mode: 'MSL', los: 'SLAVE', rdy: true, left: ['7'], sel: '7' },
   'sms-aam': { mode: 'AAM', los: 'SLAVE', rdy: false, left: ALL, sel: '1' },
+  'sms-aam-rdy': { mode: 'AAM', los: 'SLAVE', rdy: true, left: ALL, sel: '1' },
   'sms-aam-bore': { mode: 'AAM', los: 'BORE', rdy: false, left: ALL, sel: '1' },
   'sms-aam-bore-rdy': { mode: 'AAM', los: 'BORE', rdy: true, left: ALL, sel: '1' },
   'sms-aam-bore-3': { mode: 'AAM', los: 'BORE', rdy: true, left: ['3', '7', '9'], sel: '9' },
@@ -122,6 +124,7 @@ export const smsAaPageLabels: Record<string, string> = {
   'sms-msl-2': 'SMS: missile override, 2 AIM-120B left, station 3 next',
   'sms-msl-1': 'SMS: missile override, 1 AIM-120B left, station 7 next',
   'sms-aam': 'SMS: A-A, AAM, 4 AIM-120B, SLAVE',
+  'sms-aam-rdy': 'SMS: A-A, AAM, 4 AIM-120B, SLAVE, ready',
   'sms-aam-bore': 'SMS: A-A, AAM, 4 AIM-120B, BORE, MASTER ARM off',
   'sms-aam-bore-rdy': 'SMS: A-A, AAM, AIM-120B, BORE, ready',
   'sms-aam-bore-3': 'SMS: A-A, AAM, BORE, 3 AIM-120B left',

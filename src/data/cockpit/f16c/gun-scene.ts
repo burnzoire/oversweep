@@ -18,6 +18,8 @@ export interface GunMoment {
   lock?: { level: 3 | 4 | 5; aspect: number; closure: number };
   noRad?: boolean;
   firing?: boolean;
+  /** The sight with nobody in it (the air combat setup). */
+  empty?: boolean;
 }
 
 /** The bandit's wingspan (ft): a MiG-29's, about 37 ft, and the MAN DED entry in the visual shot. */

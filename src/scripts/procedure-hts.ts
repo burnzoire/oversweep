@@ -384,13 +384,13 @@ const aim9Helmet: Scenario = {
   initial: { mfd: 'menu-blank', ded: 'cni', ...srmStart({ 'hmcs-view.display': 'hv-off' }) },
   after: {
     hmcs: { x: { 'hmcs-view.display': 'hv-nav' } },
-    dgft: { mfd: 'sms9x', x: { 'hmcs-view.display': 'hv-dgft', ...srmHud('srm-dgft', 'dgft') } },
+    dgft: { mfd: 'sms9x', x: { 'hmcs-view.display': 'hv-dgft', ...srmHud('gun-setup-x', 'dgft'), 'hud.declutter': 'gun' } },
     bore: { mfd: 'sms9x-bore', x: { 'hmcs-view.display': 'hv-bore' } },
     arm: { mfd: 'sms9x-rdy', x: { 'hmcs-view.display': 'hv-arm', 'hud.master-arm': 'arm' } },
     uncage: { x: { 'hmcs-view.display': 'hv-track' } },
     shoot: { mfd: 'sms9x-fired', x: { 'hmcs-view.display': 'hv-away' } },
   },
-  enter: { look: { x: { 'hmcs-view.display': 'hv-look', 'hud.harm-cues': 'none' } }, aim: { x: { 'hmcs-view.display': 'hv-on' } } },
+  enter: { look: { x: { 'hmcs-view.display': 'hv-look', 'hud.harm-cues': 'gun-empty' } }, aim: { x: { 'hmcs-view.display': 'hv-on' } } },
   slew: [],
 };
 const gunStart = (x: Record<string, string> = {}): Pages => ({
@@ -421,7 +421,21 @@ const gunVisual = (): Scenario => {
     slew: [],
   };
 };
+const airSetup = (): Scenario => {
+  const full = (mode: string, cue: string): Record<string, string> => ({ 'hud.declutter': 'none', 'hud.master-mode': mode, 'hud.harm-cues': cue });
+  const aa: Pages = { left: 'gun-crm', mfd: 'sms-aam-rdy', x: full('mrm4', 'mrm-bore') };
+  const msl: Pages = { mfd: 'sms-msl-rdy', x: full('mrm4', 'mrm-bore') };
+  return {
+    initial: gunStart(),
+    after: {
+      arm: { x: { 'hud.master-arm': 'arm' } }, aa, msl, type: { mfd: 'sms9-rdy', x: full('srm2', 'srm-bore') }, back: msl,
+      dgft: { left: 'gun-norad', mfd: 'sms9d-cool', ...gunHud('gun-setup', { ...GUN_RADAR.norad }) }, center: aa,
+    },
+    slew: [],
+  };
+};
 const SCENARIOS: Record<string, Scenario> = {
+  'air-setup': airSetup(),
   'gun-radar': gunRadar(),
   'gun-visual': gunVisual(),
   'aim9-fcr': aim9Fcr(),

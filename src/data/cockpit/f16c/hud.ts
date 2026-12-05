@@ -430,7 +430,6 @@ export const SRM_CUES = [
   npSrm('bugged', NP_SHOT.bugged), npSrm('aim', NP_SHOT.aim), npSrm('close', NP_SHOT.close), npSrm('uncaged', NP_SHOT.close, 'large', [0, 3.4]), npSrm('fired', NP_SHOT.fired),
   srmCue({ id: 'srm-np-sight', reticle: true, diamond: { at: BORE_AT, size: 'small' }, scene: bandit(5, 3.4) }),
   tgpSrm('point', 8), tgpSrm('turned', 2), tgpSrm('uncaged', 2, 'large'), tgpSrm('fired', 2, 'small', BORE_AT),
-  srmCue({ id: 'srm-dgft', diamond: { at: BORE_AT, size: 'hob' } }),
 ];
 
 export const MRM_CUES = [
@@ -543,7 +542,7 @@ export function gunCue(id: string, m: GunMoment) {
   const rounds = m.firing
     ? `<path d="${[0, 1, 2].map(i => rel([[B[0] - 2 + m.bend * 0.04 * i, B[1] + 26 + 22 * i], [B[0] - 2 + m.bend * 0.05 * i - 1, B[1] + 36 + 22 * i]], false)).join('')}" stroke="#ffd9a0" stroke-width="1.1" fill="none"/>`
     : '';
-  return { id, art, texts, keepHeading: true, scene: gunTarget(m) + rounds };
+  return { id, art, texts, keepHeading: true, ...(m.empty ? {} : { scene: gunTarget(m) + rounds }) };
 }
 /** Hint boxes on the gun HUD for one moment. */
 export const gunSpot = (m: GunMoment, part: 'funnel' | 'mrgs' | 'arc' | 'target' | 'range' | 'norad') => {
@@ -555,9 +554,15 @@ export const gunSpot = (m: GunMoment, part: 'funnel' | 'mrgs' | 'arc' | 'target'
   if (part === 'range') return hudSpotRef(660, 314, 725, 346);
   return hudSpotRef(548, 23, 602, 40);
 };
+/** The dogfight sight with no target, with the AIM-9's caged seeker diamond when one is selected. */
+const emptySight = (id: string, seeker?: 'small' | 'hob') => {
+  const cue = gunCue(id, { ...GUN_RADAR.norad, empty: true });
+  return seeker ? { ...cue, art: cue.art + srmDiamond([B[0], B[1] + SRM_BORE.down * DEG], seeker) } : cue;
+};
 export const GUN_CUES = [
   ...Object.entries(GUN_RADAR).map(([id, m]) => gunCue(`gun-r-${id}`, m)),
   ...Object.entries(GUN_VISUAL).map(([id, m]) => gunCue(`gun-v-${id}`, m)),
+  emptySight('gun-empty'), emptySight('gun-setup', 'small'), emptySight('gun-setup-x', 'hob'),
 ];
 harmCues.pages.push(...GUN_CUES);
 
