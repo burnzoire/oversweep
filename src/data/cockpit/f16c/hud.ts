@@ -48,6 +48,8 @@ const r = (x: number, y: number): [number, number] => [mm(x - B[0]), mm(y - B[1]
 const rx = (x: number) => mm(x - B[0]), ry = (y: number) => mm(y - B[1]);
 /** Path in reference px, moved to the boresight frame (mm). */
 const rel = (pts: [number, number][], close = true) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${+rx(x).toFixed(3)} ${+ry(y).toFixed(3)}`).join('') + (close ? 'Z' : '');
+/** For artwork drawn outside this file in reference px: HUD pictures are in mm from the boresight. */
+export const hudPx = { line: (a: [number, number], b: [number, number]) => rel([a, b], false), at: r, len: mm };
 /** Path in reference px on the canvas (cropped at x 290). */
 const abs = (pts: [number, number][], close = true) => path(pts.map(([x, y], i) => `${i ? 'L' : 'M'}${+(x - X0).toFixed(2)} ${y}`).join('') + (close ? 'Z' : ''));
 
@@ -421,7 +423,7 @@ harmCues.pages.push(...POP_CUES);
  * the scale length (15 NM) and the bracket's ends are illustrative. `sl` is the line's offset from the marker in
  * degrees, `nm` the range, `brg` the bearing, `td` the box in degrees right of and below the boresight cross.
  */
-export interface JdamCue { id: string; sl: number; nm: number; brg: number; td?: [number, number]; /** VIS before designation: no steering line or launch zone scale (p. 645). */ undesignated?: boolean; /** A building seen through the glass (not symbology), drawn larger than life so it can be found. */ shed?: [number, number] }
+export interface JdamCue { id: string; sl: number; nm: number; brg: number; td?: [number, number]; /** VIS before designation: no steering line or launch zone scale (p. 645). */ undesignated?: boolean; /** What is seen through the glass beyond the ground (not symbology), as SVG. */ scene?: string }
 export const JDAM_DLZ = { scale: 15, min: 2, max: 4.5 };
 export function jdamCue(o: JdamCue) {
   const x = FPM_AT[0] + o.sl * DEG, top = 95, bottom = 205;
@@ -433,9 +435,8 @@ export function jdamCue(o: JdamCue) {
   const art = o.undesignated ? td : rel([[x, B[1] - 45], [x, o.td ? 430 : 415]], false) + (td || foot) +
     rel([[B[0] + 107, y(JDAM_DLZ.max)], [B[0] + 97, y(JDAM_DLZ.max)], [B[0] + 97, y(JDAM_DLZ.min)], [B[0] + 107, y(JDAM_DLZ.min)]], false) +
     bar(97, 108, B[1] + top) + bar(97, 108, B[1] + bottom);
-  const shed = o.shed && (([px, py]: [number, number]) => `<path d="${rel([[px - 7, py - 3], [px + 7, py - 3], [px + 7, py + 3], [px - 7, py + 3]])}" fill="#e6e1d2" stroke="none"/>`)([B[0] + o.shed[0] * DEG, B[1] + o.shed[1] * DEG]);
   return {
-    id: o.id, art, ...(shed ? { scene: shed } : {}), texts: [
+    id: o.id, art, ...(o.scene ? { scene: o.scene } : {}), texts: [
       ...(o.undesignated ? [] : [
         { t: String(JDAM_DLZ.scale), at: r(B[0] + 102, B[1] + top - 10), anchor: 'middle' as const },
         { t: '>', at: r(B[0] + 95, y(o.nm)), anchor: 'end' as const },

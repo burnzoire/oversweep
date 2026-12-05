@@ -28,7 +28,7 @@ export interface ProcedureStep {
   /** Cockpit panels shown for this step (catalogue ids), the acting one first. */
   panels: string[];
   /** The control move that completes the step: `<panel>.<control>` to a position; `hold` ms it must be held. */
-  do?: { control: string; to: string; on?: 'press' | 'release'; hold?: number; /** Presses it takes. */ times?: number };
+  do?: { control: string; to: string; on?: 'press' | 'release'; hold?: number; /** The step is the hold itself; said if let go early. */ early?: string; /** Presses it takes. */ times?: number };
   /** More moves the step needs (any order) besides `do`. */
   also?: { control: string; to: string; on?: 'press' | 'release'; hold?: number }[];
   /** Check steps: the confirm button's label. */

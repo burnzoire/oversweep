@@ -29,7 +29,7 @@ import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
 import { ILS, PATTERN, STRAIGHT_IN, approachEhsi, approachHud, ilsHud, indexerLight, sight, type Flight } from '../data/cockpit/f16c/approach-motion';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
-interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
+interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** The step is the hold itself: it counts once held, and this is said if let go early. */ early?: string; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
 interface Typing { keys: string[]; pages: string[] }
 interface Ask { question: string; options: string[]; answer: number; right: string; wrong: string }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string; ask?: Ask }
@@ -683,11 +683,10 @@ const releaseRun = (key: string, sub: 'ccip' | 'ccrp', tRel: number, frameAt: (t
   span(step, tRel - 10, tRel, t => flown(frameAt(t), { left: `sms-${key}-${sub}-${t >= tRel - 0.001 ? to : from}` }), { ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE });
 const awayRun = (step: string, key: string, sub: 'ccip' | 'ccrp', frameAt: (s: number) => StrikeFrame, last = 'away'): Scan =>
   span(step, 0, 5, s => flown(frameAt(s), { left: `sms-${key}-${sub}-${last}` }), { ms: 5000, caption: 'after the release', prompt: AWAY_PROMPT });
-const jdamRuns = (run: typeof jdamPre, ids: [steer: string, range: string, release: string, away: string], sms: { before: string; after: string }): Scan[] => [
+const jdamRuns = (run: typeof jdamPre, ids: [steer: string, range: string, away: string], sms: string): Scan[] => [
   span(ids[0], 0, STEER_END, t => flown(run.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank until the flight path marker is on the steering line, then level the wings. Replay it or drag through it below.' }),
-  span(ids[1], STEER_END, run.rangeAt, t => flown(run.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Hold the line and watch the range caret come down into the bracket. Replay it or drag through it below.' }),
-  { ...span(ids[2], run.rangeAt, run.tRel, t => flown(run.frame(t), { left: t >= run.tRel - 0.001 ? sms.after : sms.before }), { ms: 3000, caption: 'of the hold', prompt: 'Keep holding the release button until the bomb has gone. Replay it or drag through it below.', hold: HOLD_RELEASE.hold, holdPrompt: 'The release button is up. In the jet, letting go now could leave a hung store; here, press and hold it again to carry on.' }), advance: true },
-  span(ids[3], 0, 8, s => flown(run.away(s), { left: sms.after }), { ms: 5000, caption: 'after the release', prompt: 'Level out and roll into the turn away. Replay it or drag through it below.' }),
+  span(ids[1], STEER_END, run.rangeAt, t => flown(run.frame(t)), { ms: run.rangeMs, caption: 'of playback', prompt: 'Hold the line and watch the range caret come down into the bracket. Replay it or drag through it below.' }),
+  span(ids[2], 0, 8, s => flown(run.away(s), { left: sms }), { ms: 5000, caption: 'after the release', prompt: 'Level out and roll into the turn away. Replay it or drag through it below.' }),
 ];
 Object.assign(SCENARIOS, {
   // GBU-38 JDAM: a pre-planned drop on the steerpoint, then a target designated through the HUD in VIS (mfd-sms-jdam.ts, procedure-jdam.ts).
@@ -699,16 +698,18 @@ Object.assign(SCENARIOS, {
       power: { left: 'sms-jd-align' },
       cntl: { left: 'sms-jd-cntl' }, 'cntl-back': { left: 'sms-jd-pre' },
       'master-arm': flown(jdamPre.frame(0), { left: 'sms-jd-pre-rdy', x: { 'hud.master-arm': 'arm' } }),
+      release: flown(jdamPre.frame(jdamPre.tRel), { left: 'sms-jd-pre-away' }),
       vis: flown(visSlewFrame(), { left: 'sms-jd-vis', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on' } }),
       designate: flown(jdamVis.frame(0)),
+      'vis-release': flown(jdamVis.frame(jdamVis.tRel), { left: 'sms-jd-empty' }),
       safe: { left: 'sms-jd-safe', x: { 'hud.master-arm': 'none' } },
     },
     enter: { vis: flown(visBeforeFrame()) },
     warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The GBU-38s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-jd-pre' } },
-    slew: { hud: true, step: 'slew', on: 'jdam-slew', free: 'jdam-slew', done: 'jdam-on', noun: 'target designator box', what: 'shed', target: JDAM_SLEW.target, start: JDAM_SLEW.start, cue: JDAM_SLEW.cue, readings: JDAM_SLEW.readings, reach: 7, speed: 170, box: [395, 70, 755, 415] },
+    slew: { hud: true, step: 'slew', on: 'jdam-slew', free: 'jdam-slew', done: 'jdam-on', noun: 'target designator box', what: 'gun', target: JDAM_SLEW.target, start: JDAM_SLEW.start, cue: JDAM_SLEW.cue, readings: JDAM_SLEW.readings, reach: 7, speed: 170, box: [395, 70, 755, 415] },
     scans: [
-      ...jdamRuns(jdamPre, ['steer', 'range', 'release', 'away'], { before: 'sms-jd-pre-rdy', after: 'sms-jd-pre-away' }),
-      ...jdamRuns(jdamVis, ['vis-steer', 'vis-range', 'vis-release', 'vis-away'], { before: 'sms-jd-vis', after: 'sms-jd-empty' }),
+      ...jdamRuns(jdamPre, ['steer', 'range', 'away'], 'sms-jd-pre-away'),
+      ...jdamRuns(jdamVis, ['vis-steer', 'vis-range', 'vis-away'], 'sms-jd-empty'),
     ],
   },
 });
@@ -882,7 +883,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const say = (t: string, retry = false) => { feedback.textContent = t; feedback.classList.toggle('retry', retry); };
   const name = (control: string) => cfg.names[control] ?? control;
   const label = (control: string, to: string) => cfg.labels[`${control}.${to}`] ?? `${name(control)} to ${to}`;
-  const instruction = (w: StepDo) => (w.on === 'release' ? `release the ${name(w.control)}` : w.to === 'in' ? `press ${name(w.control)}` : `set the ${label(w.control, w.to)}`);
+  const instruction = (w: StepDo) => (w.early ? `press and hold ${name(w.control)}` : w.on === 'release' ? `release the ${name(w.control)}` : w.to === 'in' ? `press ${name(w.control)}` : `set the ${label(w.control, w.to)}`);
   const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
   const mk = (w: StepDo) => `${w.control}=${w.to}${w.on === 'release' ? ':release' : ''}`;
   const moves = (s: Step) => [...(s.do ? [s.do] : []), ...(s.also ?? [])];
@@ -1027,6 +1028,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (!cfg.steps[step].confirm) {
       say(text);
       const at = step, next = cfg.steps[step + 1]?.do, held = cfg.steps[step].do;
+      if (held?.early) { go(step + 1); return; }
       // A press whose next step is letting go of the same switch moves on at once, so the release is not missed.
       if (next?.on === 'release' && held && next.control === held.control && next.to === held.to) { go(step + 1); return; }
       later(matchMedia('(max-width: 48rem)').matches ? 1400 : 800, () => { if (step === at && !finished) go(step + 1); });
@@ -1246,7 +1248,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     // Let go before a long press counted: in the jet that was a short press, which does something else.
     if (longPress && d.phase === 'release' && key === longPress.control) {
       clearTimeout(longPress.timer); longPress = null;
-      say('That was a short press. Press it again and hold it for more than half a second, then let go.', true);
+      say(pending(s).find(w => w.control === key)?.early ?? 'That was a short press. Press it again and hold it for more than half a second, then let go.', true);
       indicate();
       return;
     }
@@ -1265,9 +1267,10 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       }
       // A press that needs holding (`hold`), whose next step lets go of the same switch: it counts once held.
       const next = cfg.steps[step + 1]?.do;
-      if (d.phase === 'press' && want.hold && next?.on === 'release' && next.control === want.control && next.to === want.to) {
+      if (d.phase === 'press' && want.hold && (want.early || (next?.on === 'release' && next.control === want.control && next.to === want.to))) {
         const at = step;
         longPress = { control: key, timer: setTimeout(() => { longPress = null; if (step === at && !finished && pos[key] === want.to) acted(want); }, want.hold) };
+        if (want.early) say('Keep holding.');
         indicate();
         return;
       }

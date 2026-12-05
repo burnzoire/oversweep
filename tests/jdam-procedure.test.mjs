@@ -4,14 +4,18 @@ import test from 'node:test';
 
 const read = async path => (await readFile(new URL(`../${path}`, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 
-test('each JDAM release is consented, then runs only while the button is held, with no button to skip it', async () => {
+test('each JDAM release is a one-second hold that moves on by itself, with no playback', async () => {
   const data = await read('src/data/aircraft-procedures-jdam.ts'), script = await read('src/scripts/procedure-hts.ts');
   const steps = data.slice(data.indexOf('  steps: ['));
-  const order = ["range('range')", "consent('consent')", "release('release'", "id: 'vis'", "id: 'slew'", "id: 'designate'", "range('vis-range')", "consent('vis-consent')", "release('vis-release'", "id: 'safe'"].map(s => steps.indexOf(s));
+  const order = ["range('range')", "release('release'", "id: 'vis'", "id: 'slew'", "id: 'designate'", "range('vis-range')", "release('vis-release'", "id: 'safe'"].map(s => steps.indexOf(s));
   assert.ok(order.every((at, i) => at >= 0 && (!i || at > order[i - 1])), `step order ${order}`);
-  const release = data.slice(data.indexOf('const release ='), data.indexOf('const consent ='));
-  assert.doesNotMatch(release, /confirm:/);
-  assert.match(script, /hold: HOLD_RELEASE\.hold, holdPrompt: [^\n]*hung store[^\n]*advance: true \}/);
+  const runs = script.slice(script.indexOf('const jdamRuns ='), script.indexOf('const bombAfter ='));
+  assert.doesNotMatch(runs, /hold:/);
+  const helper = data.slice(data.indexOf('const release ='), data.indexOf('const range ='));
+  assert.match(helper, /hold: 1000, early: /);
+  assert.doesNotMatch(helper, /confirm:/);
+  assert.match(runs, /release: flown\(jdamPre\.frame\(jdamPre\.tRel\)/);
+  assert.match(runs, /'vis-release': flown\(jdamVis\.frame\(jdamVis\.tRel\)/);
 });
 
 test('the JDAM HUD cue pages are listed on the HUD panel, or they are never drawn', async () => {
