@@ -20,7 +20,7 @@ import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
-import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame } from './procedure-jdam';
+import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre } from './procedure-jdam';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -676,6 +676,7 @@ const flown = (f: StrikeFrame, more: Pages = {}): Pages => ({ ...more, x: { ...m
 const span = (step: string, t0: number, t1: number, frameAt: (t: number) => Pages, o: { ms: number; caption: string; prompt: string; hold?: Scan['hold']; holdPrompt?: string }): Scan => ({
   step, secs: [0, +(t1 - t0).toFixed(2)], ms: o.ms, caption: o.caption, prompt: o.prompt, ...(o.hold ? { hold: o.hold, holdPrompt: o.holdPrompt } : {}), sample: s => frameAt(t0 + s),
 });
+const diveRun = span('dive', 0, ccip.t1, t => flown(ccip.frame(t)), { ms: 2500, caption: 'of playback', prompt: 'Hold the dive until the pipper comes onto the glass. Replay it or drag through it below.' });
 const HOLD_RELEASE = { hold: { control: 'stick.weapon-release', to: 'in' }, holdPrompt: 'The release button is up. Press and hold it: the jet releases only while you hold it, so the run waits.' } as const;
 const AWAY_PROMPT = 'Level out and roll into the turn away. Replay it or drag through it below.';
 /** The release run: the last 10 s to the bomb coming off, gated on the button. */
@@ -730,11 +731,11 @@ Object.assign(SCENARIOS, {
       'pd-hold': flown(ccip.hold2(2)),
     },
     enter: {
-      dive: flown(ccip.frame(ccip.t1)),
       'pd-tdc': flown(ccip.frame2(0), { left: 'sms-m82-ccip-away' }),
     },
     slew: [],
     scans: [
+      diveRun,
       span('track', ccip.t1, ccip.tRel, t => flown(ccip.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the dive and let the pipper climb the line onto the truck. Replay it or drag through it below.' }),
       awayRun('pull-up', 'm82', 'ccip', ccip.away),
       releaseRun('m82', 'ccip', ccip.tRel2, ccip.hold2, 'pd-release', 'away', 'empty'),
@@ -799,6 +800,42 @@ Object.assign(SCENARIOS, {
       releaseRun('m82', 'ccrp', toss.tRel, toss.frame),
       awayRun('turn-away', 'm82', 'ccrp', toss.away),
     ],
+  },
+} satisfies Record<string, Scenario>);
+
+Object.assign(SCENARIOS, {
+  // CBU-87 in CCIP: the unguided CCIP dive on the same truck column, with the dispenser's SMS page.
+  'cbu87-ccip': {
+    ground: groundOf,
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { ...BOMB_X, 'hud.soi': 'off' }, r: { ...BOMB_HUD, ...ccip.start() } },
+    after: {
+      'a-g': { left: 'sms-cb87-ccip', x: { 'hud.master-mode': 'ccip' } },
+      'master-arm': flown(ccip.frame(0), { left: 'sms-cb87-ccip-rdy', x: { 'hud.master-arm': 'arm' } }),
+      release: flown(ccip.frame(ccip.tRel), { left: 'sms-cb87-ccip-away' }),
+      safe: { left: 'sms-cb87-ccip-safe', x: { 'hud.master-arm': 'none' } },
+    },
+    slew: [],
+    scans: [
+      diveRun,
+      span('track', ccip.t1, ccip.tRel, t => flown(ccip.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the dive and let the pipper climb the line onto the column. Replay it or drag through it below.' }),
+      awayRun('pull-up', 'cb87', 'ccip', ccip.away),
+    ],
+  },
+  // CBU-105 pre-planned: the JDAM's PRE run-in with the dispenser's SMS pages (mfd-sms-wcmd.ts) and release cue.
+  cbu105: {
+    ground: groundOf,
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { ...BOMB_X, 'hud.soi': 'off' }, r: { ...BOMB_HUD, ...wcmdPre.frame(0).r } },
+    after: {
+      'a-g': { left: 'sms-wc-off', x: { 'hud.master-mode': 'pre' } },
+      power: { left: 'sms-wc-align' },
+      cntl: { left: 'sms-wc-cntl' }, 'cntl-back': { left: 'sms-wc-pre' },
+      'master-arm': flown(wcmdPre.frame(0), { left: 'sms-wc-rdy', x: { 'hud.master-arm': 'arm' } }),
+      release: flown(wcmdPre.frame(wcmdPre.tRel), { left: 'sms-wc-away' }),
+      safe: { left: 'sms-wc-safe', x: { 'hud.master-arm': 'none' } },
+    },
+    warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The CBU-105s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-wc-pre' } },
+    slew: [],
+    scans: jdamRuns(wcmdPre, ['steer', 'range', 'away'], 'sms-wc-away'),
   },
 } satisfies Record<string, Scenario>);
 

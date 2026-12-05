@@ -100,7 +100,9 @@ function gunScene(fl: Fl, clock: number) {
       const long = Math.hypot(head[0] - tail[0], head[1] - tail[1]), stretch = Math.max(1, 2 / (long || 1));
       const from: Point = [head[0] + (tail[0] - head[0]) * stretch, head[1] + (tail[1] - head[1]) * stretch];
       if (!inGlass(head) || !inGlass(from)) continue;
-      art += `<path d="${hudPx.line(from, head)}" stroke="${heat(u)}" stroke-width="${hudPx.len(1.3)}" stroke-linecap="round" opacity="${Math.min(1, (1 - u) / 0.45).toFixed(2)}" fill="none"/>`;
+      const mid: Point = [(from[0] + head[0]) / 2, (from[1] + head[1]) / 2];
+      const part = (a: Point, b: Point, alpha: number) => `<path d="${hudPx.line(a, b)}" stroke="${heat(u)}" stroke-width="${hudPx.len(1.3)}" opacity="${alpha.toFixed(2)}" fill="none"/>`;
+      art += part(from, mid, 0.35 * (1 - u * u)) + part(mid, head, 1 - u * u);
     }
   }
   const gun = project([GUN[0], GUN[1], 0]);
@@ -112,7 +114,7 @@ function gunScene(fl: Fl, clock: number) {
 }
 
 const draw = (carrier: string, cue: JdamCue): Pick<Frame, 'x' | 'artwork'> => ({
-  x: { 'hud.harm-cues': carrier }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, jdamCue({ ...cue, id: carrier })) },
+  x: { 'hud.harm-cues': carrier }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, jdamCue({ ...cue, id: carrier, releaseCue: carrier === 'wcmd-run' })) },
 });
 /** The run-in at `t`, the box over the target while it is on the glass. */
 const frame = (path: (t: number) => Fl, target: Point, carrier: string, t: number): Frame => {
@@ -134,6 +136,8 @@ const runIn = (path: (t: number) => Fl, target: Point, carrier: string, rangeMs:
 });
 export const jdamPre = runIn(prePath, PRE, 'jdam-run', RANGE_MS.pre);
 export const jdamVis = runIn(visPath, GUN, 'jdam-vis', RANGE_MS.vis);
+/** The CBU-105 flies the same pre-planned run-in, with the dispenser's release cue on the HUD. */
+export const wcmdPre = runIn(prePath, PRE, 'wcmd-run', RANGE_MS.pre);
 
 /** The ground point under a place on the HUD, wings level (the inverse of `onHud`); at or above the horizon it is held at `FAR` ahead. */
 const FAR = 120000;
