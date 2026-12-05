@@ -43,7 +43,7 @@ terms:
     definition: An aircraft without radio communications. In formation it pats the oxygen mask ("can't talk") or the helmet ear ("can't hear"), then gives a thumbs down.
     cite: [{ n: 1, page: "6" }]
   - term: Formation lights
-    definition: Exterior lights that show the shape of an aircraft to its formation at night. The DCS F/A-18C guide lists eight, on the wingtips, the outboard sides of the fins, the aft fuselage below the fins and the forward fuselage ahead of the leading-edge extensions.
+    definition: Exterior lights that show the shape of an aircraft to its formation at night. The DCS F/A-18C has eight, on the wingtips, the outboard sides of the fins, the aft fuselage below the fins and the forward fuselage ahead of the leading-edge extensions.
     cite: [{ n: 4, page: "61" }]
   - term: Tac turn
     definition: A tactical turn of 60-120° from combat spread. The aircraft on the outside of the turn turns first; the inside aircraft turns when the other's nose points at it.
