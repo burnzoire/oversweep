@@ -64,6 +64,36 @@ for (let y = -14000; y < 7000; y += 140) { lining(-62, y); lining(62, y); }
 const ways = roads.map(r => ({ line: r.pts, w: r.w }));
 for (let i = solids.length - 1; i >= 0; i--) { const o = solids[i]; if (o.kind === 'tree' && !offRoads(ways, o.x, o.y, o.w)) solids.splice(i, 1); }
 
+/** The country beyond the area laid out above, a block at a time. */
+export const BLOCK = { w: 14000, l: 11000, x0: -14000, y0: 8000 };
+export const laidOut = (i: number, j: number) => i >= 0 && i < 2 && j >= -8 && j < 0;
+export function block(i: number, j: number) {
+  let state = (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ 0x5f3759df) >>> 0;
+  const r = () => { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; };
+  const one = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
+  const x0 = BLOCK.x0 + i * BLOCK.w, y0 = BLOCK.y0 + j * BLOCK.l, w = BLOCK.w / 5, l = BLOCK.l / 4;
+  const fields: Patch[] = [], lanes: typeof roads = [], things: Solid[] = [];
+  for (let a = 0; a < 5; a++) for (let b = 0; b < 4; b++) {
+    if (r() < 0.2) continue;
+    const x = x0 + a * w, y = y0 + b * l, jit = () => (r() - 0.5) * 240;
+    fields.push({ pts: [[x + jit(), y + jit()], [x + w + jit(), y + jit()], [x + w + jit(), y + l + jit()], [x + jit(), y + l + jit()]], fill: one(FIELDS) });
+  }
+  // The yard's main road carries on north.
+  if (i === 1 && j >= 0) lanes.push({ pts: Array.from({ length: 12 }, (_, k) => [2000 + 700 * Math.sin((y0 + k * 1000 - BLOCK.y0) / 7000), y0 + k * 1000] as [number, number]), w: 34, fill: '#6d6a64' });
+  if (((j % 3) + 3) % 3 === 0) lanes.push({ pts: [[x0, y0 + 600], [x0 + BLOCK.w / 2, y0 + 900 + r() * 700], [x0 + BLOCK.w, y0 + 600]], w: 22, fill: '#8f7f5e' });
+  const plant = (x: number, y: number, size: number) => {
+    if (offRoads(lanes.map(o => ({ line: o.pts, w: o.w })), x, y, size)) things.push({ x, y, kind: 'tree', w: size, l: size, h: size * 2.2, fill: one(['#2f5a2a', '#3a6a30', '#284d26']), roof: '#4f8040' });
+  };
+  for (let n = 0; n < 45; n++) plant(x0 + r() * BLOCK.w, y0 + r() * BLOCK.l, 14 + r() * 12);
+  const hedge = y0 + l * (1 + Math.floor(r() * 3)), from = x0 + r() * BLOCK.w / 2;
+  for (let n = 0; n < 30; n++) plant(from + n * 150, hedge + (r() - 0.5) * 50, 14 + r() * 8);
+  if (r() < 0.25) {
+    const cx = x0 + 1500 + r() * (BLOCK.w - 3000), cy = y0 + 1500 + r() * (BLOCK.l - 3000);
+    for (let n = 0; n < 8; n++) things.push({ x: cx + (r() - 0.5) * 900, y: cy + (r() - 0.5) * 900, kind: 'house', w: 40 + r() * 60, l: 30 + r() * 40, h: 20 + r() * 25, fill: one(WALLS), roof: one(ROOFS) });
+  }
+  return { fields, lanes, things };
+}
+
 export const RIDGE_Y = [-8200, -6800, -5400, -4600];
 export const ridgeZ = (x: number) => 380 + 170 * Math.sin(x / 2300) + 90 * Math.sin(x / 700);
 const n2 = (v: number) => +v.toFixed(2);

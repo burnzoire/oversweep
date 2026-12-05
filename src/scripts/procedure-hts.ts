@@ -20,6 +20,7 @@ import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
+import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre } from './procedure-jdam';
 import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -28,7 +29,7 @@ import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
 import { ILS, PATTERN, STRAIGHT_IN, approachEhsi, approachHud, ilsHud, indexerLight, sight, type Flight } from '../data/cockpit/f16c/approach-motion';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
-interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
+interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** The step is the hold itself: it counts once held, and this is said if let go early. */ early?: string; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
 interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
@@ -70,7 +71,7 @@ interface Scenario {
 }
 interface Dial { step: string; control: string; page: string; ok: string[]; /** Positions where the thing looked for shows, but off `ok`. */ seen: string[]; display: 'left' | 'right'; prompt: string; near: string; done: string }
 /** A slew: from page `on` (drawn as `free` while slewed), ending on `done` once the cursor is within `reach` of `target`. Several may run, one per step. */
-interface Slew { /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean }
+interface Slew { /** For a `hud` slew with a `cue`: the HUD readings with it at `at`. */ readings?: (at: [number, number]) => Record<string, number>; /** For a `hud` slew of something other than the mark cue: what is drawn with it at `at`. */ cue?: (at: [number, number]) => Parameters<typeof renderHudCue>[1]; /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean }
 /**
  * `advance`: the step has no button; it moves on by itself when the playback ends.
  * `hold`: the playback runs only while the reader holds this control (pausing when it is let go, with `holdPrompt`), and its
@@ -674,6 +675,7 @@ const flown = (f: StrikeFrame, more: Pages = {}): Pages => ({ ...more, x: { ...m
 const span = (step: string, t0: number, t1: number, frameAt: (t: number) => Pages, o: { ms: number; caption: string; prompt: string; hold?: Scan['hold']; holdPrompt?: string }): Scan => ({
   step, secs: [0, +(t1 - t0).toFixed(2)], ms: o.ms, caption: o.caption, prompt: o.prompt, ...(o.hold ? { hold: o.hold, holdPrompt: o.holdPrompt } : {}), sample: s => frameAt(t0 + s),
 });
+const diveRun = span('dive', 0, ccip.t1, t => flown(ccip.frame(t)), { ms: 2500, caption: 'of playback', prompt: 'Hold the dive until the pipper comes onto the glass. Replay it or drag through it below.' });
 const HOLD_RELEASE = { hold: { control: 'stick.weapon-release', to: 'in' }, holdPrompt: 'The release button is up. Press and hold it: the jet releases only while you hold it, so the run waits.' } as const;
 const AWAY_PROMPT = 'Level out and roll into the turn away. Replay it or drag through it below.';
 /** The release run: the last 10 s to the bomb coming off, gated on the button. */
@@ -681,6 +683,37 @@ const releaseRun = (key: string, sub: 'ccip' | 'ccrp', tRel: number, frameAt: (t
   span(step, tRel - 10, tRel, t => flown(frameAt(t), { left: `sms-${key}-${sub}-${t >= tRel - 0.001 ? to : from}` }), { ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE });
 const awayRun = (step: string, key: string, sub: 'ccip' | 'ccrp', frameAt: (s: number) => StrikeFrame, last = 'away'): Scan =>
   span(step, 0, 5, s => flown(frameAt(s), { left: `sms-${key}-${sub}-${last}` }), { ms: 5000, caption: 'after the release', prompt: AWAY_PROMPT });
+const jdamRuns = (run: typeof jdamPre, ids: [steer: string, range: string, away: string], sms: string): Scan[] => [
+  span(ids[0], 0, STEER_END, t => flown(run.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank until the flight path marker is on the steering line, then level the wings. Replay it or drag through it below.' }),
+  span(ids[1], STEER_END, run.rangeAt, t => flown(run.frame(t)), { ms: run.rangeMs, caption: 'of playback', prompt: 'Hold the line and watch the range caret come down into the bracket. Replay it or drag through it below.' }),
+  span(ids[2], 0, 8, s => flown(run.away(s), { left: sms }), { ms: 5000, caption: 'after the release', prompt: 'Level out and roll into the turn away. Replay it or drag through it below.' }),
+];
+Object.assign(SCENARIOS, {
+  // GBU-38 JDAM: a pre-planned drop on the steerpoint, then a target designated through the HUD in VIS (mfd-sms-jdam.ts, procedure-jdam.ts).
+  jdam: {
+    ground: groundOf,
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { ...BOMB_X, 'hud.soi': 'off' }, r: { ...BOMB_HUD, ...jdamPre.frame(0).r } },
+    after: {
+      'a-g': { left: 'sms-jd-off', x: { 'hud.master-mode': 'pre' } },
+      power: { left: 'sms-jd-align' },
+      cntl: { left: 'sms-jd-cntl' }, 'cntl-back': { left: 'sms-jd-pre' },
+      'master-arm': flown(jdamPre.frame(0), { left: 'sms-jd-pre-rdy', x: { 'hud.master-arm': 'arm' } }),
+      release: flown(jdamPre.frame(jdamPre.tRel), { left: 'sms-jd-pre-away' }),
+      vis: flown(visSlewFrame(), { left: 'sms-jd-vis', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on' } }),
+      designate: flown(jdamVis.frame(0)),
+      'vis-release': flown(jdamVis.frame(jdamVis.tRel), { left: 'sms-jd-empty' }),
+      safe: { left: 'sms-jd-safe', x: { 'hud.master-arm': 'none' } },
+    },
+    enter: { spot: flown(visBeforeFrame(-9)), vis: flown(visBeforeFrame()) },
+    warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The GBU-38s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-jd-pre' } },
+    slew: { hud: true, step: 'slew', on: 'jdam-slew', free: 'jdam-slew', done: 'jdam-on', noun: 'target designator box', what: 'gun', target: JDAM_SLEW.target, start: JDAM_SLEW.start, cue: JDAM_SLEW.cue, readings: JDAM_SLEW.readings, reach: 7, speed: 170, box: [395, 70, 755, 415] },
+    scans: [
+      ...jdamRuns(jdamPre, ['steer', 'range', 'away'], 'sms-jd-pre-away'),
+      span('spot', -9, 0, t => flown(visBeforeFrame(t)), { ms: 9000, caption: 'of the gunfire', prompt: 'Watch where the tracer climbs from. Replay it or drag through it below.' }),
+      ...jdamRuns(jdamVis, ['vis-steer', 'vis-range', 'vis-away'], 'sms-jd-empty'),
+    ],
+  },
+});
 const bombAfter = (key: string, sub: 'ccip' | 'ccrp'): Record<string, Pages> => ({
   'a-g': { x: { 'hud.master-mode': 'ccip' } },
   'master-arm': { left: `sms-${key}-${sub}-rdy`, x: { 'hud.master-arm': 'arm' } },
@@ -697,11 +730,11 @@ Object.assign(SCENARIOS, {
       'pd-hold': flown(ccip.hold2(2)),
     },
     enter: {
-      dive: flown(ccip.frame(ccip.t1)),
       'pd-tdc': flown(ccip.frame2(0), { left: 'sms-m82-ccip-away' }),
     },
     slew: [],
     scans: [
+      diveRun,
       span('track', ccip.t1, ccip.tRel, t => flown(ccip.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the dive and let the pipper climb the line onto the truck. Replay it or drag through it below.' }),
       awayRun('pull-up', 'm82', 'ccip', ccip.away),
       releaseRun('m82', 'ccip', ccip.tRel2, ccip.hold2, 'pd-release', 'away', 'empty'),
@@ -766,6 +799,42 @@ Object.assign(SCENARIOS, {
       releaseRun('m82', 'ccrp', toss.tRel, toss.frame),
       awayRun('turn-away', 'm82', 'ccrp', toss.away),
     ],
+  },
+} satisfies Record<string, Scenario>);
+
+Object.assign(SCENARIOS, {
+  // CBU-87 in CCIP: the unguided CCIP dive on the same truck column, with the dispenser's SMS page.
+  'cbu87-ccip': {
+    ground: groundOf,
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { ...BOMB_X, 'hud.soi': 'off' }, r: { ...BOMB_HUD, ...ccip.start() } },
+    after: {
+      'a-g': { left: 'sms-cb87-ccip', x: { 'hud.master-mode': 'ccip' } },
+      'master-arm': flown(ccip.frame(0), { left: 'sms-cb87-ccip-rdy', x: { 'hud.master-arm': 'arm' } }),
+      release: flown(ccip.frame(ccip.tRel), { left: 'sms-cb87-ccip-away' }),
+      safe: { left: 'sms-cb87-ccip-safe', x: { 'hud.master-arm': 'none' } },
+    },
+    slew: [],
+    scans: [
+      diveRun,
+      span('track', ccip.t1, ccip.tRel, t => flown(ccip.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the dive and let the pipper climb the line onto the column. Replay it or drag through it below.' }),
+      awayRun('pull-up', 'cb87', 'ccip', ccip.away),
+    ],
+  },
+  // CBU-105 pre-planned: the JDAM's PRE run-in with the dispenser's SMS pages (mfd-sms-wcmd.ts) and release cue.
+  cbu105: {
+    ground: groundOf,
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { ...BOMB_X, 'hud.soi': 'off' }, r: { ...BOMB_HUD, ...wcmdPre.frame(0).r } },
+    after: {
+      'a-g': { left: 'sms-wc-off', x: { 'hud.master-mode': 'pre' } },
+      power: { left: 'sms-wc-align' },
+      cntl: { left: 'sms-wc-cntl' }, 'cntl-back': { left: 'sms-wc-pre' },
+      'master-arm': flown(wcmdPre.frame(0), { left: 'sms-wc-rdy', x: { 'hud.master-arm': 'arm' } }),
+      release: flown(wcmdPre.frame(wcmdPre.tRel), { left: 'sms-wc-away' }),
+      safe: { left: 'sms-wc-safe', x: { 'hud.master-arm': 'none' } },
+    },
+    warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The CBU-105s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-wc-pre' } },
+    slew: [],
+    scans: jdamRuns(wcmdPre, ['steer', 'range', 'away'], 'sms-wc-away'),
   },
 } satisfies Record<string, Scenario>);
 
@@ -851,7 +920,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const say = (t: string, retry = false) => { feedback.textContent = t; feedback.classList.toggle('retry', retry); };
   const name = (control: string) => cfg.names[control] ?? control;
   const label = (control: string, to: string) => cfg.labels[`${control}.${to}`] ?? `${name(control)} to ${to}`;
-  const instruction = (w: StepDo) => (w.on === 'release' ? `release the ${name(w.control)}` : w.to === 'in' ? `press ${name(w.control)}` : `set the ${label(w.control, w.to)}`);
+  const instruction = (w: StepDo) => (w.early ? `press and hold ${name(w.control)}` : w.on === 'release' ? `release the ${name(w.control)}` : w.to === 'in' ? `press ${name(w.control)}` : `set the ${label(w.control, w.to)}`);
   const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
   const mk = (w: StepDo) => `${w.control}=${w.to}${w.on === 'release' ? ':release' : ''}`;
   const moves = (s: Step) => [...(s.do ? [s.do] : []), ...(s.also ?? [])];
@@ -882,7 +951,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (slewing() && s.hud) {
       const moving = st.cur[0] !== s.start[0] || st.cur[1] !== s.start[1];
       pages['hud.harm-cues'] = moving ? s.free : s.on;
-      if (moving) artwork['hud.harm-cues'] = renderHudCue(hudFont, markCue(s.free, st.cur));
+      if (moving) artwork['hud.harm-cues'] = renderHudCue(hudFont, s.cue?.(st.cur) ?? markCue(s.free, st.cur));
+      if (moving) Object.assign(readings, s.readings?.(st.cur));
     }
     if (frame) {
       const cue = aimCue(frame);
@@ -923,6 +993,9 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     st.cur = [Math.min(x1, Math.max(x0, st.cur[0] + speed(defl.x) * dt)), Math.min(y1, Math.max(y0, st.cur[1] - speed(defl.y) * dt))];
     if (offTarget(st.cur) < sl().reach) {
       st.cur = [...sl().target];
+      const drawn = sl().cue?.(st.cur);
+      st.r = { ...st.r, ...sl().readings?.(st.cur) };
+      if (drawn) st.artwork = { ...st.artwork, 'hud.harm-cues': renderHudCue(hudFont, { ...drawn, id: sl().done }) };
       if (sl().hud) st.x = { ...st.x, 'hud.harm-cues': sl().done };
       else if (slewLeft()) st.left = sl().done; else st.mfd = sl().done;
       stopSlew();
@@ -990,6 +1063,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     if (!cfg.steps[step].confirm) {
       say(text);
       const at = step, next = cfg.steps[step + 1]?.do, held = cfg.steps[step].do;
+      if (held?.early) { go(step + 1); return; }
       // A press whose next step is letting go of the same switch moves on at once, so the release is not missed.
       if (next?.on === 'release' && held && next.control === held.control && next.to === held.to) { go(step + 1); return; }
       later(matchMedia('(max-width: 48rem)').matches ? 1400 : 800, () => { if (step === at && !finished) go(step + 1); });
@@ -1209,7 +1283,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     // Let go before a long press counted: in the jet that was a short press, which does something else.
     if (longPress && d.phase === 'release' && key === longPress.control) {
       clearTimeout(longPress.timer); longPress = null;
-      say('That was a short press. Press it again and hold it for more than half a second, then let go.', true);
+      say(pending(s).find(w => w.control === key)?.early ?? 'That was a short press. Press it again and hold it for more than half a second, then let go.', true);
       indicate();
       return;
     }
@@ -1228,9 +1302,10 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       }
       // A press that needs holding (`hold`), whose next step lets go of the same switch: it counts once held.
       const next = cfg.steps[step + 1]?.do;
-      if (d.phase === 'press' && want.hold && next?.on === 'release' && next.control === want.control && next.to === want.to) {
+      if (d.phase === 'press' && want.hold && (want.early || (next?.on === 'release' && next.control === want.control && next.to === want.to))) {
         const at = step;
         longPress = { control: key, timer: setTimeout(() => { longPress = null; if (step === at && !finished && pos[key] === want.to) acted(want); }, want.hold) };
+        if (want.early) say('Keep holding.');
         indicate();
         return;
       }

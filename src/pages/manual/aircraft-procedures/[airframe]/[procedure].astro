@@ -176,7 +176,7 @@ if (root && configEl) {
     if (root.querySelector('[data-locator]')) (await import('../../../../scripts/cockpit-locator')).startLocator(root);
     if (config.model === 'tacan-navigation') (await import('../../../../scripts/procedure-tacan')).startTacanModel(root, config);
     else if (config.model === 'before-taxi' || config.model === 'before-takeoff') (await import('../../../../scripts/procedure-before-taxi')).startBeforeTaxiModel(root, config);
-    else if (config.model === 'attack-plan' || config.model === 'hsd-route' || config.model === 'hts' || config.model === 'hts-targeting' || config.model === 'harm-shot' || config.model === 'maverick-pre' || config.model === 'maverick-handoff' || config.model === 'gbu12-tgp' || config.model === 'tgp' || config.model === 'markpoints' || config.model === 'markpoint-manual' || config.model === 'markpoint-hud' || config.model === 'markpoint-fcr' || config.model === 'markpoint-tgp' || config.model === 'fcr-rws' || config.model === 'fcr-vsr' || config.model === 'fcr-bug' || config.model === 'fcr-tws' || config.model === 'fcr-two' || config.model === 'aim120' || config.model === 'aim120-bore' || config.model === 'fcr-vol' || config.model === 'takeoff' || ['straight-in', 'pattern-entry', 'ils-landing'].includes(config.model) || config.model.startsWith('unguided-')) (await import('../../../../scripts/procedure-hts')).startHtsModel(root, config);
+    else if (config.model === 'attack-plan' || config.model === 'hsd-route' || config.model === 'hts' || config.model === 'hts-targeting' || config.model === 'harm-shot' || config.model === 'maverick-pre' || config.model === 'maverick-handoff' || config.model === 'gbu12-tgp' || config.model === 'jdam' || config.model === 'cbu87-ccip' || config.model === 'cbu105' || config.model === 'tgp' || config.model === 'markpoints' || config.model === 'markpoint-manual' || config.model === 'markpoint-hud' || config.model === 'markpoint-fcr' || config.model === 'markpoint-tgp' || config.model === 'fcr-rws' || config.model === 'fcr-vsr' || config.model === 'fcr-bug' || config.model === 'fcr-tws' || config.model === 'fcr-two' || config.model === 'aim120' || config.model === 'aim120-bore' || config.model === 'fcr-vol' || config.model === 'takeoff' || ['straight-in', 'pattern-entry', 'ils-landing'].includes(config.model) || config.model.startsWith('unguided-')) (await import('../../../../scripts/procedure-hts')).startHtsModel(root, config);
     else if (config.model === 'air-refuelling') (await import('../../../../scripts/procedure-refuel')).startRefuelModel(root, config);
     else if (config.model === 'steerpoint-entry') (await import('../../../../scripts/procedure-steerpoint')).startSteerpointModel(root, config);
     else (await import('../../../../scripts/procedure-engine-start')).startEngineModel(root, config);
@@ -186,9 +186,10 @@ if (root && configEl) {
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', run); else setTimeout(run, 0);
 
   // Hint links: ring the named indications for a few seconds.
-  let ringTimer: ReturnType<typeof setTimeout> | undefined;
+  let ringTimer: ReturnType<typeof setTimeout> | undefined, ringFrame = 0;
   const clearRings = () => {
     clearTimeout(ringTimer);
+    cancelAnimationFrame(ringFrame);
     root.querySelectorAll('.hint-ring, .hud-hint-ring').forEach(r => r.remove());
   };
   root.addEventListener('click', e => {
@@ -203,8 +204,8 @@ if (root && configEl) {
     clearRings();
     // Phones show one panel at a time: bring the hinted panel into view first.
     root.dispatchEvent(new CustomEvent('procedure:locate', { detail: { panel: hint.split(',')[0].split(/[.:]/)[0] } }));
-    const rects = new Map<HTMLElement, DOMRect[]>();
     let first: HTMLElement | undefined;
+    const found: { stage: HTMLElement; boxes: () => DOMRect[] }[] = [];
     for (const target of hint.split(',')) {
       const [spotRef, spot] = target.split('#');
       const [ref, row] = spotRef.split('@');
@@ -216,6 +217,11 @@ if (root && configEl) {
       // The panel's drawing, or, for a card shown alone, the card itself.
       const stage = box?.querySelector<HTMLElement>('.cp-stage:not([hidden])') ?? box?.querySelector<HTMLElement>('.cp-pad:not([hidden])');
       if (!stage) continue;
+      // A flown HUD cue is redrawn every frame: its box is looked up afresh each time.
+      if (id.startsWith('cue-')) {
+        found.push({ stage, boxes: () => [...stage.querySelectorAll(`[data-hint-target="${id}"]`)].filter(el => !el.closest('[display="none"]')).map(el => el.getBoundingClientRect()) });
+        continue;
+      }
       // Find the symbol itself for a hint that follows the HUD's transforms.
       const anchor = stage.querySelector<SVGGraphicsElement>(`[data-hint-target="${id}"]`);
       if (anchor) {
@@ -234,38 +240,53 @@ if (root && configEl) {
         first ??= stage;
         continue;
       }
-      const els = [...stage.querySelectorAll<Element>(`[data-indicator="${id}"], button[data-control="${id}"], button[data-pad-hit="${id}"], button[data-pad-control="${id}"]`)];
-      let boxes = (half === undefined ? els : els.filter(el => (el as HTMLElement).dataset.padStep === half)).map(el => el.getBoundingClientRect()).filter(r => r.width > 0);
-      if (spot && els[0]) {
-        // Part of a display: a box in the shown page's own units, mapped to the screen.
-        const g = [...stage.querySelectorAll<SVGGraphicsElement>(`[data-page-of="${id}"]`)].find(p => p.getAttribute('display') !== 'none') ?? (els[0] as SVGGraphicsElement);
-        const m = g.getScreenCTM(), [x0, y0, x1, y1] = spot.trim().split(/\s+/).map(Number);
-        if (m) {
-          const pts = [[x0, y0], [x1, y1]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
-          boxes = [new DOMRect(Math.min(pts[0].x, pts[1].x), Math.min(pts[0].y, pts[1].y), Math.abs(pts[1].x - pts[0].x), Math.abs(pts[1].y - pts[0].y))];
+      found.push({ stage, boxes: () => {
+        const els = [...stage.querySelectorAll<Element>(`[data-indicator="${id}"], button[data-control="${id}"], button[data-pad-hit="${id}"], button[data-pad-control="${id}"]`)];
+        let boxes = (half === undefined ? els : els.filter(el => (el as HTMLElement).dataset.padStep === half)).map(el => el.getBoundingClientRect()).filter(r => r.width > 0);
+        if (spot && els[0]) {
+          // Part of a display: a box in the shown page's own units, mapped to the screen.
+          const g = [...stage.querySelectorAll<SVGGraphicsElement>(`[data-page-of="${id}"]`)].find(p => p.getAttribute('display') !== 'none') ?? (els[0] as SVGGraphicsElement);
+          const m = g.getScreenCTM(), [x0, y0, x1, y1] = spot.trim().split(/\s+/).map(Number);
+          if (m) {
+            const pts = [[x0, y0], [x1, y1]].map(([x, y]) => new DOMPoint(x, y).matrixTransform(m));
+            boxes = [new DOMRect(Math.min(pts[0].x, pts[1].x), Math.min(pts[0].y, pts[1].y), Math.abs(pts[1].x - pts[0].x), Math.abs(pts[1].y - pts[0].y))];
+          }
+        } else if (row !== undefined && boxes[0]) {
+          // A DED line: the display's inner area split into its five rows.
+          const r = boxes[0], top = r.top + r.height * 0.1, h = (r.height * 0.8) / 5;
+          boxes = [new DOMRect(r.left + r.width * 0.04, top + h * Number(row), r.width * 0.92, h)];
         }
-      } else if (row !== undefined && boxes[0]) {
-        // A DED line: the display's inner area split into its five rows.
-        const r = boxes[0], top = r.top + r.height * 0.1, h = (r.height * 0.8) / 5;
-        boxes = [new DOMRect(r.left + r.width * 0.04, top + h * Number(row), r.width * 0.92, h)];
+        return boxes;
+      } });
+    }
+    const rings = new Map<HTMLElement, HTMLElement>();
+    const draw = () => {
+      for (const stage of new Set(found.map(f => f.stage))) {
+        const boxes = found.filter(f => f.stage === stage).flatMap(f => f.boxes());
+        let ring = rings.get(stage);
+        if (!boxes.length) { if (ring) ring.hidden = true; continue; }
+        if (getComputedStyle(stage).position === 'static') stage.style.position = 'relative';
+        if (!ring) {
+          ring = document.createElement('div');
+          ring.className = 'hint-ring'; ring.setAttribute('aria-hidden', 'true');
+          stage.append(ring); rings.set(stage, ring);
+        }
+        const s = stage.getBoundingClientRect(), pad = 6;
+        const l = Math.min(...boxes.map(r => r.left)), t = Math.min(...boxes.map(r => r.top));
+        const rr = Math.max(...boxes.map(r => r.right)), bb = Math.max(...boxes.map(r => r.bottom));
+        ring.hidden = false;
+        Object.assign(ring.style, { left: `${l - s.left - pad}px`, top: `${t - s.top - pad}px`, width: `${rr - l + 2 * pad}px`, height: `${bb - t + 2 * pad}px` });
       }
-      if (boxes.length) rects.set(stage, [...(rects.get(stage) ?? []), ...boxes]);
-    }
-    for (const [stage, boxes] of rects) {
-      if (getComputedStyle(stage).position === 'static') stage.style.position = 'relative';
-      const s = stage.getBoundingClientRect();
-      const l = Math.min(...boxes.map(r => r.left)), t = Math.min(...boxes.map(r => r.top));
-      const rr = Math.max(...boxes.map(r => r.right)), bb = Math.max(...boxes.map(r => r.bottom));
-      const pad = 6, ring = document.createElement('div');
-      ring.className = 'hint-ring'; ring.setAttribute('aria-hidden', 'true');
-      Object.assign(ring.style, { left: `${l - s.left - pad}px`, top: `${t - s.top - pad}px`, width: `${rr - l + 2 * pad}px`, height: `${bb - t + 2 * pad}px` });
-      stage.append(ring);
-      first ??= ring;
-    }
+    };
+    // Rings stay on what they mark while a playback or a slewed control moves it.
+    const follow = () => { draw(); ringFrame = requestAnimationFrame(follow); };
+    follow();
+    first ??= rings.values().next().value;
     first?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     ringTimer = setTimeout(clearRings, 4000);
   });
-  addEventListener('cockpit:change', clearRings);
+  // Not on the cursor switch: a ring has to stay while it slews the symbol.
+  addEventListener('cockpit:change', e => { if (!(e as CustomEvent<{ control: string }>).detail.control.startsWith('cursor-')) clearRings(); });
 
 }
 </script>
@@ -287,6 +308,7 @@ if (root && configEl) {
 .procedure-warning{border-left:4px solid var(--color-warning);padding-left:.7rem}
 :global(.hint-link){font:inherit;color:var(--color-link,#005fcc);background:none;border:0;padding:0;border-bottom:2px dotted #c99700;cursor:pointer}
 :global(.hint-link):hover,:global(.hint-link):focus-visible{background:var(--color-hint-surface)}
+.proc-panel :global(.hint-ring[hidden]){display:none}
 .proc-panel :global(.hint-ring){position:absolute;pointer-events:none;border:3px solid #e6b800;border-radius:12px;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 10px 2px rgba(230,184,0,.6);animation:hint-pulse 1s ease-in-out 4}
 @keyframes hint-pulse{50%{opacity:.35}}
 .proc-panel :global(.hud-hint-ring){pointer-events:none;fill:none;stroke:#e6b800;stroke-width:3px;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 3px #e6b800);animation:hint-pulse 1s ease-in-out 4}

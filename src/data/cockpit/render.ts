@@ -433,6 +433,7 @@ export function renderHudCue(font: HudDisplay['font'], cue: NonNullable<HudDispl
   return (cue.scene ?? '') + `<path d="${cue.art}" ${pen}/>` +
     (cue.steer ? steer(`<path d="${cue.steer}" ${pen}/>`) : '') +
     cue.texts.map(t => hudText(t.at[0], t.at[1], t.t, font, t.anchor)).join('') +
+    (cue.marks ?? []).map(([name, [x0, y0], [x1, y1]]) => `<rect data-hint-target="cue-${name}" x="${n(Math.min(x0, x1))}" y="${n(Math.min(y0, y1))}" width="${n(Math.abs(x1 - x0))}" height="${n(Math.abs(y1 - y0))}" fill="none" stroke="none"/>`).join('') +
     (cue.flash ? `<path d="${cue.flash}" ${pen}><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.4s" repeatCount="indefinite"/></path>` : '');
 }
 

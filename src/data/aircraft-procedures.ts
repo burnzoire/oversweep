@@ -14,6 +14,8 @@ import { refuelProcedure } from './aircraft-procedures-refuel';
 import { recoveryProcedures } from './aircraft-procedures-recovery';
 import { attackPlanProcedure } from './aircraft-procedures-attack-plan';
 import { hsdRouteProcedure } from './aircraft-procedures-hsd-route';
+import { jdamProcedure } from './aircraft-procedures-jdam';
+import { clusterProcedures } from './aircraft-procedures-cluster';
 
 export interface ProcedureStep {
   id: string;
@@ -27,7 +29,7 @@ export interface ProcedureStep {
   /** Cockpit panels shown for this step (catalogue ids), the acting one first. */
   panels: string[];
   /** The control move that completes the step: `<panel>.<control>` to a position; `hold` ms it must be held. */
-  do?: { control: string; to: string; on?: 'press' | 'release'; hold?: number; /** Presses it takes. */ times?: number };
+  do?: { control: string; to: string; on?: 'press' | 'release'; hold?: number; /** The step is the hold itself; said if let go early. */ early?: string; /** Presses it takes. */ times?: number };
   /** More moves the step needs (any order) besides `do`. */
   also?: { control: string; to: string; on?: 'press' | 'release'; hold?: number }[];
   /** Check steps: the confirm button's label. */
@@ -52,7 +54,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'engine-start' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling';
+  model: 'engine-start' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -520,7 +522,7 @@ procedures.push(mavHandoff);
 
 // GBU-12 Paveway II, TGP laser delivery: CCRP release on a depot's fuel bowser, lased by the jet's own pod. The pod pictures are modelled in 3D (tgp-scene.ts).
 const T = (x0: number, y0: number, x1: number, y1: number) => 'right-mfd.display' + hadSpot(x0, y0, x1, y1);
-const SL = 'hud.harm-cues' + hudSpotRef(626, 56, 648, 424), CUE = 'hud.harm-cues' + hudSpotRef(626, 56, 648, 78), TLL = 'hud.harm-cues' + hudSpotRef(560, 56, 600, 146);
+const SL = 'hud.cue-line', CUE = 'hud.cue-solution', TLL = 'hud.cue-tll';
 const gbu12: AircraftProcedure = {
   id: 'procedure.dcs-f16c.gbu-12-tgp',
   slug: 'gbu-12-tgp',
@@ -1120,6 +1122,8 @@ procedures.push(...unguidedProcedures);
 procedures.push(attackPlanProcedure);
 procedures.push(hsdRouteProcedure);
 procedures.push(refuelProcedure);
+procedures.push(jdamProcedure);
+procedures.push(...clusterProcedures);
 procedures.push(...recoveryProcedures);
 export const visibleProcedures = procedures.filter(p => p.status === 'public-preview' || reviewTrainers);
 export const procedureRoute = (p: AircraftProcedure) => `manual/aircraft-procedures/${p.airframe}/${p.slug}/`;

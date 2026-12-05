@@ -9,6 +9,8 @@ import { twoPageLabels, twoPages } from './mfd-fcr-two.ts';
 import { gmPageLabels, gmPages } from './mfd-fcr-gm.ts';
 import { smsAaPageLabels, smsAaPages } from './mfd-sms-aa.ts';
 import { smsBombPageLabels, smsBombPages } from './mfd-sms-bomb.ts';
+import { smsJdamPageLabels, smsJdamPages } from './mfd-sms-jdam.ts';
+import { smsWcmdPageLabels, smsWcmdPages } from './mfd-sms-wcmd.ts';
 import { maverickDPageLabels, maverickDPages, maverickPageLabels, maverickPages } from './mfd-maverick.ts';
 
 /**
@@ -111,6 +113,8 @@ export const mfdDisplay: MfdDisplay = {
     ...gmPages,
     ...smsAaPages,
     ...smsBombPages,
+    ...smsJdamPages,
+    ...smsWcmdPages,
     {
       id: 'dte', words: [
         w('ON', 184.5, 117), w('CLSD', 257.5, 117), w('LOAD', 331, 116.5), w('FCR', 404, 116.5),
@@ -247,6 +251,8 @@ function build(side: 'left' | 'right'): PanelSpec {
           ...Object.entries(aimFcrLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(smsAaPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(smsBombPageLabels).map(([id, label]) => ({ id, label })),
+          ...Object.entries(smsJdamPageLabels).map(([id, label]) => ({ id, label })),
+          ...Object.entries(smsWcmdPageLabels).map(([id, label]) => ({ id, label })),
         ],
         restPage: 'off',
         description: 'A 4 x 4 in colour LCD showing the selected format. MENU lists the formats that can be assigned to the highlighted format-select button along the bottom (OSB 12-14). The DTE format loads mission data from the data transfer cartridge: LOAD (OSB 3) loads every partition, or each partition loads on its own button (MPD, COMM, ELINT on page 1; GPS, COLR on page 2; PAGE at OSB 10 changes page). The HAD (HARM Attack Display) format shows the radars the HTS pod has located, over the route and range rings: OSB 1 DEP/CEN, OSB 3 field of view, OSB 4 THRT (threat classes in each HTS scan), OSB 5 CNTL, OSB 19/20 range scale. The TGP format shows the targeting pod video and symbology: in Slave mode (large crosshairs) the pod looks at the system point of interest, with its coordinates and elevation top left. The HAD Control (CNTL) page turns the routes, lines and pre-planned threats on the HAD on or off. With the AGM-65 Maverick selected, the WPN format shows the missile seeker’s video under the crosshairs, pointer cross and launch range scale. The display is powered by the MFD switch on the AVIONICS POWER panel.',

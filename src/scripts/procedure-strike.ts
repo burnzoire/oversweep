@@ -18,7 +18,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const inGlass = (p?: [number, number]) => !!p && Math.abs(p[0]) < 10 && p[1] > -3 && p[1] < 13.5;
 
 /** The readings that put the jet on the HUD's tapes and the ground behind them. `ref` is the compass heading of the approach. */
-const readings = (fl: Fl, ref: number, ridge: boolean, extra: Record<string, number> = {}): Record<string, number> => ({
+export const readings = (fl: Fl, ref: number, ridge: boolean, extra: Record<string, number> = {}): Record<string, number> => ({
   'hud.altitude': Math.round(fl.h + ELEVATION), 'hud.radar-alt': Math.round(fl.h), 'hud.velocity': Math.round(fl.v / FPS_PER_KT), 'hud.mach': MACH(fl.v),
   'hud.heading': Math.round((((ref + fl.hdg) % 360) + 360) % 360), 'hud.pitch': +(fl.gam + fl.aoa).toFixed(2), 'hud.fpm-elevation': -+fl.aoa.toFixed(2), 'hud.roll': +fl.roll.toFixed(1),
   'hud.slant-range': +(Math.hypot(ground(fl), fl.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(ground(fl) / 6076.12), 'hud.g': +fl.n.toFixed(1),
