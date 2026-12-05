@@ -4,7 +4,17 @@
 Two guided exercises on the shared cockpit panels, each starting from an AWACS BRAA call. Menu: Manual → Aircraft → F-16C Viper → Weapons and tactics → Air-to-air weapons → AIM-120.
 - **Single-target shot** (`aim120-single-target`, 16 steps): DOG FIGHT switch to missile override, SMS check, MASTER ARM, FCR the SOI, range scale to 80, slew to and bug the lead of a two-ship in SAM, then turn to the collision heading, close through RAERO, ROPT and RPI, fire, crank, support the missile to active and watch it to impact. A player runs the closing and support phases on a timer.
 - **BORE shot** (`aim120-bore`, 7 steps): a visual bandit, A-A master mode, SMS BORE, MASTER ARM, put the diamond on the bandit, fire.
-- The AIM-120 article (weapons-and-tactics/air-to-air/aim-120/) is the parent; the two-target and TWS shots stay planned in the menu until the radar's TWS and two-target formats exist.
+- The AIM-120 article (weapons-and-tactics/air-to-air/aim-120/) is the parent. The two-target and TWS shots are below.
+
+## Two-target and TWS shots
+- **Two-target shot** (`aim120-two-targets`, 18 steps): DT SAM on the two-ship, one missile at each, then the crank until both are active.
+- **Several-target shot** (`aim120-tws`, 26 steps): TWS system tracks on a three-ship, one missile at each in turn.
+- Sources: the same guide, pp. 558-559, 590-600, 603-606, with the radar formats from pp. 269-270, 405-406 and 413-419.
+- `aim120-multi-scene.ts` works every time, pole and steering value out of relative motion: contacts fly straight, the jet turns at 6 deg/s onto each collision course, fires inside RPI, then holds the leftmost target 50 deg left. Launch zone and missile speed are the single-target shot's illustration.
+- Illustrative, to check in the sim: the jet's turn rate, the time between shots, the third contact's position, the radar's step between 80 and 40 NM during the engagement, and that the launch zone stays fixed.
+- Checked: `tests/aim120-multi-scene.test.mjs`; every step of both walked in the running page (the only console error is the dev server's missing favicon).
+- Not checked in the sim.
+- Aviation SME agent review of 28ac0b27: one minor finding for these two lessons (collision closure is 943 kt), addressed. The review of b60b1cb3 found no blockers; its TWS crank wording was fixed afterwards.
 
 ## New cockpit parts
 - **SMS A-A page** (`mfd-sms-aa.ts`): traced from the p. 599 figure (660 x 660 px, same MFD as p. 122): AAM/MSL, INV, SLAVE/BORE, RDY, nA120B, stations 1, M, 3 / 7, M, 9 with the selected one inverse, the lower RDY, and the format row.

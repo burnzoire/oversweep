@@ -4,7 +4,7 @@
  * `data/cockpit/f16c/`; the sky is left clear for the HUD drawing's own.
  */
 import * as THREE from 'three';
-import { HUD_F, type P3, type WorldSpec } from '../../data/cockpit/world';
+import { HUD_F, type BanditPose, type P3, type WorldSpec } from '../../data/cockpit/world';
 import { AERODROME as STRIP_FIELD, APRON, BUILDINGS, FIELDS as TAKEOFF_FIELDS, NUMBERS, RUNWAY, TAXIWAYS, TAXI_LIGHTS, VEHICLES } from '../../data/cockpit/f16c/takeoff-ground';
 import { HIGHWAYS, TOWNS, along, fromCoast, height, townPoints } from '../../data/cockpit/f16c/coast-country';
 import { AERODROME, APRONS, FIELDS as BASE_FIELDS, GROUND, HANGARS, JET, RUNWAYS, TAXIWAYS as BASE_TAXIWAYS } from '../../data/cockpit/f16c/hud-ground';
@@ -358,25 +358,40 @@ function airfield(box: Box): Shot {
 
 /* ------------------------------------------------------------------ the bandit */
 
-/** Millimetres of HUD across the bandit's wings. */
+/** Millimetres of HUD across the wings of a bandit with no pose of its own. */
 const BANDIT_MM = 4.2, SPAN_M = 14.7;
+/** Midway between the model's wingtips, which a posed bandit turns about. */
+const TIPS = new THREE.Vector3(-4.95, -0.1, 0);
 const bogey = once(() => {
   const { scene } = lit();
   const day = look('day', false), dark: Look = { ...day, mat: () => day.paint(0x2a303b) };
-  const jet = fighter(dark);
-  // Nose-on, a touch from above and to one side.
-  jet.rotation.set(0.14, -Math.PI / 2 + 0.2, 0.1, 'YXZ');
-  jet.position.set(0, 0, -(SPAN_M * HUD_F) / BANDIT_MM);
-  scene.add(jet);
-  return { scene, camera: new THREE.PerspectiveCamera() };
+  const jet = new THREE.Group(), model = fighter(dark), tilted = new THREE.Group(), turned = new THREE.Group();
+  jet.add(model);
+  tilted.add(jet);
+  turned.add(tilted);
+  scene.add(turned);
+  return { scene, camera: new THREE.PerspectiveCamera(), model, jet, tilted, turned };
 });
 
-function bandit(box: Box): Shot {
+function bandit(box: Box, pose?: BanditPose): Shot {
   const w = bogey('');
   const [, , width, height] = box;
-  frame(w.camera, HUD_F, [-width / 2, -height / 2, width, height], 10, 5000);
+  w.model.position.set(0, 0, 0);
+  if (pose) {
+    w.model.position.copy(TIPS).negate();
+    w.jet.rotation.set(0, Math.PI / 2 + pose.yaw, 0);
+    w.tilted.rotation.set(pose.tilt, 0, 0);
+    w.turned.rotation.set(0, 0, pose.roll);
+  } else {
+    // Nose-on, a touch from above and to one side.
+    w.jet.rotation.set(0.14, -Math.PI / 2 + 0.2, 0.1, 'YXZ');
+    w.tilted.rotation.set(0, 0, 0);
+    w.turned.rotation.set(0, 0, 0);
+  }
+  w.turned.position.set(0, 0, -(SPAN_M * HUD_F) / (pose?.span ?? BANDIT_MM));
+  frame(w.camera, HUD_F, [-width / 2, -height / 2, width, height], 10, 20000);
   return w;
 }
 
 export const hudWorld = (s: Spec<'strike' | 'takeoff' | 'airfield' | 'bandit'>, box: Box) =>
-  s.k === 'strike' ? strike(s, box) : s.k === 'takeoff' ? takeoff(s, box) : s.k === 'airfield' ? airfield(box) : bandit(box);
+  s.k === 'strike' ? strike(s, box) : s.k === 'takeoff' ? takeoff(s, box) : s.k === 'airfield' ? airfield(box) : bandit(box, s.pose);

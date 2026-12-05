@@ -156,6 +156,16 @@ const htsLines = (codes: string[], focus: number, typing?: string) => {
   };
   return ['        HTS MAN       4^', ...[0, 1, 2, 3].map(r => ` ${r + 1}${field(r)}  ${r + 5}${field(r + 4)}`)];
 };
+/** MAN DED page (p. 119 figure): the EEGS wingspan under the asterisks; the ballistics below are not implemented. */
+const manLines = (span: string, typing = false) => [
+  '        MAN          1^', ' WSPAN ' + (typing ? `{*${span}FT*}` : `{*}${span}FT{*}`), '       MBAL', '       RNG  12000FT', '       TOF   4.25SEC',
+];
+const MAN_PAGES: SPage[] = [
+  { id: 'man', label: 'MAN page (LIST, 5): wingspan 33 ft', lines: manLines(' 33') },
+  { id: 'man-t1', label: 'MAN page: typing 3 as the wingspan', lines: manLines('  3', true) },
+  { id: 'man-t2', label: 'MAN page: typing 37 as the wingspan', lines: manLines(' 37', true) },
+  { id: 'man-done', label: 'MAN page: wingspan 37 ft', lines: manLines(' 37') },
+];
 const HTS_PAGES: SPage[] = [
   { id: 'list', label: 'LIST page', lines: LIST_LINES },
   { id: 'misc', label: 'MISC page (LIST, 0)', lines: MISC_LINES },
@@ -414,6 +424,7 @@ export const ded: PanelSpec = {
         ...STPT_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...INS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...HTS_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...MAN_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...LASR_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...POP_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MARK_PAGES.map(({ id, lines }) => ({ id, lines })),
@@ -433,6 +444,7 @@ export const ded: PanelSpec = {
         ...STPT_PAGES.map(({ id, label }) => ({ id, label })),
         ...INS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),
+        ...MAN_PAGES.map(({ id, label }) => ({ id, label })),
         ...LASR_PAGES.map(({ id, label }) => ({ id, label })),
         ...POP_PAGES.map(({ id, label }) => ({ id, label })),
         ...MARK_PAGES.map(({ id, label }) => ({ id, label }))],

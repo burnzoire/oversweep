@@ -3,8 +3,9 @@ import { tracer } from '../trace.ts';
 import { f, poly, w, c } from './mfd-had.ts';
 import {
   AZ0, CURSOR_BARS, FT_NM, HOME, OWN_ALT, PX_DEG, R0, RH, SC, bugged, cata, fcr, fcrBox, limits, local, pad, scope, searchTarget,
-  type Bars, type Scale,
+  mrmMarks, mrmTarget, type Bars, type Scale,
 } from './mfd-fcr.ts';
+import type { MrmView } from './mrm.ts';
 
 /**
  * F-16C FCR air-to-air format, the multi-target sub-modes: Track While Scan (TWS), Dual Target SAM (DT SAM) and Dual Target
@@ -35,7 +36,7 @@ export const tas = (kcas: number, ft: number) => {
 
 /** The jet's speed (550 KTAS: 0.92 Mach at 28,000 ft, as in the radar procedures). */
 const JET = 550;
-export type Key = 'lead' | 'wing' | 'mid' | 'single';
+export type Key = 'lead' | 'wing' | 'mid' | 'single' | 'trail';
 interface Ship { az: number; nm: number; alt: number; trk: number; kcas: number; ktas: number }
 /** `az`/`nm`: where it is at the start, off a 360° heading; `alt`: thousands of ft; `trk`: its ground track (° magnetic). */
 export const SHIPS: Record<Key, Ship> = {
@@ -47,15 +48,17 @@ export const SHIPS: Record<Key, Ship> = {
   mid: { az: 12, nm: 38, alt: 31, trk: 200, kcas: 300, ktas: tas(300, 31000) },
   /** A single going away, 55 NM out, 40° right, low. */
   single: { az: 40, nm: 55, alt: 15, trk: 60, kcas: 300, ktas: tas(300, 15000) },
+  /** The group's third aircraft, in trail of the pair (the TWS shot only). */
+  trail: { az: -13, nm: 50, alt: 25, trk: 150, kcas: 280, ktas: 404 },
 };
 const KEYS = Object.keys(SHIPS) as Key[];
 
-/** A contact `t` seconds on, seen from the jet flying straight on heading `h` since the start. */
-export function geo(k: Key, t = 0, h = 360) {
+/** A contact `t` seconds on, seen from the jet on heading `h`: at `at` (NM east and north of the start), or flown straight on `h` since the start. */
+export function geo(k: Key, t = 0, h = 360, at?: P) {
   const s = SHIPS[k];
   const x0 = s.nm * Math.sin(rad(s.az)), y0 = s.nm * Math.cos(rad(s.az));
   const tx = x0 + ((s.ktas * t) / 3600) * Math.sin(rad(s.trk)), ty = y0 + ((s.ktas * t) / 3600) * Math.cos(rad(s.trk));
-  const jx = ((JET * t) / 3600) * Math.sin(rad(h)), jy = ((JET * t) / 3600) * Math.cos(rad(h));
+  const [jx, jy] = at ?? [((JET * t) / 3600) * Math.sin(rad(h)), ((JET * t) / 3600) * Math.cos(rad(h))];
   const dx = tx - jx, dy = ty - jy, nm = Math.hypot(dx, dy), brg = (deg(Math.atan2(dx, dy)) + 360) % 360;
   const vx = s.ktas * Math.sin(rad(s.trk)) - JET * Math.sin(rad(h)), vy = s.ktas * Math.cos(rad(s.trk)) - JET * Math.cos(rad(h));
   const closure = Math.round(-(dx * vx + dy * vy) / nm);
@@ -79,8 +82,13 @@ const trackShape = (p: P, th: number) =>
 
 /* -------------------------------------------------------------------- pages */
 
-type Sym = 'search' | 'track' | 'system' | 'bug' | 'bugd' | 'second';
-interface Spec {
+export type Sym = 'search' | 'track' | 'system' | 'bug' | 'bugd' | 'second';
+export interface Spec {
+  soi?: boolean;
+  /** Where the jet is (NM east and north of the start), when it has not flown straight. */
+  jet?: P;
+  /** AIM-120 symbology (p. 598): the missile scale and steering, and the marks on targets fired at. */
+  shot?: { view: MrmView; marks?: Partial<Record<Key, Pick<MrmView, 'tail' | 'x'>>> };
   scale: Scale;
   sub: 'RWS' | 'VSR' | 'TWS';
   az: 'A6' | 'A3' | 'A2';
@@ -103,19 +111,21 @@ interface Spec {
 }
 const LIM = { A6: 60, A3: 30, A2: 25 } as const;
 
-function two(id: string, s: Spec): Page {
+export function two(id: string, s: Spec): Page {
   const h = s.hdg ?? 360, t = s.t ?? 0;
-  const base = fcr(id, { soi: true, scale: s.scale, sub: s.sub === 'VSR' ? 'VSR' : 'RWS', az: s.az, bars: s.bars as Bars, cursor: null, ant: s.ant, hdg: h, scene: 'none', noStpt: t > 0 });
+  const base = fcr(id, { soi: s.soi ?? true, scale: s.scale, sub: s.sub === 'VSR' ? 'VSR' : 'RWS', az: s.az, bars: s.bars as Bars, cursor: null, ant: s.ant, hdg: h, scene: 'none', noStpt: t > 0 });
   const words = base.words.map(x => (s.sub === 'TWS' && x.t === 'RWS' ? { ...x, t: 'TWS' } : x));
   let marks = base.marks ?? '', fills = base.fills ?? '';
   const paths = [...(base.paths ?? [])];
   const yellow: string[] = [], cyan: string[] = [];
-  const at = (k: Key): P => { const g = geo(k, t, h); return scope(g.az, g.nm, s.scale); };
+  const see = (k: Key) => geo(k, t, h, s.jet);
+  const at = (k: Key): P => { const g = see(k); return scope(g.az, g.nm, s.scale); };
+  const tgt = { fills: '', flashFill: '', red: '', redFlash: '' };
   let toi: Key | undefined;
   for (const k of KEYS) {
     const sym = s.syms[k];
     if (!sym) continue;
-    const g = geo(k, t, h), p = at(k), th = SHIPS[k].trk - h;
+    const g = see(k), p = at(k), th = SHIPS[k].trk - h;
     if (p[1] < 112 || p[1] > 548) continue;
     const alt = w(pad(g.alt, 2), p[0], p[1] + (sym === 'track' || sym === 'system' ? 30 : 28));
     if (sym === 'search') {
@@ -141,16 +151,18 @@ function two(id: string, s: Spec): Page {
       marks += b.marks; fills += b.fills + (Math.abs(g.cataAz) <= 60 ? cata(scope(g.cataAz, g.nm, s.scale)) : '');
       words.push(alt); toi = k;
     }
+    const m = s.shot?.marks?.[k];
+    if (m) mrmTarget(p, g.hot, { rdy: '', ...m }, tgt);
   }
   if (yellow.length) paths.push({ d: yellow.join(''), c: 'yellow', fill: true });
   // The bugged target's data along the top (p. 405 items 1-4) and, in STT, the bearing and range from the steerpoint to it.
   if (toi) {
-    const g = geo(toi, t, h);
+    const g = see(toi);
     words.push(w(g.aspect, 128, 136.5, 'start'), w(g.track, 186, 136.5, 'start'), w(g.kcas, 405, 136.5), w(`${g.closure < 0 ? '-' : '+'}${Math.abs(g.closure)}K`, 513.5, 136.5, 'end'));
   }
   // SAM track indicators (p. 418): crosses on the elevation and azimuth scales at each tracked contact's elevation and azimuth.
   for (const k of s.sam ?? []) {
-    const g = geo(k, t, h), ey = 327.5 - g.el * 3.65, tx = AZ0 + g.az * PX_DEG;
+    const g = see(k), ey = 327.5 - g.el * 3.65, tx = AZ0 + g.az * PX_DEG;
     cyan.push(poly([[139, ey], [151, ey]]) + poly([[145, ey - 6], [145, ey + 6]]) + poly([[tx - 6, 528], [tx + 6, 528]]) + poly([[tx, 520], [tx, 536]]));
   }
   // Scan limit lines about a contact (the scan is centred on it) or, via `cursorX` below, about the cursor.
@@ -169,16 +181,22 @@ function two(id: string, s: Spec): Page {
     const az = (cursorP[0] - AZ0) / PX_DEG, nm = ((R0 - cursorP[1]) / RH) * s.scale;
     const [hi, lo] = limits(nm, 0, s.bars);
     words.push(c(w(pad(hi, 2), cursorP[0] + 18, cursorP[1] - 12.5, 'start'), 'cyan'), w(pad(lo, 2), cursorP[0] + 18, cursorP[1] + 13.5, 'start'));
-    const gg = geo('lead', t, h);
+    const gg = see('lead');
     const cx = gg.jx + nm * Math.sin(rad(h + az)), cy = gg.jy + nm * Math.cos(rad(h + az));
     words.push(w(pad(Math.round((deg(Math.atan2(cx, cy - 10)) + 360) % 360) || 360, 3), 112.5, 440, 'start'), w(pad(Math.round(Math.hypot(cx, cy - 10)), 2), 151, 440, 'start'));
   }
   if (s.stt && toi) {
-    const g = geo(toi, t, h), cx = g.jx + g.nm * Math.sin(rad(h + g.az)), cy = g.jy + g.nm * Math.cos(rad(h + g.az));
+    const g = see(toi), cx = g.jx + g.nm * Math.sin(rad(h + g.az)), cy = g.jy + g.nm * Math.cos(rad(h + g.az));
     words.push(w(pad(Math.round((deg(Math.atan2(cx, cy - 10)) + 360) % 360) || 360, 3), 112.5, 440, 'start'), w(pad(Math.round(Math.hypot(cx, cy - 10)), 2), 151, 440, 'start'));
   }
   paths.push({ d: cyan.join(''), c: 'cyan' });
-  const page: Page = { ...base, words, marks, fills, paths, ...(cursor ? { cursor } : {}) };
+  if (s.shot) {
+    const m = mrmMarks(s.shot.view, s.scale);
+    words.push(...m.words); marks += m.marks; fills += tgt.fills;
+    if (tgt.red) paths.push({ d: tgt.red, c: 'red' });
+    if (tgt.redFlash) paths.push({ d: tgt.redFlash, c: 'red', blink: true });
+  }
+  const page: Page = { ...base, words, marks, fills, paths, ...(cursor ? { cursor } : {}), ...(tgt.flashFill ? { flashFill: tgt.flashFill } : {}) };
   if (s.lim === 'cursor' && cursor) {
     const d = LIM[s.az] * PX_DEG, q = (x: number, y: number) => local([SC[0] + x, y]).join(' ');
     page.cursorX = { d: `M${q(-d, 144)}L${q(-d, 511)}M${q(d, 144)}L${q(d, 511)}`, c: 'cyan' };
@@ -224,11 +242,11 @@ export const twoSpot = (k: Key, scale: Scale = 80, t = 0, h = 360, r = 14) => {
   const g = geo(k, t, h), [x, y] = scope(g.az, g.nm, scale);
   return fcrBox(x - r, y - r, x + r, y + r);
 };
-const slewBetween = (from: P, to: P) => ({
+export const slewBetween = (from: P, to: P) => ({
   start: local(from), target: local(to), reach: f(mm(9)), speed: f(mm(140)),
   box: [...local([125, 125]), ...local([537, 500])] as [number, number, number, number],
 });
-const pos = (k: Key): P => { const g = geo(k); return scope(g.az, g.nm, 80); };
+export const pos = (k: Key): P => { const g = geo(k); return scope(g.az, g.nm, 80); };
 /** Slews: the cursor from home to the lead, from the lead to the wingman (TWS); from the lead to the wingman (DT SAM). */
 export const TWO_SLEW = { lead: slewBetween(HOME, pos('lead')), wing: slewBetween(pos('lead'), pos('wing')) };
 /** A hint ring round a contact's collision-course cross (CATA). */

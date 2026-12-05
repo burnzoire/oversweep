@@ -41,6 +41,7 @@ import { misc } from './misc.ts';
 import { hudControl } from './hud-control.ts';
 import { leftMfd, rightMfd } from './mfd.ts';
 import { hmcs } from './hmcs.ts';
+import { hmcsView } from './hmcs-view.ts';
 import { oxygen } from './oxygen.ts';
 import { stick } from './stick.ts';
 import { throttleGrip } from './throttle-grip.ts';
@@ -68,6 +69,7 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'aoa-indexer', title: 'AoA indexer', page: 44, spec: aoaIndexer },
         { id: 'ar-nws-indicator', title: 'AR status / NWS indicator', page: 45, spec: arNwsIndicator },
         { id: 'hud', title: 'Head-up display (HUD)', page: 90, spec: hud },
+        { id: 'hmcs-view', title: 'Helmet view (HMCS)', page: 576, spec: hmcsView },
         { id: 'icp', title: 'Integrated control panel (ICP)', page: 99, spec: icp },
         { id: 'ded', title: 'Data entry display (DED)', page: 101, spec: ded },
         { id: 'left-eyebrow', title: 'Left eyebrow lights', page: 45, spec: leftEyebrow },
