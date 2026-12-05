@@ -14,14 +14,14 @@ const release = (id: string, left: string) => ({
   id, section: 'Release', title: 'Release', control: 'Weapon release button',
   action: 'With the caret inside the bracket and the marker on the line, press and hold the {{weapon release button|0}} on the stick until the bomb has gone.',
   expect: `The jet passes the target coordinates and profile settings to the bomb, then releases it. ${left}`,
-  caution: 'Letting go before that download finishes leaves a hung store: the bomb stays on the jet and cannot be used. The guide shows no separate release cue for JDAM.',
+  caution: 'Letting go before that download finishes leaves a hung store: the bomb stays on the jet and cannot be used.',
   evidence: G + ' 639, 643, 645', hints: ['stick.weapon-release'], panels: ['stick:weapon-release', 'hud', 'left-mfd'], do: { control: 'stick.weapon-release', to: 'in', hold: 1000, early: 'Let go too soon: in the jet that can leave a hung store. Press and hold the button again.' },
 });
 const range = (id: string) => ({
   id, section: 'Fly the run-in', title: 'Fly into range', control: 'HUD launch zone scale',
   action: 'Keep the marker on the line and watch the {{range caret|0}} on the right of the HUD.',
   expect: 'The caret slides down the dynamic launch zone scale. Once it is inside the in-range bracket, the bomb can reach the target if released.',
-  caution: 'Fly to the bracket, not to a remembered range: the scale and the bracket’s ends shown here are illustrative. As the target drops off the bottom of the glass, its box is replaced here by a boxed X at the foot of the line, our reading of the guide’s figure.',
+  caution: 'Fly to the bracket, not to a remembered range: the scale and the bracket’s ends shown here are illustrative. As the target drops off the bottom of the glass, its box is replaced here by a boxed X at the foot of the line.',
   evidence: G + ' 641–642', hints: [DLZ], panels: ['hud'], confirm: 'Caret inside the bracket',
 });
 
@@ -32,7 +32,7 @@ export const jdamProcedure: AircraftProcedure = {
   addedAt: '2026-12-04T11:00:00Z',
   title: 'F-16C — GBU-38 JDAM: pre-planned and target of opportunity',
   objective: 'Power and align the JDAMs, check the delivery profile, drop one on a pre-planned steerpoint, then designate a target of opportunity through the HUD and drop the other on it.',
-  applicability: 'DCS F-16C Block 50 (circa 2007) carrying two GBU-38 JDAMs on stations 3 and 7; official guide edition 16 August 2026. In-simulator verification pending.',
+  applicability: 'DCS F-16C Block 50 (circa 2007) carrying two GBU-38 JDAMs on stations 3 and 7. In-simulator verification pending.',
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'jdam',
@@ -59,7 +59,7 @@ export const jdamProcedure: AircraftProcedure = {
       evidence: G + ' 640', hints: [PROFILE, FUZING, IMPACT], panels: ['left-mfd'], do: { control: 'left-mfd.osb-5', to: 'in' }, confirm: 'Profile checked' },
     { id: 'cntl-back', section: 'Check the profile', title: 'Close the control page', control: 'Left MFD, OSB 5', action: 'Press the [OSB](term:osb) under {{CNTL|0}} again.',
       expect: 'The weapon page is back, with the {{profile’s settings|1}} listed on it and the status {{RDY|2}}: the bombs are aligned.',
-      caution: 'The guide does not show how the control page is closed; here the same button closes it.',
+      caution: 'Here the same button closes the control page.',
       evidence: G + ' 639–640', hints: [CNTL, OPTIONS, STATUS], panels: ['left-mfd'], do: { control: 'left-mfd.osb-5', to: 'in' }, confirm: 'Aligned, RDY' },
     { id: 'master-arm', section: 'Arm', title: 'Master arm to ARM', control: 'MISC panel, MASTER ARM', action: 'On the MISC panel (instrument panel, upper left), set the MASTER ARM switch up to ARM.',
       expect: 'The [HUD](term:hud) shows {{ARM|0}} and {{RDY|1}} appears at the foot of the [SMS](term:sms) page. {{Station 3|2}} and station 7 are listed, and the one to release next is highlighted.',

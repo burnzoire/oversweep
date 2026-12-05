@@ -31,6 +31,8 @@ Terrain, targets, speeds, altitudes and ranges; the CBU-87's 1,500 ft height of 
 - The WCMD release cue is drawn still, above the marker, from the p. 652 figure; the guide does not say how it behaves.
 - The WCMD HUD otherwise uses the JDAM cues.
 
+Page copy states these in its own voice; what the source leaves unsaid is recorded above.
+
 ## Simplifications
 - The CBU-87's canister opening and bomblets are not drawn: they are behind and below the jet during the pull away.
 - The CBU-105's fall and attack are not drawn.
