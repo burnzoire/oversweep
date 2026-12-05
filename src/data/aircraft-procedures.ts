@@ -15,6 +15,10 @@ import { recoveryProcedures } from './aircraft-procedures-recovery';
 import { attackPlanProcedure } from './aircraft-procedures-attack-plan';
 import { hsdRouteProcedure } from './aircraft-procedures-hsd-route';
 import { jdamProcedure } from './aircraft-procedures-jdam';
+import { aim120MultiProcedures } from './aircraft-procedures-aim120';
+import { aim9Procedures } from './aircraft-procedures-aim9';
+import { gunProcedures } from './aircraft-procedures-gun';
+import { airCombatProcedures } from './aircraft-procedures-air-combat';
 import { clusterProcedures } from './aircraft-procedures-cluster';
 
 export interface ProcedureStep {
@@ -29,7 +33,7 @@ export interface ProcedureStep {
   /** Cockpit panels shown for this step (catalogue ids), the acting one first. */
   panels: string[];
   /** The control move that completes the step: `<panel>.<control>` to a position; `hold` ms it must be held. */
-  do?: { control: string; to: string; on?: 'press' | 'release'; hold?: number; /** The step is the hold itself; said if let go early. */ early?: string; /** Presses it takes. */ times?: number };
+  do?: { control: string; to: string; on?: 'press' | 'release'; hold?: number; /** The step is the hold itself; said if let go early. */ early?: string; /** Presses it takes. */ times?: number; /** Positions the control passes on the way to `to`. */ through?: string[] };
   /** More moves the step needs (any order) besides `do`. */
   also?: { control: string; to: string; on?: 'press' | 'release'; hold?: number }[];
   /** Check steps: the confirm button's label. */
@@ -54,7 +58,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'engine-start' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling';
+  model: 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -1073,6 +1077,10 @@ const aim120Bore: AircraftProcedure = {
   ]
 };
 procedures.push(aim120Bore);
+procedures.push(...aim120MultiProcedures);
+procedures.push(...aim9Procedures);
+procedures.push(...gunProcedures);
+procedures.push(...airCombatProcedures);
 
 
 // Takeoff: from the lineup on Batumi's runway 13 to gear up, on the HUD over the airfield drawn from its map data.

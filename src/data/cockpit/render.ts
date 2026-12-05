@@ -173,6 +173,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       tape('velocity', h.velocity); tape('altitude', h.altitude); tape('heading', h.heading);
       for (const id of ['screen', 'velocity-mode']) page(id);
       if (h.ground) page(h.ground.id);
+      if (h.declutter) page(h.declutter);
       if (h.cues) { page(h.cues.id); shift('harm-asl', h.deg, 'x', [-10, 10, 0.1]); }
       for (const f of h.fields) {
         if (ind(f.indicator)?.pages) page(f.indicator);
@@ -216,7 +217,7 @@ export function placementIndicators(p: Placement): string[] {
     case 'counter': return [p.counter.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
-    case 'hud': return [...HUD_INDICATORS, ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
+    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
     case 'attitude': return ['pitch', 'roll', 'off-flag'];
     default: return [];
   }
@@ -437,6 +438,9 @@ export function renderHudCue(font: HudDisplay['font'], cue: NonNullable<HudDispl
     (cue.flash ? `<path d="${cue.flash}" ${pen}><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.4s" repeatCount="indefinite"/></path>` : '');
 }
 
+/** The HUD fields still shown when the gun modes declutter it. */
+const GUN_FIELDS = new Set(['g', 'master-arm', 'master-mode']);
+
 function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, pageOf: (id: string) => string) {
   const ind = (id: string) => spec.indicators.find(i => i.id === id);
   const pages = (id: string, draw: (page: string) => string, artwork = false) => (ind(id)?.pages ?? []).map(pg =>
@@ -512,7 +516,7 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
   const [ca, cb, cw] = R.caret;
   const rollArt = `<path d="${rollTicks}" ${pen}/><g transform="translate(${n(cx)} ${n(cy)})">` +
     turned('roll', -value('roll'), `<path d="M0 ${n(ca)}L${n(cw / 2)} ${n(cb)}H${n(-cw / 2)}Z" ${pen}/>`) + '</g>';
-  const fields = h.fields.map(f => {
+  const fields = (keep: (indicator: string) => boolean) => h.fields.filter(f => keep(f.indicator)).map(f => {
     const pre = f.prefix ? hudText(f.prefix.at[0], f.prefix.at[1], f.prefix.text, F) : '';
     const body = ind(f.indicator)?.pages ? pages(f.indicator, pg => hudText(f.at[0], f.at[1], word(f.indicator, pg), F, f.anchor))
       : `<g data-number="${f.indicator}">${hudText(f.at[0], f.at[1], formatReadout(value(f.indicator), f.format), F, f.anchor)}</g>`;
@@ -532,9 +536,12 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     })}</g>`
     : tape('heading', h.heading);
   const ground = h.ground ? `<g data-indicator="${h.ground.id}">${pages(h.ground.id, pg => h.ground!.pages[pg] ?? '', true)}</g>` : '';
-  const on = `<g clip-path="url(#${clip})">` + ground + fixed + steerpoint + attitude + rollArt + cues +
-    tape('velocity', h.velocity) + tape('altitude', h.altitude) + heading + mode +
-    h.boxes.map(d => `<path d="${d}" ${pen}/>`).join('') + fields + '</g>';
+  const full = (body: string) => h.declutter
+    ? `<g data-indicator="${h.declutter}">${pages(h.declutter, pg => pg === 'none' ? body : '')}</g>` : body;
+  const boxes = h.boxes.map(d => `<path d="${d}" ${pen}/>`).join('');
+  const on = `<g clip-path="url(#${clip})">` + ground + fixed + full(steerpoint + attitude + rollArt) + cues +
+    tape('velocity', h.velocity) + tape('altitude', h.altitude) + full(heading + boxes + fields(f => !GUN_FIELDS.has(f))) + mode +
+    fields(f => GUN_FIELDS.has(f)) + '</g>';
   return `<clipPath id="${clip}"><path d="${h.glass}"/></clipPath>` +
     `<g data-page-of="screen" data-page="on"${pageOf('screen') === 'on' ? '' : ' display="none"'}>${on}</g><g data-page-of="screen" data-page="off"${pageOf('screen') === 'off' ? '' : ' display="none"'}></g>`;
 }

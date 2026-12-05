@@ -16,6 +16,11 @@ import { MAV_D_SLEW3, MAV_D_SLEW7, MAV_SLEW } from '../data/cockpit/f16c/mfd-mav
 import { TGP_SLEW_B, TGP_SLEW_G, TGP_SLEW_T, GB_LASE_S, GB_STOP_S, gbImpactPage, gbRange } from '../data/cockpit/f16c/mfd-tgp';
 import { AIM_SLEW, FCR_SLEW, aimFcr } from '../data/cockpit/f16c/mfd-fcr';
 import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
+import { SHOT_SLEW } from '../data/cockpit/f16c/mfd-fcr-shots';
+import { GUN_RADAR, GUN_VISUAL, type GunMoment } from '../data/cockpit/f16c/gun-scene';
+import { SRM_SLEW } from '../data/cockpit/f16c/mfd-fcr-srm';
+import { FCR_SHOT, NP_SHOT, type SrmMoment } from '../data/cockpit/f16c/aim9-scene';
+import { DT_SHOT, TWS_SHOT, type Moment as ShotMoment } from '../data/cockpit/f16c/aim120-multi-scene';
 import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
@@ -29,7 +34,7 @@ import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
 import { ILS, PATTERN, STRAIGHT_IN, approachEhsi, approachHud, ilsHud, indexerLight, sight, type Flight } from '../data/cockpit/f16c/approach-motion';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
-interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** The step is the hold itself: it counts once held, and this is said if let go early. */ early?: string; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number }
+interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** The step is the hold itself: it counts once held, and this is said if let go early. */ early?: string; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number; /** Positions the control passes on the way to `to`. */ through?: string[] }
 interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
@@ -284,7 +289,161 @@ const steerFrame = (s: number): Pages => {
   const left = STEER_LINE * (1 - steerTurned(s) / STEER_TOTAL);
   return ccrpFrame('ccrp-steer', Math.max(0, left), 34 - s, false, { 'hud.roll': +steerBank(s).toFixed(1), 'hud.heading': 30 + (STEER_LINE - left) });
 };
+// The AIM-120 shots at several targets: the pages each step leaves, from the shot's moments (aim120-multi-scene.ts).
+const shotAt = (set: 'dtx' | 'twx', m: ShotMoment, sms?: string, mode?: string): Pages => ({
+  left: `${set}-${m.id}`, ...(sms ? { mfd: sms } : {}),
+  x: { 'hud.harm-cues': `mrm-${set}-${m.id}`, ...(mode ? { 'hud.master-mode': mode } : {}), 'hud.slant-range-source': 'f' },
+  r: { 'hud.heading': m.hdg, 'hud.slant-range': m.view.nm! },
+});
+const shotStart = (set: 'dtx' | 'twx'): Pick<Scenario, 'initial'> & { after: Record<string, Pages> } => ({
+  initial: { left: `${set}-msl`, mfd: 'sms-msl', ded: 'cni', x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b' }, r: { ...HUD_CAP, ...levelHud(3.75) } },
+  after: {
+    msl: { x: { 'hud.master-mode': 'mrm4', 'hud.harm-cues': 'mrm-bore' } },
+    arm: { left: `${set}-rdy`, mfd: 'sms-msl-rdy', x: { 'hud.master-arm': 'arm' } },
+    soi: { left: `${set}-soi` }, range: { left: `${set}-80` },
+  },
+});
+const dtShot = (): Scenario => {
+  const { initial, after } = shotStart('dtx'), at = (id: string, sms?: string, mode?: string) => shotAt('dtx', DT_SHOT[id], sms, mode);
+  return {
+    initial,
+    after: {
+      ...after, bug: { ...at('bugged'), left: 'dtx-sam' }, second: { left: 'dtx-bugged' },
+      shoot: at('fox-1', 'sms-msl-3', 'mrm3'), swap: at('swap-1'), 'shoot-2': at('fox-2', 'sms-msl-2', 'mrm2'),
+    },
+    enter: { turn: at('turned-1'), close: at('rpi-1'), 'turn-2': at('rpi-2'), crank: at('cranked'), support: at('first-active'), active: at('all-active') },
+    slew: [
+      { step: 'slew', on: 'dtx-80', free: 'dtx-free', done: 'dtx-lead', display: 'left', cursor: true, what: 'lead', ...SHOT_SLEW.lead },
+      { step: 'slew-wing', on: 'dtx-sam', free: 'dtx-sam-free', done: 'dtx-sam-wing', display: 'left', cursor: true, what: 'wingman', ...SHOT_SLEW.wing },
+    ],
+  };
+};
+const twsShot = (): Scenario => {
+  const { initial, after } = shotStart('twx'), at = (id: string, sms?: string, mode?: string) => shotAt('twx', TWS_SHOT[id], sms, mode);
+  const slewTo = (step: string, on: string, what: string, k: keyof typeof SHOT_SLEW): Slew => ({ step, on: `twx-${on}`, free: `twx-${k}-free`, done: `twx-${k}`, display: 'left', cursor: true, what, ...SHOT_SLEW[k] });
+  return {
+    initial,
+    after: {
+      ...after, 'mode-1': { left: 'twx-vsr' }, mode: { left: 'twx-search' },
+      'sys-lead': { left: 'twx-sys-lead' }, 'sys-wing': { left: 'twx-sys-wing' }, 'sys-trail': { left: 'twx-sys-trail' },
+      bug: at('bugged'), shoot: at('fox-1', 'sms-msl-3', 'mrm3'), step: at('swap-1'), 'shoot-2': at('fox-2', 'sms-msl-2', 'mrm2'),
+      'step-2': at('swap-2'), 'shoot-3': at('fox-3', 'sms-msl-1', 'mrm1'),
+    },
+    enter: { tracks: { left: 'twx-tracks' }, turn: at('turned-1'), close: at('rpi-1'), 'turn-2': at('rpi-2'), 'turn-3': at('rpi-3'), crank: at('cranked'), support: at('first-active'), active: at('all-active') },
+    slew: [slewTo('slew', 'tracks', 'lead’s track', 'lead'), slewTo('slew-wing', 'sys-lead', 'wingman’s track', 'wing'), slewTo('slew-trail', 'sys-wing', 'third track', 'trail')],
+  };
+};
+const srmStart = (x: Record<string, string> = {}): Pick<Pages, 'x' | 'r'> => ({
+  x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b', 'hud.declutter': 'none', ...x }, r: { ...HUD_CAP, ...levelHud(1) },
+});
+const srmHud = (cue: string, mode?: string): Record<string, string> => ({ 'hud.harm-cues': cue, ...(mode ? { 'hud.master-mode': mode } : {}) });
+const srmAtMoment = (left: string, cue: string, m: SrmMoment, x: Record<string, string> = {}): Pages => ({
+  left, x: { 'hud.harm-cues': cue, 'hud.slant-range-source': 'f', ...x }, r: { 'hud.heading': m.hdg, 'hud.slant-range': m.nm },
+});
+const radarSlew = (set: 'sw' | 'swp', bandit: keyof typeof SRM_SLEW): Slew =>
+  ({ step: 'slew', on: `${set}-soi`, free: `${set}-free`, done: `${set}-on`, display: 'left', cursor: true, what: 'contact', ...SRM_SLEW[bandit] });
+const aim9Fcr = (): Scenario => {
+  const at = (id: keyof typeof FCR_SHOT, x: Record<string, string> = {}) => srmAtMoment(`sw-${id}`, `srm-fcr-${id}`, FCR_SHOT[id], x);
+  return {
+    initial: { left: 'sw-msl', mfd: 'sms-msl', ded: 'cni', ...srmStart() },
+    after: {
+      msl: { x: srmHud('mrm-bore', 'mrm4') }, type: { mfd: 'sms9-warm', x: srmHud('srm-bore', 'srm2') }, cool: { mfd: 'sms9-cool' },
+      arm: { left: 'sw-rdy', mfd: 'sms9-rdy', x: { 'hud.master-arm': 'arm' } }, soi: { left: 'sw-soi' }, bug: at('bugged'),
+      uncage: { x: srmHud('srm-fcr-uncaged') }, shoot: { ...at('fired', { 'hud.master-mode': 'srm1' }), mfd: 'sms9-fired' },
+    },
+    enter: { turn: at('turned'), zone: at('zone'), stt: at('stt') },
+    slew: radarSlew('sw', 'lm'),
+  };
+};
+const aim9Uncued = (): Scenario => {
+  const at = (id: keyof typeof NP_SHOT, x: Record<string, string> = {}) => srmAtMoment(`swp-${id}`, `srm-np-${id}`, NP_SHOT[id], x);
+  return {
+    initial: { left: 'swp-msl', mfd: 'sms-msl', ded: 'cni', ...srmStart({ 'hud.harm-cues': 'scene-bandit' }) },
+    after: {
+      msl: { x: srmHud('mrm-bore-bandit', 'mrm4') }, type: { mfd: 'sms9p', x: srmHud('srm-np-sight', 'srm2') },
+      arm: { left: 'swp-rdy', mfd: 'sms9p-rdy', x: { 'hud.master-arm': 'arm' } }, soi: { left: 'swp-soi' }, bug: at('bugged'),
+      uncage: { x: srmHud('srm-np-uncaged') }, shoot: { ...at('fired', { 'hud.master-mode': 'srm1' }), mfd: 'sms9p-fired' },
+    },
+    enter: { aim: at('aim'), close: at('close') },
+    slew: radarSlew('swp', 'np'),
+  };
+};
+const aim9Tgp: Scenario = {
+  initial: { left: 'sms-msl', mfd: 'tg-aa-off', ded: 'cni', ...srmStart({ 'hud.laser': 'none' }) },
+  after: {
+    msl: { x: srmHud('mrm-bore', 'mrm4') }, type: { left: 'sms9-warm', x: srmHud('srm-bore', 'srm2') }, cool: { left: 'sms9-cool' },
+    arm: { left: 'sms9-rdy', x: { 'hud.master-arm': 'arm' } }, soi: { mfd: 'tg-aa-soi' }, mt: { mfd: 'tg-aa-mt' }, slew: { mfd: 'tg-aa-mt-on' },
+    point: { mfd: 'tg-aa-trk', x: srmHud('srm-tgp-point') }, laser: { mfd: 'tg-aa-arm', x: { 'hud.laser': 't' } },
+    range: { mfd: 'tg-aa-lase', x: { 'hud.slant-range-source': 'l' }, r: { 'hud.slant-range': 6 } },
+    uncage: { x: srmHud('srm-tgp-uncaged') }, shoot: { left: 'sms9-fired', x: srmHud('srm-tgp-fired', 'srm1') },
+  },
+  enter: { close: { mfd: 'tg-aa-close', x: srmHud('srm-tgp-turned'), r: { 'hud.heading': 6, 'hud.slant-range': 3 } } },
+  slew: [],
+};
+const aim9Helmet: Scenario = {
+  initial: { mfd: 'menu-blank', ded: 'cni', ...srmStart({ 'hmcs-view.display': 'hv-off' }) },
+  after: {
+    hmcs: { x: { 'hmcs-view.display': 'hv-nav' } },
+    dgft: { mfd: 'sms9x', x: { 'hmcs-view.display': 'hv-dgft', ...srmHud('gun-setup-x', 'dgft'), 'hud.declutter': 'gun' } },
+    bore: { mfd: 'sms9x-bore', x: { 'hmcs-view.display': 'hv-bore', 'hud.harm-cues': 'gun-empty' } },
+    arm: { mfd: 'sms9x-rdy', x: { 'hmcs-view.display': 'hv-arm', 'hud.master-arm': 'arm' } },
+    uncage: { x: { 'hmcs-view.display': 'hv-track' } },
+    shoot: { mfd: 'sms9x-fired', x: { 'hmcs-view.display': 'hv-away' } },
+  },
+  enter: { look: { x: { 'hmcs-view.display': 'hv-look', 'hud.harm-cues': 'gun-empty' } }, aim: { x: { 'hmcs-view.display': 'hv-on' } } },
+  slew: [],
+};
+const gunStart = (x: Record<string, string> = {}): Pages => ({
+  left: 'gun-crm', mfd: 'menu-blank', ded: 'cni', ...srmStart(x),
+  r: { ...HUD_CAP, ...levelHud(1), 'hud.altitude': 15000, 'hud.velocity': 420, 'hud.mach': 0.8, 'hud.heading': 90, 'hud.g': 1 },
+});
+const gunHud = (cue: string, m: GunMoment): Pages => ({ x: { 'hud.harm-cues': cue, 'hud.declutter': 'gun', 'hud.master-mode': 'dgft' }, r: { 'hud.g': m.g } });
+const gunDogfight = (cue: string, m: GunMoment): Pages => ({ left: 'gun-norad', mfd: 'sms9d', ...gunHud(cue, m) });
+const gunArm: Pages = { mfd: 'sms9d-rdy', x: { 'hud.master-arm': 'arm' } };
+const gunRadar = (): Scenario => {
+  const at = (id: keyof typeof GUN_RADAR): Pages => ({ left: `gun-stt-${id}`, ...gunHud(`gun-r-${id}`, GUN_RADAR[id]) });
+  return {
+    initial: gunStart({ 'hud.harm-cues': 'scene-bandit' }),
+    after: { dgft: gunDogfight('gun-r-norad', GUN_RADAR.norad), arm: gunArm, soi: { left: 'gun-soi' }, lock: at('lock'), shoot: { ...at('fire'), mfd: 'sms9d-fired' } },
+    enter: { plane: at('plane'), pipper: at('pipper') },
+    slew: [],
+  };
+};
+const gunVisual = (): Scenario => {
+  const at = (id: keyof typeof GUN_VISUAL) => gunHud(`gun-v-${id}`, GUN_VISUAL[id]);
+  return {
+    initial: gunStart(),
+    after: {
+      list: { ded: 'list' }, man: { ded: 'man' }, span: { ded: 'man-done' }, rtn: { ded: 'cni' },
+      dgft: gunDogfight('gun-v-norad', GUN_VISUAL.norad), arm: gunArm, shoot: { ...at('fire'), mfd: 'sms9d-fired' },
+    },
+    enter: { plane: at('plane'), range: at('tips') },
+    slew: [],
+  };
+};
+const airSetup = (): Scenario => {
+  const full = (mode: string, cue: string): Record<string, string> => ({ 'hud.declutter': 'none', 'hud.master-mode': mode, 'hud.harm-cues': cue });
+  const aa: Pages = { left: 'gun-crm', mfd: 'sms-aam-rdy', x: full('mrm4', 'mrm-bore') };
+  const msl: Pages = { mfd: 'sms-msl-rdy', x: full('mrm4', 'mrm-bore') };
+  return {
+    initial: gunStart(),
+    after: {
+      arm: { x: { 'hud.master-arm': 'arm' } }, aa, msl, type: { mfd: 'sms9-rdy', x: full('srm2', 'srm-bore') }, back: msl,
+      dgft: { left: 'gun-norad', mfd: 'sms9d-cool', ...gunHud('gun-setup', { ...GUN_RADAR.norad }) }, center: aa,
+    },
+    slew: [],
+  };
+};
 const SCENARIOS: Record<string, Scenario> = {
+  'air-setup': airSetup(),
+  'gun-radar': gunRadar(),
+  'gun-visual': gunVisual(),
+  'aim9-fcr': aim9Fcr(),
+  'aim9-tgp': aim9Tgp,
+  'aim9-helmet': aim9Helmet,
+  'aim9-bore': aim9Uncued(),
+  'aim120-two': dtShot(),
+  'aim120-tws': twsShot(),
   // F-16C air-to-air radar (mfd-fcr.ts): the FCR on the left MFD; a CAP at 28,000 ft heading 360°, the CAP point 10 NM ahead.
   'fcr-tws': {
     initial: { left: 'tw-rws', mfd: 'menu-blank', ded: 'cni' },
@@ -1314,6 +1473,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     }
     // Springing back from a momentary press, or a press that completes nothing.
     if (d.phase === 'release') { indicate(); return; }
+    const passing = pending(s).find(w => w.control === key && w.through?.includes(d.position));
+    if (passing) { indicate(); say(`Keep going: ${instruction(passing)}.`); return; }
     // Pressed again on a step done by letting go (the earlier press was a short click): hold it, then let go.
     const hold = pending(s).find(w => w.on === 'release' && w.control === key && w.to === d.position);
     if (hold) { indicate(); say(`Now ${instruction(hold)}.`); return; }

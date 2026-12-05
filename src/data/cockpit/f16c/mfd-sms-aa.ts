@@ -45,23 +45,86 @@ function sms(id: string, s: SmsAa): Page {
   };
 }
 
+/**
+ * The same page with an AIM-9 type selected (pp. 579-581; the DGFT page from the p. 586 figure, which adds the gun's
+ * EEGS, scoring and ammunition fields). FOV (SPOT) shows for the A-9LM only; the A-9NP has neither line-of-sight nor
+ * cooling options.
+ */
+interface SmsSrm {
+  mode: 'MSL' | 'DGFT';
+  type: 'A-9LM' | 'A-9NP' | 'A-9X';
+  los?: 'SLAVE' | 'BORE';
+  cool?: 'WARM' | 'COOL';
+  rdy: boolean;
+  left: ('2' | '8')[];
+  /** Gun rounds in tens (DGFT). */
+  gun?: number;
+}
+function srm(id: string, s: SmsSrm): Page {
+  const dgft = s.mode === 'DGFT', sel = s.left[0], missileRdy = s.rdy && s.cool !== 'WARM';
+  const st = (k: '2' | '8') => (s.left.includes(k) ? [w(k, X[k], 471.5, undefined, k === sel)] : []);
+  return {
+    id, words: [
+      w(s.mode, 185.5, 117), ...(dgft ? [w('EEGS', 258, 117)] : []), ...(s.type === 'A-9LM' ? [w('SPOT', 331, 117)] : []), w('INV', 406, 117),
+      ...(dgft ? [w('SCOR', 111, 178, 'start'), w('OFF', 111, 196, 'start'), ...(s.rdy ? [w('RDY', 391, 187)] : []), w(`${s.gun ?? 51}GUN`, 551, 187, 'end')] : []),
+      ...(s.los ? [w(s.los, 112, 257, 'start')] : []), ...(missileRdy ? [w('RDY', dgft ? 391 : 373.5, 257)] : []), w(`${s.left.length}${s.type}`, 551, 257, 'end'),
+      ...(s.cool ? [w(s.cool, 551, 330, 'end', dgft && s.cool === 'COOL')] : []),
+      w('M', X[1], 471.5), ...st('2'), w('M', X[3], 471.5), w('M', X[7], 471.5), ...st('8'), w('M', X[9], 471.5),
+      ...(missileRdy ? [w('RDY', 332, 511)] : []),
+      w('SWAP', 186.5, 538.5), w('SMS', 259.5, 538.5, undefined, true), w('S-J', 478, 538.5),
+    ],
+  };
+}
+const BOTH: ('2' | '8')[] = ['2', '8'];
+const LM = { mode: 'MSL', type: 'A-9LM', los: 'SLAVE', cool: 'COOL', rdy: true, left: BOTH } satisfies SmsSrm;
+const NP = { mode: 'MSL', type: 'A-9NP', rdy: false, left: BOTH } satisfies SmsSrm;
+const X9 = { mode: 'DGFT', type: 'A-9X', los: 'BORE', cool: 'COOL', rdy: true, left: BOTH } satisfies SmsSrm;
+const D9 = { ...LM, mode: 'DGFT', cool: 'WARM' } satisfies SmsSrm;
+const SRM_STATES: Record<string, [SmsSrm, string]> = {
+  'sms9d': [{ ...D9, rdy: false }, 'dogfight, gun and 2 AIM-9LM, MASTER ARM off'],
+  'sms9d-rdy': [D9, 'dogfight, gun ready with 510 rounds, 2 AIM-9LM warm'],
+  'sms9d-cool': [{ ...D9, cool: 'COOL' }, 'dogfight, gun and 2 AIM-9LM, ready and cooled'],
+  'sms9d-fired': [{ ...D9, gun: 41 }, 'dogfight, gun ready with 410 rounds left, 2 AIM-9LM warm'],
+  'sms9-warm': [{ ...LM, cool: 'WARM', rdy: false }, 'missile override, 2 AIM-9LM, SLAVE, warm'],
+  'sms9-cool': [{ ...LM, rdy: false }, 'missile override, 2 AIM-9LM, SLAVE, cooling'],
+  'sms9-rdy': [LM, 'missile override, 2 AIM-9LM, SLAVE, ready'],
+  'sms9-fired': [{ ...LM, left: ['8'] }, 'missile override, 1 AIM-9LM left, station 8 next'],
+  'sms9p': [NP, 'missile override, 2 AIM-9NP, MASTER ARM off'],
+  'sms9p-rdy': [{ ...NP, rdy: true }, 'missile override, 2 AIM-9NP, ready'],
+  'sms9p-fired': [{ ...NP, rdy: true, left: ['8'] }, 'missile override, 1 AIM-9NP left, station 8 next'],
+  'sms9x': [{ ...X9, los: 'SLAVE', cool: 'WARM', rdy: false }, 'dogfight, 2 AIM-9X, SLAVE, warm'],
+  'sms9x-bore': [{ ...X9, cool: 'WARM', rdy: false }, 'dogfight, 2 AIM-9X, BORE, warm'],
+  'sms9x-rdy': [X9, 'dogfight, 2 AIM-9X, BORE, cooling and ready'],
+  'sms9x-fired': [{ ...X9, left: ['8'] }, 'dogfight, 1 AIM-9X left, station 8 next'],
+};
+
 const ALL: Station[] = ['1', '3', '7', '9'];
 export const SMS_AA_STATES = {
   'sms-msl': { mode: 'MSL', los: 'SLAVE', rdy: false, left: ALL, sel: '1' },
   'sms-msl-rdy': { mode: 'MSL', los: 'SLAVE', rdy: true, left: ALL, sel: '1' },
   'sms-msl-3': { mode: 'MSL', los: 'SLAVE', rdy: true, left: ['3', '7', '9'], sel: '9' },
+  'sms-msl-2': { mode: 'MSL', los: 'SLAVE', rdy: true, left: ['3', '7'], sel: '3' },
+  'sms-msl-1': { mode: 'MSL', los: 'SLAVE', rdy: true, left: ['7'], sel: '7' },
   'sms-aam': { mode: 'AAM', los: 'SLAVE', rdy: false, left: ALL, sel: '1' },
+  'sms-aam-rdy': { mode: 'AAM', los: 'SLAVE', rdy: true, left: ALL, sel: '1' },
   'sms-aam-bore': { mode: 'AAM', los: 'BORE', rdy: false, left: ALL, sel: '1' },
   'sms-aam-bore-rdy': { mode: 'AAM', los: 'BORE', rdy: true, left: ALL, sel: '1' },
   'sms-aam-bore-3': { mode: 'AAM', los: 'BORE', rdy: true, left: ['3', '7', '9'], sel: '9' },
 } satisfies Record<string, SmsAa>;
 export type SmsAaPage = keyof typeof SMS_AA_STATES;
-export const smsAaPages: Page[] = Object.entries(SMS_AA_STATES).map(([id, s]) => sms(id, s as SmsAa));
-export const smsAaPageLabels: Record<SmsAaPage, string> = {
+export const smsAaPages: Page[] = [
+  ...Object.entries(SMS_AA_STATES).map(([id, s]) => sms(id, s as SmsAa)),
+  ...Object.entries(SRM_STATES).map(([id, [s]]) => srm(id, s)),
+];
+export const smsAaPageLabels: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(SRM_STATES).map(([id, [, label]]) => [id, `SMS: ${label}`])),
   'sms-msl': 'SMS: missile override, 4 AIM-120B, SLAVE, MASTER ARM off',
   'sms-msl-rdy': 'SMS: missile override, 4 AIM-120B, SLAVE, ready',
   'sms-msl-3': 'SMS: missile override, 3 AIM-120B left, station 9 next',
+  'sms-msl-2': 'SMS: missile override, 2 AIM-120B left, station 3 next',
+  'sms-msl-1': 'SMS: missile override, 1 AIM-120B left, station 7 next',
   'sms-aam': 'SMS: A-A, AAM, 4 AIM-120B, SLAVE',
+  'sms-aam-rdy': 'SMS: A-A, AAM, 4 AIM-120B, SLAVE, ready',
   'sms-aam-bore': 'SMS: A-A, AAM, 4 AIM-120B, BORE, MASTER ARM off',
   'sms-aam-bore-rdy': 'SMS: A-A, AAM, AIM-120B, BORE, ready',
   'sms-aam-bore-3': 'SMS: A-A, AAM, BORE, 3 AIM-120B left',
