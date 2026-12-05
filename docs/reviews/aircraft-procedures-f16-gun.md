@@ -31,4 +31,4 @@ Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): pp. 119
 - `tests/procedure-moves.test.mjs`, procedures, cockpit and menu tests; `tsc --noEmit`.
 - Every step of both walked in the running page; HUD and MFD pages checked by eye.
 - Not checked in the sim.
-- Aviation SME agent review of 28ac0b27: blocked on three findings (AIM-9X off-boresight tone, pod-cue priority wording, missile RDY while warm) plus minor ones. Addressed afterwards; not re-reviewed.
+- Aviation SME agent review of 28ac0b27: blocked, for these lessons on missile RDY while the AIM-9 is warm, plus minor findings. Addressed; the review of b60b1cb3 found no blockers.

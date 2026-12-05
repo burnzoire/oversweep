@@ -24,6 +24,7 @@ Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): pp. 558
 - The 3.0 NM firing range in the pod-cued shot.
 
 ## Assumptions to check in the sim
+- Setting master arm with the AIM-9X already selected cools it by itself (p. 581 can also be read as applying only when the type is selected; p. 586 says to select COOL if necessary).
 - The SRM reticle's size (2° radius) and centre (3.2° below the boresight cross), measured off the p. 572 figure.
 - Selecting AIM-9 with OSB 7 in missile override steps straight from AIM-120B to the AIM-9 variant aboard.
 - A long TMS forward in multi-target track slews to the circled aircraft with no prior list step.
@@ -38,4 +39,5 @@ Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): pp. 558
 - `tests/procedure-moves.test.mjs` (every move exists on its panel), plus the procedures, cockpit and menu tests.
 - Every step of all four walked in the running page; panel pages checked by eye.
 - Not checked in the sim.
-- Aviation SME agent review of 28ac0b27: blocked on three findings (AIM-9X off-boresight tone, pod-cue priority wording, missile RDY while warm) plus minor ones. Addressed afterwards; not re-reviewed.
+- Aviation SME agent review of 28ac0b27: blocked on three findings (AIM-9X off-boresight tone, pod-cue priority wording, missile RDY while warm) plus minor ones. Addressed afterwards.
+- Aviation SME agent review of b60b1cb3: ready, no blockers. Its minor findings (5 NM range scale step, helmet HUD seeker after BORE, pod-cued intro wording) were fixed afterwards and not re-reviewed.

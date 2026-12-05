@@ -14,7 +14,7 @@ Two guided exercises on the shared cockpit panels, each starting from an AWACS B
 - Illustrative, to check in the sim: the jet's turn rate, the time between shots, the third contact's position, the radar's step between 80 and 40 NM during the engagement, and that the launch zone stays fixed.
 - Checked: `tests/aim120-multi-scene.test.mjs`; every step of both walked in the running page (the only console error is the dev server's missing favicon).
 - Not checked in the sim.
-- Aviation SME agent review of 28ac0b27: one minor finding for these two lessons (collision closure is 943 kt), addressed; not re-reviewed.
+- Aviation SME agent review of 28ac0b27: one minor finding for these two lessons (collision closure is 943 kt), addressed. The review of b60b1cb3 found no blockers; its TWS crank wording was fixed afterwards.
 
 ## New cockpit parts
 - **SMS A-A page** (`mfd-sms-aa.ts`): traced from the p. 599 figure (660 x 660 px, same MFD as p. 122): AAM/MSL, INV, SLAVE/BORE, RDY, nA120B, stations 1, M, 3 / 7, M, 9 with the selected one inverse, the lower RDY, and the format row.

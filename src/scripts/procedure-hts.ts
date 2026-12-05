@@ -385,7 +385,7 @@ const aim9Helmet: Scenario = {
   after: {
     hmcs: { x: { 'hmcs-view.display': 'hv-nav' } },
     dgft: { mfd: 'sms9x', x: { 'hmcs-view.display': 'hv-dgft', ...srmHud('gun-setup-x', 'dgft'), 'hud.declutter': 'gun' } },
-    bore: { mfd: 'sms9x-bore', x: { 'hmcs-view.display': 'hv-bore' } },
+    bore: { mfd: 'sms9x-bore', x: { 'hmcs-view.display': 'hv-bore', 'hud.harm-cues': 'gun-empty' } },
     arm: { mfd: 'sms9x-rdy', x: { 'hmcs-view.display': 'hv-arm', 'hud.master-arm': 'arm' } },
     uncage: { x: { 'hmcs-view.display': 'hv-track' } },
     shoot: { mfd: 'sms9x-fired', x: { 'hmcs-view.display': 'hv-away' } },

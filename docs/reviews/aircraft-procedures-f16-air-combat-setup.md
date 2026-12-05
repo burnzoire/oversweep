@@ -22,4 +22,4 @@ Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): pp. 65,
 - `tests/procedure-moves.test.mjs`, procedures, cockpit and menu tests; `tsc --noEmit`.
 - Every step walked in the running page; panels checked by eye.
 - Not checked in the sim.
-- Aviation SME agent review of 28ac0b27: one minor finding (the fence check items are only the air-to-air ones), addressed; not re-reviewed.
+- Aviation SME agent review of 28ac0b27: one minor finding (the fence check items are only the air-to-air ones), addressed. The review of b60b1cb3 found no blockers.

@@ -123,7 +123,7 @@ const podCued: AircraftProcedure = {
   title: 'F-16C — AIM-9: pod-cued shot (SLAVE TGP)',
   objective: 'Find and track a bandit with the targeting pod, with no radar track, slave the AIM-9 to it, range it with the laser, uncage and fire.',
   model: 'aim9-tgp',
-  intro: cap('AIM-9M') + 'You want to give the bandit no radar warning, so the radar tracks nothing. The targeting pod is on the right [MFD](term:mfd) in its air-to-air mode, the stores page on the left. Master arm and laser arm are off.' + SIM,
+  intro: cap('AIM-9M') + 'You want to give the bandit no radar lock to warn it, so the radar tracks nothing. The targeting pod is on the right [MFD](term:mfd) in its air-to-air mode, the stores page on the left. Master arm and laser arm are off.' + SIM,
   description: 'Illustrated DCS F-16C targeting-pod-cued AIM-9 shot: missile override, AIM-9 cooled in SLAVE, the pod’s multi-target and point track, laser ranging, uncage and fire.',
   complete: 'Missile away without a radar track',
   summary: [
@@ -228,7 +228,7 @@ const uncued: AircraftProcedure = {
     radarSoi,
     cursor('swp', 'The cursor is on the contact, its altitude under it.'),
     { id: 'bug', section: 'Track the bandit', title: 'Bug it, for the launch zone', control: 'TMS forward (short)', action: 'Press the {{TMS forward|0}}, briefly.',
-      expect: 'The HUD puts a {{box|1}} on the bandit and draws the {{missile scale|2}}, but the {{diamond|3}} stays in the middle of the reticle. At 3.9 NM, closing slowly, the bandit is beyond RMAX1.',
+      expect: 'The HUD puts a {{box|1}} on the bandit and draws the {{missile scale|2}}, but the {{diamond|3}} stays in the middle of the reticle. The radar steps down to its 5 NM scale. At 3.9 NM, closing slowly, the bandit is beyond RMAX1.',
       caution: 'If surprise matters, skip the radar and judge the range by eye.',
       evidence: G + ' 574, 588', hints: ['stick.tms-ud', HC(srmAt(5, 3.4)), SCALE, HC(srmAt(0, 3.2, 12))], panels: ['stick:tms', 'left-mfd', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Launch zone shown' },
     { id: 'aim', section: 'Shoot', title: 'Bandit into the reticle', control: 'Flight controls', action: 'Turn right until the bandit sits on the diamond, heading 005°, and accelerate after it.',

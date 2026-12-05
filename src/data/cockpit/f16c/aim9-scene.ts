@@ -25,7 +25,8 @@ export interface SrmMoment {
   az: number;
   nm: number;
   hdg: number;
-  scale: 10 | 20;
+  /** Steps down by itself once the tracked target is inside 40 % of it (p. 405). */
+  scale: 5 | 10 | 20;
   /** The radar's track on it. */
   track: 'SAM' | 'STT';
   /** Aspect, as the radar prints it, and the target's ground track. */
@@ -35,19 +36,19 @@ export interface SrmMoment {
   view: SrmView;
 }
 
-const lm = (az: number, nm: number, hdg: number, scale: 10 | 20, track: 'SAM' | 'STT', closure: number, more: Partial<SrmView> = {}): SrmMoment =>
+const lm = (az: number, nm: number, hdg: number, scale: 5 | 10 | 20, track: 'SAM' | 'STT', closure: number, more: Partial<SrmView> = {}): SrmMoment =>
   ({ az, nm, hdg, scale, track, aspect: '18', trk: '200°', kcas: '300', view: { rdy: 'RDY', nm, closure, dlz: LM_DLZ, ...more } });
 /** The radar-cued shot: a bandit 20° right, 12 NM, hot, at your height. */
 export const FCR_SHOT = {
   bugged: lm(20, 11, 360, 20, 'SAM', 900),
   turned: lm(0, 8.2, 20, 20, 'SAM', 950),
   zone: lm(0, 5.5, 20, 10, 'SAM', 950, { tof: 'T11' }),
-  stt: lm(0, 2.9, 20, 10, 'STT', 950, { tof: 'T6' }),
-  fired: lm(0, 2.6, 20, 10, 'STT', 950, { tof: 'T5', tti: '5' }),
+  stt: lm(0, 2.9, 20, 5, 'STT', 950, { tof: 'T6' }),
+  fired: lm(0, 2.6, 20, 5, 'STT', 950, { tof: 'T5', tti: '5' }),
 };
 
 const np = (az: number, nm: number, hdg: number, closure: number, more: Partial<SrmView> = {}): SrmMoment =>
-  ({ az, nm, hdg, scale: 10, track: 'SAM', aspect: '0', trk: '010°', kcas: '280', view: { rdy: 'RDY', nm, closure, dlz: NP_DLZ, ...more } });
+  ({ az, nm, hdg, scale: 5, track: 'SAM', aspect: '0', trk: '010°', kcas: '280', view: { rdy: 'RDY', nm, closure, dlz: NP_DLZ, ...more } });
 /** The uncued shot: a bandit 5° right, 4 NM, flying away. */
 export const NP_SHOT = {
   bugged: np(5, 3.9, 360, 180),
