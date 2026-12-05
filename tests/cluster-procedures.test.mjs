@@ -58,3 +58,10 @@ test('the CCIP cue boxes the time delay cue or the pipper, whichever it draws', 
   assert.ok(names({ tdc: true }).includes('tdc') && !names({ tdc: true }).includes('pipper'));
   assert.ok(names({}).includes('pipper') && !names({}).includes('tdc'));
 });
+
+test('pressing CNTL rings the CNTL label, not a setting on the page it opens', async () => {
+  for (const file of ['jdam', 'cluster']) {
+    const data = await read(`src/data/aircraft-procedures-${file}.ts`);
+    for (const step of data.split("{ id: 'cntl', ").slice(1)) assert.match(step.slice(0, step.indexOf('do: {')), /\{\{CNTL\|0\}\}[\s\S]*hints: \[CNTL, /, file);
+  }
+});
