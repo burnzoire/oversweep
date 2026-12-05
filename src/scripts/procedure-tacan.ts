@@ -10,8 +10,7 @@
 import { showStep, type Slots } from './procedure-layout';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release' }
-interface Ask { question: string; options: string[]; answer: number; right: string; wrong: string }
-interface Step { id: string; panels: string[]; do?: StepDo; confirm?: string; turn?: { control: string; to: number; per: number }; ask?: Ask }
+interface Step { id: string; panels: string[]; do?: StepDo; confirm?: string; turn?: { control: string; to: number; per: number } }
 interface Config { slots?: Slots[];  aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
 interface State { ded: string; mode: 'nav' | 'nav-pls' | 'tcn'; course: number; notice: string }
 
@@ -91,7 +90,6 @@ export function startTacanModel(root: HTMLElement, cfg: Config) {
     restart.hidden = !finished;
     confirm.textContent = s.confirm ?? 'Confirm';
     confirm.disabled = false;
-    stepEls[step]?.querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(b => { b.disabled = false; });
     const shown = new Set(s.panels);
     for (const p of panels) {
       p.hidden = !shown.has(p.dataset.procPanel!);
@@ -102,7 +100,6 @@ export function startTacanModel(root: HTMLElement, cfg: Config) {
     if (finished) say('');
     else if (s.do) say(`${cap(instruction(s.do))}.`);
     else if (s.turn) say(`Turn the ${name(s.turn.control)} until the course reads ${String(s.turn.to).padStart(3, '0')}°.`);
-    else if (s.ask) say('Pick the correct reading.');
     else say(s.panels.length ? 'Check the indications, then confirm.' : 'Look the beacon up, then confirm.');
     indicate();
   }
@@ -166,16 +163,6 @@ export function startTacanModel(root: HTMLElement, cfg: Config) {
   });
 
   confirm.addEventListener('click', () => { if (!confirm.disabled && !confirm.hidden) go(step + 1); });
-  root.addEventListener('click', e => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-answer]');
-    const ask = cfg.steps[step]?.ask;
-    if (!b || !ask || finished || !stepEls[step]?.contains(b)) return;
-    if (Number(b.dataset.answer) === ask.answer) {
-      say(ask.right);
-      stepEls[step].querySelectorAll<HTMLButtonElement>('[data-answer]').forEach(x => { x.disabled = true; });
-      later(2500, () => go(step + 1));
-    } else say(ask.wrong, true);
-  });
   previous.addEventListener('click', () => {
     timers.splice(0).forEach(clearTimeout); clearTimeout(noticeTimer);
     const to = finished ? cfg.steps.length - 1 : Math.max(0, step - 1);

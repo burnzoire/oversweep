@@ -53,6 +53,9 @@ checks suffice. If an independent reviewer is unavailable, disclose that limitat
 for the owner's PR review rather than stopping routine work. Self-review is never
 independent review. Re-review material changes after findings are addressed.
 
+Guided procedures have no quiz or multiple-choice questions: put the point in the
+step text and use a confirm button.
+
 New and rewritten manual modules follow docs/reviews/content-audit-playbook.md
 (page structure, sim panel and review lessons) from the first draft.
 

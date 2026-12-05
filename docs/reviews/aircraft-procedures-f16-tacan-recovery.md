@@ -1,7 +1,7 @@
 # Aircraft Procedures — F-16C TACAN navigation & recovery (issue #397)
 
 ## Scope
-A guided return-to-base scenario on the shared cockpit panels (AVIONICS POWER, ICP, DED, EHSI): look up Incirlik's TACAN in the Encyclopedia (Syria map table), power the MIDS LVT, tune channel 21 on the T-ILS page, verify the BCN identifier, select TCN on the EHSI, set the inbound course and read bearing, range and deviation, then answer one cross-check question.
+A guided return-to-base scenario on the shared cockpit panels (AVIONICS POWER, ICP, DED, EHSI): look up Incirlik's TACAN in the Encyclopedia (Syria map table), power the MIDS LVT, tune channel 21 on the T-ILS page, verify the BCN identifier, select TCN on the EHSI, set the inbound course and read bearing, range and deviation, then cross-check the heading against them.
 
 ## Sources
 - Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): EHSI pp. 230–232; MIDS LVT, T-ILS page and tuning pp. 235–237; radio navigation and EHSI TCN mode pp. 238–239. No community guide is cited or followed.

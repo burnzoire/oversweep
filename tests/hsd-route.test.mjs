@@ -12,11 +12,9 @@ test('HSD and route management is a procedure in the Navigation group, run by th
   assert.match(menu, /proc\('hsd-route', 'HSD and route management'\)/);
   assert.ok(script.includes("'hsd-route': {"));
   assert.match(route, /config\.model === 'hsd-route'/);
-  // The last step is a question: the engine must take its answers, and the step has no confirm button to fall back on.
-  assert.ok(script.includes("closest<HTMLButtonElement>('[data-answer]')") && script.includes('ask.wrong') && script.includes('go(step + 1)'));
 });
 
-test('every HSD and DED page the route steps use exists, and the cross-check matches the scene', { skip }, async () => {
+test('every HSD and DED page the route steps use exists, and steerpoint 3 matches the scene', { skip }, async () => {
   const { hsdRouteProcedure } = await import('../src/data/aircraft-procedures-hsd-route.ts');
   const { hsdPages, NAV_PTS, bearingRange } = await import('../src/data/cockpit/f16c/mfd-hsd.ts');
   const { ded } = await import('../src/data/cockpit/f16c/ded.ts');
@@ -28,6 +26,4 @@ test('every HSD and DED page the route steps use exists, and the cross-check mat
   // Steerpoint 3 is 40 NM on 285° from the jet at the origin: the innermost ring at 120 NM.
   const { nm, brg } = bearingRange([0, 0], NAV_PTS[3]);
   assert.ok(Math.abs(nm - 40) < 0.01 && Math.abs(brg - 285) < 0.01);
-  const ask = hsdRouteProcedure.steps.at(-1).ask;
-  assert.equal(ask.options[ask.answer], 'On the innermost ring, 40 NM out.');
 });
