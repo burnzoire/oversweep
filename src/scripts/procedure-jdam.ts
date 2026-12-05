@@ -100,7 +100,9 @@ function gunScene(fl: Fl, clock: number) {
       const long = Math.hypot(head[0] - tail[0], head[1] - tail[1]), stretch = Math.max(1, 2 / (long || 1));
       const from: Point = [head[0] + (tail[0] - head[0]) * stretch, head[1] + (tail[1] - head[1]) * stretch];
       if (!inGlass(head) || !inGlass(from)) continue;
-      art += `<path d="${hudPx.line(from, head)}" stroke="${heat(u)}" stroke-width="${hudPx.len(1.3)}" stroke-linecap="round" opacity="${Math.min(1, (1 - u) / 0.45).toFixed(2)}" fill="none"/>`;
+      const mid: Point = [(from[0] + head[0]) / 2, (from[1] + head[1]) / 2];
+      const part = (a: Point, b: Point, alpha: number) => `<path d="${hudPx.line(a, b)}" stroke="${heat(u)}" stroke-width="${hudPx.len(1.3)}" opacity="${alpha.toFixed(2)}" fill="none"/>`;
+      art += part(from, mid, 0.35 * (1 - u * u)) + part(mid, head, 1 - u * u);
     }
   }
   const gun = project([GUN[0], GUN[1], 0]);
