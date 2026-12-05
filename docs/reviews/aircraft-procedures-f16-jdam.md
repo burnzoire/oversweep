@@ -6,7 +6,8 @@ A guided exercise on the shared panels (ICP, left MFD SMS, MISC panel, HUD, DED,
 ## New cockpit states
 - `mfd-sms-jdam.ts`: GBU-38 SMS pages (power off, aligning A10, RDY, control page, PRE and VIS, after each release).
 - `hud.ts`: JDAM cues (azimuth steering line, launch zone scale with bracket and caret, bearing and distance, target designator box, boxed X when the target is off the glass).
-- `procedure-jdam.ts` also draws the second target: a ZU-23 firing 3 s bursts of tracer toward the jet.
+- `procedure-jdam.ts` also draws the second target: a ZU-23 firing 3 s bursts of tracer toward the jet, watched in a playback before VIS.
+- `strike-ground.ts` and `hud-worlds.ts`: country beyond the laid-out area, built in blocks as the jet nears it.
 - `procedure-jdam.ts`: the two flown run-ins and the slewed box; `procedure-hts.ts`: the `jdam` scenario, and a `cue` option on HUD slews so something other than the mark cue can be slewed.
 
 ## Sources
@@ -19,7 +20,7 @@ pages: 47-48; 83-87; 332-333; 367-368; 551; 639-645
 ```
 
 ## Illustrative, not sourced
-Terrain and targets, 8,000 ft and 450 kt run-ins, the launch zone's 15 NM scale and 2–4.5 NM bracket, release ranges, the alignment time (the guide says "a few minutes"), and the profile values (taken from the pp. 639–640 figures, which differ from each other on fuzing). The ZU-23, its position, its 3 s bursts and its tracer arc are scenario fiction: the arc is drawn on the glass, larger than life, not flown from ballistics.
+Terrain and targets, 8,000 ft and 450 kt run-ins, the launch zone's 15 NM scale and 2–4.5 NM bracket, release ranges, the alignment time (the guide says "a few minutes"), and the profile values (taken from the pp. 639–640 figures, which differ from each other on fuzing). The ZU-23, its position and its 3 s bursts are scenario fiction. Each tracer is flown from the gun with square-law drag and gravity (3,180 ft/s at the muzzle, 45° elevation, aimed 10° to one side, burning 6.5 s); these figures are illustrative, not sourced.
 
 ## Assumptions to check in the sim
 - The SMS page with power off shows PWR OFF and no alignment field; VIS shows the PRE page with the mode word changed.

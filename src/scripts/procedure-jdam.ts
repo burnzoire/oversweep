@@ -10,7 +10,7 @@ import { fromRelease, ground, makePath, steeringError, type Fl, type Plan } from
 import { onHud } from '../data/cockpit/f16c/strike-ground';
 import { readings, type Frame } from './procedure-strike';
 
-const DEG = 25.9, B: [number, number] = [575, 52.4], NM = 6076.12;
+const DEG = 25.9, RAD = Math.PI / 180, B: [number, number] = [575, 52.4], NM = 6076.12;
 const STEER = { in: 1.2, hold: 3.2, out: 1.4 };
 export const STEER_END = STEER.in + STEER.hold + STEER.out;
 type Point = [number, number];
@@ -27,7 +27,7 @@ function run(target: Point, startY: number, off: number) {
   return makePath(plan(side * (lo + hi) / 2));
 }
 const PRE: Point = [0, 0];
-/** The ZU-23, in open ground west of the approach. */
+/** The ZU-23, in open ground west of the approach. At these ranges it is no more than a speck. */
 const GUN: Point = [-3000, -7600];
 const prePath = run(PRE, -62000, 2.4), visPath = run(GUN, GUN[1] - 62000, -3);
 
@@ -44,41 +44,71 @@ const T_RANGE = 49, T_REL = 51;
 const RANGE_MS = { pre: 6000, vis: 12000 };
 
 /*
- * The gun fires 3 s bursts at the jet and its tracer burns out well short. The arc is drawn on the glass, not flown in
- * the world: seen from the thing being shot at, a true path is all but a point.
+ * The ZU-23's fire: 3 s bursts toward the jet, each tracer flown as a point with square-law drag and gravity from the
+ * gun's place on the ground, and shown until it burns out, well short. Muzzle velocity, drag, elevation, aim-off and
+ * burn time are illustrative.
  */
-const BURST = { fire: 3, gap: 1.5, every: 0.16, flight: 1.8 };
-/** The burst clock for a still picture: a full stream in the air. */
+const BURST = { fire: 3, gap: 1.5, every: 0.16 };
+const ROUND = { v: 3180, drag: 0.000116, elev: 45, off: 10, burn: 6.5, dt: 0.02, streak: 0.1 };
+/** The burst clock for a still picture: a burst under way and the one before it still in the air. */
 const STILL = 2.4;
 /** The burst clock at path time `t`, in the viewer's seconds: the run into range plays faster than the jet flies. */
 const burstClock = (t: number) => STILL + Math.min(t, STEER_END) + Math.max(0, t - STEER_END) * RANGE_MS.vis / 1000 / (T_RANGE - STEER_END);
+/** One round's distance over the ground and height, every `dt` of its flight. */
+const FLIGHT: Point[] = (() => {
+  const out: Point[] = [[0, 0]];
+  let s = 0, z = 0, vs = ROUND.v * Math.cos(ROUND.elev * RAD), vz = ROUND.v * Math.sin(ROUND.elev * RAD);
+  for (let t = 0; t < ROUND.burn; t += ROUND.dt) {
+    const k = ROUND.drag * Math.hypot(vs, vz) * ROUND.dt;
+    vs -= k * vs;
+    vz -= k * vz + 32.17 * ROUND.dt;
+    s += vs * ROUND.dt;
+    z += vz * ROUND.dt;
+    out.push([s, z]);
+  }
+  return out;
+})();
+const aim = (() => { const from = visPath(0); return Math.atan2(from.x - GUN[0], from.y - GUN[1]) - ROUND.off * RAD; })();
+/** Where a round is `age` seconds after leaving the gun; `stray` (-1..1) spreads the burst. */
+function roundAt(age: number, stray: number): [number, number, number] {
+  const i = Math.min(FLIGHT.length - 2, Math.floor(age / ROUND.dt)), f = Math.min(1, age / ROUND.dt - i);
+  const [s, z] = [0, 1].map(n => FLIGHT[i][n] + (FLIGHT[i + 1][n] - FLIGHT[i][n]) * f);
+  const az = aim + stray * 0.12 * RAD;
+  return [GUN[0] + s * Math.sin(az), GUN[1] + s * Math.cos(az), z * (1 + stray * 0.004)];
+}
+/** A tracer's colour as it cools, from white-hot to dull red. */
+const HEAT = [[255, 238, 180], [255, 140, 45], [190, 45, 25]];
+const heat = (u: number) => {
+  const i = u < 0.5 ? 0 : 1, f = u * 2 - i;
+  return `rgb(${HEAT[i].map((c, n) => Math.round(c + (HEAT[i + 1][n] - c) * f)).join(',')})`;
+};
 const inGlass = ([x, y]: Point) => Math.abs(x - B[0]) < 175 && y > 10 && y < 425;
 function gunScene(fl: Fl, clock: number) {
-  const seen = onHud(fl, fl.gam + fl.aoa, [GUN[0], GUN[1], 0]);
-  if (!seen) return '';
-  const g: Point = [B[0] + seen[0] * DEG, B[1] + seen[1] * DEG], dx = FPM_AT[0] - g[0], rise = Math.max(60, g[1] - (B[1] + fl.aoa * DEG));
-  const mid: Point = [g[0] + dx * 0.2 - 40, g[1] - rise * 1.2], end: Point = [g[0] + dx * 0.8 + 35, g[1] - rise * 0.35];
-  const along = (u: number, stray: number): Point => {
-    const v = 1 - (1 - Math.max(0, u)) ** 1.5;
-    return [0, 1].map(i => (1 - v) ** 2 * g[i] + 2 * v * (1 - v) * mid[i] + v ** 2 * end[i] + (i ? 0 : stray * v)) as Point;
+  const project = (p: [number, number, number]): Point | undefined => {
+    const seen = onHud(fl, fl.gam + fl.aoa, p);
+    return seen && [B[0] + seen[0] * DEG, B[1] + seen[1] * DEG];
   };
   const period = BURST.fire + BURST.gap;
   let art = '';
-  for (let n = Math.floor((clock - BURST.flight) / period); n <= Math.floor(clock / period); n++) {
+  for (let n = Math.floor((clock - ROUND.burn - BURST.fire) / period); n <= Math.floor(clock / period); n++) {
     for (let k = 0; k * BURST.every < BURST.fire; k++) {
-      const u = (clock - n * period - k * BURST.every) / BURST.flight;
-      if (u < 0.02 || u > 1) continue;
-      const stray = Math.sin(k * 7.3 + n * 2.1) * 14, from = along(u - 0.04, stray), to = along(u, stray);
-      if (!inGlass(from) || !inGlass(to)) continue;
-      const fade = Math.min(1, (1 - u) / 0.3).toFixed(2), line = hudPx.line(from, to);
-      art += `<g opacity="${fade}" stroke-linecap="round" fill="none"><path d="${line}" stroke="#ff7a2f" stroke-width="${hudPx.len(4.5)}"/><path d="${line}" stroke="#fff1c4" stroke-width="${hudPx.len(1.8)}"/></g>`;
+      const age = clock - n * period - k * BURST.every, u = age / ROUND.burn;
+      if (u <= 0 || u >= 1) continue;
+      const stray = Math.sin(k * 7.3 + n * 2.1);
+      const head = project(roundAt(age, stray)), tail = project(roundAt(Math.max(0, age - ROUND.streak), stray));
+      if (!head || !tail) continue;
+      const long = Math.hypot(head[0] - tail[0], head[1] - tail[1]), stretch = Math.max(1, 2 / (long || 1));
+      const from: Point = [head[0] + (tail[0] - head[0]) * stretch, head[1] + (tail[1] - head[1]) * stretch];
+      if (!inGlass(head) || !inGlass(from)) continue;
+      art += `<path d="${hudPx.line(from, head)}" stroke="${heat(u)}" stroke-width="${hudPx.len(1.3)}" stroke-linecap="round" opacity="${Math.min(1, (1 - u) / 0.45).toFixed(2)}" fill="none"/>`;
     }
   }
-  if (!inGlass(g)) return art;
-  const firing = ((clock % period) + period) % period < BURST.fire;
-  const [cx, cy] = hudPx.at(...g);
+  const gun = project([GUN[0], GUN[1], 0]);
+  if (!gun || !inGlass(gun)) return art;
+  const [cx, cy] = hudPx.at(...gun);
   const spot = (r: number, fill: string) => `<circle cx="${cx.toFixed(3)}" cy="${cy.toFixed(3)}" r="${hudPx.len(r)}" fill="${fill}" stroke="none"/>`;
-  return art + (firing ? spot(6, '#ffb347') : spot(5, '#e6e1d2')) + spot(3, '#231a12');
+  const phase = ((clock % period) + period) % period, flash = phase < BURST.fire && phase % BURST.every < BURST.every * 0.6;
+  return art + spot(1.1, '#1d1812') + (flash ? spot(1.5, '#ffd98a') : '');
 }
 
 const draw = (carrier: string, cue: JdamCue): Pick<Frame, 'x' | 'artwork'> => ({
@@ -106,7 +136,7 @@ export const jdamPre = runIn(prePath, PRE, 'jdam-run', RANGE_MS.pre);
 export const jdamVis = runIn(visPath, GUN, 'jdam-vis', RANGE_MS.vis);
 
 /** The ground point under a place on the HUD, wings level (the inverse of `onHud`); at or above the horizon it is held at `FAR` ahead. */
-const FAR = 120000, RAD = Math.PI / 180;
+const FAR = 120000;
 function groundUnder(fl: Fl, [az, down]: Point): Point {
   const th = (fl.gam + fl.aoa) * RAD, c = Math.cos(th), sn = Math.sin(th), k = down * RAD, yaw = fl.hdg * RAD;
   const ahead = k * c > sn ? Math.min(FAR, fl.h * (c + k * sn) / (k * c - sn)) : FAR;
@@ -126,8 +156,8 @@ export const visSlewFrame = (): Frame => ({
   r: readingsAt(marker),
   x: { 'hud.harm-cues': 'jdam-slew' }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, boxAt(marker)) },
 });
-/** The same moment before VIS: still PRE, so the cues are for the steerpoint. */
-export const visBeforeFrame = (): Frame => ({
+/** The same moment before VIS: still PRE, so the cues are for the steerpoint. `s` runs up to 0, the still picture. */
+export const visBeforeFrame = (s = 0): Frame => ({
   r: flownReadings(start, PRE),
-  ...draw('jdam-run', { id: 'jdam-run', ...cueAt(start, PRE), td: onGlass(onHud(start, start.gam + start.aoa, [PRE[0], PRE[1], 0])), scene: gunScene(start, STILL) }),
+  ...draw('jdam-run', { id: 'jdam-run', ...cueAt(start, PRE), td: onGlass(onHud(start, start.gam + start.aoa, [PRE[0], PRE[1], 0])), scene: gunScene(start, STILL + s) }),
 });

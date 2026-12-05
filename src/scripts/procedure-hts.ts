@@ -704,11 +704,12 @@ Object.assign(SCENARIOS, {
       'vis-release': flown(jdamVis.frame(jdamVis.tRel), { left: 'sms-jd-empty' }),
       safe: { left: 'sms-jd-safe', x: { 'hud.master-arm': 'none' } },
     },
-    enter: { vis: flown(visBeforeFrame()) },
+    enter: { spot: flown(visBeforeFrame(-9)), vis: flown(visBeforeFrame()) },
     warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The GBU-38s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-jd-pre' } },
     slew: { hud: true, step: 'slew', on: 'jdam-slew', free: 'jdam-slew', done: 'jdam-on', noun: 'target designator box', what: 'gun', target: JDAM_SLEW.target, start: JDAM_SLEW.start, cue: JDAM_SLEW.cue, readings: JDAM_SLEW.readings, reach: 7, speed: 170, box: [395, 70, 755, 415] },
     scans: [
       ...jdamRuns(jdamPre, ['steer', 'range', 'away'], 'sms-jd-pre-away'),
+      span('spot', -9, 0, t => flown(visBeforeFrame(t)), { ms: 9000, caption: 'of the gunfire', prompt: 'Watch where the tracer climbs from. Replay it or drag through it below.' }),
       ...jdamRuns(jdamVis, ['vis-steer', 'vis-range', 'vis-away'], 'sms-jd-empty'),
     ],
   },

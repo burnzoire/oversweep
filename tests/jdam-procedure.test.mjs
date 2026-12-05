@@ -7,7 +7,7 @@ const read = async path => (await readFile(new URL(`../${path}`, import.meta.url
 test('each JDAM release is a one-second hold that moves on by itself, with no playback', async () => {
   const data = await read('src/data/aircraft-procedures-jdam.ts'), script = await read('src/scripts/procedure-hts.ts');
   const steps = data.slice(data.indexOf('  steps: ['));
-  const order = ["range('range')", "release('release'", "id: 'vis'", "id: 'slew'", "id: 'designate'", "range('vis-range')", "release('vis-release'", "id: 'safe'"].map(s => steps.indexOf(s));
+  const order = ["range('range')", "release('release'", "id: 'spot'", "id: 'vis'", "id: 'slew'", "id: 'designate'", "range('vis-range')", "release('vis-release'", "id: 'safe'"].map(s => steps.indexOf(s));
   assert.ok(order.every((at, i) => at >= 0 && (!i || at > order[i - 1])), `step order ${order}`);
   const runs = script.slice(script.indexOf('const jdamRuns ='), script.indexOf('const bombAfter ='));
   assert.doesNotMatch(runs, /hold:/);
@@ -16,6 +16,11 @@ test('each JDAM release is a one-second hold that moves on by itself, with no pl
   assert.doesNotMatch(helper, /confirm:/);
   assert.match(runs, /release: flown\(jdamPre\.frame\(jdamPre\.tRel\)/);
   assert.match(runs, /'vis-release': flown\(jdamVis\.frame\(jdamVis\.tRel\)/);
+});
+
+test('the gun is watched firing before it is slewed to', async () => {
+  const script = await read('src/scripts/procedure-hts.ts');
+  assert.match(script, /span\('spot', -9, 0, t => flown\(visBeforeFrame\(t\)\)/);
 });
 
 test('the JDAM HUD cue pages are listed on the HUD panel, or they are never drawn', async () => {

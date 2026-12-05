@@ -8,7 +8,7 @@ import { HUD_F, type P3, type WorldSpec } from '../../data/cockpit/world';
 import { AERODROME as STRIP_FIELD, APRON, BUILDINGS, FIELDS as TAKEOFF_FIELDS, NUMBERS, RUNWAY, TAXIWAYS, TAXI_LIGHTS, VEHICLES } from '../../data/cockpit/f16c/takeoff-ground';
 import { HIGHWAYS, TOWNS, along, fromCoast, height, townPoints } from '../../data/cockpit/f16c/coast-country';
 import { AERODROME, APRONS, FIELDS as BASE_FIELDS, GROUND, HANGARS, JET, RUNWAYS, TAXIWAYS as BASE_TAXIWAYS } from '../../data/cockpit/f16c/hud-ground';
-import { GRASS, RIDGE_Y, patches, ridgeZ, roads, solids } from '../../data/cockpit/f16c/strike-ground';
+import { BLOCK, GRASS, RIDGE_Y, block as countryBlock, laidOut, patches, ridgeZ, roads, solids } from '../../data/cockpit/f16c/strike-ground';
 import { addSolid } from './kit';
 import { look, type Look } from './looks';
 import { block, bomb, fighter, house, storageTank, trees, uaz, ural } from './models';
@@ -71,12 +71,36 @@ const country = once(() => {
   });
   const store = bomb(day), burst = new THREE.Group();
   scene.add(ridge, store, burst);
-  return { scene, camera, ridge, store, burst };
+  return { scene, camera, ridge, store, burst, blocks: new Map<string, THREE.Object3D>() };
 });
+
+const BLOCK_REACH = 75000;
+/** Builds the blocks of country that have come within reach of the eye, and hides the ones left behind. */
+function loadBlocks(scene: THREE.Scene, blocks: Map<string, THREE.Object3D>, [x, y]: P3) {
+  for (const b of blocks.values()) b.visible = false;
+  const near = (at: number, from: number, size: number) => [Math.floor((at - BLOCK_REACH - from) / size), Math.floor((at + BLOCK_REACH - from) / size)];
+  const [i0, i1] = near(x, BLOCK.x0, BLOCK.w), [j0, j1] = near(y, BLOCK.y0, BLOCK.l);
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+    if (laidOut(i, j) || Math.hypot(BLOCK.x0 + (i + 0.5) * BLOCK.w - x, BLOCK.y0 + (j + 0.5) * BLOCK.l - y) > BLOCK_REACH) continue;
+    let built = blocks.get(`${i},${j}`);
+    if (!built) {
+      const day = look('day'), ground = painter(), { fields, lanes, things } = countryBlock(i, j);
+      for (const p of fields) ground.poly(p.pts, dim(p.fill), 1);
+      for (const r of lanes) ground.strip(r.pts, r.w, dim(r.fill), 3);
+      built = new THREE.Group();
+      for (const o of things) if (o.kind !== 'tree') place(built, house(day, o.w, o.l, o.h * 0.8, { wall: dim(o.fill).getHex(), roof: dim(o.roof).getHex() }), [o.x, o.y], 90);
+      built.add(ground.build(), trees(day, things.filter(o => o.kind === 'tree').map(o => ({ x: o.x, y: 0, z: -o.y, r: o.w, color: dim(o.fill).getHex() }))));
+      scene.add(built);
+      blocks.set(`${i},${j}`, built);
+    }
+    built.visible = true;
+  }
+}
 
 function strike(s: Spec<'strike'>, box: Box): Shot {
   const w = country('');
   const eye = v3(...s.at);
+  loadBlocks(w.scene, w.blocks, s.at);
   attitude(w.camera, eye, s.hdg, s.pitch);
   // The slot's box is in the HUD frame about the boresight, as the camera's line of sight is.
   frame(w.camera, HUD_F, box, NEAR, FAR);
