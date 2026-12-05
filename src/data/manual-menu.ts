@@ -1,6 +1,7 @@
 import { subjectEntries } from './availability';
 import { manualSubjects } from './catalogue';
-import { visibleProcedures, procedureRoute } from './aircraft-procedures';
+import { procedures, visibleProcedures, procedureRoute } from './aircraft-procedures';
+import { cardMedia } from './card-media';
 import { cockpits, cockpitRoute, panelRoute } from './cockpit/f16c/index.ts';
 
 // The Manual menu: three sub-areas (General Flight, Tactics, Aircraft). Built
@@ -24,11 +25,12 @@ export interface MenuNode {
 }
 
 const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const plan = (title: string, children?: (string | MenuNode)[]): MenuNode => ({
+const plan = (title: string, summary?: string, children?: MenuNode[]): MenuNode => ({
   id: slugify(title),
   title,
+  summary,
   planned: true,
-  children: children?.map(c => (typeof c === 'string' ? plan(c) : c)),
+  children,
 });
 const group = (id: string, title: string, children: MenuNode[], href?: string, summary?: string): MenuNode => ({ id, title, href, summary, children });
 
@@ -73,10 +75,11 @@ const tactics: SubjectSpec[] = [
 const F16C_HREF = 'manual/aircraft-procedures/f-16c/';
 
 const proc = (slug: string, fallback?: string): MenuNode => {
-  const p = visibleProcedures.find(x => x.slug === slug);
-  return p
-    ? { id: `proc-${slug}`, title: p.title.replace(/^F-16C — /, ''), href: procedureRoute(p) }
-    : plan(fallback ?? slug);
+  const p = procedures.find(x => x.slug === slug);
+  const summary = p && (cardMedia[p.id]?.summary ?? p.objective);
+  return p && visibleProcedures.includes(p)
+    ? { id: `proc-${slug}`, title: p.title.replace(/^F-16C — /, ''), href: procedureRoute(p), summary }
+    : plan(fallback ?? slug, summary);
 };
 
 const buildF16c = (): MenuNode => {
@@ -87,52 +90,52 @@ const cockpitNode = group('f16c-cockpit', 'Cockpit', cockpit.areas.map(area => g
 
 const systems = group('f16c-systems', 'Systems', [
   cockpitNode,
-  group('f16c-hts', 'HARM Targeting System (HTS)', [{ ...proc('hts'), title: 'Basic HTS' }, proc('hts-targeting'), plan('TDOA')], `${F16C_HREF}systems/hts/`, 'Find and rank enemy radars on the HAD page and hand them to the HARM.'),
+  group('f16c-hts', 'HARM Targeting System (HTS)', [{ ...proc('hts'), title: 'Basic HTS' }, proc('hts-targeting'), plan('TDOA', 'Locate a radar by time difference of arrival, working with other HTS-equipped jets.')], `${F16C_HREF}systems/hts/`, 'Find and rank enemy radars on the HAD page and hand them to the HARM.'),
   { ...proc('tgp'), title: 'Targeting pod (TGP / Sniper)' },
-  { ...group('f16c-radar', 'Radar (APG-68)', [{ ...proc('radar-rws'), title: 'Basic radar controls (RWS)' }, { ...proc('radar-vsr'), title: 'VSR search' }, { ...proc('radar-bug-lock'), title: 'Bug and lock (SAM, STT)' }, { ...proc('radar-tws'), title: 'TWS: track while scan' }, { ...proc('radar-two-targets'), title: 'Two targets (DT SAM, DTT)' }, plan('Dogfight modes (ACM)'), plan('Identify contacts (NCTR, AIFF)'), plan('Ground map, expand and DBS'), plan('Ground moving target'), plan('Sea mode')], `${F16C_HREF}systems/radar/`, 'The fire control radar: searching for, tracking and identifying aircraft, and mapping the ground.'), article: true },
-  plan('RWR and countermeasures'),
-  plan('Navigation and INS'),
-  plan('Radios'),
-  plan('Flight control system', ['Autopilot modes']),
-  plan('HMCS', ['HMCS alignment', 'Radar and ground designation with HMCS']),
-  plan('Datalink (TNDL)', ['Datalink set-up', 'Datalink tracks', 'Datalink markpoints and SEAD targets']),
-  plan('IFF', ['IFF set-up and interrogation']),
-  plan('Engine and fuel management', ['Engine relight']),
-  plan('Aerodynamics and limits'),
-  plan('Fuel system'),
-  plan('Electrical, hydraulic and EPU'),
+  { ...group('f16c-radar', 'Radar (APG-68)', [{ ...proc('radar-rws'), title: 'Basic radar controls (RWS)' }, { ...proc('radar-vsr'), title: 'VSR search' }, { ...proc('radar-bug-lock'), title: 'Bug and lock (SAM, STT)' }, { ...proc('radar-tws'), title: 'TWS: track while scan' }, { ...proc('radar-two-targets'), title: 'Two targets (DT SAM, DTT)' }, plan('Dogfight modes (ACM)', 'The radar’s air combat modes, which search close in and lock the first aircraft found.'), plan('Identify contacts (NCTR, AIFF)', 'Help identify contacts with IFF interrogation and non-cooperative target recognition.'), plan('Ground map, expand and DBS', 'Map the ground, and sharpen the picture with the expanded views and Doppler beam sharpening.'), plan('Ground moving target', 'Find and track vehicles moving on the ground.'), plan('Sea mode', 'Search for and track ships.')], `${F16C_HREF}systems/radar/`, 'The fire control radar: searching for, tracking and identifying aircraft, and mapping the ground.'), article: true },
+  plan('RWR and countermeasures', 'The radar warning receiver, chaff and flare programmes, and how they work together.'),
+  plan('Navigation and INS', 'The inertial navigation system and GPS: how the jet knows where it is.'),
+  plan('Radios', 'The UHF and VHF radios, their presets and the backup controls.'),
+  plan('Flight control system', 'The fly-by-wire flight controls, their limiters and the autopilot.', [plan('Autopilot modes', 'Hold attitude, altitude, heading or a steering course with the autopilot.')]),
+  plan('HMCS', 'The helmet-mounted cueing system: its symbols, alignment and designating with it.', [plan('HMCS alignment', 'Align the helmet display so its symbols sit where you look.'), plan('Radar and ground designation with HMCS', 'Look at an aircraft or a point on the ground and designate it with the helmet.')]),
+  plan('Datalink (TNDL)', 'The tactical datalink: sharing positions, tracks and points with other aircraft.', [plan('Datalink set-up', 'Enter the network settings so the jet joins its flight on the datalink.'), plan('Datalink tracks', 'Read the friendly and hostile tracks received over the datalink.'), plan('Datalink markpoints and SEAD targets', 'Send and receive markpoints and radar targets across the flight.')]),
+  plan('IFF', 'Identification friend or foe: answering interrogations and making your own.', [plan('IFF set-up and interrogation', 'Set the IFF codes and interrogate a contact.')]),
+  plan('Engine and fuel management', 'Run the engine and keep track of fuel through the sortie.', [plan('Engine relight', 'Restart the engine in flight.')]),
+  plan('Aerodynamics and limits', 'How the Viper turns and keeps its energy, and its speed, angle of attack and g limits.'),
+  plan('Fuel system', 'The fuel tanks, how fuel moves between them and how to read the quantity.'),
+  plan('Electrical, hydraulic and EPU', 'The electrical and hydraulic systems, and the emergency power unit that backs them up.'),
 ], `${F16C_HREF}systems/`, 'The cockpit, sensors, weapons systems and aircraft systems.');
 
 // Normal procedures sit directly under the aircraft, one group per phase of the sortie.
 const phases: MenuNode[] = [
-  group('phase-ground', 'Ground', [proc('engine-start'), proc('before-taxi'), proc('before-takeoff'), plan('Taxi and lineup'), proc('takeoff'), plan('After landing and shutdown')], `${F16C_HREF}ground/`, 'Engine start to takeoff.'),
-  group('phase-navigation', 'Navigation', [proc('steerpoint-entry'), proc('tacan-navigation', 'TACAN navigation'), plan('INS alignment modes'), proc('hsd-route', 'HSD and route management'), { ...group('nav-markpoints', 'Markpoints', [{ ...proc('markpoint-hud'), title: 'HUD mark' }, { ...proc('markpoint-fcr'), title: 'FCR mark' }, { ...proc('markpoint-tgp'), title: 'TGP mark' }, { ...proc('markpoint-ofly'), title: 'Overfly (OFLY) mark' }, { ...proc('markpoint-manual'), title: 'Manual entry' }], `${F16C_HREF}navigation/markpoints/`), article: true }, { ...group('nav-reference-points', 'Reference points (VIP, VRP, PUP, OAP)', [{ ...proc('attack-plan'), title: 'Entering an attack plan' }], `${F16C_HREF}navigation/reference-points/`, 'The points a low-level attack is planned from: what each is measured from, how the jet shows it, and how to correct them.'), article: true }, plan('Bullseye'), plan('CRUS and DEST pages'), plan('INS drift: altitude calibration and fix'), plan('ILS approach set-up')], `${F16C_HREF}navigation/`, 'Setting up and using the navigation systems.'),
+  group('phase-ground', 'Ground', [proc('engine-start'), proc('before-taxi'), proc('before-takeoff'), plan('Taxi and lineup', 'Taxi out with nosewheel steering and line up on the runway.'), proc('takeoff'), plan('After landing and shutdown', 'Clear the runway, make the jet safe, taxi in and shut down.')], `${F16C_HREF}ground/`, 'Engine start to takeoff.'),
+  group('phase-navigation', 'Navigation', [proc('steerpoint-entry'), proc('tacan-navigation', 'TACAN navigation'), plan('INS alignment modes', 'The ways of aligning the inertial navigation system, and when to use each.'), proc('hsd-route', 'HSD and route management'), { ...group('nav-markpoints', 'Markpoints', [{ ...proc('markpoint-hud'), title: 'HUD mark' }, { ...proc('markpoint-fcr'), title: 'FCR mark' }, { ...proc('markpoint-tgp'), title: 'TGP mark' }, { ...proc('markpoint-ofly'), title: 'Overfly (OFLY) mark' }, { ...proc('markpoint-manual'), title: 'Manual entry' }], `${F16C_HREF}navigation/markpoints/`, 'Store a point in flight to come back to or target later.'), article: true }, { ...group('nav-reference-points', 'Reference points (VIP, VRP, PUP, OAP)', [{ ...proc('attack-plan'), title: 'Entering an attack plan' }], `${F16C_HREF}navigation/reference-points/`, 'The points a low-level attack is planned from: what each is measured from, how the jet shows it, and how to correct them.'), article: true }, plan('Bullseye', 'Set the bullseye reference point and call positions from it.'), plan('CRUS and DEST pages', 'The DED pages for cruise planning and for steerpoint coordinates.'), plan('INS drift: altitude calibration and fix', 'Correct inertial drift and altitude error with a calibration or position fix.'), plan('ILS approach set-up', 'Tune the ILS and set up the EHSI and HUD for the approach.')], `${F16C_HREF}navigation/`, 'Setting up and using the navigation systems.'),
   group('phase-enroute', 'Enroute', [proc('air-refuelling', 'Air-to-air refuelling')], `${F16C_HREF}enroute/`, 'Procedures between takeoff and recovery.'),
   group('phase-recovery', 'Recovery', [proc('pattern-entry', 'Overhead pattern entry'), proc('straight-in-approach', 'Straight-in approach'), proc('ils-landing', 'Night ILS landing')], `${F16C_HREF}recovery/`, 'Returning to the field and landing.'),
 ];
 
-const emergency = plan('Emergency procedures', ['Engine failure and flameout', 'Engine relight', 'Engine fire', 'Electrical failure', 'Hydraulic failure', 'FLCS failure', 'EPU activation', 'Fuel system malfunction', 'Landing gear malfunction', 'Ejection decision']);
+const emergency = plan('Emergency procedures', 'What to do when something goes wrong with the jet.', [plan('Engine failure and flameout', 'Recognise a lost engine and fly the jet while dealing with it.'), plan('Engine relight', 'Restart the engine in flight.'), plan('Engine fire', 'Respond to an engine fire warning.'), plan('Electrical failure', 'Fly on after losing electrical power sources.'), plan('Hydraulic failure', 'Deal with the loss of one or both hydraulic systems.'), plan('FLCS failure', 'Respond to flight control system faults and warnings.'), plan('EPU activation', 'What starts the emergency power unit, and what to do once it runs.'), plan('Fuel system malfunction', 'Handle fuel leaks, trapped fuel and failed transfer.'), plan('Landing gear malfunction', 'Get the gear down when it does not extend normally, and land with a fault.'), plan('Ejection decision', 'When to stay with the jet and when to leave it.')]);
 
 const weapons = group('f16c-weapons', 'Weapons and tactics', [
   { id: 'weapons-sms', title: 'Stores management and delivery modes', href: `${F16C_HREF}weapons-and-tactics/stores-management/`, summary: 'The SMS page, selecting a weapon and its delivery mode, and how the weapon articles divide by cue.' },
-  group('weapons-sead', 'SEAD', [{ ...group('weapon-agm-88', 'AGM-88 HARM', [plan('POS shot'), plan('HAS shot'), { ...proc('harm-hts-shot'), title: 'HTS handoff shot' }], `${F16C_HREF}weapons-and-tactics/sead/agm-88/`, 'Arming, targeting and firing the HARM: from the HTS, from a known position, or with its own seeker.'), article: true }], `${F16C_HREF}weapons-and-tactics/sead/`, 'Hunting and killing radars with the HARM.'),
+  group('weapons-sead', 'SEAD', [{ ...group('weapon-agm-88', 'AGM-88 HARM', [plan('POS shot', 'Fire the HARM at a radar whose position the jet already knows.'), plan('HAS shot', 'Use the HARM’s own seeker to find a radar and fire at it.'), { ...proc('harm-hts-shot'), title: 'HTS handoff shot' }], `${F16C_HREF}weapons-and-tactics/sead/agm-88/`, 'Arming, targeting and firing the HARM: from the HTS, from a known position, or with its own seeker.'), article: true }], `${F16C_HREF}weapons-and-tactics/sead/`, 'Hunting and killing radars with the HARM.'),
   group('weapons-air-to-air', 'Air-to-air weapons', [
-    group('weapon-dgft', 'Dogfight and missile override modes', [{ ...proc('air-combat-setup'), title: 'Air combat setup' }]),
-    group('weapon-m61', 'M61 gun', [{ ...proc('gun-eegs-radar'), title: 'EEGS with radar' }, { ...proc('gun-eegs-visual'), title: 'EEGS without radar' }]),
-    group('weapon-aim-9', 'AIM-9 Sidewinder', [{ ...proc('aim9-radar-cued'), title: 'Radar-cued shot (SLAVE FCR)' }, { ...proc('aim9-pod-cued'), title: 'Pod-cued shot (SLAVE TGP)' }, { ...proc('aim9-helmet-cued'), title: 'Helmet-cued shot (BORE HMCS)' }, { ...proc('aim9-uncued'), title: 'Uncued shot (BORE)' }]),
+    group('weapon-dgft', 'Dogfight and missile override modes', [{ ...proc('air-combat-setup'), title: 'Air combat setup' }], undefined, 'The dogfight and missile override master modes, and setting the jet up for an air fight.'),
+    group('weapon-m61', 'M61 gun', [{ ...proc('gun-eegs-radar'), title: 'EEGS with radar' }, { ...proc('gun-eegs-visual'), title: 'EEGS without radar' }], undefined, 'The internal 20 mm cannon, aimed with the EEGS gunsight.'),
+    group('weapon-aim-9', 'AIM-9 Sidewinder', [{ ...proc('aim9-radar-cued'), title: 'Radar-cued shot (SLAVE FCR)' }, { ...proc('aim9-pod-cued'), title: 'Pod-cued shot (SLAVE TGP)' }, { ...proc('aim9-helmet-cued'), title: 'Helmet-cued shot (BORE HMCS)' }, { ...proc('aim9-uncued'), title: 'Uncued shot (BORE)' }], undefined, 'The infrared-guided missile for shots within visual range, and the ways of cueing its seeker.'),
     { ...group('weapon-aim-120', 'AIM-120 AMRAAM', [{ ...proc('aim120-single-target'), title: 'Single-target shot (SAM, STT)' }, { ...proc('aim120-two-targets'), title: 'Two-target shot (DT SAM)' }, { ...proc('aim120-tws'), title: 'Several-target shot (TWS)' }, { ...proc('aim120-bore', 'Visual shot (BORE)'), title: 'Visual shot (BORE)' }], `${F16C_HREF}weapons-and-tactics/air-to-air/aim-120/`, 'The active radar missile for shots beyond visual range: how it guides, its launch modes and symbols, and firing it.'), article: true },
   ], `${F16C_HREF}weapons-and-tactics/air-to-air/`, 'Missiles and the gun for fighting other aircraft.'),
   group('weapons-air-to-ground', 'Air-to-ground weapons', [
     group('weapon-gbu-12', 'GBU-12 Paveway II', [{ ...proc('gbu-12-tgp'), title: 'TGP laser delivery' }], `${F16C_HREF}weapons-and-tactics/air-to-ground/gbu-12/`, 'The 500 lb laser-guided bomb, lased by the targeting pod.'),
     group('weapon-jdam', 'GBU-31/38 JDAM', [{ ...proc('jdam'), title: 'Pre-planned and TOO' }], `${F16C_HREF}weapons-and-tactics/air-to-ground/jdam/`, 'The GPS and inertially guided bombs, dropped on a steerpoint or a target of opportunity.'),
-    { ...group('weapon-agm-65', 'AGM-65 Maverick', [{ ...proc('maverick-pre'), title: 'PRE shot' }, { ...proc('maverick-handoff'), title: 'Boresight and TGP handoff shot' }, plan('VIS shot'), plan('BORE shot'), plan('Ripple fire'), plan('Force correlate'), plan('Automatic power-on')], `${F16C_HREF}weapons-and-tactics/air-to-ground/agm-65/`, 'The TV- and infrared-guided missile: how it works, its delivery modes, and firing it.'), article: true },
+    { ...group('weapon-agm-65', 'AGM-65 Maverick', [{ ...proc('maverick-pre'), title: 'PRE shot' }, { ...proc('maverick-handoff'), title: 'Boresight and TGP handoff shot' }, plan('VIS shot', 'Aim through the HUD at a target you can see.'), plan('BORE shot', 'Point the Maverick’s boresight at the target, lock it and fire.'), plan('Ripple fire', 'Lock and fire two Mavericks in quick succession.'), plan('Force correlate', 'The seeker track option on the AGM-65G and H for aiming at a chosen part of a large target.'), plan('Automatic power-on', 'Have the jet power the Mavericks by itself on passing a chosen point.')], `${F16C_HREF}weapons-and-tactics/air-to-ground/agm-65/`, 'The TV- and infrared-guided missile: how it works, its delivery modes, and firing it.'), article: true },
     group('weapon-unguided-bombs', 'Unguided bombs, low and high drag', [{ ...proc('unguided-ccip'), title: 'CCIP' }, { ...proc('unguided-ccrp'), title: 'CCRP' }, { ...proc('unguided-popup'), title: 'Offset pop-up' }, { ...proc('unguided-toss'), title: 'Loft (toss)' }], `${F16C_HREF}weapons-and-tactics/air-to-ground/unguided-bombs/`, 'Mk-82 bombs, plain or retarded, released by eye in CCIP or by the computer in CCRP.'),
-    plan('Rockets', ['CCIP']),
+    plan('Rockets', 'Unguided rockets fired at ground targets in a dive.', [plan('CCIP', 'Aim rockets with the computed impact point on the HUD.')]),
     group('weapon-cluster', 'Cluster munitions', [{ ...proc('cbu87-ccip'), title: 'CBU-87 CCIP' }, { ...proc('cbu105'), title: 'CBU-105 pre-planned' }], `${F16C_HREF}weapons-and-tactics/air-to-ground/cluster/`, 'Bombs that open into submunitions: the unguided CBU-87 aimed by eye, and the wind-corrected CBU-105 sent to a steerpoint.'),
-    plan('AGM-154 JSOW', ['Pre-planned delivery']),
-    plan('Ordnance jettison', ['Selective jettison', 'Emergency stores jettison']),
+    plan('AGM-154 JSOW', 'The guided glide weapon released from stand-off range.', [plan('Pre-planned delivery', 'Release a JSOW against a target stored in a steerpoint.')]),
+    plan('Ordnance jettison', 'Get rid of stores: chosen ones, or the tanks and air-to-ground load all at once in an emergency.', [plan('Selective jettison', 'Choose which stations to jettison from the SMS.'), plan('Emergency stores jettison', 'Drop the fuel tanks, racks and air-to-ground weapons on stations 3 to 7 with the EMER STORES JETTISON button; air-to-air missiles and ECM pods stay on.')]),
   ], `${F16C_HREF}weapons-and-tactics/air-to-ground/`, 'Guided and unguided weapons against ground targets.'),
-  group('weapons-self-protection', 'Self-protection', [plan('Chaff and flares', ['Manual and programmed dispense']), plan('ECM pod', ['Mode selection'])], `${F16C_HREF}weapons-and-tactics/self-protection/`, 'Chaff, flares and the ECM pod.'),
+  group('weapons-self-protection', 'Self-protection', [plan('Chaff and flares', 'The expendables that decoy radar and infrared missiles.', [plan('Manual and programmed dispense', 'Release chaff and flares by hand and in programmed sequences.')]), plan('ECM pod', 'The jamming pod and its control panel.', [plan('Mode selection', 'Choose how the pod jams, and when it transmits.')])], `${F16C_HREF}weapons-and-tactics/self-protection/`, 'Chaff, flares and the ECM pod.'),
 ], `${F16C_HREF}weapons-and-tactics/`, 'Employing the Viper\'s weapons: SEAD, air-to-air and air-to-ground.');
 
 return group('f16c', 'F-16C Viper', [systems, ...phases, emergency, weapons], F16C_HREF, 'Cockpit, systems, procedures and weapons for the DCS F-16C Block 50.');

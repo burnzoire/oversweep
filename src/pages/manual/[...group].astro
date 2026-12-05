@@ -15,9 +15,11 @@ export function getStaticPaths() {
 
 const { node } = Astro.props as { node: MenuNode };
 const empty = !hasArticle(node);
+const aircraftGuide = node.id === "area-aircraft" || node.href!.startsWith("manual/aircraft-procedures/f-16c/");
+const list = !aircraftGuide && (empty || node.children?.length === 1);
 ---
 <SiteLayout title={node.title} activeSection="manual" description={node.summary} empty={empty}>
   {node.summary && <p class="lead">{node.summary}</p>}
   {empty && <p class="muted">Content coming soon.</p>}
-  <GroupCards node={node} list={empty || (node.children?.length === 1 && node.id !== "area-aircraft")} />
+  <GroupCards node={node} list={list} />
 </SiteLayout>
