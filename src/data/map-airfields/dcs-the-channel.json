@@ -5,7 +5,9 @@
   "publisher": "pydcs, an open-source Python library for building DCS World missions, whose terrain data mirrors the game's",
   "url": "https://github.com/pydcs/dcs/blob/5ddcc63a2dcd661e16b14f7aa43219b93044855d/dcs/terrain/thechannel/airports.py",
   "commit": "5ddcc63a2dcd661e16b14f7aa43219b93044855d",
-  "beacons": false
+  "beacons": false,
+  "coordinateProjection": "https://github.com/pydcs/dcs/blob/5ddcc63a2dcd661e16b14f7aa43219b93044855d/dcs/terrain/thechannel/projection.py",
+  "licence": "https://github.com/pydcs/dcs/blob/5ddcc63a2dcd661e16b14f7aa43219b93044855d/LICENSE.txt"
  },
  "airfields": [
   {
@@ -45,7 +47,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "Abbeville Drucat"
+   "name": "Abbeville Drucat",
+   "lat": 50.1435,
+   "lon": 1.8319
   },
   {
    "runways": [
@@ -97,7 +101,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "Biggin Hill"
+   "name": "Biggin Hill",
+   "lat": 51.3267,
+   "lon": 0.0311
   },
   {
    "runways": [
@@ -118,12 +124,14 @@
    "radio": {
     "vhf": 118.6,
     "uhf": 250.6,
-    "vhfLow": 39.0,
+    "vhfLow": 39,
     "hf": 4.05
    },
    "navaids": [],
    "approaches": [],
-   "name": "Detling"
+   "name": "Detling",
+   "lat": 51.305,
+   "lon": 0.5999
   },
   {
    "runways": [
@@ -149,7 +157,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "Dunkirk Mardyck"
+   "name": "Dunkirk Mardyck",
+   "lat": 51.0296,
+   "lon": 2.2524
   },
   {
    "runways": [
@@ -188,7 +198,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "Eastchurch"
+   "name": "Eastchurch",
+   "lat": 51.3901,
+   "lon": 0.8469
   },
   {
    "runways": [
@@ -223,11 +235,13 @@
     "vhf": 118.5,
     "uhf": 250.5,
     "vhfLow": 38.9,
-    "hf": 4.0
+    "hf": 4
    },
    "navaids": [],
    "approaches": [],
-   "name": "Hawkinge"
+   "name": "Hawkinge",
+   "lat": 51.1119,
+   "lon": 1.1603
   },
   {
    "runways": [
@@ -266,7 +280,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "Headcorn"
+   "name": "Headcorn",
+   "lat": 51.1826,
+   "lon": 0.6895
   },
   {
    "runways": [
@@ -305,7 +321,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "High Halden"
+   "name": "High Halden",
+   "lat": 51.1216,
+   "lon": 0.6937
   },
   {
    "runways": [
@@ -331,7 +349,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "Lympne"
+   "name": "Lympne",
+   "lat": 51.0807,
+   "lon": 1.017
   },
   {
    "runways": [
@@ -383,7 +403,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "Manston"
+   "name": "Manston",
+   "lat": 51.342,
+   "lon": 1.3461
   },
   {
    "runways": [
@@ -422,7 +444,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "Merville Calonne"
+   "name": "Merville Calonne",
+   "lat": 50.6195,
+   "lon": 2.6381
   },
   {
    "runways": [
@@ -448,7 +472,9 @@
    },
    "navaids": [],
    "approaches": [],
-   "name": "Saint Omer Longuenesse"
+   "name": "Saint Omer Longuenesse",
+   "lat": 50.7287,
+   "lon": 2.2319
   }
  ]
 }

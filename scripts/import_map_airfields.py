@@ -11,6 +11,7 @@ runways but no beacon details. Both are read at pinned commits.
 It writes src/data/map-airfields/<map>.json, one file per map record.
 
 Usage: python3 -I scripts/import_map_airfields.py [--schema DIR] [--pydcs DIR]
+Requires pyproj for the pinned pydcs terrain projection (The Channel).
 
 --schema and --pydcs read local checkouts, which must be at the pinned
 commits; without them the script fetches what it needs into a temporary
@@ -210,6 +211,58 @@ def pydcs_airfields(root: pathlib.Path, terrain: str) -> list[dict]:
     return sorted(airfields, key=lambda x: x["name"].lower())
 
 
+def pydcs_coordinates(root: pathlib.Path, terrain: str) -> dict[str, tuple[float, float]]:
+    """Read airport reference points and the matching exported projection.
+
+    DCS uses northing/easting (x/y), not conventional easting/northing.
+    The pinned pydcs TransverseMercator.to_crs() uses WGS84 and axis=neu;
+    its Point.latlng() calls the transformer with x, y in that order.
+    Parse the upstream data instead of executing the downloaded Python.
+    """
+    from pyproj import CRS, Transformer
+
+    directory = root / "dcs" / "terrain" / terrain
+    projection = ast.parse((directory / "projection.py").read_text())
+    params = next(
+        s.value for s in projection.body
+        if isinstance(s, ast.Assign)
+        and any(getattr(t, "id", None) == "PARAMETERS" for t in s.targets)
+    )
+    if not isinstance(params, ast.Call) or getattr(params.func, "id", None) != "TransverseMercator":
+        raise ValueError(f"Unsupported projection for {terrain}")
+    p = {k.arg: ast.literal_eval(k.value) for k in params.keywords}
+    crs = CRS.from_proj4(
+        f"+proj=tmerc +lat_0=0 +lon_0={p['central_meridian']} "
+        f"+k_0={p['scale_factor']} +x_0={p['false_easting']} +y_0={p['false_northing']} "
+        "+towgs84=0,0,0,0,0,0,0 +units=m +vunits=m +ellps=WGS84 +no_defs +axis=neu"
+    )
+    transformer = Transformer.from_crs(crs, CRS("WGS84"))
+    result = {}
+    for cls in ast.parse((directory / "airports.py").read_text()).body:
+        if not (isinstance(cls, ast.ClassDef) and any(getattr(b, "id", None) == "Airport" for b in cls.bases)):
+            continue
+        name = next(ast.literal_eval(s.value) for s in cls.body
+                    if isinstance(s, ast.Assign) and getattr(s.targets[0], "id", None) == "name")
+        init = next(s for s in cls.body if isinstance(s, ast.FunctionDef) and s.name == "__init__")
+        points = []
+        for call in ast.walk(init):
+            if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Attribute)
+                    and call.func.attr == "__init__" and isinstance(call.func.value, ast.Call)
+                    and getattr(call.func.value.func, "id", None) == "super" and call.args):
+                continue
+            point = call.args[0]
+            if (isinstance(point, ast.Call) and isinstance(point.func, ast.Attribute)
+                    and getattr(point.func.value, "id", None) == "mapping" and point.func.attr == "Point"):
+                points.append(tuple(ast.literal_eval(arg) for arg in point.args[:2]))
+        if len(points) != 1 or name in result:
+            raise ValueError(f"Expected one reference point for {terrain}: {name}")
+        lat, lon = transformer.transform(*points[0], errcheck=True)
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValueError(f"Invalid WGS84 coordinates for {terrain}: {name}")
+        result[name] = (round(lat, 4), round(lon, 4))
+    return result
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--schema", type=pathlib.Path, help="dcs-world-schema checkout at the pinned commit")
@@ -222,7 +275,10 @@ def main() -> None:
         *(f"dcs-world-reference/latest/{d}/{t}/" for t in schema_terrains for d in ("airbases", "beacons")),
         *(f"dcs-world-reference/latest/navaids/{t}.*" for t in schema_terrains),
     ])
-    pydcs = at_commit(args.pydcs, PYDCS_COMMIT) if args.pydcs else checkout(PYDCS_REPO, PYDCS_COMMIT, [f"dcs/terrain/{t}/airports.py" for t in pydcs_terrains])
+    pydcs = at_commit(args.pydcs, PYDCS_COMMIT) if args.pydcs else checkout(PYDCS_REPO, PYDCS_COMMIT, [
+        *(f"dcs/terrain/{t}/airports.py" for t in pydcs_terrains),
+        *(f"dcs/terrain/{t}/projection.py" for s, t, _ in MAPS.values() if s == "pydcs"),
+    ])
     manifest = json.loads((schema / "dcs-world-reference" / "latest" / "manifest.json").read_text())
     OUT.mkdir(parents=True, exist_ok=True)
     for slug, (source, terrain, pydcs_terrain) in MAPS.items():
@@ -248,12 +304,19 @@ def main() -> None:
             }
         else:
             airfields = pydcs_airfields(pydcs, terrain)
+            coordinates = pydcs_coordinates(pydcs, terrain)
+            if set(coordinates) != {a["name"] for a in airfields}:
+                raise ValueError(f"Coordinate coverage mismatch for {terrain}")
+            for a in airfields:
+                a["lat"], a["lon"] = coordinates[a["name"]]
             meta = {
                 "title": f"pydcs terrain data: {terrain} airports (airports.py)",
                 "publisher": "pydcs, an open-source Python library for building DCS World missions, whose terrain data mirrors the game's",
                 "url": f"{PYDCS_REPO}/blob/{PYDCS_COMMIT}/dcs/terrain/{terrain}/airports.py",
                 "commit": PYDCS_COMMIT,
                 "beacons": False,
+                "coordinateProjection": f"{PYDCS_REPO}/blob/{PYDCS_COMMIT}/dcs/terrain/{terrain}/projection.py",
+                "licence": f"{PYDCS_REPO}/blob/{PYDCS_COMMIT}/LICENSE.txt",
             }
         (OUT / f"{slug}.json").write_text(json.dumps({"map": slug, "source": meta, "airfields": airfields}, indent=1, ensure_ascii=False) + "\n")
         print(f"{slug}: {sum(1 for a in airfields if a['runways'])} airfields with runways, {sum(1 for a in airfields if not a['runways'])} without")
