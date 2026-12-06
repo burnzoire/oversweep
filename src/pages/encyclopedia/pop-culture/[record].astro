@@ -39,6 +39,12 @@ const exchange = (q: Quote) => [q, ...(q.reply ? [{ ...q.reply, cite: q.reply.ci
       </dl>
     </section>
 
+    {poster && (
+      <figure class="poster">
+        <img src={assetPath(poster.src)} width={poster.width} height={poster.height} alt={poster.alt} loading="lazy" decoding="async" />
+        <figcaption>Poster for <cite>{poster.title}</cite>, {poster.owner}. Copyright remains with the rights holder; shown at low resolution. <a href={poster.sourceUrl}>Source</a> (accessed {poster.accessed}).</figcaption>
+      </figure>
+    )}
     <div class="record-body"><LinkedText><Content /></LinkedText></div>
 
     {featured.length > 0 && (
@@ -47,19 +53,6 @@ const exchange = (q: Quote) => [q, ...(q.reply ? [{ ...q.reply, cite: q.reply.ci
         <ul>
           {featured.map(({ record: aircraft, note }) => <li><a href={sitePath(recordRoute(aircraft))}>{aircraft.title}</a>{note && ` · ${note}`}</li>)}
         </ul>
-      </>
-    )}
-
-    {poster && (
-      <>
-        <h2 id="review">Review: the poster and the film</h2>
-        <div class="poster-review">
-          <figure>
-            <img src={assetPath(poster.src)} width={poster.width} height={poster.height} alt={poster.alt} loading="lazy" decoding="async" />
-            <figcaption>Poster for <cite>{poster.title}</cite>, {poster.owner}. Copyright remains with the rights holder; shown at low resolution for criticism and review. <a href={poster.sourceUrl}>Source</a> (accessed {poster.accessed}).</figcaption>
-          </figure>
-          <div>{poster.review.map((paragraph) => <p>{paragraph}</p>)}</div>
-        </div>
       </>
     )}
 
@@ -83,12 +76,10 @@ const exchange = (q: Quote) => [q, ...(q.reply ? [{ ...q.reply, cite: q.reply.ci
 </SiteLayout>
 
 <style>
-  .poster-review { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
-  .poster-review figure { margin: 0; max-width: 16rem; }
-  .poster-review img { max-width: 100%; height: auto; }
-  .poster-review figcaption { font-size: .8rem; }
-  .poster-review > div { flex: 1 1 16rem; }
-  .poster-review p:first-child { margin-top: 0; }
+  .poster { float: right; margin: .25rem 0 1rem 1.5rem; max-width: 14rem; }
+  .poster img { display: block; max-width: 100%; height: auto; }
+  .poster figcaption { font-size: .8rem; }
+  @media (max-width: 40rem) { .poster { float: none; margin: 1rem 0; } }
   .film-quote { margin: 0 0 1rem; padding-left: 1rem; border-left: 3px solid currentColor; }
   .film-quote p { margin: .25rem 0; }
 </style>

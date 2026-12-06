@@ -17,7 +17,6 @@ poster:
   owner: "Associated British Picture Corporation"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Dam_Busters_1954.jpg"
   accessed: "2026-12-06"
-  review: ["A painted British quad in the style of the period: a pilot in a flying helmet in the foreground, Lancasters small in the sky behind him and the crews filing out below, with Richard Todd and Michael Redgrave billed above the title.","Painting rather than photography suits it. The film is mostly about planning, testing and patience, and keeps the raid itself for the last act, so the poster shows the men first and the bombers as a distant promise."]
 quotes:
   - speaker: "Guy Gibson"
     line: "You’re going to attack the great dams of Western Germany!"

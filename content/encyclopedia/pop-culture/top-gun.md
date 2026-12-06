@@ -17,7 +17,6 @@ poster:
   owner: "Paramount Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Top_Gun_Movie.jpg"
   accessed: "2026-12-06"
-  review: ["The poster puts the romance in the lit frame and leaves the Tomcat as a shadow filling the sky behind it. It sells two films at once, and the winged title, drawn like a squadron badge, ties them together.","The film has the same split. The flying is the reason to watch it, shot close and loud with real aircraft, while the story on the ground is thinner. The machine in the background has aged better than anything in the foreground."]
 featuredAircraft:
   - slug: "f-14"
     note: "The film flies the F-14A."

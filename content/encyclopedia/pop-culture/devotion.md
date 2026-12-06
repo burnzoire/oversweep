@@ -17,7 +17,6 @@ poster:
   owner: "Sony Pictures Releasing"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Devotion_(2022_film).jpg"
   accessed: "2026-12-06"
-  review: ["Two faces over a white star, and a Corsair in the foreground with its number on the cowling. “In America’s forgotten war, they made history” says what the film is for.","The Corsair gets the lower half of the page, which is where the film puts it too. The crew take the story, and the aircraft take the action."]
 featuredAircraft:
   - slug: "f4u-1d"
     note: "The film flies an F4U-1A painted as a later F4U-4."

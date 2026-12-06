@@ -17,7 +17,6 @@ poster:
   owner: "United Artists"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Battle_of_Britain_(movie_poster).jpg"
   accessed: "2026-12-06"
-  review: ["A Union flag ribbon twists until a swastika shows at its centre, small aircraft circle it, and the cast stand in a row of portraits along the bottom. The all-star line-up is the headline and the aircraft are the decoration.","The film is the reverse of its poster in one respect. The names are the billing, but the flying is the achievement, and the real aircraft in the air are what people remember."]
 featuredAircraft:
   - slug: "spitfire-ix"
     note: "The film used several Spitfire marks."

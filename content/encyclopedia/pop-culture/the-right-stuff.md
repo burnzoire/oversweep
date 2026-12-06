@@ -17,7 +17,6 @@ poster:
   owner: "The Ladd Company and Warner Bros."
   sourceUrl: "https://en.wikipedia.org/wiki/File:Right_stuff_ver1.jpg"
   accessed: "2026-12-06"
-  review: ["Seven silver suits in a line on plain white, under the words “How the future began.” There is no rocket, no explosion and no single hero, which is a bold way to sell a long film.","It also leaves out the man many viewers remember best. Yeager’s story runs beside the astronauts’ and quietly questions what the line-up celebrates, and that tension is what makes the film worth its length."]
 quotes:
   - speaker: "Chuck Yeager"
     line: "Hey, Ridley, ya got any Beeman’s?"

@@ -17,7 +17,6 @@ poster:
   owner: "Touchstone Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Firebirdsposter.jpg"
   accessed: "2026-12-06"
-  review: ["A column of Apaches comes straight out of an enormous sun while the cast fade into the orange sky above. “The best just got better” makes plain which earlier film it has in mind.","The poster has its priorities right, because the helicopters are the attraction. The film borrows the shape of Top Gun without its pull, and is most enjoyable when Cage is at full volume or the aircraft are on screen."]
 featuredAircraft:
   - slug: "ah-64d"
     note: "The 1990 film predates the AH-64D."
