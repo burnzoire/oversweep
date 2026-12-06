@@ -22,7 +22,6 @@ featuredAircraft:
     note: "The film flies the F-14A."
   - slug: "f-5"
     label: "MiG-28"
-    note: "The fictional MiG-28 adversary was played by the F-5."
 quotes:
   - speaker: "Maverick"
     line: "Tower, this is Ghost Rider requesting a flyby."
