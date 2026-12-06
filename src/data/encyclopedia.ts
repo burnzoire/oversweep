@@ -524,7 +524,7 @@ export interface PopCultureData {
   facts: { released: string; director: string; studio: string; cast: string; aircraft?: string; boxOffice: string };
   photos?: Photo[];
   // Aircraft records the film features; each record's page lists the film back.
-  featuredAircraft?: { slug: string; note?: string }[];
+  featuredAircraft?: { slug: string; label?: string; note?: string }[];
   quotes: Quote[];
   sources: Source[];
 }
