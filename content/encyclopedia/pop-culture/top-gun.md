@@ -18,6 +18,7 @@ poster:
   width: 250
   height: 381
   alt: "Top Gun poster: Kelly McGillis and Tom Cruise framed beneath the winged title, with a Tomcat looming across a dark blue sky"
+  crop: "33%"
   title: "Top Gun (1986)"
   owner: "Paramount Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Top_Gun_Movie.jpg"

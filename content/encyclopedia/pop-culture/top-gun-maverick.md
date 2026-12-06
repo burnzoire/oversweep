@@ -18,6 +18,7 @@ poster:
   width: 261
   height: 381
   alt: "Top Gun: Maverick poster: Tom Cruise in flight gear looking over his shoulder, surrounded by angled panels showing the cast"
+  crop: "20%"
   title: "Top Gun: Maverick (2022)"
   owner: "Paramount Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Top_Gun_Maverick_Poster.jpg"

@@ -503,13 +503,15 @@ export interface Quote {
   cues?: string[];
   finish?: { cue: string; rest: string };
 }
-// A studio's poster, not freely licensed: shown only beside the review that discusses it,
-// never as a card thumbnail, cover or share image.
+// A studio's poster, not freely licensed: shown beside the review that discusses it and
+// cropped on the film's card, never as the category cover or a share image.
 export interface Poster {
   src: string;
   width: number;
   height: number;
   alt: string;
+  // How far down the poster its card crop sits.
+  crop: string;
   title: string;
   owner: string;
   sourceUrl: string;
