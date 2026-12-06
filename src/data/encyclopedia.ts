@@ -523,11 +523,21 @@ export interface PopCultureData {
   // Takings in millions of US dollars, as printed (not adjusted for inflation); orders the films.
   gross: number;
   facts: { released: string; director: string; studio: string; cast: string; aircraft?: string; boxOffice: string };
-  photos: Photo[];
+  photos?: Photo[];
+  // Aircraft records the film features; each record's page lists the film back.
+  featuredAircraft?: { slug: string; note?: string }[];
   quotes: Quote[];
   sources: Source[];
 }
 export const popCultureContent = (r: EncyclopediaRecord) => contentFile(r) as unknown as RecordFile<PopCultureData>;
+export function filmsFeaturing(aircraftSlug: string) {
+  return categoryRecords('pop-culture')
+    .sort(byBoxOffice)
+    .flatMap((film) => {
+      const entry = popCultureContent(film).frontmatter.featuredAircraft?.find((a) => a.slug === aircraftSlug);
+      return entry ? [{ film, note: entry.note }] : [];
+    });
+}
 export const byBoxOffice = (a: EncyclopediaRecord, b: EncyclopediaRecord) => popCultureContent(b).frontmatter.gross - popCultureContent(a).frontmatter.gross;
 
 export const referenceContent = (r: EncyclopediaRecord) => contentFile(r) as unknown as RecordFile<ReferenceData>;

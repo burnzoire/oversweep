@@ -7,14 +7,6 @@ facts:
   studio: "Touchstone Pictures and Nova International Films; distributed by Buena Vista [1]"
   cast: "Nicolas Cage (Jake Preston), Tommy Lee Jones (Brad Little), Sean Young (Billie Lee Guthrie) [1]"
   aircraft: "AH-64 Apache, with the UH-60 Black Hawk, AH-1 Cobra, OH-58 Kiowa, MD 500 and Saab 35 Draken [1]"
-photos:
-  - src: "encyclopedia/aircraft/ah-64d.jpg"
-    alt: "An olive drab AH-64D Apache flying low over farmland, with no radar dome fitted above its rotor"
-    caption: "An AH-64D Apache Longbow of the 1st Battalion, 101st Aviation Regiment, flying from Forward Operating Base Speicher, Iraq, December 2005. This one is not carrying the mast-mounted Longbow radar. The 1990 film predates the AH-64D."
-    author: "Tech. Sgt. Andy Dunaway, US Air Force"
-    licence: "Public domain"
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:AH-64D_Apache_Longbow.jpg"
-    accessed: "2026-10-25"
 poster:
   src: "encyclopedia/pop-culture/fire-birds-poster.jpg"
   width: 256
@@ -26,6 +18,9 @@ poster:
   sourceUrl: "https://en.wikipedia.org/wiki/File:Firebirdsposter.jpg"
   accessed: "2026-12-06"
   review: ["A column of Apaches comes straight out of an enormous sun while the cast fade into the orange sky above. “The best just got better” makes plain which earlier film it has in mind.","The poster has its priorities right, because the helicopters are the attraction. The film borrows the shape of Top Gun without its pull, and is most enjoyable when Cage is at full volume or the aircraft are on screen."]
+featuredAircraft:
+  - slug: "ah-64d"
+    note: "The 1990 film predates the AH-64D."
 quotes:
   - speaker: "Jake Preston"
     line: "I am the greatest!"

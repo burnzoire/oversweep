@@ -4,7 +4,7 @@ import SiteLayout from '../../../layouts/SiteLayout.astro';
 import Cited from '../../../components/encyclopedia/Cited.astro';
 import PhotoFigure from '../../../components/encyclopedia/PhotoFigure.astro';
 import PurchaseRow from '../../../components/encyclopedia/PurchaseRow.astro';
-import { aircraftContent, categoryRecords, type EncyclopediaRecord } from '../../../data/encyclopedia';
+import { aircraftContent, categoryRecords, filmsFeaturing, recordRoute, type EncyclopediaRecord } from '../../../data/encyclopedia';
 import { visibleProcedures } from '../../../data/aircraft-procedures';
 import { categoryTitle } from '../../../data/availability';
 import { sitePath } from '../../../lib/paths';
@@ -18,6 +18,7 @@ const { record } = Astro.props as { record: EncyclopediaRecord };
 const { frontmatter: data, Content } = aircraftContent(record);
 const category = categoryTitle(record.category);
 const [leadPhoto, ...morePhotos] = data.photos;
+const films = filmsFeaturing(record.slug);
 const hasViperTraining = record.slug === 'f-16' && visibleProcedures.some((guide) => guide.airframe === 'f-16c');
 const plate: [string, string][] = [
   ['Variant described', data.variant],
@@ -59,6 +60,15 @@ const plate: [string, string][] = [
 
     <div class="record-body"><LinkedText><Content /></LinkedText></div>
     {morePhotos.length > 0 && <div class="photo-grid">{morePhotos.map((photo) => <PhotoFigure photo={photo} />)}</div>}
+
+    {films.length > 0 && (
+      <section aria-labelledby="films-title">
+        <h2 id="films-title">In films</h2>
+        <ul>
+          {films.map(({ film, note }) => <li><a href={sitePath(recordRoute(film))}>{film.title}</a> ({film.designation.replace('Film, ', '')}){note && ` · ${note}`}</li>)}
+        </ul>
+      </section>
+    )}
 
     <section class="sources" aria-labelledby="sources-title">
       <h2 id="sources-title">Sources</h2>

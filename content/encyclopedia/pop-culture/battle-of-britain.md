@@ -7,15 +7,20 @@ facts:
   cast: "Laurence Olivier (Dowding), Trevor Howard (Park), Michael Caine, Robert Shaw, Christopher Plummer, Susannah York [1]"
   aircraft: "Spitfire, Hurricane, Hispano HA-1112 Buchón, with a B-25 as the camera aircraft [1]"
   boxOffice: "About US$13 million against a US$14 million budget [1]"
-photos:
-  - src: "encyclopedia/aircraft/spitfire-ix.jpg"
-    alt: "A camouflaged Spitfire LF Mk IX with Dutch roundels on display in a museum hall"
-    caption: "A Spitfire LF Mk IX on museum display in Royal Netherlands Air Force markings. The film used several Spitfire marks."
-    author: "happy days photos and art"
-    licence: "CC BY 2.0"
-    licenceUrl: "https://creativecommons.org/licenses/by/2.0"
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Spitfire_LF-Mk-IX_(7177609213).jpg"
-    accessed: "2026-10-25"
+poster:
+  src: "encyclopedia/pop-culture/battle-of-britain-poster.jpg"
+  width: 258
+  height: 387
+  alt: "Battle of Britain poster: a Union flag ribbon twisting into a swastika above a London skyline, with small aircraft and a row of cast portraits along the bottom"
+  crop: "18%"
+  title: "Battle of Britain (1969)"
+  owner: "United Artists"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Battle_of_Britain_(movie_poster).jpg"
+  accessed: "2026-12-06"
+  review: ["A Union flag ribbon twists until a swastika shows at its centre, small aircraft circle it, and the cast stand in a row of portraits along the bottom. The all-star line-up is the headline and the aircraft are the decoration.","The film is the reverse of its poster in one respect. The names are the billing, but the flying is the achievement, and the real aircraft in the air are what people remember."]
+featuredAircraft:
+  - slug: "spitfire-ix"
+    note: "The film used several Spitfire marks."
 quotes:
   - speaker: "Dowding"
     line: "God willing we will hold out, Minister."

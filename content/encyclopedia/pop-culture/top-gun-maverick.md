@@ -7,14 +7,6 @@ facts:
   studio: "Paramount Pictures, with Skydance Media [1]"
   cast: "Tom Cruise (Maverick), Miles Teller (Rooster), Jennifer Connelly (Penny), Jon Hamm (Cyclone), Glen Powell (Hangman), Val Kilmer (Iceman) [1]"
   aircraft: "F/A-18E/F Super Hornet, F-14 Tomcat, P-51 Mustang and the fictional Darkstar [1]"
-photos:
-  - src: "encyclopedia/aircraft/fa-18c.jpg"
-    alt: "An F/A-18C Hornet on an aircraft carrier's catapult, with deck crew around it"
-    caption: "An F/A-18C Block 50 Hornet of VFA-34 \"Blue Blasters\" on the catapult of USS George Washington, October 2015. The film flies the larger F/A-18E/F Super Hornet."
-    author: "Mass Communication Specialist Seaman Kiana A. Raines, US Navy"
-    licence: "Public domain"
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:FA-18C_of_VFA-34_on_catapult_of_USS_George_Washington_(CVN-73)_in_October_2015.JPG"
-    accessed: "2026-10-25"
 poster:
   src: "encyclopedia/pop-culture/top-gun-maverick-poster.jpg"
   width: 261
@@ -26,6 +18,11 @@ poster:
   sourceUrl: "https://en.wikipedia.org/wiki/File:Top_Gun_Maverick_Poster.jpg"
   accessed: "2026-12-06"
   review: ["Cruise stands in the middle with his back half turned, and the rest of the cast sit in panels that fan out around him. The warm evening light and the beach silhouettes openly borrow the mood of the first film.","That is an honest advertisement. The sequel leans hard on memory, but it earns it by giving the younger crews a mission with clear stakes and flying that is easy to follow."]
+featuredAircraft:
+  - slug: "f-14"
+  - slug: "p-51d"
+  - slug: "fa-18c"
+    note: "The film flies the larger F/A-18E/F Super Hornet; this record covers the earlier Hornet."
 quotes:
   - speaker: "Hammer"
     line: "The end is inevitable, Maverick. Your kind is headed for extinction."

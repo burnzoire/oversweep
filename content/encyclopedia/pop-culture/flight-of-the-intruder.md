@@ -7,14 +7,19 @@ facts:
   cast: "Brad Johnson (Jake Grafton), Willem Dafoe (Virgil Cole), Danny Glover (Frank Camparelli), Rosanna Arquette (Callie Troy) [1]"
   aircraft: "A-6 Intruder, with A-1 Skyraiders, an SH-3 Sea King and a MiG-17 [1]"
   boxOffice: "US$14.6 million against a US$30 million budget [1]"
-photos:
-  - src: "encyclopedia/aircraft/a-6.jpg"
-    alt: "A grey and white A-6E Intruder in flight over a blue sea, its bulbous nose and refuelling probe in front of a side-by-side cockpit"
-    caption: "An A-6E of VA-52 \"Knightriders\" from USS Kitty Hawk in 1981. The blunt nose and slender tail gave the jet its nicknames. The A-6 is the film’s aircraft."
-    author: "US Navy (National Archives 6379373)"
-    licence: "Public domain"
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Grumman_A-6E_Intruder_of_VA-52_in_flight,_in_1981_(6379373).jpg"
-    accessed: "2026-11-12"
+poster:
+  src: "encyclopedia/pop-culture/flight-of-the-intruder-poster.jpg"
+  width: 258
+  height: 387
+  alt: "Flight of the Intruder poster: three pilots’ faces in angled panels above an aircraft carrier and an A-6 at sunset"
+  crop: "5%"
+  title: "Flight of the Intruder (1991)"
+  owner: "Paramount Pictures"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Flight_of_the_intruder.jpg"
+  accessed: "2026-12-06"
+  review: ["Three faces fill the angled panels above a carrier at sunset, and the A-6 sits low on the deck beneath them. “The only thing they can count on is each other” sells a story about a crew before it sells an aircraft.","That is the right emphasis. The film is about men who doubt the mission they keep flying, and the Intruder is the place where the doubt is tested."]
+featuredAircraft:
+  - slug: "a-6"
 quotes:
   - speaker: "Jake Grafton"
     line: "Fighter pukes make movies. Bomber pilots make… history!"

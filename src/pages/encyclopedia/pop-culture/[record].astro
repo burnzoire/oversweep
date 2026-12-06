@@ -3,7 +3,7 @@ import LinkedText from '../../../components/LinkedText.astro';
 import SiteLayout from '../../../layouts/SiteLayout.astro';
 import Cited from '../../../components/encyclopedia/Cited.astro';
 import PhotoFigure from '../../../components/encyclopedia/PhotoFigure.astro';
-import { categoryRecords, popCultureContent, type EncyclopediaRecord, type Quote } from '../../../data/encyclopedia';
+import { categoryRecords, popCultureContent, recordRoute, records, type EncyclopediaRecord, type Quote } from '../../../data/encyclopedia';
 import { categoryTitle } from '../../../data/availability';
 import { assetPath, sitePath } from '../../../lib/paths';
 import '../../../styles/encyclopedia.css';
@@ -15,8 +15,9 @@ export function getStaticPaths() {
 const { record } = Astro.props as { record: EncyclopediaRecord };
 const { frontmatter: data, Content } = popCultureContent(record);
 const category = categoryTitle(record.category);
-const [photo] = data.photos;
+const featured = (data.featuredAircraft ?? []).map(({ slug, note }) => ({ record: records.find((r) => r.category === 'aircraft' && r.slug === slug)!, note }));
 const { poster } = data;
+const [photo] = data.photos ?? [];
 const { released, director, studio, cast, aircraft, boxOffice } = data.facts;
 const plate: [string, string | undefined][] = [['Released', released], ['Directed by', director], ['Studio', studio], ['Cast', cast], ['Aircraft', aircraft], ['Box office', boxOffice]];
 const exchange = (q: Quote) => [q, ...(q.reply ? [{ ...q.reply, cite: q.reply.cite ?? q.cite }] : [])];
@@ -39,6 +40,15 @@ const exchange = (q: Quote) => [q, ...(q.reply ? [{ ...q.reply, cite: q.reply.ci
     </section>
 
     <div class="record-body"><LinkedText><Content /></LinkedText></div>
+
+    {featured.length > 0 && (
+      <>
+        <h2 id="aircraft">Aircraft in the encyclopedia</h2>
+        <ul>
+          {featured.map(({ record: aircraft, note }) => <li><a href={sitePath(recordRoute(aircraft))}>{aircraft.title}</a>{note && ` · ${note}`}</li>)}
+        </ul>
+      </>
+    )}
 
     {poster && (
       <>
