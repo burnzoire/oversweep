@@ -7,6 +7,28 @@ facts:
   cast: "Kirk Douglas (Captain Matthew Yelland), Martin Sheen (Warren Lasky), Katharine Ross (Laurel Scott), James Farentino (Commander Richard Owens), Charles Durning (Senator Samuel Chapman) [1]"
   aircraft: "F-14A Tomcat and A-6E Intruder, with A-7E Corsair II, E-2 Hawkeye, S-3 Viking, EA-6B Prowler, SH-3 Sea King and, briefly, F-4 Phantom II; Zero replicas for the Japanese side [1]"
   boxOffice: "US$56.6 million as listed (US$16.6 million in the United States and Canada) against a US$12.5 million budget [1]"
+photos:
+  - src: "encyclopedia/pop-culture/the-final-countdown.jpg"
+    width: 906
+    height: 554
+    alt: "Two white F-14A Tomcats with skull-and-crossbones tails flying over a calm sea beside an aircraft painted white with a red Japanese sun on its fuselage"
+    caption: "Two F-14As of Fighter Squadron 84 “Jolly Rogers” flying with an aircraft in Japanese markings during filming, 1979."
+    author: "U.S. Navy"
+    date: "1979"
+    licence: "Public domain"
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:F-14A_Tomcats_of_VF-84_during_The_Final_Countdown_filming_1979.jpg"
+    accessed: "2026-12-06"
+poster:
+  src: "encyclopedia/pop-culture/the-final-countdown-poster.jpg"
+  width: 253
+  height: 394
+  alt: "The Final Countdown poster: the carrier Nimitz in a storm of lightning over a dark sea, with the tagline Trapped outside the boundaries of time and space"
+  crop: "30%"
+  title: "The Final Countdown (1980)"
+  owner: "United Artists"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Final_countdown_1980.jpg"
+  accessed: "2026-12-06"
+  review: ["The carrier itself is the star: Nimitz rides a dark sea under a storm of lightning, and the question across the top, “Where the hell are we?”, is the whole premise in a line. “102 aircraft … 6,000 men … all missing” keeps the scale on the ship rather than any one character.","That is how the film works too. The stars are billed small, and the real carrier, her aircraft and the sea carry the picture."]
 featuredAircraft:
   - slug: "f-14"
     note: "The film flies the F-14A."
