@@ -1,0 +1,2569 @@
+{
+ "map": "bms-korea",
+ "source": {
+  "title": "Benchmark Sims KTO interactive map (4.38) — published airfield facts",
+  "publisher": "Benchmark Sims; source-reported coordinates, screened against the same map's clickable positions, not independently simulator-verified. Locations with ambiguous or inconsistent coordinates are retained in the table without pins.",
+  "url": "https://github.com/BenchmarkSims/maps-website/blob/c14e799fd77b8115fa097f2a63235e201b443b6f/04_KTO_Interactive_Map/index.html",
+  "commit": "c14e799fd77b8115fa097f2a63235e201b443b6f",
+  "beacons": true,
+  "licence": "https://github.com/BenchmarkSims/maps-website/blob/c14e799fd77b8115fa097f2a63235e201b443b6f/LICENSE",
+  "simVersion": "4.38",
+  "coordinateExclusions": [
+   "DAEGU",
+   "GIMPO",
+   "LIUHE",
+   "SHENYANG-DONGTA",
+   "HAEJU",
+   "MIRIM",
+   "PANGHYON",
+   "SUNAN",
+   "TAECHON",
+   "TOKSAN",
+   "UIJU",
+   "SINGAL",
+   "AYANG-NI",
+   "HOEYANG_SE",
+   "ICHON",
+   "KAECHON_SW",
+   "KILCHU",
+   "KOJO",
+   "KOKSAN_NK",
+   "KWAKSAN",
+   "KYONGSONG_CHUUL",
+   "OKPYONG-NI",
+   "YONGHUNG"
+  ]
+ },
+ "airfields": [
+  {
+   "name": "Ayang-Ni",
+   "elevationFt": 370,
+   "runways": [
+    {
+     "name": "09/27",
+     "ends": [
+      {
+       "name": "09"
+      },
+      {
+       "name": "27"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 127.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "AYANG-NI"
+  },
+  {
+   "name": "Changjin-Up",
+   "lat": 40.364467,
+   "lon": 127.2641,
+   "elevationFt": 3586,
+   "runways": [
+    {
+     "name": "12/30",
+     "ends": [
+      {
+       "name": "12"
+      },
+      {
+       "name": "30"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 280.4
+   },
+   "otherRadio": {
+    "atis": 122.55,
+    "ground": 282.6,
+    "approach": 278.6
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "CHANGJIN-UP"
+  },
+  {
+   "name": "Cheongju",
+   "lat": 36.714283,
+   "lon": 127.49155,
+   "elevationFt": 176,
+   "runways": [
+    {
+     "name": "06L/24R",
+     "ends": [
+      {
+       "name": "06L"
+      },
+      {
+       "name": "24R"
+      }
+     ]
+    },
+    {
+     "name": "06R/24L",
+     "ends": [
+      {
+       "name": "06R"
+      },
+      {
+       "name": "24L"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 250.2
+   },
+   "otherRadio": {
+    "atis": 128.85,
+    "ground": 275.8,
+    "approach": 292.9,
+    "operations": 305.5
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 27,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "24R",
+     "frequency": 111.7
+    }
+   ],
+   "sourceId": "CHEONGJU"
+  },
+  {
+   "name": "Daegu",
+   "elevationFt": 120,
+   "runways": [
+    {
+     "name": "13R/31L",
+     "ends": [
+      {
+       "name": "13R"
+      },
+      {
+       "name": "31L"
+      }
+     ]
+    },
+    {
+     "name": "13L/31R",
+     "ends": [
+      {
+       "name": "13L"
+      },
+      {
+       "name": "31R"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 365
+   },
+   "otherRadio": {
+    "atis": 127.65,
+    "ground": 275.8,
+    "approach": 346.3
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 125,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "13L",
+     "frequency": 111.9
+    },
+    {
+     "type": "ILS",
+     "runway": "13R",
+     "frequency": 108.7
+    },
+    {
+     "type": "ILS",
+     "runway": "31L",
+     "frequency": 108.7
+    }
+   ],
+   "sourceId": "DAEGU"
+  },
+  {
+   "name": "Gangneung",
+   "lat": 37.754583,
+   "lon": 128.942933,
+   "elevationFt": 22,
+   "runways": [
+    {
+     "name": "08/26",
+     "ends": [
+      {
+       "name": "08"
+      },
+      {
+       "name": "26"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 334.9
+   },
+   "otherRadio": {
+    "atis": 132.05,
+    "ground": 275.8,
+    "approach": 304
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 56,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "26",
+     "frequency": 111.5
+    }
+   ],
+   "sourceId": "GANGNEUNG"
+  },
+  {
+   "name": "Gimhae",
+   "lat": 35.217,
+   "lon": 128.933483,
+   "elevationFt": 14,
+   "runways": [
+    {
+     "name": "18L/36R",
+     "ends": [
+      {
+       "name": "18L"
+      },
+      {
+       "name": "36R"
+      }
+     ]
+    },
+    {
+     "name": "18R/36L",
+     "ends": [
+      {
+       "name": "18R"
+      },
+      {
+       "name": "36L"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 233.3
+   },
+   "otherRadio": {
+    "atis": 126.65,
+    "ground": 274.8,
+    "approach": 225.1
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 117,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "36R",
+     "frequency": 109.5
+    }
+   ],
+   "sourceId": "GIMHAE"
+  },
+  {
+   "name": "Gimpo",
+   "elevationFt": 48,
+   "runways": [
+    {
+     "name": "14L/32R",
+     "ends": [
+      {
+       "name": "14L"
+      },
+      {
+       "name": "32R"
+      }
+     ]
+    },
+    {
+     "name": "14R/32L",
+     "ends": [
+      {
+       "name": "14R"
+      },
+      {
+       "name": "32L"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 240.9
+   },
+   "otherRadio": {
+    "atis": 126.35,
+    "ground": 236.7,
+    "approach": 363.8
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 83,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "14L",
+     "frequency": 109.9
+    },
+    {
+     "type": "ILS",
+     "runway": "14R",
+     "frequency": 108.7
+    },
+    {
+     "type": "ILS",
+     "runway": "32L",
+     "frequency": 108.3
+    },
+    {
+     "type": "ILS",
+     "runway": "32R",
+     "frequency": 110.7
+    }
+   ],
+   "sourceId": "GIMPO"
+  },
+  {
+   "name": "Gumi Airstrip",
+   "lat": 36.160067,
+   "lon": 128.23335,
+   "elevationFt": 254,
+   "runways": [
+    {
+     "name": "09/27",
+     "ends": [
+      {
+       "name": "09"
+      },
+      {
+       "name": "27"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 236.6,
+    "unicomVhf": 122.6
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "GUMI"
+  },
+  {
+   "name": "Gunsan",
+   "lat": 35.90495,
+   "lon": 126.617733,
+   "elevationFt": 22,
+   "runways": [
+    {
+     "name": "18/36",
+     "ends": [
+      {
+       "name": "18"
+      },
+      {
+       "name": "36"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 292.3
+   },
+   "otherRadio": {
+    "atis": 120.225,
+    "ground": 273.525,
+    "approach": 292.65
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 75,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "18",
+     "frequency": 110.3
+    },
+    {
+     "type": "ILS",
+     "runway": "36",
+     "frequency": 110.3
+    }
+   ],
+   "sourceId": "GUNSAN"
+  },
+  {
+   "name": "Gwangju",
+   "lat": 35.131933,
+   "lon": 126.805817,
+   "elevationFt": 42,
+   "runways": [
+    {
+     "name": "04L/22R",
+     "ends": [
+      {
+       "name": "04L"
+      },
+      {
+       "name": "22R"
+      }
+     ]
+    },
+    {
+     "name": "04R/22L",
+     "ends": [
+      {
+       "name": "04R"
+      },
+      {
+       "name": "22L"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 254.6
+   },
+   "otherRadio": {
+    "atis": 128.875,
+    "ground": 275.8,
+    "approach": 268
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 91,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "04R",
+     "frequency": 111.1
+    }
+   ],
+   "sourceId": "GWANGJU"
+  },
+  {
+   "name": "Haeju",
+   "elevationFt": 32,
+   "runways": [
+    {
+     "name": "14/32",
+     "ends": [
+      {
+       "name": "14"
+      },
+      {
+       "name": "32"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 280.4
+   },
+   "otherRadio": {
+    "atis": 122.55,
+    "ground": 282.6,
+    "approach": 278.6
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "HAEJU"
+  },
+  {
+   "name": "Hiroshima",
+   "lat": 34.44375,
+   "lon": 132.9077,
+   "elevationFt": 1088,
+   "runways": [
+    {
+     "name": "10/28",
+     "ends": [
+      {
+       "name": "10"
+      },
+      {
+       "name": "28"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 357.65
+   },
+   "otherRadio": {
+    "atis": 127.25,
+    "ground": 299.3,
+    "approach": 392.625,
+    "operations": 314.625
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 24,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "10",
+     "frequency": 108.8
+    }
+   ],
+   "sourceId": "HIROSHIMA"
+  },
+  {
+   "name": "Hoeyang Se",
+   "elevationFt": 1695,
+   "runways": [
+    {
+     "name": "09/27",
+     "ends": [
+      {
+       "name": "09"
+      },
+      {
+       "name": "27"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 127.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "HOEYANG_SE"
+  },
+  {
+   "name": "Hwangju",
+   "lat": 38.653117,
+   "lon": 125.780833,
+   "elevationFt": 48,
+   "runways": [
+    {
+     "name": "13/31",
+     "ends": [
+      {
+       "name": "13"
+      },
+      {
+       "name": "31"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 337.6
+   },
+   "otherRadio": {
+    "atis": 124.1,
+    "ground": 338.4,
+    "approach": 335.2
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "HWANGJU"
+  },
+  {
+   "name": "Hwangsuwon",
+   "lat": 40.682067,
+   "lon": 128.149633,
+   "elevationFt": 4022,
+   "runways": [
+    {
+     "name": "14/32",
+     "ends": [
+      {
+       "name": "14"
+      },
+      {
+       "name": "32"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 368.5
+   },
+   "otherRadio": {
+    "atis": 123.55,
+    "ground": 312.6,
+    "approach": 344.3
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "HWANGSUWON"
+  },
+  {
+   "name": "Hyon-Ni",
+   "lat": 38.614,
+   "lon": 127.451683,
+   "elevationFt": 2598,
+   "runways": [
+    {
+     "name": "02/20",
+     "ends": [
+      {
+       "name": "02"
+      },
+      {
+       "name": "20"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 242.9
+   },
+   "otherRadio": {
+    "atis": 124.325,
+    "ground": 241.9,
+    "approach": 230.5
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "HYON-NI"
+  },
+  {
+   "name": "Ich'On",
+   "elevationFt": 1084,
+   "runways": [
+    {
+     "name": "09/27",
+     "ends": [
+      {
+       "name": "09"
+      },
+      {
+       "name": "27"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 127.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "ICHON"
+  },
+  {
+   "name": "Incheon",
+   "lat": 37.473833,
+   "lon": 126.451383,
+   "elevationFt": 18,
+   "runways": [
+    {
+     "name": "15L/33R",
+     "ends": [
+      {
+       "name": "15L"
+      },
+      {
+       "name": "33R"
+      }
+     ]
+    },
+    {
+     "name": "15R/33L",
+     "ends": [
+      {
+       "name": "15R"
+      },
+      {
+       "name": "33L"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 231.8
+   },
+   "otherRadio": {
+    "atis": 128.45,
+    "ground": 266.925,
+    "approach": 293.225
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 76,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "15L",
+     "frequency": 111.9
+    },
+    {
+     "type": "ILS",
+     "runway": "15R",
+     "frequency": 109.1
+    },
+    {
+     "type": "ILS",
+     "runway": "33L",
+     "frequency": 109.3
+    },
+    {
+     "type": "ILS",
+     "runway": "33R",
+     "frequency": 108.9
+    }
+   ],
+   "sourceId": "INCHEON"
+  },
+  {
+   "name": "Iwakuni Mcas",
+   "lat": 34.145317,
+   "lon": 132.236883,
+   "elevationFt": 6,
+   "runways": [
+    {
+     "name": "01/19",
+     "ends": [
+      {
+       "name": "01"
+      },
+      {
+       "name": "19"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 299.75
+   },
+   "otherRadio": {
+    "atis": 128.4,
+    "ground": 321.3,
+    "approach": 331.4,
+    "operations": 335.7
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 126,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "02",
+     "frequency": 110.15
+    }
+   ],
+   "sourceId": "IWAKUNI"
+  },
+  {
+   "name": "Iwami",
+   "lat": 34.676467,
+   "lon": 131.790167,
+   "elevationFt": 175,
+   "runways": [
+    {
+     "name": "11/29",
+     "ends": [
+      {
+       "name": "11"
+      },
+      {
+       "name": "29"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 225.5
+   },
+   "otherRadio": {
+    "atis": 127.2,
+    "ground": 236.8,
+    "approach": 279.2,
+    "operations": 256
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 57,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "11",
+     "frequency": 108.7
+    }
+   ],
+   "sourceId": "IWAMI"
+  },
+  {
+   "name": "Iwon",
+   "lat": 40.360167,
+   "lon": 128.718717,
+   "elevationFt": 70,
+   "runways": [
+    {
+     "name": "11/29",
+     "ends": [
+      {
+       "name": "11"
+      },
+      {
+       "name": "29"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 234.4
+   },
+   "otherRadio": {
+    "atis": 125.4,
+    "ground": 240.6,
+    "approach": 228.9
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "IWON"
+  },
+  {
+   "name": "Jungwon",
+   "lat": 37.028317,
+   "lon": 127.885267,
+   "elevationFt": 290,
+   "runways": [
+    {
+     "name": "18L/36R",
+     "ends": [
+      {
+       "name": "18L"
+      },
+      {
+       "name": "36R"
+      }
+     ]
+    },
+    {
+     "name": "18R/36L",
+     "ends": [
+      {
+       "name": "18R"
+      },
+      {
+       "name": "36L"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 230.15
+   },
+   "otherRadio": {
+    "atis": 135.6,
+    "ground": 275.9,
+    "approach": 306.7
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 5,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "36R",
+     "frequency": 111.3
+    }
+   ],
+   "sourceId": "JUNGWON"
+  },
+  {
+   "name": "Kaech'On",
+   "lat": 39.75035,
+   "lon": 125.899917,
+   "elevationFt": 204,
+   "runways": [
+    {
+     "name": "03/21",
+     "ends": [
+      {
+       "name": "03"
+      },
+      {
+       "name": "21"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 350
+   },
+   "otherRadio": {
+    "atis": 123.85,
+    "ground": 333.1,
+    "approach": 340.8
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KAECHON"
+  },
+  {
+   "name": "Kaech'On Sw",
+   "elevationFt": 516,
+   "runways": [
+    {
+     "name": "18/36",
+     "ends": [
+      {
+       "name": "18"
+      },
+      {
+       "name": "36"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 231.4,
+    "unicomVhf": 123.4
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KAECHON_SW"
+  },
+  {
+   "name": "Kalma",
+   "lat": 39.1609,
+   "lon": 127.4782,
+   "elevationFt": 14,
+   "runways": [
+    {
+     "name": "16R/34L",
+     "ends": [
+      {
+       "name": "16R"
+      },
+      {
+       "name": "34L"
+      }
+     ]
+    },
+    {
+     "name": "16L/34R",
+     "ends": [
+      {
+       "name": "16L"
+      },
+      {
+       "name": "34R"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 244.4
+   },
+   "otherRadio": {
+    "atis": 124.65,
+    "ground": 240.65,
+    "approach": 264.4
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 54,
+     "band": "X"
+    }
+   ],
+   "approaches": [],
+   "sourceId": "KALMA"
+  },
+  {
+   "name": "Kilchu",
+   "elevationFt": 448,
+   "runways": [
+    {
+     "name": "18/36",
+     "ends": [
+      {
+       "name": "18"
+      },
+      {
+       "name": "36"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 231.4,
+    "unicomVhf": 123.4
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KILCHU"
+  },
+  {
+   "name": "Kojo",
+   "elevationFt": 616,
+   "runways": [
+    {
+     "name": "09/27",
+     "ends": [
+      {
+       "name": "09"
+      },
+      {
+       "name": "27"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 127.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KOJO"
+  },
+  {
+   "name": "Koksan",
+   "lat": 38.6898,
+   "lon": 126.603917,
+   "elevationFt": 800,
+   "runways": [
+    {
+     "name": "07/25",
+     "ends": [
+      {
+       "name": "07"
+      },
+      {
+       "name": "25"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 318.2
+   },
+   "otherRadio": {
+    "atis": 124.4,
+    "ground": 320.2,
+    "approach": 319.2
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KOKSAN"
+  },
+  {
+   "name": "Koksan (KP-0014)",
+   "elevationFt": 1064,
+   "runways": [
+    {
+     "name": "18/36",
+     "ends": [
+      {
+       "name": "18"
+      },
+      {
+       "name": "36"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 231.4,
+    "unicomVhf": 123.4
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KOKSAN_NK"
+  },
+  {
+   "name": "Kuum-Ni",
+   "lat": 38.867367,
+   "lon": 127.906083,
+   "elevationFt": 86,
+   "runways": [
+    {
+     "name": "06/24",
+     "ends": [
+      {
+       "name": "06"
+      },
+      {
+       "name": "24"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 388.7
+   },
+   "otherRadio": {
+    "atis": 124.2,
+    "ground": 350.2,
+    "approach": 380.6
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KUUM-NI"
+  },
+  {
+   "name": "Kwail",
+   "lat": 38.4258,
+   "lon": 125.018917,
+   "elevationFt": 75,
+   "runways": [
+    {
+     "name": "15/33",
+     "ends": [
+      {
+       "name": "15"
+      },
+      {
+       "name": "33"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 349.4
+   },
+   "otherRadio": {
+    "atis": 125.3,
+    "ground": 350,
+    "approach": 349.6
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KWAIL"
+  },
+  {
+   "name": "Kwaksan",
+   "elevationFt": 301,
+   "runways": [
+    {
+     "name": "09/27",
+     "ends": [
+      {
+       "name": "09"
+      },
+      {
+       "name": "27"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 127.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KWAKSAN"
+  },
+  {
+   "name": "Kyongsong Chuul",
+   "elevationFt": 173,
+   "runways": [
+    {
+     "name": "18/36",
+     "ends": [
+      {
+       "name": "18"
+      },
+      {
+       "name": "36"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 231.4,
+    "unicomVhf": 123.4
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "KYONGSONG_CHUUL"
+  },
+  {
+   "name": "Liuhe",
+   "elevationFt": 1555,
+   "runways": [
+    {
+     "name": "01/19",
+     "ends": [
+      {
+       "name": "01"
+      },
+      {
+       "name": "19"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 390.8
+   },
+   "otherRadio": {
+    "atis": 123.9,
+    "ground": 380.6,
+    "approach": 380.8
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "LIUHE"
+  },
+  {
+   "name": "Manp'O",
+   "lat": 41.1405,
+   "lon": 126.357417,
+   "elevationFt": 814,
+   "runways": [
+    {
+     "name": "03/21",
+     "ends": [
+      {
+       "name": "03"
+      },
+      {
+       "name": "21"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 242.4
+   },
+   "otherRadio": {
+    "atis": 124.5,
+    "ground": 262.65,
+    "approach": 262.4
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "MANPO"
+  },
+  {
+   "name": "Mirim",
+   "elevationFt": 60,
+   "runways": [
+    {
+     "name": "10/28",
+     "ends": [
+      {
+       "name": "10"
+      },
+      {
+       "name": "28"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 225.3
+   },
+   "otherRadio": {
+    "atis": 123.45,
+    "ground": 225.1,
+    "approach": 225.2
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "MIRIM"
+  },
+  {
+   "name": "Muan",
+   "lat": 35.000983,
+   "lon": 126.386517,
+   "elevationFt": 44,
+   "runways": [
+    {
+     "name": "01/19",
+     "ends": [
+      {
+       "name": "01"
+      },
+      {
+       "name": "19"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 228.25
+   },
+   "otherRadio": {
+    "atis": 127.425,
+    "ground": 231.7,
+    "approach": 240
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 47,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "01",
+     "frequency": 111.9
+    },
+    {
+     "type": "ILS",
+     "runway": "19",
+     "frequency": 108.9
+    }
+   ],
+   "sourceId": "MUAN"
+  },
+  {
+   "name": "Nunch'On-Ni",
+   "lat": 38.2381,
+   "lon": 126.120433,
+   "elevationFt": 300,
+   "runways": [
+    {
+     "name": "11/29",
+     "ends": [
+      {
+       "name": "11"
+      },
+      {
+       "name": "29"
+      }
+     ]
+    }
+   ],
+   "radio": {},
+   "otherRadio": {},
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "NUCHON-NI"
+  },
+  {
+   "name": "Okpyong-Ni",
+   "elevationFt": 174,
+   "runways": [
+    {
+     "name": "09/27",
+     "ends": [
+      {
+       "name": "09"
+      },
+      {
+       "name": "27"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 127.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "OKPYONG-NI"
+  },
+  {
+   "name": "Onch'On",
+   "lat": 38.895983,
+   "lon": 125.233217,
+   "elevationFt": 48,
+   "runways": [
+    {
+     "name": "01/19",
+     "ends": [
+      {
+       "name": "01"
+      },
+      {
+       "name": "19"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 302.4
+   },
+   "otherRadio": {
+    "ground": 300.6,
+    "approach": 301.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "ONCHON"
+  },
+  {
+   "name": "Orang",
+   "lat": 41.429233,
+   "lon": 129.64795,
+   "elevationFt": 15,
+   "runways": [
+    {
+     "name": "04/22",
+     "ends": [
+      {
+       "name": "04"
+      },
+      {
+       "name": "22"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 264
+   },
+   "otherRadio": {
+    "atis": 123.2,
+    "ground": 263.1,
+    "approach": 244.3
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "ORANG"
+  },
+  {
+   "name": "Osan Ab",
+   "lat": 37.081033,
+   "lon": 127.0231,
+   "elevationFt": 97,
+   "runways": [
+    {
+     "name": "09L/27R",
+     "ends": [
+      {
+       "name": "09L"
+      },
+      {
+       "name": "27R"
+      }
+     ]
+    },
+    {
+     "name": "09R/27L",
+     "ends": [
+      {
+       "name": "09R"
+      },
+      {
+       "name": "27L"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 308.8
+   },
+   "otherRadio": {
+    "atis": 132.125,
+    "ground": 253.7,
+    "approach": 306.3
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 94,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "09L",
+     "frequency": 111.3
+    },
+    {
+     "type": "ILS",
+     "runway": "27R",
+     "frequency": 111.3
+    }
+   ],
+   "sourceId": "OSAN"
+  },
+  {
+   "name": "Panghyon",
+   "elevationFt": 290,
+   "runways": [
+    {
+     "name": "13/31",
+     "ends": [
+      {
+       "name": "13"
+      },
+      {
+       "name": "31"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 270.8
+   },
+   "otherRadio": {
+    "atis": 125.1,
+    "ground": 271.6,
+    "approach": 268.6
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "PANGHYON"
+  },
+  {
+   "name": "Pohang",
+   "lat": 35.985383,
+   "lon": 129.42,
+   "elevationFt": 74,
+   "runways": [
+    {
+     "name": "10/28",
+     "ends": [
+      {
+       "name": "10"
+      },
+      {
+       "name": "28"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 236.6
+   },
+   "otherRadio": {
+    "atis": 127.4,
+    "ground": 275.4,
+    "approach": 232.4,
+    "operations": 317.375
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 72,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "10",
+     "frequency": 110.9
+    }
+   ],
+   "sourceId": "POHANG"
+  },
+  {
+   "name": "Pukch'Ang-Up",
+   "lat": 39.505483,
+   "lon": 125.963233,
+   "elevationFt": 165,
+   "runways": [
+    {
+     "name": "14/32",
+     "ends": [
+      {
+       "name": "14"
+      },
+      {
+       "name": "32"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 264.9
+   },
+   "otherRadio": {
+    "ground": 265.5,
+    "approach": 265.1
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "PUKCHANG-UP"
+  },
+  {
+   "name": "Pyeongtaek Af",
+   "lat": 36.96335,
+   "lon": 127.031217,
+   "elevationFt": 48,
+   "runways": [
+    {
+     "name": "14/32",
+     "ends": [
+      {
+       "name": "14"
+      },
+      {
+       "name": "32"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 257.8
+   },
+   "otherRadio": {
+    "atis": 128.25,
+    "ground": 229.7,
+    "approach": 363.1
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 19,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "32",
+     "frequency": 108.75
+    }
+   ],
+   "sourceId": "PYEONGTAEK"
+  },
+  {
+   "name": "Pyongyang Elite",
+   "lat": 39.0498,
+   "lon": 125.805917,
+   "elevationFt": 46,
+   "runways": [
+    {
+     "name": "17/35",
+     "ends": [
+      {
+       "name": "17"
+      },
+      {
+       "name": "35"
+      }
+     ]
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 127.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "PYONGYANG"
+  },
+  {
+   "name": "Sacheon",
+   "lat": 35.083283,
+   "lon": 128.0663,
+   "elevationFt": 20,
+   "runways": [
+    {
+     "name": "06L/24R",
+     "ends": [
+      {
+       "name": "06L"
+      },
+      {
+       "name": "24R"
+      }
+     ]
+    },
+    {
+     "name": "06R/24L",
+     "ends": [
+      {
+       "name": "06R"
+      },
+      {
+       "name": "24L"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 305.4
+   },
+   "otherRadio": {
+    "atis": 126.625,
+    "ground": 275.8,
+    "approach": 317.425
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 37,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "06L",
+     "frequency": 111.5
+    },
+    {
+     "type": "ILS",
+     "runway": "24R",
+     "frequency": 108.1
+    }
+   ],
+   "sourceId": "SACHEON"
+  },
+  {
+   "name": "Samjiyon-Up",
+   "lat": 41.90765,
+   "lon": 128.4101,
+   "elevationFt": 4450,
+   "runways": [
+    {
+     "name": "07/25",
+     "ends": [
+      {
+       "name": "07"
+      },
+      {
+       "name": "25"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 299.1
+   },
+   "otherRadio": {
+    "atis": 125,
+    "ground": 298.1,
+    "approach": 300.25
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 50,
+     "band": "X"
+    }
+   ],
+   "approaches": [],
+   "sourceId": "SAMJIYON-UP"
+  },
+  {
+   "name": "Sangwon",
+   "lat": 38.761317,
+   "lon": 126.07925,
+   "elevationFt": 368,
+   "runways": [
+    {
+     "name": "16/34",
+     "ends": [
+      {
+       "name": "16"
+      },
+      {
+       "name": "34"
+      }
+     ]
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 122.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "SANGWON"
+  },
+  {
+   "name": "Seosan",
+   "lat": 36.705717,
+   "lon": 126.48775,
+   "elevationFt": 42,
+   "runways": [
+    {
+     "name": "03L/21R",
+     "ends": [
+      {
+       "name": "03L"
+      },
+      {
+       "name": "21R"
+      }
+     ]
+    },
+    {
+     "name": "03R/21L",
+     "ends": [
+      {
+       "name": "03R"
+      },
+      {
+       "name": "21L"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 353.1
+   },
+   "otherRadio": {
+    "atis": 130.3,
+    "ground": 275.8,
+    "approach": 253.95,
+    "operations": 318.1
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 73,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "03R",
+     "frequency": 111.5
+    },
+    {
+     "type": "ILS",
+     "runway": "21L",
+     "frequency": 110.1
+    },
+    {
+     "type": "ILS",
+     "runway": "20",
+     "frequency": 110.9
+    },
+    {
+     "type": "ILS",
+     "runway": "19",
+     "frequency": 108.95
+    },
+    {
+     "type": "ILS",
+     "runway": "33L",
+     "frequency": 108.5
+    }
+   ],
+   "sourceId": "SEOSAN"
+  },
+  {
+   "name": "Shenyang Dongta",
+   "elevationFt": 164,
+   "runways": [
+    {
+     "name": "06/24",
+     "ends": [
+      {
+       "name": "06"
+      },
+      {
+       "name": "24"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 228.025
+   },
+   "otherRadio": {
+    "atis": 127.45,
+    "ground": 227.95,
+    "approach": 228.075
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 88,
+     "band": "X"
+    }
+   ],
+   "approaches": [],
+   "sourceId": "SHENYANG-DONGTA"
+  },
+  {
+   "name": "Singal Airstrip",
+   "elevationFt": 225,
+   "runways": [
+    {
+     "name": "01/19",
+     "ends": [
+      {
+       "name": "01"
+      },
+      {
+       "name": "19"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.8,
+    "unicomVhf": 122.8
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "SINGAL"
+  },
+  {
+   "name": "Sondok",
+   "lat": 39.746783,
+   "lon": 127.469267,
+   "elevationFt": 18,
+   "runways": [
+    {
+     "name": "02/20",
+     "ends": [
+      {
+       "name": "02"
+      },
+      {
+       "name": "20"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 343.8
+   },
+   "otherRadio": {
+    "atis": 123.7,
+    "ground": 340.3,
+    "approach": 342.6
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "SONDOK"
+  },
+  {
+   "name": "Songwhan Airstrip",
+   "lat": 36.890333,
+   "lon": 127.189083,
+   "elevationFt": 125,
+   "runways": [
+    {
+     "name": "18/36",
+     "ends": [
+      {
+       "name": "18"
+      },
+      {
+       "name": "36"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.8,
+    "unicomVhf": 122.8
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "SONGWHAN"
+  },
+  {
+   "name": "Sunan",
+   "elevationFt": 95,
+   "runways": [
+    {
+     "name": "17/35",
+     "ends": [
+      {
+       "name": "17"
+      },
+      {
+       "name": "35"
+      }
+     ]
+    },
+    {
+     "name": "01/19",
+     "ends": [
+      {
+       "name": "01"
+      },
+      {
+       "name": "19"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 264
+   },
+   "otherRadio": {
+    "atis": 124.8,
+    "ground": 262.5,
+    "approach": 265
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 51,
+     "band": "X"
+    }
+   ],
+   "approaches": [],
+   "sourceId": "SUNAN"
+  },
+  {
+   "name": "Sunch'On",
+   "lat": 39.412617,
+   "lon": 125.890217,
+   "elevationFt": 130,
+   "runways": [
+    {
+     "name": "08/26",
+     "ends": [
+      {
+       "name": "08"
+      },
+      {
+       "name": "26"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 253.1
+   },
+   "otherRadio": {
+    "atis": 123.1,
+    "ground": 256.2,
+    "approach": 254.8
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "SUNCHON"
+  },
+  {
+   "name": "T'Aech'On",
+   "elevationFt": 120,
+   "runways": [
+    {
+     "name": "12/30",
+     "ends": [
+      {
+       "name": "12"
+      },
+      {
+       "name": "30"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 275.5
+   },
+   "otherRadio": {
+    "atis": 124.7,
+    "ground": 260.4,
+    "approach": 268.9
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "TAECHON"
+  },
+  {
+   "name": "Taetan",
+   "lat": 38.1308,
+   "lon": 125.245917,
+   "elevationFt": 110,
+   "runways": [
+    {
+     "name": "10/28",
+     "ends": [
+      {
+       "name": "10"
+      },
+      {
+       "name": "28"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 288.7
+   },
+   "otherRadio": {
+    "atis": 124.9,
+    "ground": 209.3,
+    "approach": 284.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "TAETAN"
+  },
+  {
+   "name": "Tanch'On",
+   "lat": 40.396683,
+   "lon": 128.862583,
+   "elevationFt": 16,
+   "runways": [
+    {
+     "name": "14/32",
+     "ends": [
+      {
+       "name": "14"
+      },
+      {
+       "name": "32"
+      }
+     ]
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 122.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "TANCHON"
+  },
+  {
+   "name": "Toksan",
+   "elevationFt": 132,
+   "runways": [
+    {
+     "name": "05/23",
+     "ends": [
+      {
+       "name": "05"
+      },
+      {
+       "name": "23"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 324.8
+   },
+   "otherRadio": {
+    "atis": 123,
+    "ground": 340.7,
+    "approach": 331.6
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 53,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "05",
+     "frequency": 109.6
+    },
+    {
+     "type": "ILS",
+     "runway": "23",
+     "frequency": 109.6
+    }
+   ],
+   "sourceId": "TOKSAN"
+  },
+  {
+   "name": "Tsushima",
+   "lat": 34.285117,
+   "lon": 129.330333,
+   "elevationFt": 204,
+   "runways": [
+    {
+     "name": "14/32",
+     "ends": [
+      {
+       "name": "14"
+      },
+      {
+       "name": "32"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 231.9
+   },
+   "otherRadio": {
+    "atis": 124.325,
+    "ground": 230.9,
+    "approach": 240.125
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 64,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "32",
+     "frequency": 108.7
+    }
+   ],
+   "sourceId": "TSUSHIMA"
+  },
+  {
+   "name": "Uiju",
+   "elevationFt": 132,
+   "runways": [
+    {
+     "name": "05/23",
+     "ends": [
+      {
+       "name": "05"
+      },
+      {
+       "name": "23"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 372
+   },
+   "otherRadio": {
+    "atis": 123.3,
+    "ground": 370.6,
+    "approach": 372.55
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 55,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "05",
+     "frequency": 110.4
+    },
+    {
+     "type": "ILS",
+     "runway": "23",
+     "frequency": 110
+    }
+   ],
+   "sourceId": "UIJU"
+  },
+  {
+   "name": "Wonju",
+   "lat": 37.4421,
+   "lon": 127.96645,
+   "elevationFt": 364,
+   "runways": [
+    {
+     "name": "03/21",
+     "ends": [
+      {
+       "name": "03"
+      },
+      {
+       "name": "21"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 265.5
+   },
+   "otherRadio": {
+    "atis": 128.6,
+    "ground": 277.8,
+    "approach": 292.6,
+    "operations": 225.575
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 53,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "03",
+     "frequency": 110.2
+    }
+   ],
+   "sourceId": "WONJU"
+  },
+  {
+   "name": "Yamaguchi",
+   "lat": 33.931883,
+   "lon": 131.277983,
+   "elevationFt": 16,
+   "runways": [
+    {
+     "name": "07/25",
+     "ends": [
+      {
+       "name": "07"
+      },
+      {
+       "name": "25"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 260.2
+   },
+   "otherRadio": {
+    "atis": 118.025,
+    "ground": 265.8,
+    "approach": 323.75,
+    "operations": 295.375
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 45,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "07",
+     "frequency": 110.1
+    }
+   ],
+   "sourceId": "YAMAGUCHI"
+  },
+  {
+   "name": "Yangyang",
+   "lat": 38.064317,
+   "lon": 128.667417,
+   "elevationFt": 190,
+   "runways": [
+    {
+     "name": "15/33",
+     "ends": [
+      {
+       "name": "15"
+      },
+      {
+       "name": "33"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 240.35
+   },
+   "otherRadio": {
+    "atis": 128.825,
+    "ground": 280.125,
+    "approach": 241.6
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 43,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "33",
+     "frequency": 109.3
+    }
+   ],
+   "sourceId": "YANGYANG"
+  },
+  {
+   "name": "Yecheon Aero",
+   "lat": 36.628483,
+   "lon": 128.342683,
+   "elevationFt": 358,
+   "runways": [
+    {
+     "name": "10/28",
+     "ends": [
+      {
+       "name": "10"
+      },
+      {
+       "name": "28"
+      }
+     ]
+    }
+   ],
+   "radio": {
+    "uhf": 269.5
+   },
+   "otherRadio": {
+    "atis": 135.8,
+    "ground": 234.5,
+    "approach": 229.35
+   },
+   "navaids": [
+    {
+     "type": "TACAN",
+     "channel": 26,
+     "band": "X"
+    }
+   ],
+   "approaches": [
+    {
+     "type": "ILS",
+     "runway": "28",
+     "frequency": 109.3
+    }
+   ],
+   "sourceId": "YECHEON"
+  },
+  {
+   "name": "Yeongju Airstrip",
+   "lat": 36.83745,
+   "lon": 128.58065,
+   "elevationFt": 518,
+   "runways": [
+    {
+     "name": "12/30",
+     "ends": [
+      {
+       "name": "12"
+      },
+      {
+       "name": "30"
+      }
+     ],
+     "lengthFt": 6300
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.8,
+    "unicomVhf": 122.8
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "YEONGJU"
+  },
+  {
+   "name": "Yonghung",
+   "elevationFt": 32,
+   "runways": [
+    {
+     "name": "11/29",
+     "ends": [
+      {
+       "name": "11"
+      },
+      {
+       "name": "29"
+      }
+     ]
+    }
+   ],
+   "radio": {},
+   "otherRadio": {
+    "unicomUhf": 233.7,
+    "unicomVhf": 122.7
+   },
+   "navaids": [],
+   "approaches": [],
+   "sourceId": "YONGHUNG"
+  }
+ ]
+}
