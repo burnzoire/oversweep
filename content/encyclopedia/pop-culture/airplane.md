@@ -17,7 +17,6 @@ poster:
   owner: "Paramount Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Airplane!_(1980_film).jpg"
   accessed: "2026-12-06"
-  review: ["An airliner tied in a knot, painted with the straight face of a disaster film poster. “Thank God it’s only a motion picture!” finishes the job.","The picture states the method of the whole film: copy the serious thing precisely, then break one part of it. The jokes land because nobody on screen, or on the poster, admits that anything is funny."]
 quotes:
   - speaker: "Ted Striker"
     line: "Surely you can’t be serious."

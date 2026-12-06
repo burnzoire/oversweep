@@ -503,7 +503,7 @@ export interface Quote {
   cues?: string[];
   finish?: { cue: string; rest: string };
 }
-// A studio's poster, not freely licensed: shown beside the review that discusses it and
+// A studio's poster, not freely licensed: shown beside the film's introduction and
 // cropped on the film's card, never as the category cover or a share image.
 export interface Poster {
   src: string;
@@ -516,7 +516,6 @@ export interface Poster {
   owner: string;
   sourceUrl: string;
   accessed: string;
-  review: string[];
 }
 export interface PopCultureData {
   poster?: Poster;
@@ -525,7 +524,7 @@ export interface PopCultureData {
   facts: { released: string; director: string; studio: string; cast: string; aircraft?: string; boxOffice: string };
   photos?: Photo[];
   // Aircraft records the film features; each record's page lists the film back.
-  featuredAircraft?: { slug: string; note?: string }[];
+  featuredAircraft?: { slug: string; label?: string; note?: string }[];
   quotes: Quote[];
   sources: Source[];
 }

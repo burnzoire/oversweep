@@ -17,7 +17,6 @@ poster:
   owner: "Paramount Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Flight_of_the_intruder.jpg"
   accessed: "2026-12-06"
-  review: ["Three faces fill the angled panels above a carrier at sunset, and the A-6 sits low on the deck beneath them. “The only thing they can count on is each other” sells a story about a crew before it sells an aircraft.","That is the right emphasis. The film is about men who doubt the mission they keep flying, and the Intruder is the place where the doubt is tested."]
 featuredAircraft:
   - slug: "a-6"
 quotes:

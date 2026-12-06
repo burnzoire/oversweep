@@ -28,7 +28,6 @@ poster:
   owner: "United Artists"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Final_countdown_1980.jpg"
   accessed: "2026-12-06"
-  review: ["The carrier itself is the star: Nimitz rides a dark sea under a storm of lightning, and the question across the top, “Where the hell are we?”, is the whole premise in a line. “102 aircraft … 6,000 men … all missing” keeps the scale on the ship rather than any one character.","That is how the film works too. The stars are billed small, and the real carrier, her aircraft and the sea carry the picture."]
 featuredAircraft:
   - slug: "f-14"
     note: "The film flies the F-14A."

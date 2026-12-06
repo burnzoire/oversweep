@@ -16,7 +16,6 @@ poster:
   owner: "20th Century Fox"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Hot_Shots_2.jpg"
   accessed: "2026-12-06"
-  review: ["No aircraft and no stars, only a winged badge that anyone who has seen the Top Gun logo will recognise, surrounded by overblown sales talk.","It is a confident joke for a parody: the target is so familiar that its lettering alone does the work. The film is at its best when it is that economical and weaker when it wanders into spoofing whatever else was popular."]
 quotes:
   - speaker: "Block"
     line: "Admiral Benson!"

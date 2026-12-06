@@ -17,7 +17,6 @@ poster:
   owner: "Columbia Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Blue_Thunder.jpg"
   accessed: "2026-12-06"
-  review: ["A black sky, a helicopter facing the viewer with its lamps lit, and a city grid spread out below. The copy above lists what the machine can do, and none of it sounds friendly.","The poster sells the helicopter as the threat, which is the film’s own idea. A police aircraft that can hear through walls was an uneasy notion in 1983 and has aged into a more uneasy one."]
 featuredAircraft:
   - slug: "sa342"
     note: "The film’s helicopter is a modified SA 341G Gazelle."

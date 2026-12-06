@@ -17,7 +17,6 @@ poster:
   owner: "Paramount Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Top_Gun_Maverick_Poster.jpg"
   accessed: "2026-12-06"
-  review: ["Cruise stands in the middle with his back half turned, and the rest of the cast sit in panels that fan out around him. The warm evening light and the beach silhouettes openly borrow the mood of the first film.","That is an honest advertisement. The sequel leans hard on memory, but it earns it by giving the younger crews a mission with clear stakes and flying that is easy to follow."]
 featuredAircraft:
   - slug: "f-14"
   - slug: "p-51d"

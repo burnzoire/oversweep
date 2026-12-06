@@ -17,7 +17,6 @@ poster:
   owner: "TriStar Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Iron_eagle.jpg"
   accessed: "2026-12-06"
-  review: ["F-16s across the top, a fireball at the left and the two leads in front with their helmets under their arms. The retired colonel and the teenager are the hook, so they get the centre of the page.","It is a fair summary: the pairing carries the film, and the aircraft are what the pairing flies. The block of copy at the top lays out the premise in a paragraph."]
 featuredAircraft:
   - slug: "f-16"
     note: "The film flies the F-16A and F-16B."
