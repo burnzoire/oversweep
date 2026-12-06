@@ -1,5 +1,6 @@
 ---
 kind: map
+interactiveMap: true
 sim: bms
 short: Korea
 name: "Falcon BMS: Korea"
@@ -39,8 +40,16 @@ sources:
     url: "https://cdn.falcon-bms.com/docs/4.38/BMS-Comms-Nav-Book.pdf"
     accessed: "2026-10-28"
     note: "Sections 1.1 (Airbase comm plan) and 1.3.5 (Departure), the read-back rules, and the navigation chapters on tacans and ILS."
+  - n: 4
+    title: "Benchmark Sims KTO interactive map, 4.38"
+    publisher: "Benchmark Sims"
+    url: "https://github.com/BenchmarkSims/maps-website/blob/c14e799fd77b8115fa097f2a63235e201b443b6f/04_KTO_Interactive_Map/index.html"
+    accessed: "2026-12-06"
+    note: "Published airfield facts in GPL-3.0 website source; no proprietary charts, imagery or code copied."
 ---
 
 ## Coverage
 
 Falcon BMS is a free, standalone mod of Falcon 4.0, the 1998 F-16 simulation whose dynamic campaign is a full-scale war on the Korean Peninsula. [[1]](#source-1) [[2]](#source-2) In Falcon 4.0's story North Korea invades the South in the early 1990s and the United States reinforces the South; Japan has an airbase but plays no part in the war. [[2]](#source-2) BMS describes its F-16s, avionics and weapons as set in a 2000 warfare era. [[1]](#source-1)
+
+The table uses 69 airfield and airstrip records with runway designators in the official 4.38 Korea interactive map. 46 have published coordinates consistent with a coarse check against the same map's clickable positions. The remaining 23 locations have no marker because their coordinates are malformed, disagree substantially with the clickable positions, or have no matching clickable point. This is a provisional source-based overlay, not an independently verified in-game export or an exact terrain boundary. [[4]](#source-4)
