@@ -3696,5 +3696,71 @@
     "maturity": "Drafted — not technically validated",
     "publication": "published",
     "summary": "Nicolas Cage and Tommy Lee Jones fly the AH-64 Apache against a drug cartel; also known as Wings of the Apache."
+  },
+  {
+    "id": "encyclopedia.pop-culture.flight-of-the-intruder",
+    "slug": "flight-of-the-intruder",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Flight of the Intruder",
+    "designation": "Film, 1991",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "John Milius’ A-6 Intruder crews flying from a carrier over Vietnam."
+  },
+  {
+    "id": "encyclopedia.pop-culture.the-dam-busters",
+    "slug": "the-dam-busters",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "The Dam Busters",
+    "designation": "Film, 1955",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "Barnes Wallis, Guy Gibson and the Lancaster raid on the Ruhr dams."
+  },
+  {
+    "id": "encyclopedia.pop-culture.battle-of-britain",
+    "slug": "battle-of-britain",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Battle of Britain",
+    "designation": "Film, 1969",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "The 1940 air battle with a star cast and an air force of its own."
+  },
+  {
+    "id": "encyclopedia.pop-culture.blue-thunder",
+    "slug": "blue-thunder",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Blue Thunder",
+    "designation": "Film, 1983",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "Roy Scheider flies an armed surveillance helicopter over Los Angeles."
+  },
+  {
+    "id": "encyclopedia.pop-culture.iron-eagle",
+    "slug": "iron-eagle",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Iron Eagle",
+    "designation": "Film, 1986",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "A teenager and a retired colonel take F-16s to rescue the boy’s father."
+  },
+  {
+    "id": "encyclopedia.pop-culture.devotion",
+    "slug": "devotion",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "Devotion",
+    "designation": "Film, 2022",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "Jesse Brown and Tom Hudner, Navy Corsair pilots in the Korean War."
   }
 ]

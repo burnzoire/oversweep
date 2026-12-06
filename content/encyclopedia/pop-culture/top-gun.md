@@ -1,5 +1,7 @@
 ---
+gross: 360.6
 facts:
+  boxOffice: "About US$360 million worldwide [1]"
   released: "May 1986 [1]"
   director: "Tony Scott [1]"
   studio: "Paramount Pictures [1]"

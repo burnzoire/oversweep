@@ -1,5 +1,7 @@
 ---
+gross: 171
 facts:
+  boxOffice: "US$171 million worldwide [1]"
   released: "June 1980 [1]"
   director: "Jim Abrahams, David Zucker and Jerry Zucker [1]"
   studio: "Paramount Pictures [1]"

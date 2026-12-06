@@ -1,5 +1,7 @@
 ---
+gross: 21.1
 facts:
+  boxOffice: "US$21.1 million in the United States [1]"
   released: "October 1983 [1]"
   director: "Philip Kaufman [1]"
   studio: "The Ladd Company; distributed by Warner Bros. [1]"

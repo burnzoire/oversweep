@@ -519,13 +519,16 @@ export interface Poster {
   review: string[];
 }
 export interface PopCultureData {
-  poster: Poster;
-  facts: { released: string; director: string; studio: string; cast: string; aircraft?: string };
+  poster?: Poster;
+  // Takings in millions of US dollars, as printed (not adjusted for inflation); orders the films.
+  gross: number;
+  facts: { released: string; director: string; studio: string; cast: string; aircraft?: string; boxOffice: string };
   photos: Photo[];
   quotes: Quote[];
   sources: Source[];
 }
 export const popCultureContent = (r: EncyclopediaRecord) => contentFile(r) as unknown as RecordFile<PopCultureData>;
+export const byBoxOffice = (a: EncyclopediaRecord, b: EncyclopediaRecord) => popCultureContent(b).frontmatter.gross - popCultureContent(a).frontmatter.gross;
 
 export const referenceContent = (r: EncyclopediaRecord) => contentFile(r) as unknown as RecordFile<ReferenceData>;
 export function referenceTable(slug: string, id: string) {

@@ -1,5 +1,7 @@
 ---
+gross: 181.1
 facts:
+  boxOffice: "About US$181 million [1]"
   released: "July 1991 [1]"
   director: "Jim Abrahams [1]"
   studio: "Distributed by 20th Century Fox [1]"
