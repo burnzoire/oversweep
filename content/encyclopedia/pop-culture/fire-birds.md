@@ -1,5 +1,7 @@
 ---
+gross: 14.8
 facts:
+  boxOffice: "US$14.8 million in the United States [1]"
   released: "May 1990 [1]"
   director: "David Green [1]"
   studio: "Touchstone Pictures and Nova International Films; distributed by Buena Vista [1]"

@@ -1,6 +1,6 @@
 ---
 import RecordCard from './RecordCard.astro';
-import { popCultureContent, type EncyclopediaRecord } from '../../data/encyclopedia';
+import { byBoxOffice, popCultureContent, type EncyclopediaRecord } from '../../data/encyclopedia';
 import { sitePath } from '../../lib/paths';
 interface Props { records: EncyclopediaRecord[] }
 const { records } = Astro.props;
@@ -9,6 +9,14 @@ const { records } = Astro.props;
 <p>Each film page has a quotes section. <a href={sitePath('ask/')}>Ask Oversweep</a> knows those lines too, so try one on it.</p>
 
 <h2>Films</h2>
+<p>Listed by box office takings, highest first. Figures are as reported, not adjusted for inflation, and some count only the United States or the United Kingdom.</p>
 <div class="entry-grid record-grid">
-  {records.map((record) => <RecordCard record={record} photo={popCultureContent(record).frontmatter.poster} />)}
+  {[...records].sort(byBoxOffice).map((record) => {
+    const { poster, photos, facts } = popCultureContent(record).frontmatter;
+    return (
+      <RecordCard record={record} photo={poster ?? photos[0]}>
+        <p class="entry-meta">Box office: {facts.boxOffice.replace(/ against .*| \[\d+\]/g, '')}</p>
+      </RecordCard>
+    );
+  })}
 </div>

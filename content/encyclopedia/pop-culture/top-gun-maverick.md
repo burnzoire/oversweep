@@ -1,5 +1,7 @@
 ---
+gross: 1503
 facts:
+  boxOffice: "About US$1.5 billion worldwide [1]"
   released: "May 2022 [1]"
   director: "Joseph Kosinski [1]"
   studio: "Paramount Pictures, with Skydance Media [1]"

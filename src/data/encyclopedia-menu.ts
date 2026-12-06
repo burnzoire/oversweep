@@ -6,7 +6,7 @@ import { carrierClassRoute } from './carrier-profile-model.mjs';
 import { classProfileFor } from './carrier-profiles';
 import { carrierRoute, carriers } from './carriers';
 import {
-  airfieldCatalogue, aircraftContent, aircraftGroups, categoryRecords, ordnanceContent, ordnanceGroups,
+  airfieldCatalogue, aircraftContent, aircraftGroups, byBoxOffice, categoryRecords, ordnanceContent, ordnanceGroups,
   mapAirfieldAnchor, recordContent, recordRoute, sensorContent, sensorGroups, simAirfields, threatGroups,
   type EncyclopediaRecord,
 } from './encyclopedia';
@@ -102,7 +102,8 @@ function buildCategory(slug: Category): MenuNode[] {
   }
 
   const records = categoryRecords(slug);
-  if (slug === 'terminology' || slug === 'reference-data' || slug === 'pop-culture') return records.map(recordNode).sort(byTitle);
+  if (slug === 'pop-culture') return [...records].sort(byBoxOffice).map(recordNode);
+  if (slug === 'terminology' || slug === 'reference-data') return records.map(recordNode).sort(byTitle);
 
   const { groups, groupOf } = categoryGroups[slug];
   const grouped = Map.groupBy(records, (record): string => groupOf(record));
