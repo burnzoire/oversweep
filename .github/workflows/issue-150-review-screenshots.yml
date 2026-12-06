@@ -1,0 +1,73 @@
+name: Capture issue 150 review screenshots
+on:
+  push:
+    branches: [review-issue-150-map-screenshots]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { pr: 621, slug: dcs-the-channel, ref: 45afb7f84dc1aa41e5fc47fd224ac4b30f509173 }
+          - { pr: 622, slug: dcs-east-afghanistan, ref: ee5dcab59e6267c7da981ff1a2d10f47461769fc }
+          - { pr: 623, slug: dcs-southwest-afghanistan, ref: bce93d49f0a48948563db6bfdba0e3f246a72e1c }
+          - { pr: 624, slug: dcs-iraq-north, ref: e98b4911a1256476b7deeb2d6c6f3ce69a20401e }
+          - { pr: 625, slug: bms-korea, ref: 556539750c790870bfc984ac261dd17054f2e922 }
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.23.4'
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install astro build --base /
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Capture actual rendered map and popup
+        env:
+          MAP_SLUG: ${{ matrix.slug }}
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist > /tmp/oversweep-review.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          mkdir -p review-screenshots
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser = await chromium.launch();
+          try {
+            const page = await browser.newPage({viewport:{width:1440,height:1000},colorScheme:'light', reducedMotion:'reduce'});
+            const url = 'http://127.0.0.1:4173/encyclopedia/locations/' + process.env.MAP_SLUG + '/';
+            const response = await page.goto(url, {waitUntil:'domcontentloaded'});
+            assert.ok(response?.ok(), 'Map page failed: ' + url);
+            const map = page.locator('.theatre-map').first();
+            await map.scrollIntoViewIfNeeded();
+            await map.locator('.map-tools:not([hidden])').waitFor({state:'visible',timeout:30000});
+            await map.locator('.leaflet-marker-icon').first().waitFor({state:'visible',timeout:30000});
+            const tiles = async () => {
+              await page.waitForFunction(() => [...document.querySelectorAll('.theatre-map .leaflet-tile-loaded')].some(i => i.naturalWidth > 0),{},{timeout:30000});
+              await page.waitForTimeout(1000);
+            };
+            await tiles();
+            await map.screenshot({path:'review-screenshots/overview.png',animations:'disabled'});
+            const select = map.locator('select');
+            await select.selectOption({index:1});
+            await map.locator('.leaflet-popup-content').waitFor({state:'visible',timeout:15000});
+            await tiles();
+            await map.screenshot({path:'review-screenshots/popup.png',animations:'disabled'});
+          } finally { await browser.close(); }
+          JS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: map-review-pr-${{ matrix.pr }}
+          path: review-screenshots
+          if-no-files-found: error
+          retention-days: 30
