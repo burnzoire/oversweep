@@ -18,6 +18,7 @@ poster:
   width: 256
   height: 389
   alt: "Fire Birds poster: Apache helicopters flying out of a huge setting sun in an orange sky, with faces faintly above"
+  crop: "57%"
   title: "Fire Birds (1990)"
   owner: "Touchstone Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Firebirdsposter.jpg"

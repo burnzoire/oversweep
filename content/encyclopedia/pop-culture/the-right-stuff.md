@@ -11,6 +11,7 @@ poster:
   width: 253
   height: 392
   alt: "The Right Stuff poster: seven astronauts in silver pressure suits standing in a row on a white background"
+  crop: "61%"
   title: "The Right Stuff (1983)"
   owner: "The Ladd Company and Warner Bros."
   sourceUrl: "https://en.wikipedia.org/wiki/File:Right_stuff_ver1.jpg"

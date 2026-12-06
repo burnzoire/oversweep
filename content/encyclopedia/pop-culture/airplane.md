@@ -11,6 +11,7 @@ poster:
   width: 258
   height: 386
   alt: "Airplane! poster: an airliner with its fuselage tied in a knot above the red block-letter title"
+  crop: "23%"
   title: "Airplane! (1980)"
   owner: "Paramount Pictures"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Airplane!_(1980_film).jpg"

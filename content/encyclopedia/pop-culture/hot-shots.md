@@ -10,6 +10,7 @@ poster:
   width: 250
   height: 375
   alt: "Hot Shots! poster: a winged red, white and blue title badge on white, with the line The mother of all movies"
+  crop: "39%"
   title: "Hot Shots! (1991)"
   owner: "20th Century Fox"
   sourceUrl: "https://en.wikipedia.org/wiki/File:Hot_Shots_2.jpg"

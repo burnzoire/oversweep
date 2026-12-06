@@ -10,5 +10,5 @@ const { records } = Astro.props;
 
 <h2>Films</h2>
 <div class="entry-grid record-grid">
-  {records.map((record) => <RecordCard record={record} photo={popCultureContent(record).frontmatter.photos[0]} />)}
+  {records.map((record) => <RecordCard record={record} photo={popCultureContent(record).frontmatter.poster} />)}
 </div>
