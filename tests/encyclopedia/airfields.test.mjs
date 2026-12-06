@@ -136,3 +136,67 @@ test('generated DCS map tables belong to map records and contain every represent
         assert.ok(names.has(m.inSimName), `${e.slug}: "${m.inSimName}" is not in ${file}`);
   }
 });
+
+test('The Channel map uses all twelve pinned simulator reference points', () => {
+  const table = JSON.parse(readFileSync(new URL('../../src/data/map-airfields/dcs-the-channel.json', import.meta.url), 'utf8'));
+  assert.equal(bySlug('dcs-the-channel').interactiveMap, true);
+  assert.equal(table.airfields.length, 12);
+  assert.equal(new Set(table.airfields.map(a => a.name)).size, 12);
+  assert.match(table.source.coordinateProjection, new RegExp(table.source.commit));
+  assert.match(table.source.licence, new RegExp(table.source.commit));
+  const expected = {
+    "Abbeville Drucat": [
+      50.1435,
+      1.8319
+    ],
+    "Merville Calonne": [
+      50.6195,
+      2.6381
+    ],
+    "Saint Omer Longuenesse": [
+      50.7287,
+      2.2319
+    ],
+    "Dunkirk Mardyck": [
+      51.0296,
+      2.2524
+    ],
+    "Manston": [
+      51.342,
+      1.3461
+    ],
+    "Hawkinge": [
+      51.1119,
+      1.1603
+    ],
+    "Lympne": [
+      51.0807,
+      1.017
+    ],
+    "Detling": [
+      51.305,
+      0.5999
+    ],
+    "Eastchurch": [
+      51.3901,
+      0.8469
+    ],
+    "High Halden": [
+      51.1216,
+      0.6937
+    ],
+    "Headcorn": [
+      51.1826,
+      0.6895
+    ],
+    "Biggin Hill": [
+      51.3267,
+      0.0311
+    ]
+  };
+  for (const field of table.airfields) {
+    assert.deepEqual([field.lat, field.lon], expected[field.name], field.name);
+    assert.ok(field.runways.length > 0, field.name);
+    assert.ok(field.lat >= 50 && field.lat <= 52 && field.lon >= 0 && field.lon <= 3, field.name);
+  }
+});
