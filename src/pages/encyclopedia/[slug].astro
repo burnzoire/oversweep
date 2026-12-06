@@ -305,7 +305,7 @@ const weight = (kg: number) => `${n(kg)} kg (${n(Math.round(kg * 2.20462))} lb)`
                     <td><a href={`${sitePath(recordRoute(m.map.record))}#${mapAirfieldAnchor(m.name)}`}>{m.map.data.name}</a>{m.name !== x.name && <span class="cell-note">as {m.name}</span>}</td>
                     <td>{m.field.elevationFt === undefined ? "—" : `${n(m.field.elevationFt)} ft`}</td>
                     <td>{runwayLines(m.field).map((t) => <span class="cell-line">{t}</span>)}</td>
-                    <td>{towerLines(m.field).length ? <>{towerLines(m.field).map((t) => <span class="cell-line">{t}</span>)}{towerNote(m.field) && <span class="cell-note">{towerNote(m.field)}</span>}{m.field.radioSource && <span class="cell-note">from pydcs</span>}</> : "—"}</td>
+                    <td>{towerLines(m.field).length || towerNote(m.field) ? <>{towerLines(m.field).map((t) => <span class="cell-line">{t}</span>)}{towerNote(m.field) && <span class="cell-note">{towerNote(m.field)}</span>}{m.field.radioSource && <span class="cell-note">from pydcs</span>}</> : "—"}</td>
                     <td>{m.source.beacons ? (navaidLines(m.field).length ? navaidLines(m.field).map((t) => <span class="cell-line">{t}</span>) : "—") : "not in this data"}</td>
                     <td>{m.source.beacons ? (ilsLines(m.field).length ? ilsLines(m.field).map((t) => <span class="cell-line">{t}</span>) : "—") : "not in this data"}</td>
                   </tr>

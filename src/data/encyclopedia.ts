@@ -564,9 +564,10 @@ export interface MapAirfieldTable {
     elevationFt?: number;
     lat?: number;
     lon?: number;
-    runways: { name: string; lengthFt?: number; ends: { name: string; heading: number }[] }[];
+    runways: { name: string; lengthFt?: number; ends: { name: string; heading?: number }[] }[];
     radio: { vhf?: number; uhf?: number; vhfLow?: number; hf?: number };
     radioSource?: 'pydcs';
+    otherRadio?: { atis?: number; ground?: number; approach?: number; operations?: number; unicomUhf?: number; unicomVhf?: number };
     navaids: { type: string; callsign?: string; channel?: number; band?: 'X' | 'Y'; frequency?: number; unit?: 'kHz' | 'MHz' }[];
     approaches: { type: string; runway: string; callsign?: string; frequency?: number; channel?: number }[];
   }[];

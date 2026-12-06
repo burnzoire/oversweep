@@ -261,13 +261,13 @@ const idText = ids && [ids.icao && `ICAO ${ids.icao}`, ids.iata && `IATA ${ids.i
                 { label: 'Coordinates', lines: [`${coord(field.lat!, 'N', 'S')}, ${coord(field.lon!, 'E', 'W')}`] },
                 ...(mapTable.source.beacons ? [{ label: 'Elevation', lines: [field.elevationFt === undefined ? '—' : `${n(field.elevationFt)} ft`] }] : []),
                 { label: 'Runways', lines: runwayLines(field) },
-                { label: 'Tower (MHz)', lines: field.radio.vhf || field.radio.uhf ? [...towerLines(field), ...(towerNote(field) ? [towerNote(field)] : []), ...(field.radioSource ? ['Radio source: pydcs'] : [])] : ['—'] },
+                { label: 'Tower (MHz)', lines: field.radio.vhf || field.radio.uhf || towerNote(field) ? [...towerLines(field), ...(towerNote(field) ? [towerNote(field)] : []), ...(field.radioSource ? ['Radio source: pydcs'] : [])] : ['—'] },
                 ...(mapTable.source.beacons ? [
                   { label: 'TACAN, VOR and NDB', lines: navaidLines(field) },
                   { label: 'ILS', lines: ilsLines(field) },
                 ] : []),
               ],
-              notes: mapTable.source.beacons ? ['Runway headings are magnetic.', ...(navaidLines(field).some(line => line.includes('X*')) ? ['* X band assumed; source data does not settle the band.'] : [])] : [],
+              notes: m.sim === 'bms' ? ['Source-reported simulator position; not for real-world navigation.'] : mapTable.source.beacons ? ['Runway headings are magnetic.', ...(navaidLines(field).some(line => line.includes('X*')) ? ['* X band assumed; source data does not settle the band.'] : [])] : [],
             }];
           })} />}
         {mapTable && (
@@ -286,7 +286,7 @@ const idText = ids && [ids.icao && `ICAO ${ids.icao}`, ids.iata && `IATA ${ids.i
                         <th scope="row">{r ? <a href={link(r)}>{x.name}</a> : x.name}{x.lat !== undefined && x.lon !== undefined && <span class="cell-note">{coord(x.lat, 'N', 'S')}, {coord(x.lon, 'E', 'W')}</span>}</th>
                         {mapTable.source.beacons && <td>{x.elevationFt === undefined ? '—' : `${n(x.elevationFt)} ft`}</td>}
                         <td>{runwayLines(x).map((t) => <span class="cell-line">{t}</span>)}</td>
-                        <td>{radio.vhf || radio.uhf ? <>
+                        <td>{radio.vhf || radio.uhf || towerNote(x) ? <>
                           {towerLines(x).map((t) => <span class="cell-line">{t}</span>)}
                           {towerNote(x) && <span class="cell-note">{towerNote(x)}</span>}
                           {x.radioSource && <span class="cell-note">from pydcs †</span>}
@@ -307,7 +307,7 @@ const idText = ids && [ids.icao && `ICAO ${ids.icao}`, ids.iata && `IATA ${ids.i
                 <p>{padFields.map((x) => x.name).join(' · ')}</p>
               </details>
             )}
-            <p class="note">Source: <a href={mapTable.source.url}>{mapTable.source.title}</a>, {mapTable.source.publisher}, at commit {mapTable.source.commit.slice(0, 7)}.{mapTable.source.radioFallback && <> † Where that data gives an airfield no tower radio, the frequencies come from <a href={mapTable.source.radioFallback.url}>{mapTable.source.radioFallback.title}</a>, an open-source library whose terrain data mirrors the game's.</>} {mapTable.source.beacons
+            <p class="note">Source: <a href={mapTable.source.url}>{mapTable.source.title}</a>, {mapTable.source.publisher}, at commit {mapTable.source.commit.slice(0, 7)}.{mapTable.source.radioFallback && <> † Where that data gives an airfield no tower radio, the frequencies come from <a href={mapTable.source.radioFallback.url}>{mapTable.source.radioFallback.title}</a>, an open-source library whose terrain data mirrors the game's.</>} {m.sim === 'bms' ? 'Runway designators and frequencies are as published by Benchmark Sims; exact headings are not supplied. Remote TACAN radial references are not treated as local beacons. A dash indicates an unavailable value.' : mapTable.source.beacons
               ? 'Runway headings are magnetic, as the game computes them; lengths and elevations are converted from metres. The game gives TACAN and DME channels no X or Y band. Where a beacon’s listed frequency is the reply or paired VHF frequency of one band (ICAO Annex 10 channel plan), that band is shown. * marks an assumed X: the game lists no frequency that settles it, and every ground TACAN whose frequency does settle it is X. A dash means the game gives none.'
               : 'This data has no elevations, runway lengths or navaid details; runway headings are as it gives them. A dash means it gives no tower frequency.'}</p>
           </section>
