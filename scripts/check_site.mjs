@@ -28,7 +28,7 @@ function pageFile(route) {
 
 const encyclopediaCategories = [
   "aircraft", "ordnance", "threat-systems", "radar-sensors",
-  "carriers", "locations", "terminology", "reference-data",
+  "carriers", "locations", "terminology", "reference-data", "pop-culture",
 ].map((slug) => `encyclopedia/${slug}/`);
 
 const requiredRoutes = [

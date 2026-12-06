@@ -3,6 +3,7 @@ import SiteLayout from "../../layouts/SiteLayout.astro";
 import RecordCard from "../../components/encyclopedia/RecordCard.astro";
 import FilterBar from "../../components/encyclopedia/FilterBar.astro";
 import EnvelopeFigure from "../../components/encyclopedia/EnvelopeFigure.astro";
+import PopCultureIndex from "../../components/encyclopedia/PopCultureIndex.astro";
 import Glossary from "../../components/encyclopedia/Glossary.astro";
 import { encyclopediaCategories } from "../../data/catalogue";
 import { sectionHasContent } from "../../data/availability";
@@ -378,6 +379,8 @@ const weight = (kg: number) => `${n(kg)} kg (${n(Math.round(kg * 2.20462))} lb)`
             );
           })}
         </>
+      ) : category.slug === "pop-culture" ? (
+        <PopCultureIndex records={records.map(({ record }) => record)} />
       ) : category.slug === "terminology" ? (
         <Glossary />
       ) : (

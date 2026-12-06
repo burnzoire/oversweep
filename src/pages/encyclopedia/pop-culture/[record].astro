@@ -1,0 +1,80 @@
+---
+import LinkedText from '../../../components/LinkedText.astro';
+import SiteLayout from '../../../layouts/SiteLayout.astro';
+import Cited from '../../../components/encyclopedia/Cited.astro';
+import PhotoFigure from '../../../components/encyclopedia/PhotoFigure.astro';
+import { categoryRecords, popCultureContent, type EncyclopediaRecord, type Quote } from '../../../data/encyclopedia';
+import { categoryTitle } from '../../../data/availability';
+import { assetPath, sitePath } from '../../../lib/paths';
+import '../../../styles/encyclopedia.css';
+
+export function getStaticPaths() {
+  return categoryRecords('pop-culture').map((record) => ({ params: { record: record.slug }, props: { record } }));
+}
+
+const { record } = Astro.props as { record: EncyclopediaRecord };
+const { frontmatter: data, Content } = popCultureContent(record);
+const category = categoryTitle(record.category);
+const [photo] = data.photos;
+const { poster } = data;
+const { released, director, studio, cast, aircraft } = data.facts;
+const plate: [string, string | undefined][] = [['Released', released], ['Directed by', director], ['Studio', studio], ['Cast', cast], ['Aircraft', aircraft]];
+const exchange = (q: Quote) => [q, ...(q.reply ? [{ ...q.reply, cite: q.reply.cite ?? q.cite }] : [])];
+---
+<SiteLayout title={record.title} activeSection="encyclopedia"
+  image={photo?.src} imageAlt={photo?.alt}
+  description={`${record.title}: ${record.summary}`}
+  breadcrumbs={[{ label: 'Encyclopedia', href: sitePath('encyclopedia/') }, { label: category, href: sitePath('encyclopedia/pop-culture/') }, { label: record.title }]}>
+  <div class="ency pop-culture">
+    {photo && <PhotoFigure photo={photo} lead />}
+    <section class="status-panel" data-record-id={record.id} data-record-revision={record.revision}>
+      <p>Record revision {record.revision} · {record.summary}</p>
+    </section>
+
+    <section class="data-plate" aria-labelledby="plate-title">
+      <h2 id="plate-title">{record.title} · {record.designation}</h2>
+      <dl>
+        {plate.filter(([, text]) => text).map(([term, text]) => <div><dt>{term}</dt><dd><Cited text={text} /></dd></div>)}
+      </dl>
+    </section>
+
+    <div class="record-body"><LinkedText><Content /></LinkedText></div>
+
+    <h2 id="review">Review: the poster and the film</h2>
+    <div class="poster-review">
+      <figure>
+        <img src={assetPath(poster.src)} width={poster.width} height={poster.height} alt={poster.alt} loading="lazy" decoding="async" />
+        <figcaption>Poster for <cite>{poster.title}</cite>, {poster.owner}. Copyright remains with the rights holder; shown at low resolution for criticism and review. <a href={poster.sourceUrl}>Source</a> (accessed {poster.accessed}).</figcaption>
+      </figure>
+      <div>{poster.review.map((paragraph) => <p>{paragraph}</p>)}</div>
+    </div>
+
+    <h2 id="quotes">Quotes</h2>
+    {data.quotes.map((q) => (
+      <blockquote class="film-quote">
+        {exchange(q).map((part) => <p><strong>{part.speaker}:</strong> {part.line} <Cited text={`[${part.cite}]`} /></p>)}
+      </blockquote>
+    ))}
+
+    <section class="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Sources</h2>
+      <ol>
+        {data.sources.map((s) => (
+          <li id={`source-${s.n}`} value={s.n}><cite>{s.title}</cite>. {s.publisher}. <a href={s.url}>{s.url}</a> (accessed {s.accessed}).</li>
+        ))}
+      </ol>
+      <p class="note">Wikipedia, Wikiquote and quotation sites are secondary sources and can change; they are cited with the date they were read.</p>
+    </section>
+  </div>
+</SiteLayout>
+
+<style>
+  .poster-review { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+  .poster-review figure { margin: 0; max-width: 16rem; }
+  .poster-review img { max-width: 100%; height: auto; }
+  .poster-review figcaption { font-size: .8rem; }
+  .poster-review > div { flex: 1 1 16rem; }
+  .poster-review p:first-child { margin-top: 0; }
+  .film-quote { margin: 0 0 1rem; padding-left: 1rem; border-left: 3px solid currentColor; }
+  .film-quote p { margin: .25rem 0; }
+</style>
