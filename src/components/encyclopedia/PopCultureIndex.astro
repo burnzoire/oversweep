@@ -1,12 +1,11 @@
 ---
 import RecordCard from './RecordCard.astro';
 import { byBoxOffice, popCultureContent, type EncyclopediaRecord } from '../../data/encyclopedia';
-import { sitePath } from '../../lib/paths';
 interface Props { records: EncyclopediaRecord[] }
 const { records } = Astro.props;
 ---
 <p>Naval aviation, test flying and the inside of a flight deck all reached a wide audience through the cinema. These pages cover films whose lines still turn up on squadron nights and sim voice channels: who made them, what flies in them and what everybody quotes.</p>
-<p>Each film page has a quotes section. <a href={sitePath('ask/')}>Ask Oversweep</a> knows those lines too, so try one on it.</p>
+<p>Each film page has a quotes section.</p>
 
 <h2>Films</h2>
 <p>Listed by box office takings, highest first. Figures are as reported, not adjusted for inflation, and some count only the United States or the United Kingdom.</p>
