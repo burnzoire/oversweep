@@ -7,7 +7,6 @@ facts:
   studio: "The Ladd Company; distributed by Warner Bros. [1]"
   cast: "Sam Shepard (Chuck Yeager), Ed Harris (John Glenn), Scott Glenn (Alan Shepard), Dennis Quaid (Gordon Cooper), Fred Ward (Gus Grissom), Levon Helm (Jack Ridley) [1]"
   aircraft: "Bell X-1 (a replica) [4] and Lockheed NF-104 (played by an F-104G) [1], among others"
-photos: []
 poster:
   src: "encyclopedia/pop-culture/the-right-stuff-poster.jpg"
   width: 253

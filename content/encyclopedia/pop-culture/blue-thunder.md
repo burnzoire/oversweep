@@ -7,15 +7,20 @@ facts:
   cast: "Roy Scheider (Frank Murphy), Warren Oates (Jack Braddock), Candy Clark (Kate), Daniel Stern (Richard Lymangood), Malcolm McDowell (F.E. Cochrane) [1]"
   aircraft: "A modified Aérospatiale SA 341G Gazelle, with a Hughes 500 [1]"
   boxOffice: "US$42.3 million in the United States against a US$22 million budget [1]"
-photos:
-  - src: "encyclopedia/aircraft/sa342.jpg"
-    alt: "A red-and-white Gazelle with RAF roundels and a glazed nose flying low"
-    caption: "An RAF Gazelle at the Royal International Air Tattoo, July 2014. The film’s helicopter is a heavily modified SA 341G Gazelle."
-    author: "Tim Felce"
-    licence: "CC BY-SA 2.0"
-    licenceUrl: "https://creativecommons.org/licenses/by-sa/2.0"
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:Gazelle_-_RIAT_2014_(cropped).jpg"
-    accessed: "2026-10-25"
+poster:
+  src: "encyclopedia/pop-culture/blue-thunder-poster.jpg"
+  width: 257
+  height: 387
+  alt: "Blue Thunder poster: a dark helicopter seen head-on with lit lamps above the grid of a city at night, under a paragraph of copy"
+  crop: "40%"
+  title: "Blue Thunder (1983)"
+  owner: "Columbia Pictures"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Blue_Thunder.jpg"
+  accessed: "2026-12-06"
+  review: ["A black sky, a helicopter facing the viewer with its lamps lit, and a city grid spread out below. The copy above lists what the machine can do, and none of it sounds friendly.","The poster sells the helicopter as the threat, which is the film’s own idea. A police aircraft that can hear through walls was an uneasy notion in 1983 and has aged into a more uneasy one."]
+featuredAircraft:
+  - slug: "sa342"
+    note: "The film’s helicopter is a modified SA 341G Gazelle."
 quotes:
   - speaker: "F.E. Cochrane"
     line: "We can surgically remove him from the air like a tumor."

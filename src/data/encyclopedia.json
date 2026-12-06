@@ -3762,5 +3762,16 @@
     "maturity": "Drafted — not technically validated",
     "publication": "published",
     "summary": "Jesse Brown and Tom Hudner, Navy Corsair pilots in the Korean War."
+  },
+  {
+    "id": "encyclopedia.pop-culture.the-final-countdown",
+    "slug": "the-final-countdown",
+    "category": "pop-culture",
+    "revision": 1,
+    "title": "The Final Countdown",
+    "designation": "Film, 1980",
+    "maturity": "Drafted — not technically validated",
+    "publication": "published",
+    "summary": "USS Nimitz sails into a storm and out of 1980, with F-14s over the Pacific the day before Pearl Harbor."
   }
 ]

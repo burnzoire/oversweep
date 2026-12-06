@@ -6,7 +6,6 @@ facts:
   director: "Jim Abrahams [1]"
   studio: "Distributed by 20th Century Fox [1]"
   cast: "Charlie Sheen (Topper Harley), Cary Elwes (Kent Gregory), Valeria Golino (Ramada), Lloyd Bridges (Admiral Benson), Jon Cryer (Wash Out) [1]"
-photos: []
 poster:
   src: "encyclopedia/pop-culture/hot-shots-poster.jpg"
   width: 250

@@ -7,14 +7,6 @@ facts:
   studio: "Paramount Pictures [1]"
   cast: "Tom Cruise (Maverick), Kelly McGillis (Charlie), Val Kilmer (Iceman), Anthony Edwards (Goose), Tom Skerritt (Viper) [1]"
   aircraft: "F-14A Tomcat, with F-5 and A-4 aircraft; the MiG-28 adversary is fictional [1]"
-photos:
-  - src: "encyclopedia/aircraft/f-14.jpg"
-    alt: "A grey F-14D Tomcat in flight with its wings swept forward over pale desert terrain"
-    caption: "An F-14D of VF-31 \"Tomcatters\" over the Persian Gulf region in November 2005, in the last full year of Tomcat service. The film flies the earlier F-14A."
-    author: "US Navy"
-    licence: "Public domain"
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:US_Navy_051105-F-5480T-005_An_F-14D_Tomcat_conducts_a_mission_over_the_Persian_Gulf-region.jpg"
-    accessed: "2026-10-25"
 poster:
   src: "encyclopedia/pop-culture/top-gun-poster.jpg"
   width: 250
@@ -26,6 +18,10 @@ poster:
   sourceUrl: "https://en.wikipedia.org/wiki/File:Top_Gun_Movie.jpg"
   accessed: "2026-12-06"
   review: ["The poster puts the romance in the lit frame and leaves the Tomcat as a shadow filling the sky behind it. It sells two films at once, and the winged title, drawn like a squadron badge, ties them together.","The film has the same split. The flying is the reason to watch it, shot close and loud with real aircraft, while the story on the ground is thinner. The machine in the background has aged better than anything in the foreground."]
+featuredAircraft:
+  - slug: "f-14"
+    note: "The film flies the F-14A."
+  - slug: "f-5"
 quotes:
   - speaker: "Maverick"
     line: "Tower, this is Ghost Rider requesting a flyby."

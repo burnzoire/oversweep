@@ -7,7 +7,6 @@ facts:
   studio: "Paramount Pictures [1]"
   cast: "Robert Hays (Ted Striker), Julie Hagerty (Elaine), Leslie Nielsen (Dr. Rumack), Peter Graves (Captain Oveur), Lloyd Bridges (McCroskey), Robert Stack (Kramer) [1]"
   aircraft: "A fictional jet airliner [1]"
-photos: []
 poster:
   src: "encyclopedia/pop-culture/airplane-poster.jpg"
   width: 258

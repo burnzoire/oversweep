@@ -7,14 +7,21 @@ facts:
   cast: "Jonathan Majors (Jesse Brown), Glen Powell (Tom Hudner), Christina Jackson (Daisy Brown), Thomas Sadoski (Dick Cevoli) [1]"
   aircraft: "F4U Corsair, AD Skyraider, F8F Bearcat, HO5S helicopter and MiG-15 [1]"
   boxOffice: "US$21.8 million worldwide against a US$90 million budget [1]"
-photos:
-  - src: "encyclopedia/aircraft/f4u-1d.jpg"
-    alt: "Two Marine Corps Corsairs with gull wings flying in formation over the sea"
-    caption: "Two F4U-1A Corsairs of Marine Fighting Squadron VMF-113, \"Get Em Bluedog\" and \"Sun Setter\", near Eniwetok, 1944. The film flies an F4U-1A painted as a later F4U-4."
-    author: "US Navy"
-    licence: "Public domain"
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:F4U-1_Corsairs_of_VMF-113_in_flight_near_Eniwetok_1944.jpg"
-    accessed: "2026-10-25"
+poster:
+  src: "encyclopedia/pop-culture/devotion-poster.jpg"
+  width: 259
+  height: 385
+  alt: "Devotion poster: two pilots’ faces over a white star above a Corsair cutting across the foreground in a blue sky"
+  crop: "8%"
+  title: "Devotion (2022)"
+  owner: "Sony Pictures Releasing"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Devotion_(2022_film).jpg"
+  accessed: "2026-12-06"
+  review: ["Two faces over a white star, and a Corsair in the foreground with its number on the cowling. “In America’s forgotten war, they made history” says what the film is for.","The Corsair gets the lower half of the page, which is where the film puts it too. The crew take the story, and the aircraft take the action."]
+featuredAircraft:
+  - slug: "f4u-1d"
+    note: "The film flies an F4U-1A painted as a later F4U-4."
+  - slug: "mig-15"
 quotes:
   - speaker: "Dick Cevoli"
     line: "The most important thing is this. We bring everyone home."

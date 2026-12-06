@@ -7,14 +7,20 @@ facts:
   cast: "Louis Gossett Jr. (Chappy Sinclair), Jason Gedrick (Doug Masters), David Suchet (Nakesh), Tim Thomerson (Ted Masters) [1]"
   aircraft: "F-16A and F-16B, with Kfirs standing in for MiG-23s [1]"
   boxOffice: "US$24.2 million in the United States and Canada against a US$10 million budget [1]"
-photos:
-  - src: "encyclopedia/aircraft/f-16.jpg"
-    alt: "A grey F-16 banking away above cloud, armed with missiles and bombs"
-    caption: "An F-16 Block 40 of the 34th Expeditionary Fighter Squadron breaks away from a KC-135 tanker over Iraq, 10 June 2008. The F-16 is the film’s aircraft."
-    author: "Master Sgt. Andy Dunaway, US Air Force"
-    licence: "Public domain"
-    sourceUrl: "https://commons.wikimedia.org/wiki/File:F-16_June_2008.jpg"
-    accessed: "2026-10-25"
+poster:
+  src: "encyclopedia/pop-culture/iron-eagle-poster.jpg"
+  width: 253
+  height: 394
+  alt: "Iron Eagle poster: two F-16s above a fireball, with an older man in a flight suit and a young man in a red shirt holding helmets in front of a parked F-16"
+  crop: "16%"
+  title: "Iron Eagle (1986)"
+  owner: "TriStar Pictures"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Iron_eagle.jpg"
+  accessed: "2026-12-06"
+  review: ["F-16s across the top, a fireball at the left and the two leads in front with their helmets under their arms. The retired colonel and the teenager are the hook, so they get the centre of the page.","It is a fair summary: the pairing carries the film, and the aircraft are what the pairing flies. The block of copy at the top lays out the premise in a paragraph."]
+featuredAircraft:
+  - slug: "f-16"
+    note: "The film flies the F-16A and F-16B."
 quotes:
   - speaker: "Chappy Sinclair"
     line: "God doesn’t give people talents that He doesn’t want people to use."

@@ -7,7 +7,17 @@ facts:
   cast: "Richard Todd (Guy Gibson), Michael Redgrave (Barnes Wallis) [1]"
   aircraft: "Avro Lancaster B.VII [1]"
   boxOffice: "£419,528 in the United Kingdom [1]"
-photos: []
+poster:
+  src: "encyclopedia/pop-culture/the-dam-busters-poster.jpg"
+  width: 300
+  height: 221
+  alt: "The Dam Busters poster: a painted pilot in a flying helmet beside Lancaster bombers in a stormy sky, with a column of crew walking out below"
+  crop: "30%"
+  title: "The Dam Busters (1955)"
+  owner: "Associated British Picture Corporation"
+  sourceUrl: "https://en.wikipedia.org/wiki/File:Dam_Busters_1954.jpg"
+  accessed: "2026-12-06"
+  review: ["A painted British quad in the style of the period: a pilot in a flying helmet in the foreground, Lancasters small in the sky behind him and the crews filing out below, with Richard Todd and Michael Redgrave billed above the title.","Painting rather than photography suits it. The film is mostly about planning, testing and patience, and keeps the raid itself for the last act, so the poster shows the men first and the bombers as a distant promise."]
 quotes:
   - speaker: "Guy Gibson"
     line: "You’re going to attack the great dams of Western Germany!"

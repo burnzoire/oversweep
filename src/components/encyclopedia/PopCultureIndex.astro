@@ -12,9 +12,9 @@ const { records } = Astro.props;
 <p>Listed by box office takings, highest first. Figures are as reported, not adjusted for inflation, and some count only the United States or the United Kingdom.</p>
 <div class="entry-grid record-grid">
   {[...records].sort(byBoxOffice).map((record) => {
-    const { poster, photos, facts } = popCultureContent(record).frontmatter;
+    const { poster, facts } = popCultureContent(record).frontmatter;
     return (
-      <RecordCard record={record} photo={poster ?? photos[0]}>
+      <RecordCard record={record} photo={poster}>
         <p class="entry-meta">Box office: {facts.boxOffice.replace(/ against .*| \[\d+\]/g, '')}</p>
       </RecordCard>
     );
