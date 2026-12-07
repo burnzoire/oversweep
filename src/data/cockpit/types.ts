@@ -262,6 +262,10 @@ export interface TapeWindow {
   labels: { value: number; text: string; x: number; cap: number; width?: number }[];
   /** Bands on the tape between two values: painted, or shaded grey. */
   fills?: { from: number; to: number; x: [number, number]; paint?: Paint; shade?: boolean }[];
+  /** Black bands on the tape, its ticks and numerals printed white across them (F-16C VVI zero bar). */
+  inverse?: { from: number; to: number; x: [number, number] }[];
+  /** The window black either side of the tape band, its legends white (F-16C VVI). */
+  dark?: boolean;
   /** Fixed printing over the tape: the index and window legends (mm path; `legends` upright text). */
   marks?: string;
   legends?: { text: string; at: Pt; cap: number; width?: number }[];
@@ -287,6 +291,8 @@ export interface Dial {
   needleArt?: 'wedge' | 'blade' | 'line' | 'step' | 'bar';
   /** Wedge needle width at the centre, where it differs from the shared wedge (F-16C OXYGEN PSI). */
   needleBase?: number;
+  /** The needle in two parts, open from r0 to r1 so it does not hide a window behind it; the inner part ends in a point (F-16C airspeed over the Mach window). */
+  needleGap?: [r0: number, r1: number];
   /** Half-disc window instead of a round dial: the side the face bulges to, the flat edge running through the centre (F-16C trim indicators). */
   half?: 'left' | 'right' | 'up' | 'down';
   /**
@@ -305,7 +311,7 @@ export interface Dial {
      * behind the centre; it reads on its own `scale` knots, a full turn
      * every `turn`.
      */
-    | { indicator: string; art: 'hand'; length: number; base: number; tip: number; tail?: number; point?: number; scale: [value: number, angle: number][]; turn?: number })[];
+    | { indicator: string; art: 'hand'; length: number; base: number; tip: number; tail?: number; point?: number; paint?: Paint; scale: [value: number, angle: number][]; turn?: number })[];
   /**
    * A printed disc seen through a window that turns with the `follows`
    * needle (F-16C Mach window): the reading turns the disc so its value sits

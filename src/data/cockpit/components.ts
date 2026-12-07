@@ -11,7 +11,7 @@
  * rings and plate edges use `cased()` (heavy ink line with a thin white core)
  * and every stroke snaps to one of three pens.
  */
-import type { Pen } from './types';
+import type { Paint, Pen } from './types';
 
 export const INK = 'var(--panel-ink,#161616)';
 export const PAPER = 'var(--panel-paper,#fff)';
@@ -56,9 +56,9 @@ export function cased(el: string, p: Pen = 'heavy') {
 }
 
 /** Legend text with its cap height in mm, optionally locked to a measured width. */
-export function text(x: number, y: number, s: string, cap: number, width?: number, anchor = 'middle') {
+export function text(x: number, y: number, s: string, cap: number, width?: number, anchor = 'middle', fill = INK) {
   const fit = width ? ` textLength="${n(width)}" lengthAdjust="spacingAndGlyphs"` : '';
-  return `<text x="${n(x)}" y="${n(y + cap / 2)}" font-size="${n(cap / 0.72)}" text-anchor="${anchor}"${fit} fill="${INK}" stroke="none">${esc(s)}</text>`;
+  return `<text x="${n(x)}" y="${n(y + cap / 2)}" font-size="${n(cap / 0.72)}" text-anchor="${anchor}"${fit} fill="${fill}" stroke="none">${esc(s)}</text>`;
 }
 
 /* ------------------------------------------------------------- fasteners */
@@ -805,9 +805,9 @@ export function stepNeedleArt(length: number) {
 
 /** Tapered clock hand pointing at 12 o'clock from the centre, in mm: `base` wide at the centre, `tip` wide at `length`, running back `tail` behind the centre. */
 /** `point`: the last `point` of the length closes to a pointed head (F-16C clock hour hand). */
-export function handArt(length: number, base: number, tip: number, tail = 0, point = 0) {
+export function handArt(length: number, base: number, tip: number, tail = 0, point = 0, paint?: Paint) {
   const b = base / 2, t = tip / 2, head = point ? `L${n(-t)} ${n(point - length)}L0 ${n(-length)}L${n(t)} ${n(point - length)}` : `L${n(-t)} ${n(-length)}H${n(t)}`;
-  return `<path d="M${n(-b)} ${n(tail)}${head}L${n(b)} ${n(tail)}Z" fill="${INK}" ${sw('fine')}/>`;
+  return `<path d="M${n(-b)} ${n(tail)}${head}L${n(b)} ${n(tail)}Z" fill="${paint ? PAINTS[paint] : INK}" ${sw('fine')}/>`;
 }
 
 /**

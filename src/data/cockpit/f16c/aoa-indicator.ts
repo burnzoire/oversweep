@@ -58,11 +58,11 @@ export const aoaIndicator: PanelSpec = {
         ],
         labels: [-5, 0, 5, 10, 15, 20, 25, 30].map(label),
         fills: [
-          { from: 8.5, to: 9.9, x: [mm(4.5), mm(16.5)], paint: 'yellow' },
-          { from: 10.1, to: 11, x: [mm(4.5), mm(16.5)], paint: 'yellow' },
+          { from: 8.5, to: 9.95, x: [mm(4.5), mm(16.5)], paint: 'yellow' },
+          { from: 10.05, to: 11, x: [mm(4.5), mm(16.5)], paint: 'yellow' },
           { from: 11, to: 14, x: [mm(4.5), mm(16.5)], paint: 'green' },
-          { from: 14, to: 14.9, x: [mm(4.5), mm(16.5)], paint: 'red' },
-          { from: 15.1, to: 16.5, x: [mm(4.5), mm(16.5)], paint: 'red' },
+          { from: 14, to: 14.95, x: [mm(4.5), mm(16.5)], paint: 'red' },
+          { from: 15.05, to: 16.5, x: [mm(4.5), mm(16.5)], paint: 'red' },
         ],
         marks: rel('M20 110.5L33 115.7L20 121ZM91 110.5L77 115.7L91 121Z') + rel('M33 115.7H77'),
         legends: [

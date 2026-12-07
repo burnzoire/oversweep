@@ -39,7 +39,7 @@ export const vvi: PanelSpec = {
     unresolved: [
       'Only −1,100 to +1,200 ft/min of the tape shows in the image, labelled 1, .5, 0, .5, 1 (thousands). Further labels are taken to run every 1,000 ft/min out to 6.',
       'The index triangles sit about 2 px above the 0 tick in the image; the index is drawn between them, at 0.',
-      'The light (climb) and dark (descent) shading of the tape is drawn as plain tape above 0 and grey below it. A narrow lighter strip down the right of the tape below 0, is not drawn. The dark bar across the tape at 0 and the box round the 0 label are drawn grey; the guide does not say what the bar marks.',
+      'The light (climb) and dark (descent) shading of the tape is drawn as plain tape above 0 and grey below it. A narrow lighter strip down the right of the tape below 0, is not drawn. The bar across the tape at 0 and the box round the 0 label are drawn black with the tape printing white, as is the window either side of the tape; the guide does not say what the bar marks.',
     ],
   },
   plate: [
@@ -58,9 +58,12 @@ export const vvi: PanelSpec = {
         labels: [-6000, -5000, -4000, -3000, -2000, -1000, -500, 0, 500, 1000, 2000, 3000, 4000, 5000, 6000].map(label),
         fills: [
           { from: -6000, to: 0, x: [mm(-26.5), mm(23.5)], shade: true },
-          { from: -70, to: 84, x: [mm(-25.5), mm(23.5)], shade: true },
-          { from: -98, to: 182, x: [mm(-2), mm(14)], shade: true },
         ],
+        inverse: [
+          { from: -70, to: 84, x: [mm(-26.5), mm(23.5)] },
+          { from: -150, to: 150, x: [mm(-2), mm(14)] },
+        ],
+        dark: true,
         marks: rel('M10 102L25 107L10 112ZM100 102L85 107L100 112Z'),
         legends: [...letters('VVI', [-65, -46, -28], 15), ...letters('1000FPM', [11, 22, 33, 44, 55, 66, 77], 8.5)],
       },

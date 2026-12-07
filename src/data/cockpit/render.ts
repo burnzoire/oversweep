@@ -54,6 +54,12 @@ function dzusCut([x, y]: Pt, corner: Cut) {
   return { hole: `<path d="${edge}V${n(y + sy * far)}Z" fill="${PAPER}" stroke="none"/>`, edge: `<path d="${edge}" ${sw('medium')}/>` };
 }
 
+function gapped(dial: Dial, clip: string, art: string) {
+  if (!dial.needleGap) return art;
+  const [g0, g1] = dial.needleGap, far = 1000, point = 3.5, half = 1.8;
+  return `<clipPath id="${clip}"><path d="M${-far} ${n(-g1)}V${-far}H${far}V${n(-g1)}ZM-6 ${far}V${n(point - g0)}H${-half}L0 ${n(-g0)}L${half} ${n(point - g0)}H6V${far}Z"/></clipPath><g clip-path="url(#${clip})">${art}</g>`;
+}
+
 /** Needle angle (degrees clockwise from 12 o'clock) for `value`, linear between the dial's scale knots, clamped at the ends. */
 export const dialAngle = (dial: Dial, value: number) => scaleAngle(dial.scale, value, dial.turn);
 const pointerAngle = (dial: Dial, p: NonNullable<Dial['pointers']>[number], value: number) => p.art === 'hand' ? scaleAngle(p.scale, value, p.turn) : dialAngle(dial, value);
@@ -126,8 +132,8 @@ function gauge(spec: PanelSpec, dial: Dial, indicator: string | undefined, value
   if (dial.counter) s += counter(dial.counter, value(dial.counter.indicator), `drums-${spec.id}-${dial.counter.indicator}`);
   for (const f of dial.flags ?? []) s += flag(f, page(f.indicator));
   if (indicator && dial.needle) s += `<g data-indicator="${indicator}">${dial.half ? `<path class="lens" d="${halfDisc(dial.face, dial.half)}" stroke="none"/>` : `<circle class="lens" r="${n(dial.face)}" stroke="none"/>`}` +
-    `<g data-needle="${indicator}" transform="rotate(${n(dialAngle(dial, value(indicator)))})">${dial.needleArt === 'wedge' ? wedgeNeedleArt(dial.needle, dial.needleBase) : dial.needleArt === 'blade' ? bladeNeedleArt(dial.needle) : dial.needleArt === 'line' ? lineNeedleArt(dial.needle) : dial.needleArt === 'step' ? stepNeedleArt(dial.needle) : dial.needleArt === 'bar' ? barNeedleArt(dial.needle) : needleArt(dial.needle)}</g></g>`;
-  for (const p of dial.pointers ?? []) s += `<g data-indicator="${p.indicator}"><g data-needle="${p.indicator}" transform="rotate(${n(pointerAngle(dial, p, value(p.indicator)))})">${p.art === 'hand' ? handArt(p.length, p.base, p.tip, p.tail, p.point) : paddlePointerArt(p.legend)}</g></g>`;
+    `<g data-needle="${indicator}" transform="rotate(${n(dialAngle(dial, value(indicator)))})">${gapped(dial, `gap-${spec.id}-${indicator}`, dial.needleArt === 'wedge' ? wedgeNeedleArt(dial.needle, dial.needleBase) : dial.needleArt === 'blade' ? bladeNeedleArt(dial.needle) : dial.needleArt === 'line' ? lineNeedleArt(dial.needle) : dial.needleArt === 'step' ? stepNeedleArt(dial.needle) : dial.needleArt === 'bar' ? barNeedleArt(dial.needle) : needleArt(dial.needle))}</g></g>`;
+  for (const p of dial.pointers ?? []) s += `<g data-indicator="${p.indicator}"><g data-needle="${p.indicator}" transform="rotate(${n(pointerAngle(dial, p, value(p.indicator)))})">${p.art === 'hand' ? handArt(p.length, p.base, p.tip, p.tail, p.point, p.paint) : paddlePointerArt(p.legend)}</g></g>`;
   return s + gaugeHub(dial.hub);
 }
 
@@ -264,18 +270,24 @@ function tapeWindow(t: TapeWindow, id: string, value: number, clip: string) {
   };
   let tape = rect(t.from, t.to, t.band ?? (H ? [-h / 2, h / 2] : [-w / 2, w / 2]), `fill="${PAPER}"`);
   for (const f of t.fills ?? []) tape += rect(f.from, f.to, f.x, f.paint ? `fill="${PAINTS[f.paint]}"` : `fill="${INK}" fill-opacity="0.2"`);
+  let print = '';
   for (const k of t.ticks) {
     let d = '';
     for (let v = Math.ceil(t.from / k.step) * k.step; v <= t.to + 1e-9; v += k.step) {
       if (k.skip && Math.abs(v / k.skip - Math.round(v / k.skip)) < 1e-6) continue;
       d += H ? `M${n(pos(v))} ${n(k.x[0])}V${n(k.x[1])}` : `M${n(k.x[0])} ${n(pos(v))}H${n(k.x[1])}`;
     }
-    tape += `<path d="${d}" stroke="${INK}" stroke-width="${n(k.width)}" stroke-linecap="butt"/>`;
+    print += `<path d="${d}" stroke="${INK}" stroke-width="${n(k.width)}" stroke-linecap="butt"/>`;
   }
-  tape += t.labels.map(l => H ? text(pos(l.value), l.x, l.text, l.cap, l.width) : text(l.x, pos(l.value), l.text, l.cap, l.width)).join('');
+  print += t.labels.map(l => H ? text(pos(l.value), l.x, l.text, l.cap, l.width) : text(l.x, pos(l.value), l.text, l.cap, l.width)).join('');
+  tape += print;
+  (t.inverse ?? []).forEach((b, i) => {
+    const band = rect(b.from, b.to, b.x, `fill="${INK}"`);
+    tape += `${band}<clipPath id="${clip}-inv${i}">${band}</clipPath><g clip-path="url(#${clip}-inv${i})">${print.replaceAll(INK, PAPER)}</g>`;
+  });
   const shift = H ? `${n(-value * t.per)} 0` : `0 ${n(value * t.per)}`;
-  return `<clipPath id="${clip}"><rect ${box}/></clipPath><g clip-path="url(#${clip})"><g data-shift="${id}" transform="translate(${shift})">${tape}</g></g>` +
-    (t.marks ? `<path d="${t.marks}" fill="${PAPER}" ${sw('medium')}/>` : '') + (t.legends ?? []).map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width)).join('') +
+  return (t.dark ? `<rect ${box} fill="${INK}" stroke="none"/>` : '') + `<clipPath id="${clip}"><rect ${box}/></clipPath><g clip-path="url(#${clip})"><g data-shift="${id}" transform="translate(${shift})">${tape}</g></g>` +
+    (t.marks ? `<path d="${t.marks}" fill="${PAPER}" ${sw('medium')}/>` : '') + (t.legends ?? []).map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width, 'middle', t.dark ? PAPER : INK)).join('') +
     `<rect ${box} fill="none" ${sw('heavy')}/><g data-indicator="${id}"><rect class="lens" ${box} stroke="none"/></g>`;
 }
 
