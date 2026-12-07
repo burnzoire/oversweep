@@ -351,17 +351,17 @@ const MARK_PAGES: SPage[] = [
  */
 const fixLines = (sensor: 'HUD' | 'FCR', delta: string) => [
   `       FIX {*${sensor} *}`,
-  '       STPT    4^',
-  `       DELTA ${delta.padStart(8)}`,
-  '       SYS ACCUR MED',
-  '       GPS ACCUR NO TRK',
+  '     STPT      4^',
+  `     DELTA${delta.padStart(11)}`,
+  '     SYS ACCUR MED',
+  '     GPS ACCUR NO TRK',
 ];
 const acalLines = (alt: string, pos: string) => [
   ' ACAL {*RALT*} ALT     4^',
   '       MAN',
   '       ELEV      820FT',
-  ` ALT   DELTA${alt.padStart(10)}`,
-  ` POS   DELTA${pos.padStart(10)}`,
+  `  ALT  DELTA${alt.padStart(10)}`,
+  `  POS  DELTA${pos.padStart(10)}`,
 ];
 const NAV_UPDATE_PAGES: SPage[] = [
   { id: 'cni-4', label: 'CNI page, steerpoint 4 selected', lines: cniLines('T 21X', 4) },

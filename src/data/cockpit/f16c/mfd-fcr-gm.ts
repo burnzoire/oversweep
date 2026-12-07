@@ -76,6 +76,8 @@ interface GmState {
   hold?: boolean;
   /** Where the selected steerpoint is, as the INS places it (ground NM): steerpoint 3 unless given. */
   stpt?: P;
+  /** The INS position error (ground NM): the FTT coordinates are where the INS puts the held point, off by this. */
+  insError?: P;
 }
 
 const RANGE_ARROWS = poly([[129, 192], [145, 208], [113, 208]], true) + poly([[113, 237], [145, 237], [129, 254]], true);
@@ -149,7 +151,7 @@ function gm(id: string, s: GmState): Page {
     const g = ground(at), b = bearingRange(JET.start, g);
     const slant = Math.hypot(b.nm, AGL / FT_NM);
     // The held point is the HUD mark's: the MARK page's coordinates (N 35°43.938', E 037°06.246'), written as the format's style.
-    const [lat, lon] = at === GM_TARGET ? ['35° 43.938 N', '37° 6.246 E'] : coords(g);
+    const [lat, lon] = s.insError ? coords([g[0] - s.insError[0], g[1] - s.insError[1]]) : at === GM_TARGET ? ['35° 43.938 N', '37° 6.246 E'] : coords(g);
     words.push(w(lat, 526, 152, 'end'), w(lon, 526, 170, 'end'), w(`${pad(Math.round(b.brg), 3)}°`, 160, 492, 'start'), w(`${slant.toFixed(1)} NM`, 160, 510, 'start'));
     // The solid diamond at the centre of the crosshairs, and the ownship's X where it lies on the map (inside the format here, just above the format-select row).
     const [x, y] = at;
@@ -170,8 +172,8 @@ export const GM_STATES = {
   'gm-fix': { soi: true, cursor: GM_FIX_START, stpt: FCR_DRIFT },
   'gm-fix-free': { soi: true, cursor: 'free', cz: true, stpt: FCR_DRIFT },
   'gm-fix-on': { soi: true, cursor: GM_TARGET, cz: true, stpt: FCR_DRIFT },
-  'gm-fix-ftt': { soi: true, cursor: GM_TARGET, cz: true, hold: true, stpt: FCR_DRIFT },
-  'gm-fix-done': { soi: true, cursor: GM_TARGET, cz: true, hold: true, stpt: SPT.mark },
+  'gm-fix-ftt': { soi: true, cursor: GM_TARGET, cz: true, hold: true, stpt: FCR_DRIFT, insError: FCR_DRIFT },
+  'gm-fix-done': { soi: true, cursor: GM_TARGET, hold: true, stpt: SPT.mark },
 } satisfies Record<string, GmState>;
 export const gmPages: Page[] = Object.entries(GM_STATES).map(([id, s]) => gm(id, s as GmState));
 export const gmPageLabels: Record<keyof typeof GM_STATES, string> = {
