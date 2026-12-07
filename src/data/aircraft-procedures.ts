@@ -14,6 +14,7 @@ import { refuelProcedure } from './aircraft-procedures-refuel';
 import { recoveryProcedures } from './aircraft-procedures-recovery';
 import { attackPlanProcedure } from './aircraft-procedures-attack-plan';
 import { hsdRouteProcedure } from './aircraft-procedures-hsd-route';
+import { navUpdateProcedures } from './aircraft-procedures-nav-update';
 import { jdamProcedure } from './aircraft-procedures-jdam';
 import { aim120MultiProcedures } from './aircraft-procedures-aim120';
 import { aim9Procedures } from './aircraft-procedures-aim9';
@@ -58,7 +59,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling';
+  model: 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -1129,6 +1130,7 @@ procedures.push(takeoff);
 procedures.push(...unguidedProcedures);
 procedures.push(attackPlanProcedure);
 procedures.push(hsdRouteProcedure);
+procedures.push(...navUpdateProcedures);
 procedures.push(refuelProcedure);
 procedures.push(jdamProcedure);
 procedures.push(...clusterProcedures);
