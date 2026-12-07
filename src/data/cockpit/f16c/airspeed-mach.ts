@@ -38,8 +38,17 @@ const WINDOW = (() => {
   const [p, q, s, t] = [polar(r0, a0), polar(r1, a0), polar(r1, a1), polar(r0, a1)];
   return `M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}A${f(mm(r1))} ${f(mm(r1))} 0 0 1 ${f(s[0])} ${f(s[1])}L${f(t[0])} ${f(t[1])}A${f(mm(r0))} ${f(mm(r0))} 0 0 0 ${f(p[0])} ${f(p[1])}Z`;
 })();
-/** Mach disc, 38° per Mach from the spacing of the .5 and 1.0 legends. */
-const MACH_DEG = 38;
+/**
+ * Mach disc spacing: Mach M is printed where the airspeed scale puts M times
+ * the knots per Mach at the guide image's reading (350 kt at Mach 0.79), so it
+ * opens out at low Mach like the airspeed scale. Past 850 kt the last segment
+ * of the scale is carried on.
+ */
+const KT_PER_MACH = 350 / 0.79;
+const [[v1, a1], [v0, a0]] = [SCALE[SCALE.length - 1], SCALE[SCALE.length - 2]];
+const airspeedAngle = (kt: number) => kt <= v1 ? scaleAngle(SCALE, kt) : a1 + (kt - v1) * (a1 - a0) / (v1 - v0);
+const machAngle = (m: number) => airspeedAngle(m * KT_PER_MACH) - airspeedAngle(KT_PER_MACH);
+const MACH_LABELS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2];
 const lg = (text: string, x: number, y: number, cap = 18, w?: number) => ({ text, at: [mm(x), mm(y)] as Pt, cap: mm(cap), ...(w ? { width: mm(w) } : {}) });
 
 const dial: Dial = {
@@ -58,12 +67,14 @@ const dial: Dial = {
   ],
   disc: {
     indicator: 'mach', follows: 'airspeed', window: WINDOW,
-    printed: [[0.5, (0.5 - 1) * MACH_DEG], [2.2, (2.2 - 1) * MACH_DEG]],
+    printed: Array.from({ length: 35 }, (_, k) => 0.5 + k * 0.05).map(m => [+m.toFixed(2), machAngle(m)] as [number, number]),
     ticks: [
-      { from: 0.5, to: 2.2, step: 0.1, skip: 0.5, r: [mm(54), mm(63)], width: mm(1.8) },
-      { from: 0.5, to: 2.0, step: 0.5, r: [mm(51), mm(65)], width: mm(2.2) },
+      { from: 0.55, to: 0.95, step: 0.1, r: [mm(57), mm(63)], width: mm(1.6) },
+      { from: 0.5, to: 1, step: 0.1, r: [mm(53), mm(63)], width: mm(2) },
+      { from: 1.1, to: 2.1, step: 0.2, r: [mm(57), mm(63)], width: mm(1.6) },
+      { from: 1.2, to: 2.2, step: 0.2, r: [mm(53), mm(63)], width: mm(2) },
     ],
-    labels: [['.5', 0.5], ['1.0', 1], ['1.5', 1.5], ['2.0', 2]].map(([t, v]) => ({ value: v as number, text: t as string, r: mm(42), cap: mm(10), width: mm((t as string).length * 5), rotate: 90 })),
+    labels: MACH_LABELS.map(v => { const t = v < 1 ? String(v).slice(1) : v.toFixed(1); return { value: v, text: t, r: mm(43), cap: mm(10), width: mm(t.length * 5) }; }),
   },
   needle: mm(100),
   pointers: [
@@ -86,8 +97,8 @@ export const airspeedMach: PanelSpec = {
     scale: 'The corner screw heads (about 13 px) are the shared `screw-small` (4.2 mm), giving 3.1 px/mm: a dial about 73 mm across.',
     shown: { airspeed: '350', mach: '0.79', vne: '800', index: '850' },
     unresolved: [
-      'The Mach window sits across the pointer in the image, from 32° before it to 28° after it; it is drawn turning with the pointer, with the Mach disc behind it read under the pointer. The guide image is too small to show how the window and disc move.',
-      'Only the .5 and 1.0 Mach legends show, about 19° apart; the Mach disc is drawn linear at 38° per Mach from 0.5 to 2.2, with ticks every 0.1. The image\'s Mach ticks do not register with that spacing.',
+      'The Mach window sits across the pointer in the image, from 32° before it to 28° after it; it is drawn turning with the pointer, with the Mach disc behind it read under the pointer. The disc is drawn turned by the Mach reading alone; the guide does not say what turns it.',
+      'Only the .5 and 1.0 Mach legends show, too small to measure. The disc is spaced from the airspeed scale at the image\'s reading (350 kt at Mach 0.79), so it opens out at low Mach; legends every 0.1 to 1.0 and every 0.2 above, set along the disc.',
       'The reference index stands at the top of the dial in the image, past 850 kt; it is drawn at 850, the end of the scale.',
       'The VNE pointer is the small red pointer under the 8; it is drawn as a plain black wedge at 800 kt.',
       'Cold and dark the pointer rests below the first mark; it is drawn at 80 kt, with the Mach disc at 0.5.',
