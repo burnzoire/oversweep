@@ -45,6 +45,7 @@ import { cabinPressure } from './cabin-pressure.ts';
 import { clock } from './clock.ts';
 import { adi } from './adi.ts';
 import { compass } from './compass.ts';
+import { pfld } from './pfld.ts';
 import { hudControl } from './hud-control.ts';
 import { leftMfd, rightMfd } from './mfd.ts';
 import { hmcs } from './hmcs.ts';
@@ -123,7 +124,7 @@ export const f16cCockpit: AircraftCockpit = {
       id: 'right-aux-console', title: 'Right auxiliary console', panels: [
         { id: 'compass', title: 'Magnetic compass', page: 58, spec: compass },
         { id: 'fuel-qty', title: 'Fuel quantity indicator', page: 58, spec: fuelQty },
-        { id: 'pfld', title: 'Pilot fault list display', page: 59 },
+        { id: 'pfld', title: 'Pilot fault list display', page: 59, spec: pfld },
         { id: 'caution', title: 'Caution light panel', page: 59, spec: caution },
         { id: 'hyd-pressure', title: 'Hydraulic pressure indicators', page: 61, spec: hydPressure },
         { id: 'epu-fuel', title: 'EPU fuel quantity indicator', page: 61, spec: epuFuel },
