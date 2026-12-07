@@ -38,10 +38,10 @@ const stadium = (x0: number, x1: number, y: number, h: number) =>
 /** Knob shafts: MODE (behind the canopy hoses), FILL selector and POWER on the centres of their printed arcs, VOLUME. */
 const MODE: [number, number] = [105, 62], FILL_SEL: [number, number] = [330, 63], POWER: [number, number] = [330, 168], VOLUME: [number, number] = [100, 165];
 const FILL_PLUG: [number, number] = [215, 122];
-/** FILL selector detents: Z 1-5 and Z ALL on their legends, 1 to 6 evenly between the 1 legend and its mirror. */
-const FILL_STEP = 172 / 5;
+/** FILL selector detents: Z 1-5 and Z ALL on their legends, 1 to 6 at the 25° step between the printed 1 and 2. */
+const FILL_STEP = 25;
 const FILL = [
-  ['z15', 'Z 1-5', -114], ...[1, 2, 3, 4, 5, 6].map(k => [String(k), String(k), -86 + (k - 1) * FILL_STEP] as const), ['zall', 'Z ALL', 114],
+  ['z15', 'Z 1-5', -114], ...[1, 2, 3, 4, 5, 6].map(k => [String(k), String(k), -87 + (k - 1) * FILL_STEP] as const), ['zall', 'Z ALL', 114],
 ] as const;
 /** MODE detents 45° apart, ending at the RV legend. */
 const MODES = [['p', 'P', -35], ['c', 'C', 10], ['ld', 'LD', 55], ['rv', 'RV', 100]] as const;
@@ -66,7 +66,7 @@ export const ky58: PanelSpec = {
     shown: { fill: '4', power: 'td', volume: 'v4' },
     unresolved: [
       'The canopy hoses hide the MODE knob, its title and every legend round it but RV; the guide does not describe it. It is drawn as the panel\'s MODE knob with P, C, LD and RV 45° apart, ending at the RV legend; the image does not show its position, and P is drawn. The guide\'s PLAIN/CIPHER switch is a separate toggle beside NUCLEAR CONSENT (`misc-switches`).',
-      'The FILL selector knob and the hoses hide its 3 to 6 legends. Z 1-5 and Z ALL are drawn where printed, at −114° and +114°; 1 to 6 are set evenly between the 1 legend (−86°) and its mirror, each legend on its detent line. The guide does not show which position the knob is in or describe the positions. The printed PULL arrows run to Z 1-5 and Z ALL; no pull is simulated.',
+      'The FILL selector knob and the hoses hide its 3 to 6 legends. Z 1-5 and Z ALL are drawn where printed, at −114° and +114°; the 1 and 2 legends are measured at −87° and −62°, and 3 to 6 continue at that 25° step, each legend on its detent line. The guide does not show which position the knob is in or describe the positions. The printed PULL arrows run to Z 1-5 and Z ALL; no pull is simulated.',
       'POWER: the OFF, ON and TD legends are 25° apart about the knob centre; the knob hides the rest of the printed arc.',
       'VOLUME: the knob hides OLU of the legend; the letters are set round the knob where the visible V and ME put them. It turns continuously and is modelled with seven detents 45° apart, like the AUDIO panel\'s volume knobs.',
       'The placard panel below the KY-58 carries seven blank card slots, the BAT INSTL and AUDIO IN legends and a printed starburst; the guide does not describe it. It is drawn as fixed artwork.',
