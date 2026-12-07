@@ -212,7 +212,8 @@ export function placementIndicators(p: Placement): string[] {
   switch (p.component) {
     case 'lamp-module': return p.lamps.map(l => l.indicator);
     case 'lamp-round': case 'lamp-shape': return [p.indicator];
-    case 'push-square': case 'gear-handle': return p.indicator ? [p.indicator] : [];
+    case 'push-square': return [...new Set([...(p.indicator ? [p.indicator] : []), ...p.legend.flatMap(l => l.indicator ? [l.indicator] : [])])];
+    case 'gear-handle': return p.indicator ? [p.indicator] : [];
     case 'gauge': return dialIndicators(p);
     case 'counter': return [p.counter.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
@@ -779,7 +780,12 @@ function placement(spec: PanelSpec, p: Placement, state: Record<string, string>)
     case 'push-square': {
       const c = controlOf(spec, p.control), [w, h] = p.size, li = 2.2;
       // The legend is fixed on top of the moving cap; on a lit button it is the lamp's lens.
-      const legend = p.legend.map(l => text(l.x ?? 0, l.y, l.text, l.cap, l.width)).join('');
+      const legend = p.legend.map(l => {
+        const t = text(l.x ?? 0, l.y, l.text, l.cap, l.width);
+        if (!l.indicator) return t;
+        const bh = l.cap * 1.7;
+        return `<g data-indicator="${l.indicator}"><rect class="lens" x="${n(-w / 2 + li)}" y="${n(l.y - bh / 2)}" width="${n(w - 2 * li)}" height="${n(bh)}" rx="0.4" stroke="none"/>${t}</g>`;
+      }).join('');
       const face = p.indicator
         ? `<g data-indicator="${p.indicator}"><rect class="lens" x="${n(-w / 2 + li)}" y="${n(-h / 2 + li)}" width="${n(w - 2 * li)}" height="${n(h - 2 * li)}" rx="0.5" stroke="none"/>${legend}</g>`
         : legend;
