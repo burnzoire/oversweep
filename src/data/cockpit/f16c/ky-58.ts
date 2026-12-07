@@ -1,0 +1,147 @@
+import type { ControlPosition, PanelSpec } from '../types';
+import { tracer } from '../trace.ts';
+
+/**
+ * F-16C KY-58 secure voice panel (right console), with the placard panel
+ * below it, DCS.
+ *
+ * Reference: the guide's p. 77 "KY-58 Secure Voice Panel" cockpit image
+ * (440 x 319 JPEG, extracted with PyMuPDF, image 03). The camera is nearly
+ * square-on (legend rows, slot rows and both panels' edges are level) and the
+ * upper panel shows only one row of DZUS, so it is traced unrectified.
+ * Measurements below are in reference pixels and stored in mm.
+ */
+const PX = 2.81;
+const { pt, mm, path } = tracer(PX);
+const src = 'DCS F-16C guide p. 77';
+const L = (at: [number, number], text: string, cap: number, width?: number, rotate?: number) =>
+  ({ kind: 'text' as const, at: pt(...at), text, cap: mm(cap), ...(width ? { width: mm(width) } : {}), ...(rotate ? { rotate } : {}) });
+const polar = (c: [number, number], r: number, a: number): [number, number] =>
+  [+(c[0] + r * Math.sin(a * Math.PI / 180)).toFixed(1), +(c[1] - r * Math.cos(a * Math.PI / 180)).toFixed(1)];
+/** Clockwise arc about c from angle a0 to a1 (reference px in, mm out); path() would scale the arc flags. */
+const arc = (c: [number, number], r: number, a0: number, a1: number) => {
+  const [x0, y0] = polar(c, r, a0), [x1, y1] = polar(c, r, a1);
+  return `M${mm(x0)} ${mm(y0)}A${mm(r)} ${mm(r)} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${mm(x1)} ${mm(y1)}`;
+};
+const circle = (c: [number, number], r: number) => arc(c, r, 0, 180) + `A${mm(r)} ${mm(r)} 0 0 1 ${mm(c[0])} ${mm(c[1] - r)}`;
+/** Arrowhead at angle a on radius r about c, pointing along the arc (dir 1 clockwise, -1 anticlockwise). */
+const arrowHead = (c: [number, number], r: number, a: number, dir: 1 | -1) => {
+  const tip = polar(c, r, a + dir * 9), back = polar(c, r, a);
+  const [bx, by] = back, [nx, ny] = [(back[0] - c[0]) / r, (back[1] - c[1]) / r];
+  return path(`M${tip[0]} ${tip[1]}L${(bx + 4 * nx).toFixed(1)} ${(by + 4 * ny).toFixed(1)}L${(bx - 4 * nx).toFixed(1)} ${(by - 4 * ny).toFixed(1)}Z`);
+};
+const stadium = (x0: number, x1: number, y: number, h: number) =>
+  `M${x0 + h / 2} ${y - h / 2}H${x1 - h / 2}Q${x1} ${y - h / 2} ${x1} ${y}Q${x1} ${y + h / 2} ${x1 - h / 2} ${y + h / 2}H${x0 + h / 2}Q${x0} ${y + h / 2} ${x0} ${y}Q${x0} ${y - h / 2} ${x0 + h / 2} ${y - h / 2}Z`;
+
+/** Knob shafts: MODE (behind the canopy hoses), FILL selector and POWER on the centres of their printed arcs, VOLUME. */
+const MODE: [number, number] = [105, 62], FILL_SEL: [number, number] = [330, 63], POWER: [number, number] = [330, 168], VOLUME: [number, number] = [100, 165];
+const FILL_PLUG: [number, number] = [215, 122];
+/** FILL selector detents: Z 1-5 and Z ALL on their legends, 1 to 6 every 28° from the 1 legend. */
+const FILL = [
+  ['z15', 'Z 1-5', -114], ['1', '1', -86], ['2', '2', -58], ['3', '3', -30], ['4', '4', -2], ['5', '5', 26], ['6', '6', 54], ['zall', 'Z ALL', 114],
+] as const;
+const VOLUME_STEPS: ControlPosition[] = Array.from({ length: 7 }, (_, i) => ({
+  id: i === 0 ? 'min' : i === 6 ? 'max' : `v${i}`, label: i === 0 ? 'Minimum' : i === 6 ? 'Maximum' : `Volume ${i}`, angle: -135 + 45 * i, hold: 'stable' as const,
+}));
+const SLOTS = [[62, 146, 233], [170, 253, 233], [281, 363, 233], [60, 145, 278], [170, 252, 278], [281, 363, 278], [184, 267, 256]] as const;
+const CIPHER_NOTE = 'The guide marks the KY-58 as not implemented in DCS.';
+
+export const ky58: PanelSpec = {
+  id: 'ky-58',
+  title: 'KY-58 secure voice panel',
+  canvas: [mm(440), mm(319)],
+  source: {
+    variant: 'DCS F-16C Viper (Block 50)',
+    manual: 'Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 Aug 2026)',
+    page: 77,
+    image: 'p. 77 "KY-58 Secure Voice Panel" cockpit image, 440 x 319 px',
+    rectify: 'not rectified: the camera is nearly square-on and the KY-58 panel shows a single row of DZUS',
+    pxPerMm: PX,
+    scale: 'The KY-58 panel\'s DZUS columns are 390 px apart; taken as the standard console panel\'s 139 mm between fastener columns, that gives 2.81 px/mm.',
+    shown: { mode: 'rv', fill: '4', power: 'td', volume: 'v4' },
+    unresolved: [
+      'The canopy hoses hide most of the MODE knob and every legend round it but RV. The guide\'s PLAIN/CIPHER switch is taken to be this knob; its P (plain), C (cipher) and LD (load) positions are the standard KY-58 remote control unit\'s and are not drawn. The detent angles are set 30° apart ending at RV, where its legend sits.',
+      'The FILL selector knob hides its 2 to 6 legends. Z 1-5 and Z ALL are drawn where printed, at −114° and +114°; 1 to 6 are set 28° apart from the 1 legend, the spacing the 1 and 2 legends show. Only Z 1-5, 1, 2 and Z ALL are drawn as legends. The guide does not show which position the knob is in; the PULL arrows mark the zeroize positions, which the real knob reaches only when pulled (not simulated).',
+      'POWER: the OFF, ON and TD legends are 25° apart about the knob centre; the knob hides the rest of the printed arc.',
+      'VOLUME: the knob hides OLU of the legend; the letters are set round the knob where the visible V and ME put them. It turns continuously and is modelled with seven detents 45° apart, like the AUDIO panel\'s volume knobs.',
+      'The placard panel below the KY-58 carries seven blank card slots, the BAT INSTL and AUDIO IN legends and a printed starburst; the guide does not describe it. It is drawn as fixed artwork.',
+      'No DZUS cut-outs show on either panel at this resolution, so the plates are drawn without them.',
+    ],
+  },
+  plate: [
+    { d: path('M8 35H432Q436 35 436 39V201Q436 205 432 205H8Q4 205 4 201V39Q4 35 8 35Z') },
+    { d: path('M8 210H432Q436 210 436 214V318H4V214Q4 210 8 210Z') },
+    { d: path('M34 216H396Q402 216 402 222V316H52L28 292V222Q28 216 34 216Z'), raised: true },
+  ],
+  engraving: [
+    L([24, 90], 'KY', 13, 22), L([24, 113], '58', 13, 20),
+    L([155, 71], 'RV', 9, 15),
+    L([216, 74], 'FILL', 10, 27),
+    L([216, 181], '+', 8, 7),
+    // FILL connector: mounting ring round the plug, the plug and its six pins.
+    { kind: 'path', pen: 'medium', d: circle(FILL_PLUG, 41) + circle(FILL_PLUG, 34) + circle([215, 111], 27) },
+    { kind: 'path', d: ([[216, 96], [200, 105], [230, 105], [215, 108], [206, 120], [225, 119]] as [number, number][]).map(p => circle(p, 3)).join('') },
+    ...[...'VOLUME'].map((t, i) => { const a = -58 + i * 24; return L(polar(VOLUME, 30, a), t, 9, t === 'M' ? 9 : 7, a); }),
+    L([292, 42], '2', 9, 6), L([284, 62], '1', 9, 5), L([287, 78], 'Z', 9, 7), L([287, 89], '1-5', 9, 17),
+    L([370, 78], 'Z', 9, 7), L([370, 89], 'ALL', 9, 19), L([330, 104], 'PULL', 10, 30),
+    { kind: 'path', d: arc(FILL_SEL, 36, -62, -8) + arc(FILL_SEL, 41, 128, 158) + arc(FILL_SEL, 41, 202, 232) },
+    { kind: 'path', pen: 'fine', d: arrowHead(FILL_SEL, 41, 232, 1) + arrowHead(FILL_SEL, 41, 128, -1) },
+    L([292, 133], 'TD', 10, 16), L([277, 153], 'ON', 10, 17), L([278, 177], 'OFF', 10, 23),
+    { kind: 'path', d: arc(POWER, 34, -62, 8) },
+    // Placard panel.
+    { kind: 'path', pen: 'medium', d: path(SLOTS.map(([x0, x1, y]) => stadium(x0, x1, y, 15)).join('')) },
+    ...([['1', 53, 233], ['2', 157, 233], ['3', 267, 233], ['4', 51, 278], ['5', 156, 279], ['6', 267, 280]] as const).map(([t, x, y]) => L([x, y], t, 9, 6)),
+    L([163, 248], 'BAT', 10, 22), L([165, 262], 'INSTL', 10, 30),
+    L([357, 250], 'AUDIO', 10, 32), L([346, 263], 'IN', 10, 10),
+    { kind: 'path', pen: 'fine', d: path(Array.from({ length: 12 }, (_, i) => { const [a, b] = [polar([322, 255], 6, i * 30), polar([322, 255], 12, i * 30)]; return `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`; }).join('')) },
+  ],
+  placements: [
+    { component: 'dzus', at: pt(18, 149) },
+    { component: 'dzus', at: pt(410, 149) },
+    { component: 'dzus', at: pt(13, 272) },
+    { component: 'dzus', at: pt(418, 272) },
+    ...([[37, 62], [24, 179], [404, 62], [405, 183], [32, 306], [395, 306]] as const).map(([x, y]) => ({ component: 'screw' as const, at: pt(x, y) })),
+    { component: 'knob-bar', control: 'mode', at: pt(...MODE) },
+    { component: 'knob-bar', control: 'fill', at: pt(...FILL_SEL) },
+    { component: 'knob-bar', control: 'power', at: pt(...POWER) },
+    { component: 'knob-knurled-small', control: 'volume', at: pt(...VOLUME) },
+  ],
+  controls: [
+    {
+      id: 'mode', name: 'MODE (plain/cipher) knob', type: 'rotary',
+      positions: [
+        { id: 'p', label: 'P (plain)', angle: -10, hold: 'stable' },
+        { id: 'c', label: 'C (cipher)', angle: 20, hold: 'stable' },
+        { id: 'ld', label: 'LD (load)', angle: 50, hold: 'stable' },
+        { id: 'rv', label: 'RV', angle: 80, hold: 'stable' },
+      ],
+      initial: 'p',
+      description: `Chooses plain (unencrypted) or cipher (encrypted) voice over the UHF or VHF radio. ${CIPHER_NOTE}`,
+      source: src,
+    },
+    {
+      id: 'fill', name: 'FILL selector knob', type: 'rotary',
+      positions: FILL.map(([id, label, angle]) => ({ id, label, angle, hold: 'stable' as const })),
+      initial: '1',
+      description: `Selects the encryption key variable (1 to 6) loaded through the FILL connector; Z 1-5 and Z ALL erase the stored keys. ${CIPHER_NOTE}`,
+      source: src,
+    },
+    {
+      id: 'power', name: 'KY-58 power knob', type: 'rotary',
+      positions: [
+        { id: 'off', label: 'OFF', angle: -100, hold: 'stable' },
+        { id: 'on', label: 'ON', angle: -75, hold: 'stable' },
+        { id: 'td', label: 'TD', angle: -50, hold: 'stable' },
+      ],
+      initial: 'off',
+      description: `Switches the KY-58 secure voice unit on and off; the guide does not describe TD. ${CIPHER_NOTE}`,
+      source: src,
+    },
+    {
+      id: 'volume', name: 'KY-58 VOLUME knob', type: 'rotary', positions: VOLUME_STEPS, initial: 'min',
+      description: `Secure voice volume. ${CIPHER_NOTE}`,
+      source: src,
+    },
+  ],
+  indicators: [],
+};
