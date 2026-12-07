@@ -63,6 +63,7 @@ export const vvi: PanelSpec = {
           { from: 70, to: 84, x: [mm(-26.5), mm(21)] },
           { from: -84, to: -70, x: [mm(13), mm(21)] },
         ],
+        blanks: [{ from: -70, to: 70, x: [mm(-26.5), mm(-2)] }],
         dark: true,
         invert: true,
         marksPaint: 'yellow',

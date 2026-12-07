@@ -81,7 +81,7 @@ const dial: Dial = {
   needle: mm(100), needleGap: [mm(39), mm(62)],
   pointers: [
     { indicator: 'vne', art: 'hand', length: mm(80), base: mm(5), tip: mm(1), tail: -mm(70), scale: SCALE, paint: 'red' },
-    { indicator: 'index', art: 'hand', length: mm(111), base: mm(5), tip: mm(5), tail: -mm(102), scale: SCALE },
+    { indicator: 'index', art: 'hand', length: mm(111), base: mm(3.2), tip: mm(3.2), tail: -mm(96.5), scale: SCALE },
   ],
 };
 

@@ -59,8 +59,8 @@ const ball: AttitudeBall = {
     paint: 'yellow',
   },
   flags: [
-    { indicator: 'off-flag', legend: 'OFF', paint: 'red', at: at(72, 197), size: [mm(40), mm(17)], rotate: 120, cap: mm(13) },
-    { indicator: 'aux-flag', legend: 'AUX', paint: 'yellow', at: at(257, 198), size: [mm(40), mm(17)], rotate: 60, cap: mm(13) },
+    { indicator: 'off-flag', legend: 'OFF', paint: 'red', at: at(72, 197), size: [mm(40), mm(17)], rotate: 120, cap: mm(10), pitch: mm(12.5) },
+    { indicator: 'aux-flag', legend: 'AUX', paint: 'yellow', at: at(257, 198), size: [mm(40), mm(17)], rotate: 60, cap: mm(10), pitch: mm(12.5) },
   ],
   slides: [
     { indicator: 'glideslope', axis: 'y', per: mm(-26.5), at: at(56, 160), d: `M${mm(-6)} 0L${mm(6)} ${mm(-7)}V${mm(7)}Z`, box: [mm(-118), mm(-72), mm(26), mm(140)] },
@@ -68,6 +68,12 @@ const ball: AttitudeBall = {
     { indicator: 'turn', axis: 'x', per: mm(28), at: at(164.5, 307.5), d: `M${mm(-7.5)} ${mm(-4)}h${mm(15)}v${mm(8)}h${mm(-15)}Z`, box: [mm(-45), mm(140), mm(90), mm(12)] },
   ],
 };
+
+/** Glass bevel outline: an arc about (162, 238), r 206, over the top; straight sides; 45° sides down to a flat at y 300. */
+const BEVEL = 'M' + Array.from({ length: 25 }, (_, k) => {
+  const a = (-43.4 + k * 86.8 / 24) * Math.PI / 180;
+  return `${(162 + 206 * Math.sin(a)).toFixed(1)} ${(238 - 206 * Math.cos(a)).toFixed(1)}`;
+}).join('L') + 'V229.5L232 300H92L20.5 229.5Z';
 
 export const adi: PanelSpec = {
   id: 'adi',
@@ -91,14 +97,14 @@ export const adi: PanelSpec = {
       'The glideslope scale shows four dots and a centre bar; the guide says each dot is 2.5°. The pointer stands at the top dot in the image, drawn as 2 dots up.',
       'Of the marks below the slip ball, the single lower mark is taken as the rate-of-turn pointer and the three above it as fixed marks, one standard rate either side; the guide does not say which moves.',
       'The pitch trim knob carries a white arrow on its face, pointing up and left towards the index dot; it is drawn black on the plain knob, with five detents. The guide does not give its range.',
-      'The octagonal recess round the sphere is traced from the image; the lower part round the slip ball is simplified.',
+      'The glass bevel round the sphere is traced from the image: an arc over the top, straight sides, and 45° sides closing to a flat below the slip marks.',
     ],
   },
   plate: [
     { d: path('M4 4H326V326H4Z') },
   ],
   engraving: [
-    { kind: 'path', pen: 'medium', d: path('M112 28H212L297 85V235L232 300H92L27 235V85Z') },
+    { kind: 'path', pen: 'medium', d: path(BEVEL) },
     { kind: 'path', solid: true, d: [[42, 105], [42, 131], [42, 186], [42, 213]].map(([x, y]) => circle(x, y, 3.5)).join('') + circle(247, 253, 5) },
     { kind: 'path', pen: 'heavy', d: path('M33 160H46') },
     { kind: 'path', pen: 'medium', d: path('M133 272H191Q199 272 199 282Q199 292 191 292H133Q125 292 125 282Q125 272 133 272Z') },

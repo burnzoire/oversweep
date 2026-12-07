@@ -282,6 +282,7 @@ function tapeWindow(t: TapeWindow, id: string, value: number, clip: string) {
   }
   print += t.labels.map(l => H ? text(pos(l.value), l.x, l.text, l.cap, l.width) : text(l.x, pos(l.value), l.text, l.cap, l.width)).join('');
   tape += print;
+  for (const b of t.blanks ?? []) tape += rect(b.from, b.to, b.x, `fill="${PAPER}"`);
   (t.inverse ?? []).forEach((b, i) => {
     const band = rect(b.from, b.to, b.x, `fill="${INK}"`);
     tape += `${band}<clipPath id="${clip}-inv${i}">${band}</clipPath><g clip-path="url(#${clip}-inv${i})">${print.replaceAll(INK, PAPER)}</g>`;
@@ -640,7 +641,10 @@ function attitude(spec: PanelSpec, a: AttitudeBall, value: (id: string) => numbe
   }
   let face = '';
   for (const f of a.flags ?? []) {
-    const [w, h] = f.size, tab = painted(f.paint, `<rect x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" fill="${PAPER}" ${sw('medium')}/>`) + text(0, 0, f.legend, f.cap);
+    const legend = f.pitch
+      ? [...f.legend].map((c, i) => `<g transform="translate(${n((i - (f.legend.length - 1) / 2) * f.pitch!)} 0) rotate(-90)">${text(0, 0, c, f.cap)}</g>`).join('')
+      : text(0, 0, f.legend, f.cap);
+    const [w, h] = f.size, tab = painted(f.paint, `<rect x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" fill="${PAPER}" ${sw('medium')}/>`) + legend;
     face += `<g data-indicator="${f.indicator}" transform="translate(${n(f.at[0])} ${n(f.at[1])}) rotate(${n(f.rotate)})"><rect class="lens" x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" stroke="none"/>` +
       pg(f.indicator, 'shown', tab) + pg(f.indicator, 'hidden', '') + '</g>';
   }
