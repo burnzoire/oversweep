@@ -89,7 +89,7 @@ export const adi: PanelSpec = {
     scale: 'The corner screw heads (about 20 px) are the shared `screw-medium` (5.6 mm), giving 3.6 px/mm: corner screws 82.5 mm apart.',
     shown: { pitch: '3.4', roll: '0', 'off-flag': 'shown', 'aux-flag': 'shown', glideslope: '2', slip: '0', turn: '0', 'pitch-trim': 'zero' },
     unresolved: [
-      'The sphere is drawn black on white with a faint ground half; in the sim the sky is light blue and the ground dark brown, and the aircraft symbol is yellow.',
+      'The sphere is drawn black on white with a faint ground half; in the sim the sky is light blue and the ground dark brown. The aircraft symbol is painted yellow as in the sim.',
       'Only ±30° of the sphere shows in the image; the bars every 5° beyond it, labelled every 10°, are extrapolated on the same linear scale. The sphere\'s bars curve with the sphere; they are drawn straight.',
       'The sphere carries a vertical line through its centre in the image; the shared sphere does not draw it.',
       'The bank scale\'s 60° marks are hidden under the flags in the image; they are drawn at 60° like the 30° ones.',

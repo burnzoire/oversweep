@@ -237,12 +237,6 @@ export type Placement =
   | { component: 'screw' | 'screw-medium' | 'screw-small' | 'screw-hex' | 'screw-tiny'; at: Pt };
 
 /**
- * A round pointer dial, drawn square-on. Radii in mm from the dial centre,
- * angles in degrees clockwise from 12 o'clock. The scale is a table of
- * (value, angle) knots measured off the printed ticks, linear between knots,
- * so a scale whose spacing varies is described by more knots.
- */
-/**
  * A scale tape moving up and down behind a window under a fixed index (F-16C
  * AoA indicator, VVI), in mm about the window centre. The tape's value `v`
  * is drawn `v * per` above the index line; the reading moves the tape down
@@ -279,6 +273,12 @@ export interface TapeWindow {
   legends?: { text: string; at: Pt; cap: number; width?: number }[];
 }
 
+/**
+ * A round pointer dial, drawn square-on. Radii in mm from the dial centre,
+ * angles in degrees clockwise from 12 o'clock. The scale is a table of
+ * (value, angle) knots measured off the printed ticks, linear between knots,
+ * so a scale whose spacing varies is described by more knots.
+ */
 export interface Dial {
   /** Outer edge of the bezel ring, and the edge of the dial face inside it. */
   bezel: number;
@@ -319,7 +319,7 @@ export interface Dial {
      * behind the centre; it reads on its own `scale` knots, a full turn
      * every `turn`.
      */
-    | { indicator: string; art: 'hand'; length: number; base: number; tip: number; tail?: number; point?: number; paint?: Paint; scale: [value: number, angle: number][]; turn?: number })[];
+    | { indicator: string; art: 'hand'; length: number; base: number; tip: number; tail?: number; point?: number; paint?: Paint; /** Click zone's distance from the centre, where hands at rest lie over each other (F-16C clock). */ hit?: number; scale: [value: number, angle: number][]; turn?: number })[];
   /**
    * A printed disc seen through a window that turns with the `follows`
    * needle (F-16C Mach window): the reading turns the disc so its value sits
@@ -373,8 +373,7 @@ export interface AttitudeBall {
   flag?: { shown: Rect; hidden: Rect; cap: number };
   /** Bank pointer on the sphere and fixed index at 12 o'clock too (F-16C ADI), as `pointer` and `index` mirrored. */
   upper?: { pointer: [apex: number, base: number, half: number]; index: [apex: number, base: number, half: number] };
-  /** Warning flags on the face (F-16C ADI OFF and AUX): a painted tab of `size` centred on `at`, turned by `rotate`, shown or hidden. */
-  /** `pitch` stacks the legend's letters along the flag, each turned 90° to it (F-16C ADI OFF and AUX). */
+  /** Warning flags on the face (F-16C ADI OFF and AUX): a painted tab of `size` centred on `at`, turned by `rotate`, shown or hidden; `pitch` stacks the legend's letters along it, each turned 90°. */
   flags?: { indicator: string; legend: string; paint: Paint; at: Pt; size: [w: number, h: number]; rotate: number; cap: number; pitch?: number }[];
   /** Marks that slide along one axis (F-16C ADI glideslope pointer, slip ball, turn pointer): `d` drawn at `at` for 0, moved by the reading times `per`; `box` is its hit zone. */
   slides?: { indicator: string; axis: 'x' | 'y'; per: number; at: Pt; d: string; box: Rect }[];

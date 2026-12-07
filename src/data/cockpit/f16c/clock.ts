@@ -34,9 +34,9 @@ const dial: Dial = {
     ...Array.from({ length: 12 }, (_, i) => (i + 1) * 5).map(m => lg(String(m), at(73.5, m * 6), 7, m > 5 ? 10 : 5)),
   ],
   pointers: [
-    { indicator: 'day', art: 'hand', length: mm(58), base: mm(3), tip: mm(1.6), scale: [[0, 0], [8, 360]], turn: 8 },
-    { indicator: 'hour', art: 'hand', length: mm(44), base: mm(2.5), tip: mm(7.5), point: mm(9), scale: [[0, 0], [12, 360]], turn: 12 },
-    { indicator: 'minute', art: 'hand', length: mm(62.5), base: mm(6), tip: mm(1), scale: [[0, 0], [60, 360]], turn: 60 },
+    { indicator: 'day', art: 'hand', length: mm(58), base: mm(3), tip: mm(1.6), scale: [[0, 0], [8, 360]], turn: 8, hit: mm(35) },
+    { indicator: 'hour', art: 'hand', length: mm(44), base: mm(2.5), tip: mm(7.5), point: mm(9), scale: [[0, 0], [12, 360]], turn: 12, hit: mm(16) },
+    { indicator: 'minute', art: 'hand', length: mm(62.5), base: mm(6), tip: mm(1), scale: [[0, 0], [60, 360]], turn: 60, hit: mm(54) },
   ],
 };
 

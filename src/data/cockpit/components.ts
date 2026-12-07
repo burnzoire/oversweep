@@ -803,8 +803,7 @@ export function stepNeedleArt(length: number) {
   return `<path d="M${n(-b)} 0V${n(-shank)}L${n(-t)} ${n(-neck)}V${n(-length)}H${n(t)}V${n(-neck)}L${n(b)} ${n(-shank)}V0Z" fill="${INK}" ${sw('fine')}/>`;
 }
 
-/** Tapered clock hand pointing at 12 o'clock from the centre, in mm: `base` wide at the centre, `tip` wide at `length`, running back `tail` behind the centre. */
-/** `point`: the last `point` of the length closes to a pointed head (F-16C clock hour hand). */
+/** Tapered clock hand pointing at 12 o'clock from the centre, in mm: `base` wide at the centre, `tip` wide at `length`, running back `tail` behind the centre (negative: starting that far out); the last `point` closes to a pointed head. */
 export function handArt(length: number, base: number, tip: number, tail = 0, point = 0, paint?: Paint) {
   const b = base / 2, t = tip / 2, head = point ? `L${n(-t)} ${n(point - length)}L0 ${n(-length)}L${n(t)} ${n(point - length)}` : `L${n(-t)} ${n(-length)}H${n(t)}`;
   return `<path d="M${n(-b)} ${n(tail)}${head}L${n(b)} ${n(tail)}Z" fill="${paint ? PAINTS[paint] : INK}" ${sw('fine')}/>`;

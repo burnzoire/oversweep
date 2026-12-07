@@ -34,7 +34,7 @@ export const aoaIndicator: PanelSpec = {
     shown: { aoa: '13.6' },
     unresolved: [
       'Only 9° to 19° of the tape shows in the image; its labels are taken to run every 5° over the whole −5° to 32° scale, and the major ticks to match the 10 and 15 ones.',
-      'The coloured region markers are drawn on the tape at the guide\'s values (8.5–11°, 11.1–13.9°, 14–16.5°), touching each other as in the image, which crosses them with a white line at 10° and 15°, drawn black like the other white printing.',
+      'The coloured region markers are drawn on the tape from the guide\'s values (8.5–11°, 11.1–13.9°, 14–16.5°), widened to touch each other at 11° and 14° as in the image, which crosses them with a white line at 10° and 15°, drawn black like the other white printing.',
       'The tape is drawn white with black ticks; in the sim it is black with white ticks. Cold and dark is drawn at 0°.',
     ],
   },

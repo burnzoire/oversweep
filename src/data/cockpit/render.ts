@@ -291,7 +291,8 @@ function tapeWindow(t: TapeWindow, id: string, value: number, clip: string) {
   const body = (t.dark ? `<rect ${box} fill="${INK}" stroke="none"/>` : '') + `<clipPath id="${clip}"><rect ${box}/></clipPath><g clip-path="url(#${clip})"><g data-shift="${id}" transform="translate(${shift})">${tape}</g></g>` +
     (t.marks && !t.marksPaint ? `<path d="${t.marks}" fill="${t.dark ? PAPER : INK}" ${t.dark ? '' : 'stroke-linejoin="miter" '}${sw('medium')}/>` : '') + (t.legends ?? []).map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width, 'middle', t.dark ? PAPER : INK)).join('');
   const swapped = '@ink@';
-  return (t.invert ? body.replaceAll(INK, swapped).replaceAll(PAPER, INK).replaceAll(swapped, PAPER) : body) +
+  const inked = t.invert ? `<g stroke="${INK}">${body}</g>` : body;
+  return (t.invert ? inked.replaceAll(INK, swapped).replaceAll(PAPER, INK).replaceAll(swapped, PAPER) : body) +
     (t.marks && t.marksPaint ? `<path d="${t.marks}" fill="${PAINTS[t.marksPaint]}" stroke="${INK}" stroke-linejoin="miter" ${sw('medium')}/>` : '') +
     `<rect ${box} fill="none" ${sw('heavy')}/><g data-indicator="${id}"><rect class="lens" ${box} stroke="none"/></g>`;
 }
@@ -1114,8 +1115,18 @@ export function hitZones(spec: PanelSpec): HitZone[] {
         // Pointers: a round zone over the letters at the pointer's cold-and-dark reading.
         for (const q of p.dial.pointers ?? []) {
           const rest = spec.indicators.find(i => i.id === q.indicator)?.rest ?? p.dial.scale[0][0];
-          const [px, py] = polar(q.art === 'hand' ? q.length * 0.6 : (PADDLE_POINTER.outer + PADDLE_POINTER.inner) / 2, pointerAngle(p.dial, q, rest)), zr = 4.5;
+          const along = q.art !== 'hand' ? (PADDLE_POINTER.outer + PADDLE_POINTER.inner) / 2 : q.hit ?? ((q.tail ?? 0) < 0 ? (q.length - q.tail!) / 2 : q.length * 0.6);
+          const [px, py] = polar(along, pointerAngle(p.dial, q, rest)), zr = 4.5;
           zones.push({ kind: 'indicator', id: q.indicator, box: [x + px - zr, y + py - zr, 2 * zr, 2 * zr], round: true });
+        }
+        const disc = p.dial.disc;
+        if (disc) {
+          const corners = [...disc.window.matchAll(/(?:[ML]|A\s*[\d.]+[ ,][\d.]+[ ,]-?[\d.]+[ ,][01][ ,][01][ ,])\s*(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(m => [+m[1], +m[2]]);
+          const [cx, cy] = [0, 1].map(k => corners.reduce((a, c) => a + c[k], 0) / corners.length);
+          const rest = spec.indicators.find(i => i.id === disc.follows)?.rest ?? p.dial.scale[0][0];
+          const a = dialAngle(p.dial, rest) * Math.PI / 180, zr = 5;
+          const [px, py] = [cx * Math.cos(a) - cy * Math.sin(a), cx * Math.sin(a) + cy * Math.cos(a)];
+          zones.push({ kind: 'indicator', id: disc.indicator, box: [x + px - zr, y + py - zr, 2 * zr, 2 * zr], round: true });
         }
         const c = p.dial.counter;
         if (c && c.indicator !== p.indicator) zones.push({ kind: 'indicator', id: c.indicator, box: [x + c.at[0] - c.window[0] / 2, y + c.at[1] - c.window[1] / 2, c.window[0], c.window[1]] });
