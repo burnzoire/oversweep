@@ -349,8 +349,14 @@ export interface AttitudeBall {
   ticks: { angle: number; r: [inner: number, outer: number]; width: number }[];
   /** Aircraft symbol outline paths (stroked) and its centre dot radius. */
   aircraft: { wings: string; w: string; dot: number };
-  /** OFF flag: shown box, its legend, and the tip seen when hidden. */
-  flag: { shown: Rect; hidden: Rect; cap: number };
+  /** OFF flag that drops into the window (F-16C SAI): shown box, its legend, and the tip seen when hidden. */
+  flag?: { shown: Rect; hidden: Rect; cap: number };
+  /** Bank pointer on the sphere and fixed index at 12 o'clock too (F-16C ADI), as `pointer` and `index` mirrored. */
+  upper?: { pointer: [apex: number, base: number, half: number]; index: [apex: number, base: number, half: number] };
+  /** Warning flags on the face (F-16C ADI OFF and AUX): a painted tab of `size` centred on `at`, turned by `rotate`, shown or hidden. */
+  flags?: { indicator: string; legend: string; paint: Paint; at: Pt; size: [w: number, h: number]; rotate: number; cap: number }[];
+  /** Marks that slide along one axis (F-16C ADI glideslope pointer, slip ball, turn pointer): `d` drawn at `at` for 0, moved by the reading times `per`; `box` is its hit zone. */
+  slides?: { indicator: string; axis: 'x' | 'y'; per: number; at: Pt; d: string; box: Rect }[];
 }
 
 /**

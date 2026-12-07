@@ -43,6 +43,7 @@ import { aoaIndicator } from './aoa-indicator.ts';
 import { vvi } from './vvi.ts';
 import { cabinPressure } from './cabin-pressure.ts';
 import { clock } from './clock.ts';
+import { adi } from './adi.ts';
 import { hudControl } from './hud-control.ts';
 import { leftMfd, rightMfd } from './mfd.ts';
 import { hmcs } from './hmcs.ts';
@@ -99,7 +100,7 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'altimeter', title: 'Altimeter', page: 51, spec: altimeter },
         { id: 'aoa-indicator', title: 'AoA indicator', page: 52, spec: aoaIndicator },
         { id: 'vvi', title: 'Vertical velocity indicator', page: 52, spec: vvi },
-        { id: 'adi', title: 'Attitude director indicator', page: 53 },
+        { id: 'adi', title: 'Attitude director indicator', page: 53, spec: adi },
         { id: 'ehsi', title: 'Electronic HSI (EHSI)', page: 230, spec: ehsi },
         { id: 'fuel-qty-sel', title: 'FUEL QTY SEL panel', page: 54, spec: fuelQtySel },
         { id: 'left-mfd', title: 'Left MFD', page: 122, spec: leftMfd },

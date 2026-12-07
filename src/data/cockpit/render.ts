@@ -192,7 +192,9 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
     if (p.component === 'attitude') {
       out.pitch = { kind: 'shift', per: p.ball.deg, axis: 'y', range: ind('pitch')?.range ?? [-90, 90, 1] };
       out.roll = { kind: 'needle', scale: [[-180, 180], [180, -180]], range: ind('roll')?.range ?? [-180, 180, 1] };
-      page('off-flag');
+      if (p.ball.flag) page('off-flag');
+      for (const f of p.ball.flags ?? []) page(f.indicator);
+      for (const sl of p.ball.slides ?? []) out[sl.indicator] = { kind: 'shift', per: sl.per, axis: sl.axis, range: ind(sl.indicator)?.range ?? [-2, 2, 0.1] };
     }
     if (p.component === 'tape-window') out[p.indicator] = { kind: 'shift', per: p.tape.per, axis: 'y', range: ind(p.indicator)?.range ?? [p.tape.from, p.tape.to, 1] };
     if (p.component !== 'gauge') continue;
@@ -234,7 +236,7 @@ export function placementIndicators(p: Placement): string[] {
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
     case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
-    case 'attitude': return ['pitch', 'roll', 'off-flag'];
+    case 'attitude': return ['pitch', 'roll', ...(p.ball.flag ? ['off-flag'] : []), ...(p.ball.flags ?? []).map(f => f.indicator), ...(p.ball.slides ?? []).map(sl => sl.indicator)];
     default: return [];
   }
 }
@@ -587,8 +589,9 @@ function attitude(spec: PanelSpec, a: AttitudeBall, value: (id: string) => numbe
   const clip = `sai-window-${spec.id}`, D = a.deg, W = a.window, big = W * 6;
   let s = gaugeBezel(a.bezel, a.face);
   s += a.ticks.map(t => { const [x0, y0] = polar(t.r[0], t.angle), [x1, y1] = polar(t.r[1], t.angle); return `<path d="M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}" stroke-width="${n(t.width)}" stroke-linecap="butt"/>`; }).join('');
-  const [ia, ib, ih] = a.index;
-  s += `<path d="M0 ${n(ia)}L${n(ih)} ${n(ib)}H${n(-ih)}Z" fill="${PAPER}" ${sw('medium')}/>`;
+  const tri = ([apex, base, half]: [number, number, number], up = false) => { const k = up ? -1 : 1; return `M0 ${n(k * apex)}L${n(half)} ${n(k * base)}H${n(-half)}Z`; };
+  s += `<path d="${tri(a.index)}" fill="${PAPER}" ${sw('medium')}/>`;
+  if (a.upper) s += `<path d="${tri(a.upper.index, true)}" fill="${PAPER}" ${sw('medium')}/>`;
   // Sphere: ground below the horizon (faint), the horizon, bars and their split labels.
   const lab = a.label;
   let sphere = `<rect x="${n(-big)}" y="0" width="${n(2 * big)}" height="${n(big)}" fill="${INK}" fill-opacity="0.1" stroke="none"/>` +
@@ -601,19 +604,32 @@ function attitude(spec: PanelSpec, a: AttitudeBall, value: (id: string) => numbe
       sphere += text(-(lab.gap + wl / 2), y, l, lab.cap, wl) + text(lab.gap + wr / 2, y, r, lab.cap, wr);
     }
   }
-  const [pa, pb, ph] = a.pointer;
   const pitch = `<g data-indicator="pitch"><g data-shift="pitch" transform="translate(0 ${n(value('pitch') * D)})">${sphere}</g></g>`;
-  const ball = `<g data-indicator="roll"><g data-needle="roll" transform="rotate(${n(-value('roll'))})">${pitch}<path d="M0 ${n(pa)}L${n(ph)} ${n(pb)}H${n(-ph)}Z" fill="${PAPER}" ${sw('medium')}/></g></g>`;
+  const pointers = `<path d="${tri(a.pointer)}" fill="${PAPER}" ${sw('medium')}/>` + (a.upper ? `<path d="${tri(a.upper.pointer, true)}" fill="${PAPER}" ${sw('medium')}/>` : '');
+  const ball = `<g data-indicator="roll"><g data-needle="roll" transform="rotate(${n(-value('roll'))})">${pitch}${pointers}</g></g>`;
   const box = (r: Rect, extra: string) => `<rect x="${n(r[0])}" y="${n(r[1])}" width="${n(r[2])}" height="${n(r[3])}" ${extra}/>`;
-  const pg = (id: string, body: string) => `<g data-page-of="off-flag" data-page="${id}"${pageOf('off-flag') === id ? '' : ' display="none"'}>${body}</g>`;
-  const [fx, fy, fw, fh] = a.flag.shown;
-  const flag = `<g data-indicator="off-flag">` +
-    pg('shown', painted('red', box(a.flag.shown, `fill="${PAPER}" ${sw('medium')}`)) + text(fx + fw / 2, fy + fh / 2, 'OFF', a.flag.cap)) +
-    pg('hidden', box(a.flag.hidden, `fill="${PAPER}" ${sw('fine')}`)) + '</g>';
+  const pg = (ind: string, id: string, body: string) => `<g data-page-of="${ind}" data-page="${id}"${pageOf(ind) === id ? '' : ' display="none"'}>${body}</g>`;
+  let flag = '';
+  if (a.flag) {
+    const [fx, fy, fw, fh] = a.flag.shown;
+    flag = `<g data-indicator="off-flag">` +
+      pg('off-flag', 'shown', painted('red', box(a.flag.shown, `fill="${PAPER}" ${sw('medium')}`)) + text(fx + fw / 2, fy + fh / 2, 'OFF', a.flag.cap)) +
+      pg('off-flag', 'hidden', box(a.flag.hidden, `fill="${PAPER}" ${sw('fine')}`)) + '</g>';
+  }
+  let face = '';
+  for (const f of a.flags ?? []) {
+    const [w, h] = f.size, tab = painted(f.paint, `<rect x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" fill="${PAPER}" ${sw('medium')}/>`) + text(0, 0, f.legend, f.cap);
+    face += `<g data-indicator="${f.indicator}" transform="translate(${n(f.at[0])} ${n(f.at[1])}) rotate(${n(f.rotate)})"><rect class="lens" x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" stroke="none"/>` +
+      pg(f.indicator, 'shown', tab) + pg(f.indicator, 'hidden', '') + '</g>';
+  }
+  for (const sl of a.slides ?? []) {
+    const d = value(sl.indicator) * sl.per;
+    face += `<g data-indicator="${sl.indicator}"><rect class="lens" x="${n(sl.box[0])}" y="${n(sl.box[1])}" width="${n(sl.box[2])}" height="${n(sl.box[3])}" stroke="none"/><g data-shift="${sl.indicator}" transform="translate(${sl.axis === 'x' ? `${n(d)} 0` : `0 ${n(d)}`})"><path transform="translate(${n(sl.at[0])} ${n(sl.at[1])})" d="${sl.d}" fill="${PAPER}" ${sw('medium')}/></g></g>`;
+  }
   s += `<clipPath id="${clip}"><circle r="${n(W)}"/></clipPath><circle r="${n(W)}" fill="${PAPER}" ${sw('medium')}/>` +
     `<g clip-path="url(#${clip})">${ball}${flag}</g>` +
     `<path d="${a.aircraft.wings}" fill="${PAPER}" ${sw('medium')}/><path d="${a.aircraft.w}" fill="none" ${sw('heavy')}/>` +
-    `<circle r="${n(a.aircraft.dot)}" fill="${PAPER}" ${sw('medium')}/>` + `<circle r="${n(W)}" fill="none" ${sw('heavy')}/>`;
+    `<circle r="${n(a.aircraft.dot)}" fill="${PAPER}" ${sw('medium')}/>` + `<circle r="${n(W)}" fill="none" ${sw('heavy')}/>` + face;
   return s;
 }
 
@@ -993,12 +1009,15 @@ export function hitZones(spec: PanelSpec): HitZone[] {
         return [{ kind: 'indicator', id: 'screen', box: [x0, y0, Math.max(...xs) - x0, Math.max(...ys) - y0] }];
       }
       case 'attitude': {
-        const a = p.ball, w = a.window, [fx, fy, fw, fh] = a.flag.shown;
-        return [
+        const a = p.ball, w = a.window;
+        const zones: HitZone[] = [
           { kind: 'indicator', id: 'pitch', box: [x - w * 0.6, y - w * 0.85, w * 1.2, w * 1.4] },
           { kind: 'indicator', id: 'roll', box: [x - a.face * 0.5, y + w * 0.6, a.face, a.face - w * 0.6] },
-          { kind: 'indicator', id: 'off-flag', box: [x + fx, y + fy, fw, fh] },
         ];
+        if (a.flag) { const [fx, fy, fw, fh] = a.flag.shown; zones.push({ kind: 'indicator', id: 'off-flag', box: [x + fx, y + fy, fw, fh] }); }
+        for (const f of a.flags ?? []) { const r = Math.max(...f.size) / 2; zones.push({ kind: 'indicator', id: f.indicator, box: [x + f.at[0] - r, y + f.at[1] - r, 2 * r, 2 * r] }); }
+        for (const sl of a.slides ?? []) zones.push({ kind: 'indicator', id: sl.indicator, box: [x + sl.box[0], y + sl.box[1], sl.box[2], sl.box[3]] });
+        return zones;
       }
       case 'cage-knob': {
         const r = p.r * 1.1;
