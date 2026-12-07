@@ -34,7 +34,7 @@ export const aoaIndicator: PanelSpec = {
     shown: { aoa: '13.6' },
     unresolved: [
       'Only 9° to 19° of the tape shows in the image; its labels are taken to run every 5° over the whole −5° to 32° scale, and the major ticks to match the 10 and 15 ones.',
-      'The coloured region markers are drawn on the tape at the guide\'s values (8.5–11°, 11.1–13.9°, 14–16.5°); they register with the image to within a pixel or two.',
+      'The coloured region markers are drawn on the tape at the guide\'s values (8.5–11°, 11.1–13.9°, 14–16.5°), touching each other as in the image, which crosses them with a white line at 10° and 15°.',
       'The tape is drawn white with black ticks; in the sim it is black with white ticks. Cold and dark is drawn at 0°.',
     ],
   },
@@ -58,9 +58,11 @@ export const aoaIndicator: PanelSpec = {
         ],
         labels: [-5, 0, 5, 10, 15, 20, 25, 30].map(label),
         fills: [
-          { from: 8.5, to: 11, x: [mm(4.5), mm(16.5)], paint: 'yellow' },
-          { from: 11.1, to: 13.9, x: [mm(4.5), mm(16.5)], paint: 'green' },
-          { from: 14, to: 16.5, x: [mm(4.5), mm(16.5)], paint: 'red' },
+          { from: 8.5, to: 9.9, x: [mm(4.5), mm(16.5)], paint: 'yellow' },
+          { from: 10.1, to: 11, x: [mm(4.5), mm(16.5)], paint: 'yellow' },
+          { from: 11, to: 14, x: [mm(4.5), mm(16.5)], paint: 'green' },
+          { from: 14, to: 14.9, x: [mm(4.5), mm(16.5)], paint: 'red' },
+          { from: 15.1, to: 16.5, x: [mm(4.5), mm(16.5)], paint: 'red' },
         ],
         marks: rel('M20 110.5L33 115.7L20 121ZM91 110.5L77 115.7L91 121Z') + rel('M33 115.7H77'),
         legends: [
