@@ -95,7 +95,7 @@ export const ejectionSeat: PanelSpec = {
         { id: 'stowed', label: 'Stowed', hold: 'stable' },
       ],
       initial: 'stowed',
-      description: 'Emergency manual parachute handle on the seat. The guide shows it but does not describe it.',
+      description: 'Emergency manual parachute handle on the seat.',
       source: 'DCS F-16C guide p. 75 (right console overview)',
     },
   ],
