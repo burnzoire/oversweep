@@ -59,7 +59,7 @@ export const antiGTest: PanelSpec = {
         { id: 'in', label: 'Pressed', hold: 'momentary', spring: 'out' },
       ],
       initial: 'out',
-      description: 'Button labelled ANTI-G TEST. The guide labels it on the left console but does not describe it.',
+      description: 'ANTI-G TEST button on the left console.',
       source: src,
     },
   ],

@@ -77,7 +77,7 @@ export const avtr: PanelSpec = {
         { id: 'unthrd', label: 'UNTHRD', hold: 'stable' },
       ],
       initial: 'record',
-      description: 'Airborne video tape recorder switch. The guide gives the AVTR as not implemented in DCS.',
+      description: 'Airborne video tape recorder switch. The AVTR is not implemented in DCS.',
       source: src,
     },
   ],
