@@ -19,9 +19,9 @@ const src = 'DCS F-16C guide p. 52';
 const PER = 7.15 / 100;
 const label = (v: number) => {
   const t = Math.abs(v) === 500 ? '.5' : String(Math.abs(v) / 1000);
-  return { value: v, text: t, x: mm(6.5), cap: mm(v ? 15 : 17), width: mm(t === '.5' ? 13 : t === '1' ? 5 : 10) };
+  return { value: v, text: t, x: mm(t === '.5' ? 4.5 : 6), cap: mm(v ? 15 : 17), width: mm(t === '.5' ? 13 : t === '1' ? 5 : 10) };
 };
-const letters = (s: string, ys: number[], cap: number) => [...s].map((t, i) => ({ text: t, at: [mm(-39.5), mm(ys[i])] as Pt, cap: mm(cap), width: mm(t === 'I' || t === '1' ? 3 : cap * 0.7) }));
+const letters = (s: string, x: number, ys: number[], cap: number) => [...s].map((t, i) => ({ text: t, at: [mm(x), mm(ys[i])] as Pt, cap: mm(cap), width: mm(t === 'I' || t === '1' ? 3 : cap * 0.7) }));
 
 export const vvi: PanelSpec = {
   id: 'vvi',
@@ -50,7 +50,7 @@ export const vvi: PanelSpec = {
     {
       component: 'tape-window', indicator: 'vvi', at: [mm(W[0]), mm(W[1])] as Pt,
       tape: {
-        window: [mm(91), mm(170)], index: mm(-1), per: mm(PER), from: -6000, to: 6000, band: [mm(-26.5), mm(23.5)],
+        window: [mm(91), mm(172)], index: mm(0.5), per: mm(PER), from: -6000, to: 6000, band: [mm(-26.5), mm(23.5)],
         ticks: [
           { step: 100, skip: 500, x: [mm(-24.5), mm(-12.5)], width: mm(1.8) },
           { step: 500, x: [mm(-24.5), mm(-7.5)], width: mm(2.2) },
@@ -65,7 +65,7 @@ export const vvi: PanelSpec = {
         ],
         dark: true,
         marks: rel('M10 102L25 107L10 112ZM100 102L85 107L100 112Z'),
-        legends: [...letters('VVI', [-65, -46, -28], 15), ...letters('1000FPM', [11, 22, 33, 44, 55, 66, 77], 8.5)],
+        legends: [...letters('VVI', -37.5, [-65, -46, -28], 15), ...letters('1000FPM', -36, [11, 22, 33, 44, 55, 66, 77], 8.5)],
       },
     },
   ],

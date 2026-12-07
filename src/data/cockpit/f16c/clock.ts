@@ -22,7 +22,7 @@ const MARKS = [90, 180, 270].map(a => { const [x, y] = at(63.3, a); const [hw, h
   `M${mm(-3.2)} ${mm(-66)}H${mm(3.2)}L0 ${mm(-60.5)}Z`;
 
 const dial: Dial = {
-  bezel: mm(100), face: mm(80), hub: mm(7),
+  bezel: mm(91), face: mm(80), hub: mm(7),
   scale: [[0, 0], [60, 360]],
   ticks: [
     { from: 1, to: 59, step: 1, skip: 5, r: [mm(61.5), mm(65.5)], width: mm(1.8) },
@@ -31,7 +31,7 @@ const dial: Dial = {
   marks: MARKS,
   legends: [
     ...Array.from({ length: 12 }, (_, i) => i + 1).map(h => lg(String(h), at(51, h * 30), 13, h > 9 ? 15 : 8.7)),
-    ...Array.from({ length: 12 }, (_, i) => (i + 1) * 5).map(m => lg(String(m), at(74.5, m * 6), 7, m > 5 ? 10 : 5)),
+    ...Array.from({ length: 12 }, (_, i) => (i + 1) * 5).map(m => lg(String(m), at(73.5, m * 6), 7, m > 5 ? 10 : 5)),
   ],
   pointers: [
     { indicator: 'day', art: 'hand', length: mm(58), base: mm(3), tip: mm(1.6), scale: [[0, 0], [8, 360]], turn: 8 },
@@ -63,7 +63,7 @@ export const clock: PanelSpec = {
     ],
   },
   plate: [
-    { d: path('M24 10H216Q230 10 230 24V219Q230 233 216 233H24Q10 233 10 219V24Q10 10 24 10Z') },
+    { d: path('M24 10H216Q230 10 230 24V222Q230 236 216 236H24Q10 236 10 222V24Q10 10 24 10Z') },
   ],
   engraving: [
     { kind: 'path', pen: 'medium', d: `M${mm(196)} ${mm(32)}a${mm(14)} ${mm(14)} 0 1 0 ${mm(28)} 0a${mm(14)} ${mm(14)} 0 1 0 ${-mm(28)} 0` },

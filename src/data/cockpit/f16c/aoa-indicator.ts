@@ -42,7 +42,7 @@ export const aoaIndicator: PanelSpec = {
     { d: path('M10 2H100Q108 2 108 10V219Q108 227 100 227H10Q2 227 2 219V10Q2 2 10 2Z') },
   ],
   engraving: [
-    { kind: 'path', pen: 'medium', d: path('M24 40H88Q92 40 92 44V178Q92 182 88 182H24Q20 182 20 178V44Q20 40 24 40Z') },
+    { kind: 'path', pen: 'medium', d: path('M23 37H87Q91 37 91 41V185Q91 189 87 189H23Q19 189 19 185V41Q19 37 23 37Z') },
   ],
   placements: [
     ...([[21.4, 17], [85.7, 17], [21.4, 213], [85.7, 213]] as const).map(([x, y]) => ({ component: 'screw-medium' as const, at: pt(x, y) })),
