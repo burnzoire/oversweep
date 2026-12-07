@@ -38,6 +38,15 @@ import { altimeter } from './altimeter.ts';
 import { ehsi } from './ehsi.ts';
 import { hud } from './hud.ts';
 import { misc } from './misc.ts';
+import { airspeedMach } from './airspeed-mach.ts';
+import { aoaIndicator } from './aoa-indicator.ts';
+import { vvi } from './vvi.ts';
+import { cabinPressure } from './cabin-pressure.ts';
+import { clock } from './clock.ts';
+import { adi } from './adi.ts';
+import { compass } from './compass.ts';
+import { pfld } from './pfld.ts';
+import { canopyHandcrank } from './canopy-handcrank.ts';
 import { hudControl } from './hud-control.ts';
 import { leftMfd, rightMfd } from './mfd.ts';
 import { hmcs } from './hmcs.ts';
@@ -90,11 +99,11 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'sai', title: 'Standby attitude indicator', page: 49, spec: sai },
         { id: 'engine-instruments', title: 'Engine instruments', page: 50, spec: engineInstruments },
         { id: 'fuel-flow', title: 'Fuel flow indicator', page: 50, spec: fuelFlow },
-        { id: 'airspeed-mach', title: 'Airspeed / Mach indicator', page: 51 },
+        { id: 'airspeed-mach', title: 'Airspeed / Mach indicator', page: 51, spec: airspeedMach },
         { id: 'altimeter', title: 'Altimeter', page: 51, spec: altimeter },
-        { id: 'aoa-indicator', title: 'AoA indicator', page: 52 },
-        { id: 'vvi', title: 'Vertical velocity indicator', page: 52 },
-        { id: 'adi', title: 'Attitude director indicator', page: 53 },
+        { id: 'aoa-indicator', title: 'AoA indicator', page: 52, spec: aoaIndicator },
+        { id: 'vvi', title: 'Vertical velocity indicator', page: 52, spec: vvi },
+        { id: 'adi', title: 'Attitude director indicator', page: 53, spec: adi },
         { id: 'ehsi', title: 'Electronic HSI (EHSI)', page: 230, spec: ehsi },
         { id: 'fuel-qty-sel', title: 'FUEL QTY SEL panel', page: 54, spec: fuelQtySel },
         { id: 'left-mfd', title: 'Left MFD', page: 122, spec: leftMfd },
@@ -114,14 +123,14 @@ export const f16cCockpit: AircraftCockpit = {
     },
     {
       id: 'right-aux-console', title: 'Right auxiliary console', panels: [
-        { id: 'compass', title: 'Magnetic compass', page: 58 },
+        { id: 'compass', title: 'Magnetic compass', page: 58, spec: compass },
         { id: 'fuel-qty', title: 'Fuel quantity indicator', page: 58, spec: fuelQty },
-        { id: 'pfld', title: 'Pilot fault list display', page: 59 },
+        { id: 'pfld', title: 'Pilot fault list display', page: 59, spec: pfld },
         { id: 'caution', title: 'Caution light panel', page: 59, spec: caution },
         { id: 'hyd-pressure', title: 'Hydraulic pressure indicators', page: 61, spec: hydPressure },
         { id: 'epu-fuel', title: 'EPU fuel quantity indicator', page: 61, spec: epuFuel },
-        { id: 'cabin-pressure', title: 'Cabin pressure indicator', page: 61 },
-        { id: 'clock', title: 'Clock', page: 61 },
+        { id: 'cabin-pressure', title: 'Cabin pressure indicator', page: 61, spec: cabinPressure },
+        { id: 'clock', title: 'Clock', page: 61, spec: clock },
       ],
     },
     {
@@ -153,7 +162,7 @@ export const f16cCockpit: AircraftCockpit = {
         // handcrank is further aft, so it has its own page. DEFOG and the
         // canopy jettison T-handle are on the (horizontal) left console.
         { id: 'sidewall-controls', title: 'Sidewall controls', page: 73, spec: sidewallControls },
-        { id: 'canopy-handcrank', title: 'Manual canopy handcrank', page: 62 },
+        { id: 'canopy-handcrank', title: 'Manual canopy handcrank', page: 62, spec: canopyHandcrank },
       ],
     },
     {

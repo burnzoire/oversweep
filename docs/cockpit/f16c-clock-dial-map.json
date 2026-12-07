@@ -1,0 +1,7 @@
+{
+ "_how": "Blob numbers come from: scripts/gauge-dial.py blobs <p61-07.jpeg> <dir> clk 108 113 56 70 150 (p61-07.jpeg = PyMuPDF image 07 of p. 61). Only the one-minute ticks are mapped; the five-minute dots, the 15/30/45 squares, the 60 triangle and blobs merged with numerals are left out. Then: scripts/gauge-dial.py fit <p61-07.jpeg> <dir> <this file>.",
+ "clk": {
+  "pairs": "1:1,2:2,3:3,6:6,7:7,8:8,11:11,12:12,13:13,18:16,19:17,20:18,23:23,24:24,27:26,28:27,29:28,30:29,33:31,34:32,35:33,36:34,39:36,40:37,41:38,42:39,45:41,46:42,47:43,48:44,51:47,52:48,53:49,56:51,57:52,58:53,59:54,64:57,65:58,66:59",
+  "classes_every": [[1, "m"]]
+ }
+}

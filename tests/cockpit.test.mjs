@@ -52,7 +52,7 @@ test('gauge scales increase and every tick and needle lands on the dial', { skip
     for (let i = 1; i < dial.scale.length; i++) {
       assert.ok(dial.scale[i][0] > dial.scale[i - 1][0] && dial.scale[i][1] > dial.scale[i - 1][1], `${id}: scale knots increase`);
     }
-    assert.ok(dial.turn ? dial.scale.at(-1)[1] - dial.scale[0][1] === 360 && dial.scale.at(-1)[0] - dial.scale[0][0] === dial.turn : dial.scale.at(-1)[1] - dial.scale[0][1] < 360, `${id}: scale under one turn (or exactly one for a needle that goes round)`);
+    assert.ok(dial.turn ? dial.scale.at(-1)[1] - dial.scale[0][1] === 360 && dial.scale.at(-1)[0] - dial.scale[0][0] === dial.turn : dial.scale.at(-1)[1] - dial.scale[0][1] < (p.indicator ? 360 : 360.001), `${id}: scale under one turn (exactly one for a needle that goes round or a hands-only face)`);
     for (const t of dial.ticks) {
       assert.ok(t.r[0] < t.r[1] && t.r[1] < dial.face, `${id}: ticks inside the face`);
       for (const v of tickValues(t)) assert.ok(v >= dial.scale[0][0] && v <= dial.scale.at(-1)[0], `${id}: tick ${v} on the scale`);

@@ -11,7 +11,7 @@
  * rings and plate edges use `cased()` (heavy ink line with a thin white core)
  * and every stroke snaps to one of three pens.
  */
-import type { Pen } from './types';
+import type { Paint, Pen } from './types';
 
 export const INK = 'var(--panel-ink,#161616)';
 export const PAPER = 'var(--panel-paper,#fff)';
@@ -56,9 +56,9 @@ export function cased(el: string, p: Pen = 'heavy') {
 }
 
 /** Legend text with its cap height in mm, optionally locked to a measured width. */
-export function text(x: number, y: number, s: string, cap: number, width?: number, anchor = 'middle') {
+export function text(x: number, y: number, s: string, cap: number, width?: number, anchor = 'middle', fill = INK) {
   const fit = width ? ` textLength="${n(width)}" lengthAdjust="spacingAndGlyphs"` : '';
-  return `<text x="${n(x)}" y="${n(y + cap / 2)}" font-size="${n(cap / 0.72)}" text-anchor="${anchor}"${fit} fill="${INK}" stroke="none">${esc(s)}</text>`;
+  return `<text x="${n(x)}" y="${n(y + cap / 2)}" font-size="${n(cap / 0.72)}" text-anchor="${anchor}"${fit} fill="${fill}" stroke="none">${esc(s)}</text>`;
 }
 
 /* ------------------------------------------------------------- fasteners */
@@ -801,6 +801,25 @@ export const STEP_NEEDLE = { base: 3.38, shank: 16.8, neck: 19.8, tip: 1.55 } as
 export function stepNeedleArt(length: number) {
   const { base, shank, neck, tip } = STEP_NEEDLE, b = base / 2, t = tip / 2;
   return `<path d="M${n(-b)} 0V${n(-shank)}L${n(-t)} ${n(-neck)}V${n(-length)}H${n(t)}V${n(-neck)}L${n(b)} ${n(-shank)}V0Z" fill="${INK}" ${sw('fine')}/>`;
+}
+
+/** Tapered clock hand pointing at 12 o'clock from the centre, in mm: `base` wide at the centre, `tip` wide at `length`, running back `tail` behind the centre (negative: starting that far out); the last `point` closes to a pointed head. */
+export function handArt(length: number, base: number, tip: number, tail = 0, point = 0, paint?: Paint) {
+  const b = base / 2, t = tip / 2, head = point ? `L${n(-t)} ${n(point - length)}L0 ${n(-length)}L${n(t)} ${n(point - length)}` : `L${n(-t)} ${n(-length)}H${n(t)}`;
+  return `<path d="M${n(-b)} ${n(tail)}${head}L${n(b)} ${n(tail)}Z" fill="${paint ? PAINTS[paint] : INK}" ${sw('fine')}/>`;
+}
+
+/**
+ * Bar pointer of the F-16C cabin pressure indicator, in mm, pointing at 12
+ * o'clock from the dial centre: a parallel bar `width` wide from `tail` out,
+ * closing to a point over the last `taper`. Measured on the guide's p. 61
+ * image (3.93 px/mm): 10.3 px wide from 8 px, pointed over its last 7 px.
+ */
+export const BAR_NEEDLE = { width: 2.6, tail: 2.0, taper: 1.8 } as const;
+
+export function barNeedleArt(length: number) {
+  const { width, tail, taper } = BAR_NEEDLE, w = width / 2;
+  return `<path d="M${n(-w)} ${n(-tail)}V${n(-(length - taper))}L0 ${n(-length)}L${n(w)} ${n(-(length - taper))}V${n(-tail)}Z" fill="${INK}" ${sw('fine')}/>`;
 }
 
 /**

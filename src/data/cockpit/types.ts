@@ -148,7 +148,11 @@ export interface PanelSource {
 export type Placement =
   | { component: ToggleArt; control: string; at: Pt; paint?: Paint }
   | { component: RotaryArt; control: string; at: Pt }
-  | { component: KnobArt; control: string; at: Pt }
+  | { component: KnobArt; control: string; at: Pt;
+      /** Printing on the knob's face, turning with it (F-16C SET INDEX); `at` about the knob centre, `rotate` in degrees. */
+      legend?: { text: string; at: Pt; cap: number; width?: number; rotate?: number }[];
+      /** Filled printing on the knob's face, turning with it (F-16C ADI pitch trim arrow): mm path about the knob centre. */
+      marks?: string }
   /** `legend` lines are printed on the cap, placed by their centre `y` (mm from the centre); `marks` is extra cap printing (mm path, centre origin). */
   | { component: PushArt; control: string; at: Pt; paint?: Paint; /** Paint only the cap, not the skirt (MISC ALT REL). */ paintCapOnly?: boolean; legend?: { text: string; cap: number; y: number; width?: number }[]; marks?: string }
   /** Landing gear handle: a slot centred on `at`, `travel` mm between the knob's end positions, knob `size` in mm. */
@@ -177,6 +181,7 @@ export type Placement =
   | { component: 'gauge'; /** The needle's indicator; omitted when the dial has `pointers`. */ indicator?: string; at: Pt; dial: Dial }
   /** Drum counter on its own (F-16C FUEL FLOW): the counter is relative to `at`. */
   | { component: 'counter'; at: Pt; counter: DrumCounter }
+  | { component: 'tape-window'; indicator: string; at: Pt; tape: TapeWindow }
   /**
    * Knurled thumbwheel set into the plate edge (F-16C ICP SYM, BRT, RET DEPR, CONT), seen square-on: the part of the
    * wheel that stands out of its slot, `size` (w, h) centred on `at`; its control is a rotary with vertical travel,
@@ -232,6 +237,43 @@ export type Placement =
   | { component: 'screw' | 'screw-medium' | 'screw-small' | 'screw-hex' | 'screw-tiny'; at: Pt };
 
 /**
+ * A scale tape moving up and down behind a window under a fixed index (F-16C
+ * AoA indicator, VVI), in mm about the window centre. The tape's value `v`
+ * is drawn `v * per` above the index line; the reading moves the tape down
+ * by `reading * per`.
+ */
+export interface TapeWindow {
+  window: [w: number, h: number];
+  /** 'x' for a tape that runs across the window (F-16C compass card); `index`, `per` and the ticks' and labels' `x` then swap axes. */
+  axis?: 'x';
+  /** The index line, from the window centre (down is positive). */
+  index: number;
+  per: number;
+  from: number;
+  to: number;
+  /** The tape's width across the window, where it is narrower than the window (F-16C VVI). */
+  band?: [x0: number, x1: number];
+  /** Tick runs: one every `step`, skipping `skip` multiples, from x[0] to x[1] across the window. */
+  ticks: { step: number; skip?: number; from?: number; to?: number; x: [number, number]; width: number }[];
+  labels: { value: number; text: string; x: number; cap: number; width?: number }[];
+  /** Bands on the tape between two values: painted, or shaded grey. */
+  fills?: { from: number; to: number; x: [number, number]; paint?: Paint; shade?: boolean }[];
+  /** Black bands on the tape, its ticks and numerals printed white across them (F-16C VVI zero bar). */
+  inverse?: { from: number; to: number; x: [number, number] }[];
+  /** Plain bands that hide the printing under them (F-16C VVI zero bar). */
+  blanks?: { from: number; to: number; x: [number, number] }[];
+  /** The window black either side of the tape band, its legends white (F-16C VVI). */
+  dark?: boolean;
+  /** Drawn with ink and paper swapped, so the sim's white printing comes out black (F-16C VVI); paint and the frame are kept. */
+  invert?: boolean;
+  /** Painted index marks, outlined in ink (F-16C VVI's yellow triangles). */
+  marksPaint?: Paint;
+  /** Fixed printing over the tape: the index and window legends (mm path; `legends` upright text). */
+  marks?: string;
+  legends?: { text: string; at: Pt; cap: number; width?: number }[];
+}
+
+/**
  * A round pointer dial, drawn square-on. Radii in mm from the dial centre,
  * angles in degrees clockwise from 12 o'clock. The scale is a table of
  * (value, angle) knots measured off the printed ticks, linear between knots,
@@ -253,10 +295,12 @@ export interface Dial {
   legends: { text: string; at: Pt; cap: number; width?: number }[];
   /** Needle tip radius (the shared needle's shank stretches to it); single-needle dials only. */
   needle?: number;
-  /** Needle shape: the shared thin `NEEDLE` (default), a straight-sided `wedge` (F-16C HYD PRESS), a thin shaft ending in a broad `blade` (F-16C altimeter), a `line` with a block tip (F-16C trim) or a broad shank `step`ped down to a narrow tip (F-16C EPU FUEL). */
-  needleArt?: 'wedge' | 'blade' | 'line' | 'step';
+  /** Needle shape: the shared thin `NEEDLE` (default), a straight-sided `wedge` (F-16C HYD PRESS), a thin shaft ending in a broad `blade` (F-16C altimeter), a `line` with a block tip (F-16C trim) a broad shank `step`ped down to a narrow tip (F-16C EPU FUEL) or a parallel `bar` with a pointed tip (F-16C cabin pressure). */
+  needleArt?: 'wedge' | 'blade' | 'line' | 'step' | 'bar';
   /** Wedge needle width at the centre, where it differs from the shared wedge (F-16C OXYGEN PSI). */
   needleBase?: number;
+  /** The needle in two parts, open from r0 to r1 so it does not hide a window behind it; the inner part ends in a point (F-16C airspeed over the Mach window). */
+  needleGap?: [r0: number, r1: number];
   /** Half-disc window instead of a round dial: the side the face bulges to, the flat edge running through the centre (F-16C trim indicators). */
   half?: 'left' | 'right' | 'up' | 'down';
   /**
@@ -269,7 +313,25 @@ export interface Dial {
    * its own gauge indicator, drawn back to front, as the shared `art` with its
    * two tank letters printed along it (outer letter first).
    */
-  pointers?: { indicator: string; art: 'paddle'; legend: [outer: string, inner: string] }[];
+  pointers?: ({ indicator: string; art: 'paddle'; legend: [outer: string, inner: string] }
+    /**
+     * A tapered clock hand (F-16C clock): `base` and `tip` widths, `tail`
+     * behind the centre; it reads on its own `scale` knots, a full turn
+     * every `turn`.
+     */
+    | { indicator: string; art: 'hand'; length: number; base: number; tip: number; tail?: number; point?: number; paint?: Paint; /** Click zone's distance from the centre, where hands at rest lie over each other (F-16C clock). */ hit?: number; scale: [value: number, angle: number][]; turn?: number })[];
+  /**
+   * A printed disc seen through a window that turns with the `follows`
+   * needle (F-16C Mach window): the reading turns the disc so its value sits
+   * under that needle. `window` is the opening as a mm path about the centre
+   * with the needle pointing up; `printed` places the disc's values in the
+   * same frame with the disc unturned.
+   */
+  disc?: {
+    indicator: string; follows: string; window: string; printed: [value: number, angle: number][];
+    ticks: { from: number; to: number; step: number; skip?: number; r: [number, number]; width: number }[];
+    labels: { value: number; text: string; r: number; cap: number; width?: number; rotate?: number }[];
+  };
   /**
    * A drum counter (totalizer) behind a window in the face. When its indicator
    * is the needle's (F-16C altimeter), needle and drums show the one reading.
@@ -282,6 +344,8 @@ export interface Dial {
    */
   /** Fine line art printed on the face (window frames, index marks), an absolute-command path in mm relative to the dial centre. */
   marks?: string;
+  /** Solid printing on the face (triangles, square marks), white in the sim and filled black here: mm path relative to the dial centre. */
+  solid?: string;
   flags?: { indicator: string; at: Pt; size: [w: number, h: number]; legend: string; cap: number; width?: number; paint?: Paint }[];
 }
 
@@ -304,9 +368,15 @@ export interface AttitudeBall {
   index: [apex: number, base: number, half: number];
   ticks: { angle: number; r: [inner: number, outer: number]; width: number }[];
   /** Aircraft symbol outline paths (stroked) and its centre dot radius. */
-  aircraft: { wings: string; w: string; dot: number };
-  /** OFF flag: shown box, its legend, and the tip seen when hidden. */
-  flag: { shown: Rect; hidden: Rect; cap: number };
+  aircraft: { wings: string; w: string; dot: number; paint?: Paint };
+  /** OFF flag that drops into the window (F-16C SAI): shown box, its legend, and the tip seen when hidden. */
+  flag?: { shown: Rect; hidden: Rect; cap: number };
+  /** Bank pointer on the sphere and fixed index at 12 o'clock too (F-16C ADI), as `pointer` and `index` mirrored. */
+  upper?: { pointer: [apex: number, base: number, half: number]; index: [apex: number, base: number, half: number] };
+  /** Warning flags on the face (F-16C ADI OFF and AUX): a painted tab of `size` centred on `at`, turned by `rotate`, shown or hidden; `pitch` stacks the legend's letters along it, each turned 90°. */
+  flags?: { indicator: string; legend: string; paint: Paint; at: Pt; size: [w: number, h: number]; rotate: number; cap: number; pitch?: number }[];
+  /** Marks that slide along one axis (F-16C ADI glideslope pointer, slip ball, turn pointer): `d` drawn at `at` for 0, moved by the reading times `per`; `box` is its hit zone. */
+  slides?: { indicator: string; axis: 'x' | 'y'; per: number; at: Pt; d: string; box: Rect }[];
 }
 
 /**
@@ -596,6 +666,8 @@ export interface PanelSpec {
    * [x, y, w, h], one per view: the card shows the view its switch is on, without icons and captions. Default: the whole canvas.
    */
   device?: [x: number, y: number, w: number, h: number][];
+  /** Hands the panel page can set to the reader's local time with a toggle (F-16C clock): indicator ids, in hours and minutes. */
+  realTime?: { hour?: string; minute?: string };
 }
 
 /** A pop-out control pad: a four-way cross (`cross`, with a push in the middle, `centre`) and/or rows of positions (`controls`). */

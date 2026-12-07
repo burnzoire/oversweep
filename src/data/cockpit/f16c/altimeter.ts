@@ -82,8 +82,9 @@ const dial: Dial = {
   // fixed-zeros box 137.5–186, boxes y 131–165; barometric window 171–220 x 176–196 with an index under it at x 197.5.
   marks: path(
     box(-81.7, -17.61, -35.7, 16.39) + box(-35.2, -28.61, -14.2, 29.39) + box(-13.2, -17.61, 35.3, 16.39) +
-    box(20.3, 27.39, 69.3, 47.39) + 'M44.8 52.4L46.8 48.9L48.8 52.4Z',
+    box(20.3, 27.39, 69.3, 47.39),
   ),
+  solid: path('M44.8 52.4L46.8 48.9L48.8 52.4Z'),
   needle: mm(103.5),
   needleArt: 'blade',
   // Hatched ten-thousands drum, thousands drum, hundreds drum (rolling, in its own slot) and two fixed zeros.
