@@ -54,6 +54,9 @@ import { antiGTest } from './anti-g-test.ts';
 import { altGear } from './alt-gear.ts';
 import { ejectionSeat } from './ejection-seat.ts';
 import { miscSwitches } from './misc-switches.ts';
+import { threatWarningAux } from './threat-warning-aux.ts';
+import { threatWarningAzimuth } from './threat-warning-azimuth.ts';
+import { threatWarningPrime } from './threat-warning-prime.ts';
 
 /**
  * DCS F-16C cockpit catalogue: areas and panels in the order the official guide
@@ -96,11 +99,14 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'fuel-qty-sel', title: 'FUEL QTY SEL panel', page: 54, spec: fuelQtySel },
         { id: 'left-mfd', title: 'Left MFD', page: 122, spec: leftMfd },
         { id: 'right-mfd', title: 'Right MFD', page: 122, spec: rightMfd },
+        { id: 'threat-warning-azimuth', title: 'Threat warning azimuth indicator', page: 694, spec: threatWarningAzimuth },
+        { id: 'threat-warning-prime', title: 'Threat Warning Prime control panel', page: 695, spec: threatWarningPrime },
       ],
     },
     {
       id: 'left-aux-console', title: 'Left auxiliary console', panels: [
         { id: 'landing-gear', title: 'Landing gear panel', page: 55, spec: landingGear },
+        { id: 'threat-warning-aux', title: 'THREAT WARNING AUX panel', page: 696, spec: threatWarningAux },
         { id: 'cmds', title: 'CMDS control panel', page: 697, spec: cmds },
         { id: 'hmcs', title: 'HMCS control panel', page: 57, spec: hmcs },
         { id: 'alt-gear', title: 'ALT GEAR handle', page: 57, spec: altGear },
