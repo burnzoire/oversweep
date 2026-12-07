@@ -11,19 +11,19 @@ const node = groupPages().find(n => n.id === 'nav-updates')!;
 ---
 <SiteLayout title="Navigation updates" activeSection="manual" description="Correcting the F-16C's INS when it drifts: a position fix over a known point with the HUD, radar, targeting pod or an overflight, and a manual altitude calibration.">
   <article class="prose">
-    <p class="lead">The <Term>INS</Term> works out where the jet is from its own motion, and small errors in its sensors and its alignment add up as the sortie goes on: its position, and its altitude, drift away from the truth. With GPS the mission computer corrects both for you. Without it, you correct them yourself over a point whose position you know: a <Term>position fix</Term> for the position, an altitude calibration (<Term>ACAL</Term>) for the height. <a href="#source-1">[1, pp. 180, 183–184, 190–191]</a></p>
+    <p class="lead">The <Term>INS</Term> works out where the jet is from its own motion, and small errors in its sensors and its alignment add up as the sortie goes on: its position, and its altitude, drift away from the truth. With GPS the mission computer corrects both for you, and the digital terrain system can correct the altitude. When they cannot, you correct them yourself over a point whose position you know: a <Term>position fix</Term> for the position, an altitude calibration (<Term>ACAL</Term>) for the height. <a href="#source-1">[1, pp. 180, 183–184, 190–191]</a></p>
 
     <h2>Procedures</h2>
     <GroupCards node={node} />
 
     <h2>When a fix is needed</h2>
-    <p>With GPS tracking, the mission computer blends GPS into the INS position whenever the two differ by more than 300 ft, so the INS never drifts far. Without GPS, the system position is the INS's alone. Two things tell you it has drifted: a <Term>steerpoint</Term> on a landmark you can see, whose diamond in the <Term>HUD</Term> is not on the landmark, and the system accuracy on the FIX page. <a href="#source-1">[1, pp. 180, 192–193]</a></p>
+    <p>With GPS tracking, the mission computer blends GPS into the system position whenever it differs from the INS position by more than 300 ft. Without GPS, the system position is the INS's alone. Two things tell you it has drifted: a <Term>steerpoint</Term> on a landmark you can see, whose diamond in the <Term>HUD</Term> is not on the landmark, and the system accuracy on the FIX page. <a href="#source-1">[1, pp. 180, 192–193]</a></p>
     <ul>
       <li><strong>HIGH:</strong> better than 300 ft. Only a GPS-aided solution gets here, and no fix is needed.</li>
       <li><strong>MED:</strong> between 300 and 6,000 ft. Take a fix if you can.</li>
       <li><strong>LOW:</strong> worse than 6,000 ft. Take a fix when able.</li>
     </ul>
-    <p>A fix is also how an in-flight alignment without GPS gets its position: the INS cannot find it by itself in the air. <a href="#source-1">[1, p. 178]</a></p>
+    <p>A fix with the FCR or TGP is also how an in-flight alignment without GPS gets its position: the INS cannot find it by itself in the air. <a href="#source-1">[1, p. 178]</a></p>
 
     <h2>The FIX page</h2>
     <p>Pressing 8 / FIX on the <Term>ICP</Term> with the <Term>CNI page</Term> showing brings up the FIX page on the <Term>DED</Term>, in the NAV master mode only. The top line is the sensor option, the way the steerpoint's true position will be measured; SEQ on the DCS switch steps through them, and an option that cannot be used just now is not highlighted. DELTA is how far the sensor puts the steerpoint from where the INS had it. ENTR, with the asterisks round the sensor option, applies that difference to the INS; RCL throws it away. <a href="#source-1">[1, pp. 192–193]</a></p>
@@ -36,7 +36,7 @@ const node = groupPages().find(n => n.id === 'nav-updates')!;
 
     <h2>Altitude calibration</h2>
     <p>The system altitude (SALT) is the jet's height for navigation and weapon aiming. With the ACAL page in AUTO, the default, the mission computer blends GPS or the digital terrain system into the INS altitude when they are accurate enough. When neither can be used, or the page is set to MAN, the system altitude is the INS altitude alone, and it drifts. <a href="#source-1">[1, pp. 183–184, 186–187]</a></p>
-    <p>Pressing 9 / A-CAL brings up the ACAL page; SEQ switches AUTO to MAN. MAN ACAL measures your height above a steerpoint of known elevation with a sensor: RALT, the radar altimeter, straight overhead; or the FCR, HUD or TGP from a distance, as for a fix. SEQ then steps the update type: ALT corrects the INS altitude, POS the INS position, BOTH the two. Freeze the deltas with TMS forward, or let the FCR's fixed target track freeze them, and accept with ENTR. An FCR calibration works only within a slant range of 10 NM: beyond it the altitude delta stays at zero. <a href="#source-1">[1, pp. 191, 198–203]</a></p>
+    <p>Pressing 9 / A-CAL brings up the ACAL page; SEQ switches AUTO to MAN. MAN ACAL measures your height above a steerpoint of known elevation with a sensor: RALT, the radar altimeter, straight overhead; or the FCR, HUD or TGP from a distance, as for a fix. SEQ then steps the update type: ALT corrects the INS altitude, POS the INS position, BOTH the two. Freeze the deltas with TMS forward, or let the FCR's fixed target track freeze them, and accept with ENTR. An FCR calibration measures altitude only within a slant range of 10 NM: beyond it the altitude delta stays at zero. <a href="#source-1">[1, pp. 191, 198–203]</a></p>
 
     <section class="sources" aria-labelledby="nav-update-sources"><h2 id="nav-update-sources">Sources</h2><ol><li id="source-1"><a href={sourceUrl}>DCS F-16C Viper Early Access Guide (EN, 16 August 2026)</a> — Eagle Dynamics. In-flight alignment without GPS p. 178; navigation solutions and system altitude pp. 180–187; navigation updates, the FIX and MAN ACAL pages and their sensors pp. 190–203. A sim manual: it describes the DCS F-16C, which models the real aircraft's avionics in simplified form.</li></ol></section>
   </article>

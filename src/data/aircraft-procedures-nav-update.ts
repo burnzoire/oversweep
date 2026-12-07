@@ -40,7 +40,7 @@ const fixHud: AircraftProcedure = {
   steps: [
     { id: 'start', section: 'Spot the drift', title: 'Compare the diamond with the runway', control: 'HUD, DED CNI page',
       action: 'Read the [CNI page](term:cni-page), then find the {{steerpoint diamond|1}} and the {{runway|2}} through the [HUD](term:hud).',
-      expect: 'CNI: {{STPT 4|0}}. Steerpoint 4 is the middle of the runway, but the diamond is not on it: it sits beyond the runway and a little to its right, on open ground. The diamond is drawn where the [INS](term:ins) thinks the steerpoint is, so the INS is wrong by that same distance, about 0.7 NM. The {{distance at the lower right|3}} reads 5 NM, where the runway is 4 NM ahead.',
+      expect: 'CNI: {{STPT 4|0}}. Steerpoint 4 is the middle of the runway, but the diamond is not on it: it sits well past the midpoint and off to the left of the runways, on open ground. The diamond is drawn where the [INS](term:ins) thinks the steerpoint is, so the INS is wrong by that same distance, about 0.7 NM. The {{distance at the lower right|3}} reads 5 NM, where the runway is 4 NM ahead.',
       caution: 'Steering to the diamond now would take you to the wrong place, and any weapon aimed by the system would miss by the same error.',
       evidence: G + ' 180, 190, 229 (items 1–4)', hints: ['ded.display@0', 'hud.steerpoint-azimuth', RUNWAY, 'hud.steerpoint-distance,hud.steerpoint'], panels: ['hud', 'ded'], links: [{ slug: 'abu-al-duhur', label: 'Abu al-Duhur' }], confirm: 'Diamond off the runway' },
     { id: 'fix', section: 'Take the fix', title: 'Open the FIX page', control: 'ICP 8 / FIX',
@@ -64,7 +64,7 @@ const fixHud: AircraftProcedure = {
       evidence: G + ' 190, 192 (items 3, 6), 194 (step 5 and its note)', hints: ['hud.steerpoint-azimuth', 'hud.steerpoint-distance,hud.steerpoint', 'ded.display@2'], panels: ['icp', 'hud', 'ded'], do: { control: 'icp.entr', to: 'in' }, confirm: 'Fix accepted' },
     { id: 'rtn', section: 'Carry on', title: 'Return to the CNI page', control: 'ICP DCS switch, RTN',
       action: 'Move the DCS switch left (RTN).',
-      expect: 'The [CNI page](term:cni-page) reads {{STPT 4|0}}. Every steerpoint is now drawn where it really is, because the INS position they are all measured from has been corrected, not just steerpoint 4.',
+      expect: 'The [CNI page](term:cni-page) reads {{STPT 4|0}}. Every steerpoint is now in the right place over the ground, because the INS position they are all measured from has been corrected, not just steerpoint 4.',
       caution: 'The INS keeps drifting from here on, so the error builds up again. Take another fix over the next known point, or when the diamond is seen to be off.',
       evidence: G + ' 103 (item 9), 180, 190, 192', hints: ['ded.display@0'], panels: ['icp', 'ded'], do: { control: 'icp.dcs-lr', to: 'rtn' }, confirm: 'Back on the CNI page' },
   ],
@@ -138,7 +138,7 @@ const acalRalt: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'acal-ralt',
-  intro: `Scenario: ${SCENE} The horizontal position has been fixed, so the steerpoint diamond sits on the runway, but nothing corrects the INS altitude either: with no GPS, and the terrain system still acquiring, the system altitude is the INS altitude alone, and it has drifted. The radar altimeter is on. The [DED](term:ded) shows the [CNI page](term:cni-page). ${NOT_LIVE}`,
+  intro: `Scenario: ${SCENE} The horizontal position has been fixed, so the steerpoint diamond sits on the runway, a little past its midpoint because of the altitude error. Nothing corrects the INS altitude: with no GPS, and the terrain system still acquiring, the system altitude is the INS altitude alone, and it has drifted. The radar altimeter is on. The [DED](term:ded) shows the [CNI page](term:cni-page). ${NOT_LIVE}`,
   description: 'Illustrated DCS F-16C manual altitude calibration with the radar altimeter: open the ACAL page, switch from AUTO to MAN with RALT and an ALT update, fly over steerpoint 4 at Abu al-Duhur, freeze the 115 ft altitude delta with TMS forward and accept it with ENTR.',
   complete: 'Altitude calibration accepted: the INS altitude is corrected by 115 ft',
   summary: [

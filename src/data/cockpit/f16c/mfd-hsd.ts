@@ -42,7 +42,7 @@ export const SPT = { 2: [14, -6] as P, 3: [-29.7, -4.2] as P, 4: [-46, 9] as P, 
  * The navigation update procedures' drift: where the INS puts steerpoint 4 (the runway midpoint), NM east and north of
  * it, after its position error has grown with no GPS to correct it. 0.67 NM, MED system accuracy (300 to 6,000 ft).
  */
-export const FIX_DRIFT: P = [-0.65, 0.15];
+export const FIX_DRIFT: P = [-0.65, -0.15];
 /** The radar fix's drift, as large but mostly sideways: an error along the runways would not show against them in ground map. */
 export const FCR_DRIFT: P = [-0.45, 0.5];
 /** Local map coordinates for the manual-entry exercise, centred on the briefed checkpoint. */

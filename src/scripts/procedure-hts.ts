@@ -116,25 +116,32 @@ const HUD_CAP = { 'hud.altitude': 28000, 'hud.velocity': 370, 'hud.mach': 0.92, 
 
 // HUD mark: the jet 4 NM short of the runway midpoint, level at 3,000 ft above the ground (3,820 ft on the altimeter, the field at 820 ft).
 // The steerpoint diamond sits where the selected steerpoint is: steerpoint 3 on the horizon, 34 NM out and a little left, or the markpoint on the ground ahead.
-const diamond = (to: [number, number]) => {
+const diamond = (to: [number, number], agl: number = GROUND.agl) => {
   const { brg, nm } = bearingRange(JET.start, to);
-  const az = ((brg - HSD_HEADING + 540) % 360) - 180, h = GROUND.agl / 6076.12, rad = Math.PI / 180;
+  const az = ((brg - HSD_HEADING + 540) % 360) - 180, h = agl / 6076.12, rad = Math.PI / 180;
   // Placed by the same flat projection as the ground behind the glass (`groundPoint`), so it stays on its landmark.
   const f = nm * Math.cos(az * rad), tilt = GROUND.pitch * rad, ahead = f * Math.cos(tilt) - h * Math.sin(tilt);
   if (ahead <= 0) return { az, down: GROUND.pitch + Math.atan(h / nm) / rad, nm };
   return { az: (nm * Math.sin(az * rad)) / ahead / rad, down: (f * Math.sin(tilt) + h * Math.cos(tilt)) / ahead / rad, nm };
 };
+const steering = (az: number, nm: number) => ({ 'hud.steering-cue': +az.toFixed(1), 'hud.steering': +az.toFixed(0), 'hud.steerpoint-distance': Math.round(nm), 'hud.slant-range': +nm.toFixed(1), 'hud.ttg': Math.round((nm / 330) * 3600) });
 const hudDiamond = (to: [number, number], n: number) => {
   const d = diamond(to);
-  return { 'hud.steerpoint-azimuth': +d.az.toFixed(1), 'hud.steerpoint-elevation': -+d.down.toFixed(1), 'hud.steering-cue': +d.az.toFixed(1), 'hud.steering': +d.az.toFixed(0), 'hud.steerpoint-distance': Math.round(d.nm), 'hud.slant-range': +d.nm.toFixed(1), 'hud.ttg': Math.round((d.nm / 330) * 3600), 'hud.steerpoint': n };
+  return { 'hud.steerpoint-azimuth': +d.az.toFixed(1), 'hud.steerpoint-elevation': -+d.down.toFixed(1), ...steering(d.az, d.nm), 'hud.steerpoint': n };
 };
 const HUD_MARK = { 'hud.altitude': 3820, 'hud.velocity': 350, 'hud.mach': 0.57, 'hud.heading': HSD_HEADING, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': GROUND.agl, ...levelHud(GROUND.pitch), ...hudDiamond(SPT[3], 3) };
 // Navigation updates: the HUD mark scene with steerpoint 4 on the runway midpoint, drawn where the drifted INS puts it until a fix.
 const FIX_HUD = { ...HUD_MARK, ...hudDiamond(FIX_DRIFT, 4) };
 const FIXED_HUD = hudDiamond(SPT.mark, 4);
 const HUD_NAV = { 'hud.screen': 'on', 'hud.ground': 'airfield', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.slant-range-source': 'b' };
-/** The steerpoint diamond slewed by hand to `at` (HUD figure px): only its place moves; range and steering wait for the fix. */
-const diamondAt = ([x, y]: [number, number]) => ({ 'hud.steerpoint-azimuth': +((x - HUD_FRAME.bore[0]) / HUD_FRAME.deg).toFixed(2), 'hud.steerpoint-elevation': -+((y - HUD_FRAME.bore[1]) / HUD_FRAME.deg).toFixed(2) });
+/** The steerpoint diamond slewed by hand to `at` (HUD figure px), with the steering and range to the ground under it. */
+const diamondAt = ([x, y]: [number, number]) => {
+  const az = (x - HUD_FRAME.bore[0]) / HUD_FRAME.deg, down = (y - HUD_FRAME.bore[1]) / HUD_FRAME.deg;
+  const rad = Math.PI / 180, tilt = GROUND.pitch * rad, h = GROUND.agl / 6076.12, d = down * rad;
+  const fwd = (h * (Math.cos(tilt) + d * Math.sin(tilt))) / Math.max(d * Math.cos(tilt) - Math.sin(tilt), 0.001);
+  const side = az * rad * (fwd * Math.cos(tilt) - h * Math.sin(tilt));
+  return { 'hud.steerpoint-azimuth': +az.toFixed(2), 'hud.steerpoint-elevation': -+down.toFixed(2), ...steering(Math.atan2(side, fwd) / rad, Math.min(Math.hypot(fwd, side), 99)) };
+};
 const driftAt: [number, number] = (() => { const d = diamond(FIX_DRIFT); return [HUD_FRAME.bore[0] + d.az * HUD_FRAME.deg, HUD_FRAME.bore[1] + d.down * HUD_FRAME.deg]; })();
 // Takeoff: an AB takeoff from the start of Batumi's runway 13 (takeoff-motion.ts). Every frame redraws the ground behind the HUD.
 const WHEELS = ['landing-gear.wheels-nose', 'landing-gear.wheels-left', 'landing-gear.wheels-right'];
@@ -624,10 +631,11 @@ const SCENARIOS: Record<string, Scenario> = {
     slew: { step: 'slew', on: 'gm-fix', free: 'gm-fix-free', done: 'gm-fix-on', display: 'left', freeOnMove: true, what: 'runways’ midpoint', ...GM_FIX_SLEW },
   },
   'acal-ralt': {
-    initial: { ded: 'cni-4', x: HUD_NAV, r: { ...HUD_MARK, ...FIXED_HUD } },
+    // The INS altitude reads 115 ft low, so the diamond is drawn above its point until the calibration.
+    initial: { ded: 'cni-4', x: HUD_NAV, r: { ...HUD_MARK, ...FIXED_HUD, 'hud.steerpoint-elevation': -+diamond(SPT.mark, GROUND.agl - 115).down.toFixed(1) } },
     after: {
       acal: { ded: 'acal-auto' }, man: { ded: 'acal-man' }, freeze: { ded: 'acal-man-frozen' },
-      enter: { ded: 'acal-man-done' }, rtn: { ded: 'cni-4' },
+      enter: { ded: 'acal-man-done', r: FIXED_HUD }, rtn: { ded: 'cni-4' },
     },
     slew: [],
   },
