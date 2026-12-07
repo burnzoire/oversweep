@@ -553,7 +553,7 @@ export interface LampCell {
 /** Fixed engraving on the plate: legends, rules, tick marks. */
 export type Engraving =
   | { kind: 'text'; at: Pt; text: string; cap: number; width?: number; anchor?: 'start' | 'middle' | 'end'; /** Degrees clockwise about `at` (legends set along a dial, e.g. INS ALIGN). */ rotate?: number }
-  | { kind: 'path'; d: string; pen?: Pen; /** Drawn pale: unlit display segments. */ faint?: boolean }
+  | { kind: 'path'; d: string; pen?: Pen; /** Drawn pale: unlit display segments. */ faint?: boolean; /** Filled black: solid printing, white in the sim (arrowheads). */ solid?: boolean }
   /**
    * Painted area under the engraving: `d` (closed shapes) filled with `paint`,
    * clipped to `clip` (even-odd, so a hole is a second shape inside the first).
