@@ -46,6 +46,7 @@ import { clock } from './clock.ts';
 import { adi } from './adi.ts';
 import { compass } from './compass.ts';
 import { pfld } from './pfld.ts';
+import { canopyHandcrank } from './canopy-handcrank.ts';
 import { hudControl } from './hud-control.ts';
 import { leftMfd, rightMfd } from './mfd.ts';
 import { hmcs } from './hmcs.ts';
@@ -161,7 +162,7 @@ export const f16cCockpit: AircraftCockpit = {
         // handcrank is further aft, so it has its own page. DEFOG and the
         // canopy jettison T-handle are on the (horizontal) left console.
         { id: 'sidewall-controls', title: 'Sidewall controls', page: 73, spec: sidewallControls },
-        { id: 'canopy-handcrank', title: 'Manual canopy handcrank', page: 62 },
+        { id: 'canopy-handcrank', title: 'Manual canopy handcrank', page: 62, spec: canopyHandcrank },
       ],
     },
     {
