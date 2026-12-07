@@ -781,7 +781,7 @@ function placement(spec: PanelSpec, p: Placement, state: Record<string, string>)
       const c = controlOf(spec, p.control), [w, h] = p.size, li = 2.2;
       // The legend is fixed on top of the moving cap; on a lit button it is the lamp's lens.
       const legend = p.legend.map(l => {
-        const t = text(l.x ?? 0, l.y, l.text, l.cap, l.width);
+        const t = text(l.x ?? 0, l.y, l.text, l.cap, l.width) + (l.marks ? `<path d="${l.marks}" fill="none" ${sw('medium')}/>` : '');
         if (!l.indicator) return t;
         const bh = l.cap * 1.7;
         return `<g data-indicator="${l.indicator}"><rect class="lens" x="${n(-w / 2 + li)}" y="${n(l.y - bh / 2)}" width="${n(w - 2 * li)}" height="${n(bh)}" rx="0.4" stroke="none"/>${t}</g>`;

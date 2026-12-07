@@ -99,7 +99,7 @@ export const threatWarningAzimuth: PanelSpec = {
       id: 'scope', name: 'Azimuth indicator screen', type: 'display',
       pages: [{ id: 'off', label: 'Off' }, { id: 'example', label: 'Radar threats (example)' }],
       restPage: 'off',
-      description: 'A top-down, azimuth-only picture with the aircraft at the centre and radar threat symbols all round it: a threat at the top is straight ahead, at the bottom straight behind. The nearer the centre, the more lethal: search radars sit round the outside, a tracking radar just outside the solid ring with a box, and a radar guiding a missile inside the ring with a flashing circle. A chevron over a symbol marks an airborne radar, and with Handoff set to Floating a diamond marks the highest priority threat.',
+      description: 'A top-down, azimuth-only picture with the aircraft at the centre and radar threat symbols all round it: a threat at the top is straight ahead, at the bottom straight behind. The nearer the centre, the more lethal: search radars sit round the outside, a tracking radar just outside the solid ring with a box, and a radar guiding a missile inside the ring with a flashing circle. A chevron over a symbol marks an airborne radar, and with Handoff set to Floating a diamond marks the highest priority threat. An S or L in the centre shows Search or Low Altitude mode on.',
       source: src,
     },
   ],

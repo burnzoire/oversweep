@@ -22,7 +22,7 @@ const pushed = [
   { id: 'out', label: 'Released', hold: 'stable' as const },
   { id: 'in', label: 'Pressed', hold: 'momentary' as const, spring: 'out' },
 ];
-const unstated = 'Lit in the guide image; the guide does not describe it.';
+const testLight = 'Lights with the other button lights during the SYS TEST self-test.';
 
 export const threatWarningPrime: PanelSpec = {
   id: 'threat-warning-prime',
@@ -52,15 +52,18 @@ export const threatWarningPrime: PanelSpec = {
     ...([[345, 30], [33, 393], [348, 393]] as const).map(([x, y]) => ({ component: 'screw-medium' as const, at: pt(x, y) })),
     {
       component: 'push-square', control: 'handoff', at: pt(COLS[2], ROWS[0]), size: B,
-      legend: [line('', -25, 30, 'handoff-diamond', 9), line('HANDOFF', 0, 70, undefined, 16), line('H', 25, 6, 'handoff-h', 12)],
-      marks: path('M-15 -25L0 -32L15 -25L0 -18ZM-37 16H-31V37H-37ZM31 16H37V37H31Z'),
+      legend: [
+        { ...line('', -25, 30, 'handoff-diamond', 9), marks: path('M-15 -25L0 -32L15 -25L0 -18Z') },
+        line('HANDOFF', 0, 70, undefined, 16),
+        { ...line('H', 25, 6, 'handoff-h', 12), marks: path('M-34 18V35M34 18V35') },
+      ],
     },
     { component: 'push-square', control: 'launch', at: pt(COLS[1], ROWS[1]), size: B, legend: [line('MISSILE', -25.5, 54, 'missile-launch'), line('LAUNCH', 0.5, 61), line('LAUNCH', 24.5, 57, 'missile-launch')] },
     { component: 'push-square', control: 'mode', at: pt(COLS[2], ROWS[1]), size: B, legend: [line('PRIORITY', -25.5, 64, 'priority'), line('MODE', 0.5, 45), line('OPEN', 24.5, 39, 'open')] },
     {
       component: 'push-square', control: 'unknown', at: pt(COLS[0], ROWS[2]), size: B,
       legend: [line('U', -22.5, 8, 'unknown-u', 13), line('UNKNOWN', 23, 72)],
-      marks: path('M-30 5Q-20 -1 -10 -2L-5 -7H9L14 -2Q22 -1 30 5M-38 12V6H38V12M-38 33V38H-31M38 33V38H31'),
+      marks: path('M-30 5Q-20 -1 -10 -2L-5 -7H9L14 -2Q22 -1 30 5M-35 12V6H35V12M-35 33V38H-29M35 33V38H29'),
     },
     { component: 'push-square', control: 'sys-test', at: pt(COLS[1], ROWS[2]), size: B, legend: [line('ON', -23.5, 19, 'sys-test-on'), line('SYS TEST', 1.5, 65), line('SYS TEST', 22.5, 60, 'sys-test-lower')] },
     { component: 'push-square', control: 'tgt-sep', at: pt(COLS[2], ROWS[2]), size: B, legend: [line('TGT SEP', -24.5, 58, 'tgt-sep'), line('T', 0, 7), line('TGT SEP', 22.5, 54, 'tgt-sep-lower')] },
@@ -98,15 +101,15 @@ export const threatWarningPrime: PanelSpec = {
     },
   ],
   indicators: [
-    { id: 'handoff-diamond', name: 'HANDOFF diamond light', type: 'lamp', colour: 'green', description: 'Handoff mode is not Off; goes out when Handoff is set to Off.', source: src },
-    { id: 'handoff-h', name: 'HANDOFF button H light', type: 'lamp', colour: 'green', description: unstated, source: src },
+    { id: 'handoff-diamond', name: 'HANDOFF diamond light', type: 'lamp', colour: 'green', description: 'Goes out when Handoff is set to Off.', source: src },
+    { id: 'handoff-h', name: 'HANDOFF button H light', type: 'lamp', colour: 'green', description: testLight, source: src },
     { id: 'missile-launch', name: 'MISSILE LAUNCH light', type: 'lamp', colour: 'red', description: 'Flashes when a threat radar is detected guiding a missile.', source: src },
     { id: 'priority', name: 'PRIORITY light', type: 'lamp', colour: 'green', description: 'Priority mode: the 5 highest priority threats are shown.', source: src },
     { id: 'open', name: 'OPEN light', type: 'lamp', colour: 'green', description: 'Open mode: the 16 highest priority threats are shown.', source: src },
     { id: 'unknown-u', name: 'UNKNOWN button U light', type: 'lamp', colour: 'green', description: 'UNKNOWN mode on; flashes with it off while unidentified radars are detected.', source: src },
     { id: 'sys-test-on', name: 'SYS TEST button ON light', type: 'lamp', colour: 'green', description: 'Self-test running.', source: src },
-    { id: 'sys-test-lower', name: 'SYS TEST button lower light', type: 'lamp', colour: 'green', description: unstated, source: src },
+    { id: 'sys-test-lower', name: 'SYS TEST button lower light', type: 'lamp', colour: 'green', description: testLight, source: src },
     { id: 'tgt-sep', name: 'TGT SEP light', type: 'lamp', colour: 'green', description: 'Target separation on, for 5 seconds after the press.', source: src },
-    { id: 'tgt-sep-lower', name: 'TGT SEP button lower light', type: 'lamp', colour: 'green', description: unstated, source: src },
+    { id: 'tgt-sep-lower', name: 'TGT SEP button lower light', type: 'lamp', colour: 'green', description: testLight, source: src },
   ],
 };

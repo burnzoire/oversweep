@@ -17,6 +17,7 @@ const L = (at: [number, number], text: string, cap: number, width?: number) =>
   ({ kind: 'text' as const, at: pt(...at), text, cap: mm(cap), ...(width ? { width: mm(width) } : {}) });
 /** Circle about (x, y), reference px in, mm out; path() would scale the arc flags. */
 const circle = (x: number, y: number, r: number) => `M${mm(x - r)} ${mm(y)}a${mm(r)} ${mm(r)} 0 1 0 ${mm(2 * r)} 0a${mm(r)} ${mm(r)} 0 1 0 ${-mm(2 * r)} 0`;
+const fuseCap = circle(56, 250, 28);
 const COLS = [56.5, 131], ROWS = [103, 172.5], B: [number, number] = [mm(58), mm(57)];
 /** A legend line on a button, `dy` reference px from its centre; `lamp` makes it a lit legend. */
 const line = (text: string, dy: number, width: number, lamp?: string) =>
@@ -53,8 +54,7 @@ export const threatWarningAux: PanelSpec = {
     L([96, 20], 'THREAT', 13, 53), L([96, 36], 'WARNING', 13, 63), L([96, 53], 'AUX', 13, 28),
     L([59, 293], '3 AMP', 10, 40), L([131, 272], 'DIM', 10, 22),
     { kind: 'path', pen: 'fine', d: ([[26, 24.5], [162, 24.5], [25.5, 308], [161, 308]] as const).map(([x, y]) => circle(x, y, 12.5)).join('') },
-    // 3 AMP fuse holder cap.
-    { kind: 'path', pen: 'heavy', d: circle(56, 250, 28) },
+    { kind: 'path', pen: 'heavy', d: fuseCap },
     { kind: 'path', pen: 'fine', d: circle(56, 250, 22) },
   ],
   placements: [
@@ -68,7 +68,7 @@ export const threatWarningAux: PanelSpec = {
   controls: [
     {
       id: 'search', name: 'SEARCH button', type: 'pushbutton', positions: pushed, initial: 'out',
-      description: 'Turns the ALR-56M Search mode on and off. With it on, radars the ALR-56M judges to be early warning, surveillance or non-lethal target acquisition radars are shown on the azimuth indicator, with an S in its centre. With it off, they are removed and the S on the button flashes while such signals are present.',
+      description: 'Turns the ALR-56M Search mode on and off. With it on, radars the ALR-56M judges to be early warning, surveillance or non-lethal target acquisition radars are shown on the azimuth indicator, with an S in its centre (alternating with L when Low Altitude is also on). With it off, they are removed and the S on the button flashes while such signals are present.',
       source: src,
     },
     {
@@ -78,7 +78,7 @@ export const threatWarningAux: PanelSpec = {
     },
     {
       id: 'altitude', name: 'ALTITUDE button', type: 'pushbutton', positions: pushed, initial: 'out',
-      description: 'Switches the ALR-56M between its High Altitude and Low Altitude threat tables. High Altitude (ALT lit) ranks long-range, high-altitude air defences and fighters above short-range, low-altitude ones; Low Altitude (LOW and ALT lit, L in the azimuth indicator\'s centre) ranks them the other way, for low-level strikes and close air support.',
+      description: 'Switches the ALR-56M between its High Altitude and Low Altitude threat tables. High Altitude (ALT lit) ranks long-range, high-altitude air defences and fighters above short-range, low-altitude ones; Low Altitude (LOW and ALT lit, L in the azimuth indicator\'s centre, alternating with S when Search is also on) ranks them the other way, for low-level strikes and close air support.',
       source: src,
     },
     {
@@ -100,8 +100,8 @@ export const threatWarningAux: PanelSpec = {
     },
   ],
   indicators: [
-    { id: 'search-s', name: 'SEARCH button S light', type: 'lamp', colour: 'green', description: 'Search mode on; flashes with it off while early warning or search radars are detected.', source: src },
-    { id: 'activity', name: 'ACTIVITY light', type: 'lamp', colour: 'amber', description: 'A radar is tracking the aircraft or guiding a missile.', source: src },
+    { id: 'search-s', name: 'SEARCH button S light', type: 'lamp', colour: 'green', description: 'Search mode on; flashes with it off while early warning, surveillance or non-lethal target acquisition radars are detected.', source: src },
+    { id: 'activity', name: 'ACTIVITY light', type: 'lamp', colour: 'amber', description: 'A radar in target tracking or missile guidance mode is detected.', source: src },
     { id: 'rwr-power', name: 'ACT/PWR button POWER light', type: 'lamp', colour: 'green', description: 'The ALR-56M is powered.', source: src },
     { id: 'low', name: 'LOW light', type: 'lamp', colour: 'amber', description: 'Low Altitude threat table selected.', source: src },
     { id: 'alt', name: 'ALT light', type: 'lamp', colour: 'green', description: 'Lit in both altitude modes; alone it means the High Altitude threat table.', source: src },
