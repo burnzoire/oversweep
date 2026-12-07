@@ -46,6 +46,14 @@ import { oxygen } from './oxygen.ts';
 import { stick } from './stick.ts';
 import { throttleGrip } from './throttle-grip.ts';
 import { seatArmingLever } from './seat-arming-lever.ts';
+import { antiIce } from './anti-ice.ts';
+import { avtr } from './avtr.ts';
+import { ky58 } from './ky-58.ts';
+import { canopyJettison } from './canopy-jettison.ts';
+import { antiGTest } from './anti-g-test.ts';
+import { altGear } from './alt-gear.ts';
+import { ejectionSeat } from './ejection-seat.ts';
+import { miscSwitches } from './misc-switches.ts';
 
 /**
  * DCS F-16C cockpit catalogue: areas and panels in the order the official guide
@@ -75,7 +83,7 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'left-eyebrow', title: 'Left eyebrow lights', page: 45, spec: leftEyebrow },
         { id: 'right-eyebrow', title: 'Right eyebrow lights', page: 46, spec: rightEyebrow },
         { id: 'misc', title: 'MISC panel', page: 47, spec: misc },
-        { id: 'rf-switch', title: 'RF switch', page: 48 },
+        // The RF switch (p. 48) is on the MISC panel: `misc.rf`.
         { id: 'sai', title: 'Standby attitude indicator', page: 49, spec: sai },
         { id: 'engine-instruments', title: 'Engine instruments', page: 50, spec: engineInstruments },
         { id: 'fuel-flow', title: 'Fuel flow indicator', page: 50, spec: fuelFlow },
@@ -95,7 +103,7 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'landing-gear', title: 'Landing gear panel', page: 55, spec: landingGear },
         { id: 'cmds', title: 'CMDS control panel', page: 697, spec: cmds },
         { id: 'hmcs', title: 'HMCS control panel', page: 57, spec: hmcs },
-        { id: 'alt-gear', title: 'ALT GEAR handle', page: 57 },
+        { id: 'alt-gear', title: 'ALT GEAR handle', page: 57, spec: altGear },
       ],
     },
     {
@@ -117,7 +125,7 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'epu', title: 'EPU panel', page: 64, spec: epu },
         { id: 'elec', title: 'ELEC panel', page: 64, spec: elec },
         { id: 'audio', title: 'AUDIO 1 & 2 panels', page: 65, spec: audio },
-        { id: 'avtr', title: 'AVTR panel', page: 66 },
+        { id: 'avtr', title: 'AVTR panel', page: 66, spec: avtr },
         { id: 'fuel', title: 'FUEL panel', page: 67, spec: fuel },
         { id: 'iff', title: 'IFF panel', page: 67, spec: iff },
         { id: 'ext-lighting', title: 'EXT LIGHTING panel', page: 69, spec: extLighting },
@@ -126,9 +134,9 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'flt-control', title: 'FLT CONTROL panel', page: 71, spec: fltControl },
         { id: 'manual-trim', title: 'MANUAL TRIM panel', page: 72, spec: manualTrim },
         { id: 'test', title: 'TEST panel', page: 72, spec: test },
-        { id: 'canopy-jettison', title: 'Canopy jettison T-handle', page: 74 },
+        { id: 'canopy-jettison', title: 'Canopy jettison T-handle', page: 74, spec: canopyJettison },
         { id: 'defog', title: 'DEFOG lever', page: 74, spec: defog },
-        { id: 'anti-g-test', title: 'ANTI-G TEST button', page: 62 },
+        { id: 'anti-g-test', title: 'ANTI-G TEST button', page: 62, spec: antiGTest },
       ],
     },
     {
@@ -148,18 +156,18 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'snsr-pwr', title: 'SNSR PWR panel', page: 75, spec: snsrPwr },
         { id: 'interior-lighting', title: 'Interior LIGHTING panel', page: 76, spec: interiorLighting },
         { id: 'air-cond', title: 'AIR COND panel', page: 76, spec: airCond },
-        { id: 'ky-58', title: 'KY-58 secure voice panel', page: 77 },
+        { id: 'ky-58', title: 'KY-58 secure voice panel', page: 77, spec: ky58 },
         { id: 'oxygen', title: 'OXYGEN regulator panel', page: 77, spec: oxygen },
-        { id: 'anti-ice', title: 'ANTI ICE & ANT SEL switches', page: 78 },
+        { id: 'anti-ice', title: 'ANTI ICE & ANT SEL switches', page: 78, spec: antiIce },
         { id: 'avionics-power', title: 'AVIONICS POWER panel', page: 78, spec: avionicsPower },
-        { id: 'misc-switches', title: 'Voice message, zeroize, seat adjust and nuclear consent switches', page: 80 },
+        { id: 'misc-switches', title: 'Voice message, zeroize, seat adjust, nuclear consent and plain/cipher switches', page: 80, spec: miscSwitches },
         { id: 'hud-control', title: 'HUD control panel', page: 94, spec: hudControl },
       ],
     },
     {
       id: 'ejection-seat', title: 'Ejection seat', panels: [
         { id: 'seat-arming-lever', title: 'Ejection seat arming lever', page: 81, spec: seatArmingLever },
-        { id: 'ejection-seat', title: 'Ejection handle and manual chute lever', page: 81 },
+        { id: 'ejection-seat', title: 'Ejection handle and manual chute lever', page: 81, spec: ejectionSeat },
       ],
     },
   ],
