@@ -128,6 +128,7 @@ function gauge(spec: PanelSpec, dial: Dial, indicator: string | undefined, value
       `<path class="lens" d="${d.window}" stroke="none"/><path d="${d.window}" fill="none" ${sw('medium')}/></g></g>`;
   }
   if (dial.marks) s += `<path d="${dial.marks}" ${sw('medium')}/>`;
+  if (dial.solid) s += `<path d="${dial.solid}" fill="${INK}" stroke="none"/>`;
   s += dial.legends.map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width)).join('');
   if (dial.counter) s += counter(dial.counter, value(dial.counter.indicator), `drums-${spec.id}-${dial.counter.indicator}`);
   for (const f of dial.flags ?? []) s += flag(f, page(f.indicator));
@@ -287,7 +288,7 @@ function tapeWindow(t: TapeWindow, id: string, value: number, clip: string) {
   });
   const shift = H ? `${n(-value * t.per)} 0` : `0 ${n(value * t.per)}`;
   return (t.dark ? `<rect ${box} fill="${INK}" stroke="none"/>` : '') + `<clipPath id="${clip}"><rect ${box}/></clipPath><g clip-path="url(#${clip})"><g data-shift="${id}" transform="translate(${shift})">${tape}</g></g>` +
-    (t.marks ? `<path d="${t.marks}" fill="${PAPER}" ${sw('medium')}/>` : '') + (t.legends ?? []).map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width, 'middle', t.dark ? PAPER : INK)).join('') +
+    (t.marks ? `<path d="${t.marks}" fill="${t.dark ? PAPER : INK}" ${t.dark ? '' : 'stroke-linejoin="miter" '}${sw('medium')}/>` : '') + (t.legends ?? []).map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width, 'middle', t.dark ? PAPER : INK)).join('') +
     `<rect ${box} fill="none" ${sw('heavy')}/><g data-indicator="${id}"><rect class="lens" ${box} stroke="none"/></g>`;
 }
 
@@ -608,8 +609,8 @@ function attitude(spec: PanelSpec, a: AttitudeBall, value: (id: string) => numbe
   let s = gaugeBezel(a.bezel, a.face);
   s += a.ticks.map(t => { const [x0, y0] = polar(t.r[0], t.angle), [x1, y1] = polar(t.r[1], t.angle); return `<path d="M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}" stroke-width="${n(t.width)}" stroke-linecap="butt"/>`; }).join('');
   const tri = ([apex, base, half]: [number, number, number], up = false) => { const k = up ? -1 : 1; return `M0 ${n(k * apex)}L${n(half)} ${n(k * base)}H${n(-half)}Z`; };
-  s += `<path d="${tri(a.index)}" fill="${PAPER}" ${sw('medium')}/>`;
-  if (a.upper) s += `<path d="${tri(a.upper.index, true)}" fill="${PAPER}" ${sw('medium')}/>`;
+  s += `<path d="${tri(a.index)}" fill="${INK}" stroke="none"/>`;
+  if (a.upper) s += `<path d="${tri(a.upper.index, true)}" fill="${INK}" stroke="none"/>`;
   // Sphere: ground below the horizon (faint), the horizon, bars and their split labels.
   const lab = a.label;
   let sphere = `<rect x="${n(-big)}" y="0" width="${n(2 * big)}" height="${n(big)}" fill="${INK}" fill-opacity="0.1" stroke="none"/>` +
@@ -623,7 +624,7 @@ function attitude(spec: PanelSpec, a: AttitudeBall, value: (id: string) => numbe
     }
   }
   const pitch = `<g data-indicator="pitch"><g data-shift="pitch" transform="translate(0 ${n(value('pitch') * D)})">${sphere}</g></g>`;
-  const pointers = `<path d="${tri(a.pointer)}" fill="${PAPER}" ${sw('medium')}/>` + (a.upper ? `<path d="${tri(a.upper.pointer, true)}" fill="${PAPER}" ${sw('medium')}/>` : '');
+  const pointers = `<path d="${tri(a.pointer)}" fill="${INK}" stroke="none"/>` + (a.upper ? `<path d="${tri(a.upper.pointer, true)}" fill="${INK}" stroke="none"/>` : '');
   const ball = `<g data-indicator="roll"><g data-needle="roll" transform="rotate(${n(-value('roll'))})">${pitch}${pointers}</g></g>`;
   const box = (r: Rect, extra: string) => `<rect x="${n(r[0])}" y="${n(r[1])}" width="${n(r[2])}" height="${n(r[3])}" ${extra}/>`;
   const pg = (ind: string, id: string, body: string) => `<g data-page-of="${ind}" data-page="${id}"${pageOf(ind) === id ? '' : ' display="none"'}>${body}</g>`;
@@ -642,7 +643,7 @@ function attitude(spec: PanelSpec, a: AttitudeBall, value: (id: string) => numbe
   }
   for (const sl of a.slides ?? []) {
     const d = value(sl.indicator) * sl.per;
-    face += `<g data-indicator="${sl.indicator}"><rect class="lens" x="${n(sl.box[0])}" y="${n(sl.box[1])}" width="${n(sl.box[2])}" height="${n(sl.box[3])}" stroke="none"/><g data-shift="${sl.indicator}" transform="translate(${sl.axis === 'x' ? `${n(d)} 0` : `0 ${n(d)}`})"><path transform="translate(${n(sl.at[0])} ${n(sl.at[1])})" d="${sl.d}" fill="${PAPER}" ${sw('medium')}/></g></g>`;
+    face += `<g data-indicator="${sl.indicator}"><rect class="lens" x="${n(sl.box[0])}" y="${n(sl.box[1])}" width="${n(sl.box[2])}" height="${n(sl.box[3])}" stroke="none"/><g data-shift="${sl.indicator}" transform="translate(${sl.axis === 'x' ? `${n(d)} 0` : `0 ${n(d)}`})"><path transform="translate(${n(sl.at[0])} ${n(sl.at[1])})" d="${sl.d}" fill="${INK}" stroke="none"/></g></g>`;
   }
   s += `<clipPath id="${clip}"><circle r="${n(W)}"/></clipPath><circle r="${n(W)}" fill="${PAPER}" ${sw('medium')}/>` +
     `<g clip-path="url(#${clip})">${ball}${flag}</g>` +
@@ -945,6 +946,7 @@ export function renderPanel(spec: PanelSpec, opts: RenderOptions = {}) {
       return `<path d="${e.d}" fill="${PAINTS[e.paint]}" stroke="none"${e.clip ? ` clip-path="url(#${id})"` : ''}/>`;
     }
     if (e.kind === 'svg') return e.markup;
+    if (e.solid) return `<path d="${e.d}" fill="${INK}" stroke="none"/>`;
     return `<path d="${e.d}" ${sw(e.pen ?? 'medium')}${e.faint ? ' stroke-opacity="0.3"' : ''}/>`;
   }).join('');
   return `<svg class="cockpit-svg" viewBox="0 0 ${n(w)} ${n(h)}" xmlns="http://www.w3.org/2000/svg" ${opts.label ? `role="img" aria-label="${esc(opts.label)}"` : 'aria-hidden="true"'}>` +

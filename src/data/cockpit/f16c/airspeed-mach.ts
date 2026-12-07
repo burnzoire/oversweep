@@ -26,7 +26,7 @@ const SCALE: [number, number][] = [
 const rad = (a: number) => a * Math.PI / 180;
 const polar = (r: number, a: number) => [mm(r * Math.sin(rad(a))), mm(-r * Math.cos(rad(a)))] as const;
 const f = (v: number) => v.toFixed(2);
-/** White triangles at each hundred knots, pointing in from the rim. */
+/** Triangles at each hundred knots, pointing in from the rim. */
 const TRIANGLES = [100, 200, 300, 400, 500, 600, 700, 800].map(v => {
   const a = scaleAngle(SCALE, v), w = 2.2;
   const [x0, y0] = polar(100, a), [x1, y1] = polar(112, a - w), [x2, y2] = polar(112, a + w);
@@ -59,7 +59,8 @@ const dial: Dial = {
     { from: 450, to: 850, step: 100, r: [mm(96.5), mm(111)], width: mm(2.3) },
     { from: 90, to: 190, step: 10, skip: 50, r: [mm(89.5), mm(95)], width: mm(2.3) },
   ],
-  marks: TRIANGLES + `M${f(mm(-0.6))} ${f(mm(-111))}h${f(mm(1.2))}v${f(mm(10))}h${f(mm(-1.2))}Z` + `M${f(mm(-73))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(mm(146))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(-mm(146))} 0`,
+  solid: TRIANGLES + `M${f(mm(-1.15))} ${f(mm(-111))}h${f(mm(2.3))}v${f(mm(10))}h${f(mm(-2.3))}Z`,
+  marks: `M${f(mm(-73))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(mm(146))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(-mm(146))} 0`,
   legends: [
     lg('1', 55, -73, 18, 5), lg('1.5', 91.65, -1.6, 18, 20.8), lg('2', 59.4, 64.2, 18, 11), lg('3', -18.1, 86.1, 18, 11),
     lg('4', -70.4, 59.6, 18, 11), lg('5', -91.5, 10.9, 18, 11), lg('6', -85.4, -31.1, 18, 11), lg('7', -62.2, -62.1, 18, 11),

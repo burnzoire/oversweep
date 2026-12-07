@@ -28,7 +28,7 @@ const dial: Dial = {
     { from: 1, to: 59, step: 1, skip: 5, r: [mm(61.5), mm(65.5)], width: mm(1.8) },
     { from: 5, to: 55, step: 5, skip: 15, r: [mm(61.3), mm(65.3)], width: mm(4.6), dot: true },
   ],
-  marks: MARKS,
+  solid: MARKS,
   legends: [
     ...Array.from({ length: 12 }, (_, i) => i + 1).map(h => lg(String(h), at(51, h * 30), 13, h > 9 ? 15 : 8.7)),
     ...Array.from({ length: 12 }, (_, i) => (i + 1) * 5).map(m => lg(String(m), at(73.5, m * 6), 7, m > 5 ? 10 : 5)),

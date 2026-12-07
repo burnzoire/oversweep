@@ -98,9 +98,10 @@ export const adi: PanelSpec = {
   ],
   engraving: [
     { kind: 'path', pen: 'medium', d: path('M112 28H212L297 85V235L232 300H92L27 235V85Z') },
-    { kind: 'path', d: [[42, 105], [42, 131], [42, 186], [42, 213]].map(([x, y]) => circle(x, y, 3.5)).join('') + circle(247, 253, 5) },
+    { kind: 'path', solid: true, d: [[42, 105], [42, 131], [42, 186], [42, 213]].map(([x, y]) => circle(x, y, 3.5)).join('') + circle(247, 253, 5) },
     { kind: 'path', pen: 'heavy', d: path('M33 160H46') },
-    { kind: 'path', pen: 'medium', d: path('M133 272H191Q199 272 199 282Q199 292 191 292H133Q125 292 125 282Q125 272 133 272ZM125 293H142V301H125ZM155 293H170V301H155ZM183 293H199V301H183Z') },
+    { kind: 'path', pen: 'medium', d: path('M133 272H191Q199 272 199 282Q199 292 191 292H133Q125 292 125 282Q125 272 133 272Z') },
+    { kind: 'path', solid: true, d: path('M125 293H142V301H125ZM155 293H170V301H155ZM183 293H199V301H183Z') },
   ],
   placements: [
     ...([[13, 13], [310, 13], [13, 310], [310, 310]] as const).map(([x, y]) => ({ component: 'screw-medium' as const, at: pt(x, y) })),
