@@ -815,7 +815,7 @@ function placement(spec: PanelSpec, p: Placement, state: Record<string, string>)
     case 'knob-fine-knurl-small': case 'knob-knurled-small': case 'knob-knurled': case 'knob-knurled-edge': case 'knob-knurled-skirt': case 'knob-bar': case 'knob-lobed': case 'knob-bar-medium': case 'knob-knurled-mini': case 'knob-radio-large': case 'knob-bar-thick': case 'knob-spindle': case 'knob-knurled-large': case 'knob-knurled-small-edge': case 'knob-round': case 'knob-round-small': case 'knob-cross': case 'knob-cross-small': case 'knob-plain': case 'knob-plain-small': case 'knob-plain-index': case 'knob-round-tail': {
       const c = controlOf(spec, p.control);
       return at(p.at, moving(c, state[c.id] ?? c.initial, i =>
-        `<g transform="rotate(${c.positions[i].angle ?? 0})">${knobArt(p.component)}${(p.legend ?? []).map(l =>
+        `<g transform="rotate(${c.positions[i].angle ?? 0})">${knobArt(p.component)}${p.marks ? `<path d="${p.marks}" fill="${INK}" stroke="none"/>` : ''}${(p.legend ?? []).map(l =>
           `<g transform="translate(${n(l.at[0])} ${n(l.at[1])}) rotate(${l.rotate ?? 0})">${text(0, 0, l.text, l.cap, l.width)}</g>`).join('')}</g>`), ` data-art="${p.component}"`);
     }
     case 'push-round-small': case 'push-round-medium': case 'push-round-large': case 'push-round-xl': case 'push-round-flat': case 'push-round-xxl': case 'push-round-bezel': case 'push-round-wide': case 'push-round-plain': case 'push-round-xl-plain': {

@@ -150,7 +150,9 @@ export type Placement =
   | { component: RotaryArt; control: string; at: Pt }
   | { component: KnobArt; control: string; at: Pt;
       /** Printing on the knob's face, turning with it (F-16C SET INDEX); `at` about the knob centre, `rotate` in degrees. */
-      legend?: { text: string; at: Pt; cap: number; width?: number; rotate?: number }[] }
+      legend?: { text: string; at: Pt; cap: number; width?: number; rotate?: number }[];
+      /** Filled printing on the knob's face, turning with it (F-16C ADI pitch trim arrow): mm path about the knob centre. */
+      marks?: string }
   /** `legend` lines are printed on the cap, placed by their centre `y` (mm from the centre); `marks` is extra cap printing (mm path, centre origin). */
   | { component: PushArt; control: string; at: Pt; paint?: Paint; /** Paint only the cap, not the skirt (MISC ALT REL). */ paintCapOnly?: boolean; legend?: { text: string; cap: number; y: number; width?: number }[]; marks?: string }
   /** Landing gear handle: a slot centred on `at`, `travel` mm between the knob's end positions, knob `size` in mm. */

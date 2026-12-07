@@ -31,6 +31,11 @@ const bars: AttitudeBall['bars'] = [
   ...[10, 20, 30, 40, 50, 60, 70, 80].flatMap(v => [v, -v]).map(v => ({ pitch: v, half: mm(61), ...(Math.abs(v) >= 30 ? { label: label(v) } : {}) })),
 ];
 const digit = mm(6);
+/** Arrow printed on the pitch trim knob, measured about the knob centre (276.5, 283.5): blunt tip 5 px wide 28.5 px out, head 15.6 px wide, shaft 6 px wide to 28.5 px back, pointing 43° left of up. */
+const TRIM_ARROW = (() => {
+  const a = -43 * Math.PI / 180, pts: Pt[] = [[-2.5, -28.5], [2.5, -28.5], [7.8, 2.2], [3, 2.2], [3, 28.5], [-3, 28.5], [-3, 2.2], [-7.8, 2.2]];
+  return pts.map(([x, y], i) => `${i ? 'L' : 'M'}${mm(x * Math.cos(a) - y * Math.sin(a))} ${mm(x * Math.sin(a) + y * Math.cos(a))}`).join('') + 'Z';
+})();
 const tick = (angle: number, r0: number, r1: number, w: number) => ({ angle, r: [mm(r0), mm(r1)] as [number, number], width: mm(w) });
 
 const ball: AttitudeBall = {
@@ -84,7 +89,7 @@ export const adi: PanelSpec = {
       'The OFF and AUX flags are drawn where the image shows them, both in view; the guide does not show them hidden, so hidden draws nothing.',
       'The glideslope scale shows four dots and a centre bar; the guide says each dot is 2.5°. The pointer stands at the top dot in the image, drawn as 2 dots up.',
       'Of the marks below the slip ball, the single lower mark is taken as the rate-of-turn pointer and the three above it as fixed marks, one standard rate either side; the guide does not say which moves.',
-      'The pitch trim knob sits behind the arrow drawn on the guide image and is partly hidden; it is drawn as a plain knob with five detents, its white index dot above it. The guide does not give its range.',
+      'The pitch trim knob carries a white arrow on its face, pointing up and left towards the index dot; it is drawn black on the plain knob, with five detents. The guide does not give its range.',
       'The octagonal recess round the sphere is traced from the image; the lower part round the slip ball is simplified.',
     ],
   },
@@ -100,7 +105,7 @@ export const adi: PanelSpec = {
   placements: [
     ...([[13, 13], [310, 13], [13, 310], [310, 310]] as const).map(([x, y]) => ({ component: 'screw-medium' as const, at: pt(x, y) })),
     { component: 'attitude', at: pt(...C), ball },
-    { component: 'knob-plain', control: 'pitch-trim', at: pt(272, 284) },
+    { component: 'knob-plain', control: 'pitch-trim', at: pt(276.5, 283.5), marks: TRIM_ARROW },
   ],
   controls: [
     {

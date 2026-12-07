@@ -39,14 +39,15 @@ const WINDOW = (() => {
   return `M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}A${f(mm(r1))} ${f(mm(r1))} 0 0 1 ${f(s[0])} ${f(s[1])}L${f(t[0])} ${f(t[1])}A${f(mm(r0))} ${f(mm(r0))} 0 0 0 ${f(p[0])} ${f(p[1])}Z`;
 })();
 /**
- * Mach disc spacing: the marks in the window are about 7° apart (at 194.5°,
- * 223°, 230° and 239°, the ones between hidden by the pointer), with 1.0 by
- * the mark at about 226°. Taken as a mark every 0.05 to 1.0 and every 0.1
- * above, each 7° apart, increasing clockwise like the airspeed scale.
+ * Mach disc, measured in the window (degrees round the dial): long marks at
+ * 194°, about 208° (by the .5 legend, under the pointer's edge), 222° (by
+ * 1.0) and 235.5°, a short mark halfway at 229.5°. So one 13.6° step from .5
+ * to 1.0 and each 0.1 above, with a short mark halfway along each step, and
+ * one step below .5 to the first mark.
  */
-const MARK_DEG = 7;
-const machAngle = (m: number) => (m <= 1 ? (m - 1) / 0.05 : (m - 1) / 0.1) * MARK_DEG;
-const MACH_LABELS = [0.5, 1, 1.5, 2];
+const STEP_DEG = 13.6;
+const machAngle = (m: number) => (m >= 1 ? (m - 1) / 0.1 : (m - 1) / 0.5) * STEP_DEG;
+const MACH_LABELS: [number, string, number][] = [[0.5, '.5', 12], [1, '1.0', 20], [1.5, '1.5', 20], [2, '2.0', 20]];
 const lg = (text: string, x: number, y: number, cap = 18, w?: number) => ({ text, at: [mm(x), mm(y)] as Pt, cap: mm(cap), ...(w ? { width: mm(w) } : {}) });
 
 const dial: Dial = {
@@ -66,14 +67,16 @@ const dial: Dial = {
   ],
   disc: {
     indicator: 'mach', follows: 'airspeed', window: WINDOW,
-    printed: [...Array.from({ length: 11 }, (_, k) => 0.5 + k * 0.05), ...Array.from({ length: 12 }, (_, k) => 1.1 + k * 0.1)].map(m => [+m.toFixed(2), machAngle(m)] as [number, number]),
+    printed: [0, 0.5, 1, 2.2].map(m => [m, machAngle(m)] as [number, number]),
     ticks: [
-      { from: 0.55, to: 0.95, step: 0.1, r: [mm(63), mm(71)], width: mm(1.8) },
-      { from: 0.5, to: 2.2, step: 0.1, r: [mm(59), mm(71)], width: mm(2) },
+      { from: 0, to: 1, step: 0.5, r: [mm(55), mm(70)], width: mm(2.4) },
+      { from: 1.1, to: 2.2, step: 0.1, r: [mm(55), mm(70)], width: mm(2.4) },
+      { from: 0.75, to: 0.75, step: 0.5, r: [mm(62), mm(70)], width: mm(2.4) },
+      { from: 1.05, to: 2.15, step: 0.1, r: [mm(62), mm(70)], width: mm(2.4) },
     ],
-    labels: MACH_LABELS.map(v => { const t = v < 1 ? String(v).slice(1) : v.toFixed(1); return { value: v, text: t, r: mm(48), cap: mm(11), width: mm(t.length * 5.5), rotate: machAngle(v) + 90 }; }),
+    labels: MACH_LABELS.map(([v, t, w]) => ({ value: v, text: t, r: mm(57 - w / 2), cap: mm(8), width: mm(w), rotate: machAngle(v) + 90 })),
   },
-  needle: mm(100), needleGap: [mm(34), mm(72)],
+  needle: mm(100), needleGap: [mm(39), mm(62)],
   pointers: [
     { indicator: 'vne', art: 'hand', length: mm(80), base: mm(5), tip: mm(1), tail: -mm(70), scale: SCALE, paint: 'red' },
     { indicator: 'index', art: 'hand', length: mm(111), base: mm(5), tip: mm(5), tail: -mm(102), scale: SCALE },
@@ -92,10 +95,10 @@ export const airspeedMach: PanelSpec = {
     rectify: 'python3 -I scripts/gauge-dial.py fit <p51-01.jpeg> <scratch> docs/cockpit/f16c-airspeed-dial-map.json (x\' = 0.99771x - 0.00705y + 12.00, y\' = -0.00705x + 0.97829y + 12.02; output 308 x 300)',
     pxPerMm: PX,
     scale: 'The corner screw heads (about 13 px) are the shared `screw-small` (4.2 mm), giving 3.1 px/mm: a dial about 73 mm across.',
-    shown: { airspeed: '350', mach: '0.91', vne: '800', index: '850' },
+    shown: { airspeed: '350', mach: '0.69', vne: '800', index: '850' },
     unresolved: [
       'The Mach window sits across the pointer in the image, from 32° before it to 28° after it; it is drawn turning with the pointer, with the Mach disc behind it read under the pointer. The disc is drawn turned by the Mach reading alone; the guide does not say what turns it.',
-      "Only four Mach marks show clearly, about 7° apart, and two legends: 1.0 by the mark at about 226° and one ending in 5 just before the pointer, part hidden. The disc is drawn with a mark every 0.05 to 1.0 and every 0.1 above, 7° apart, labelled .5, 1.0, 1.5 and 2.0 (the marks are too close for more); the part-hidden legend before the pointer is not explained by this spacing. With the pointer at 350 kt it reads about Mach 0.91.",
+      'The Mach disc is measured from the window: long marks every 13.6°, one each at .5 and 1.0 and every 0.1 above, a short mark halfway along each step from .5 up, and one long mark a step before .5 with no short mark between, its value not printed. The pointer at 350 kt sits 5° past .5, about Mach 0.69. Legends .5 and 1.0 show; 1.5 and 2.0 are taken to follow.',
       'The reference index stands at the top of the dial in the image, past 850 kt; it is drawn at 850, the end of the scale.',
       'The VNE pointer is the small red pointer under the 8; it is drawn as a red wedge at 800 kt.',
       'Cold and dark the pointer rests below the first mark; it is drawn at 80 kt, with the Mach disc at 0.5.',
