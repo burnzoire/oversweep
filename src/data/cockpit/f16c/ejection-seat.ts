@@ -23,30 +23,32 @@ const PULL = 50;
 
 function ejectionHandle(dy: number) {
   const p = path;
-  const tubes = path(`M360 212V${300 + dy}H374V212ZM391 212V${300 + dy}H405V212Z`);
+  const post = path(`M371 262V${300 + dy}H394V262Z`);
   const loop = p('M240 172H525Q550 172 550 197V230Q550 245 530 252L430 278H335L235 252Q215 245 215 230V197Q215 172 240 172Z') +
     p('M262 205H503Q515 205 513 218V232Q512 240 500 244L425 262H340L265 244Q253 240 252 232V218Q250 205 262 205Z');
   return `<g transform="translate(0 ${-mm(dy)})"><path d="${loop}" fill="${PAINTS.yellow}" fill-rule="evenodd" ${pen('heavy')}/>` +
-    `<path d="${tubes}" fill="${PAINTS.yellow}" ${pen('medium')}/>` +
+    `<path d="${post}" fill="${PAINTS.yellow}" ${pen('medium')}/>` +
     `<path d="${p('M232 205H533')}" fill="none" ${pen('fine')}/></g>`;
 }
 
-/** Manual chute handle: a yellow bar with black stripes either side of its label, a ring at its outboard end. */
+/** Manual chute handle seen from above: a bar whose top carries a yellow decal with black diagonal stripes and a black band lettered in white. */
 const CHUTE_X = [600, 936], CHUTE_Y = [190, 245];
 function chuteHandle(dx: number) {
   const [x0, x1] = [CHUTE_X[0] + dx, CHUTE_X[1] + dx], [y0, y1] = CHUTE_Y, ym = (y0 + y1) / 2;
+  const [d0, d1] = [x0 + 44, x1 - 36];
   const bar = path(`M${x0} ${y0}H${x1}V${y1}H${x0}Z`);
-  const stripes = [x0 + 14, x0 + 38, x1 - 50, x1 - 26].map(x => path(`M${x} ${y1}L${x + 22} ${y0}H${x + 32}L${x + 10} ${y1}Z`)).join('');
-  const label = path(`M${x0 + 70} ${y0 + 12}H${x1 - 70}V${y1 - 12}H${x0 + 70}Z`);
-  const ring = `<circle cx="${mm(x1 + 18)}" cy="${mm(ym + 60)}" r="${mm(14)}" fill="none" ${pen('heavy')}/>`;
-  return `<path d="${bar}" fill="${PAINTS.yellow}" ${pen('heavy')}/><path d="${stripes}" fill="${INK}" stroke="none"/>` +
-    `<path d="${label}" fill="${PAPER}" ${pen('medium')}/>` + text(mm((x0 + x1) / 2), mm(ym + 60), 'EMERGENCY MANUAL CHUTE', mm(18), mm(x1 - x0 - 156)) + ring;
+  const decal = path(`M${d0} ${y0 + 6}H${d1}V${y1 - 6}H${d0}Z`);
+  const stripes = [0, 1, 2, 3, 4].map(k => d0 + 20 + k * (d1 - d0 - 60) / 4).map(x => path(`M${x} ${y1 - 6}L${x + 24} ${y0 + 6}H${x + 34}L${x + 10} ${y1 - 6}Z`)).join('');
+  const band = path(`M${d0 + 10} ${ym - 10}H${d1 - 6}V${ym + 10}H${d0 + 10}Z`);
+  const label = text(mm((d0 + d1 + 4) / 2), mm(ym + 60), 'EMERGENCY MANUAL CHUTE', mm(14), mm(d1 - d0 - 40)).replace(`fill="${INK}"`, `fill="${PAPER}"`);
+  return `<path d="${bar}" fill="${PAPER}" ${pen('heavy')}/><path d="${decal}" fill="${PAINTS.yellow}" ${pen('fine')}/>` +
+    `<path d="${stripes}" fill="${INK}" stroke="none"/><path d="${band}" fill="${INK}" stroke="none"/>` + label;
 }
 
 export const ejectionSeat: PanelSpec = {
   id: 'ejection-seat',
   title: 'Ejection handle and manual chute lever',
-  canvas: [mm(980), mm(380)],
+  canvas: [mm(1000), mm(380)],
   source: {
     variant: 'DCS F-16C Viper (Block 50)',
     manual: 'Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 Aug 2026)',
@@ -57,8 +59,8 @@ export const ejectionSeat: PanelSpec = {
     scale: 'No fastener is near the handle. The screws under the instrument panel behind it (12 px, `screw-small`) give 2.9 px/mm at their distance; the handle is nearer the camera, so 2.4 px/mm is taken, a loop about 140 mm wide. The chute handle is laid out about 140 mm long, as it measures against the right console panels in the overview.',
     shown: { 'ejection-handle': 'stowed', 'manual-chute': 'stowed' },
     unresolved: [
-      'The guide says the ejection handle is not implemented in DCS (ejection is started with LCtrl+E). The handle is drawn as the D-ring loop and its two tubes into the seat, seen from the front; the loop\'s top shows foreshortened in the image and is drawn as a fine line.',
-      'The manual chute handle is not described in the guide; it shows only in the p. 75 overview, small and in perspective, so its stripes, label and end ring are approximate. What it does is not stated.',
+      'The guide says the ejection handle is not implemented in DCS (ejection is started with LCtrl+E). The handle is drawn as the D-ring loop and the single post from its middle into the seat, seen from the front; the loop\'s top shows foreshortened in the image and is drawn as a fine line.',
+      'The manual chute handle is not described in the guide; it shows only in the p. 75 overview, small and in perspective, so its decal stripes and label band are approximate. Its orange body is drawn uncoloured, as only warning paint is coloured. What it does is not stated.',
       'Both sizes are estimates: neither image has a part of known size beside the handle.',
       'How far either handle comes out when pulled is not stated; pulled positions are drawn moved out to show it.',
     ],
@@ -71,8 +73,8 @@ export const ejectionSeat: PanelSpec = {
       shapes: { stowed: { d: '', svg: ejectionHandle(0) }, pulled: { d: '', svg: ejectionHandle(PULL) } },
     },
     {
-      component: 'traced', control: 'manual-chute', at: pt(768, 218), hit: [mm(590), mm(230), mm(390), mm(100)],
-      shapes: { stowed: { d: '', svg: chuteHandle(0) }, pulled: { d: '', svg: chuteHandle(-PULL) } },
+      component: 'traced', control: 'manual-chute', at: pt(768, 218), hit: [mm(590), mm(230), mm(400), mm(100)],
+      shapes: { stowed: { d: '', svg: chuteHandle(0) }, pulled: { d: '', svg: chuteHandle(PULL) } },
     },
   ],
   controls: [

@@ -21,18 +21,17 @@ const STRIPES = [0, 1, 2, 3].map(k => 93 + 58 * k);
 
 /** The T-handle with its top `dy` reference px above the stowed position; the stem reaches down into the mount either way. */
 function handle(dy: number) {
-  const y = (v: number) => v - dy;
-  const p = (d: string) => path(d.replace(/(-?\d*\.?\d+) (-?\d*\.?\d+)/g, (_, a, b) => `${a} ${y(+b)}`));
+  const p = path;
+  const stem = path(`M140 ${82 - dy}V196H196V${82 - dy}`);
   const bar = p('M32 12H283V82H32Z');
-  const stem = path(`M140 ${y(82)}V196H196V${y(82)}`);
   const stripes = STRIPES.map(x => p(`M${x} 48H${x + 17}L${x - 28} 82H${x - 45}Z`)).join('');
   const caps = [[10, 20], [306, 316]].map(([x0, x1]) => p(`M${x0} 22H${x1}V74H${x0}Z`)).join('') + p('M20 40H32V48H20ZM283 40H306V48H283Z');
   return `<path d="${stem}" fill="${PAINTS.yellow}" ${pen('medium')}/>` +
-    `<path d="${p('M157 112H181V196H157Z')}" fill="none" ${pen('fine')}/>` +
-    `<path d="${caps}" fill="${PAPER}" ${pen('medium')}/>` +
+    `<path d="${path(`M157 ${112 - dy}H181V196H157Z`)}" fill="none" ${pen('fine')}/>` +
+    `<g transform="translate(0 ${-mm(dy)})"><path d="${caps}" fill="${PAPER}" ${pen('medium')}/>` +
     `<path d="${bar}" fill="${PAINTS.yellow}" ${pen('heavy')}/>` +
     `<path d="${stripes}" fill="${INK}" stroke="none"/>` +
-    text(mm(158), mm(y(31) + PULL), 'CANOPY JETTISON', mm(17), mm(214));
+    text(mm(158), mm(31 + PULL), 'CANOPY JETTISON', mm(17), mm(214)) + '</g>';
 }
 
 export const canopyJettison: PanelSpec = {

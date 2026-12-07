@@ -33,8 +33,8 @@ const arrowHead = (c: [number, number], r: number, a: number, dir: 1 | -1) => {
 const stadium = (x0: number, x1: number, y: number, h: number) =>
   `M${x0 + h / 2} ${y - h / 2}H${x1 - h / 2}Q${x1} ${y - h / 2} ${x1} ${y}Q${x1} ${y + h / 2} ${x1 - h / 2} ${y + h / 2}H${x0 + h / 2}Q${x0} ${y + h / 2} ${x0} ${y}Q${x0} ${y - h / 2} ${x0 + h / 2} ${y - h / 2}Z`;
 
-/** Knob shafts: MODE (behind the canopy hoses), FILL selector and POWER on the centres of their printed arcs, VOLUME. */
-const MODE: [number, number] = [105, 62], FILL_SEL: [number, number] = [330, 63], POWER: [number, number] = [330, 168], VOLUME: [number, number] = [100, 165];
+/** Knob shafts: the upper left selector (behind the canopy hoses), FILL selector and POWER on the centres of their printed arcs, VOLUME. */
+const SELECTOR: [number, number] = [105, 62], FILL_SEL: [number, number] = [330, 63], POWER: [number, number] = [330, 168], VOLUME: [number, number] = [100, 165];
 const FILL_PLUG: [number, number] = [215, 122];
 /** FILL selector detents: Z 1-5 and Z ALL on their legends, 1 to 6 every 28° from the 1 legend. */
 const FILL = [
@@ -58,10 +58,10 @@ export const ky58: PanelSpec = {
     rectify: 'not rectified: the camera is nearly square-on and the KY-58 panel shows a single row of DZUS',
     pxPerMm: PX,
     scale: 'The KY-58 panel\'s DZUS columns are 390 px apart; taken as the standard console panel\'s 139 mm between fastener columns, that gives 2.81 px/mm.',
-    shown: { mode: 'rv', fill: '4', power: 'td', volume: 'v4' },
+    shown: { selector: 'rv', fill: '4', power: 'td', volume: 'v4' },
     unresolved: [
-      'The canopy hoses hide most of the MODE knob and every legend round it but RV. The guide\'s PLAIN/CIPHER switch is taken to be this knob; its P (plain), C (cipher) and LD (load) positions are the standard KY-58 remote control unit\'s and are not drawn. The detent angles are set 30° apart ending at RV, where its legend sits.',
-      'The FILL selector knob hides its 2 to 6 legends. Z 1-5 and Z ALL are drawn where printed, at −114° and +114°; 1 to 6 are set 28° apart from the 1 legend, the spacing the 1 and 2 legends show. Only Z 1-5, 1, 2 and Z ALL are drawn as legends. The guide does not show which position the knob is in; the PULL arrows mark the zeroize positions, which the real knob reaches only when pulled (not simulated).',
+      'The canopy hoses hide most of the upper left selector knob and every legend round it but RV; the guide does not describe it. It is modelled with three unnamed positions 30° apart before RV, where its legend sits. The guide\'s PLAIN/CIPHER switch is a separate toggle beside NUCLEAR CONSENT (`misc-switches`).',
+      'The FILL selector knob hides its 2 to 6 legends. Z 1-5 and Z ALL are drawn where printed, at −114° and +114°; 1 to 6 are set 28° apart from the 1 legend, the spacing the 1 and 2 legends show. Only Z 1-5, 1, 2 and Z ALL are drawn as legends. The guide does not show which position the knob is in or describe the positions. The printed PULL arrows run to Z 1-5 and Z ALL; no pull is simulated.',
       'POWER: the OFF, ON and TD legends are 25° apart about the knob centre; the knob hides the rest of the printed arc.',
       'VOLUME: the knob hides OLU of the legend; the letters are set round the knob where the visible V and ME put them. It turns continuously and is modelled with seven detents 45° apart, like the AUDIO panel\'s volume knobs.',
       'The placard panel below the KY-58 carries seven blank card slots, the BAT INSTL and AUDIO IN legends and a printed starburst; the guide does not describe it. It is drawn as fixed artwork.',
@@ -101,29 +101,29 @@ export const ky58: PanelSpec = {
     { component: 'dzus', at: pt(13, 272) },
     { component: 'dzus', at: pt(418, 272) },
     ...([[37, 62], [24, 179], [404, 62], [405, 183], [32, 306], [395, 306]] as const).map(([x, y]) => ({ component: 'screw' as const, at: pt(x, y) })),
-    { component: 'knob-bar', control: 'mode', at: pt(...MODE) },
+    { component: 'knob-bar', control: 'selector', at: pt(...SELECTOR) },
     { component: 'knob-bar', control: 'fill', at: pt(...FILL_SEL) },
     { component: 'knob-bar', control: 'power', at: pt(...POWER) },
     { component: 'knob-knurled-small', control: 'volume', at: pt(...VOLUME) },
   ],
   controls: [
     {
-      id: 'mode', name: 'MODE (plain/cipher) knob', type: 'rotary',
+      id: 'selector', name: 'Upper left selector knob', type: 'rotary',
       positions: [
-        { id: 'p', label: 'P (plain)', angle: -10, hold: 'stable' },
-        { id: 'c', label: 'C (cipher)', angle: 20, hold: 'stable' },
-        { id: 'ld', label: 'LD (load)', angle: 50, hold: 'stable' },
+        { id: 'p1', label: 'Position 1 (legend hidden)', angle: -10, hold: 'stable' },
+        { id: 'p2', label: 'Position 2 (legend hidden)', angle: 20, hold: 'stable' },
+        { id: 'p3', label: 'Position 3 (legend hidden)', angle: 50, hold: 'stable' },
         { id: 'rv', label: 'RV', angle: 80, hold: 'stable' },
       ],
-      initial: 'p',
-      description: `Chooses plain (unencrypted) or cipher (encrypted) voice over the UHF or VHF radio. ${CIPHER_NOTE}`,
+      initial: 'p1',
+      description: `Selector knob on the KY-58 panel; the guide image shows only its RV legend and the guide does not describe it. ${CIPHER_NOTE}`,
       source: src,
     },
     {
       id: 'fill', name: 'FILL selector knob', type: 'rotary',
       positions: FILL.map(([id, label, angle]) => ({ id, label, angle, hold: 'stable' as const })),
       initial: '1',
-      description: `Selects the encryption key variable (1 to 6) loaded through the FILL connector; Z 1-5 and Z ALL erase the stored keys. ${CIPHER_NOTE}`,
+      description: `Selector knob with positions Z 1-5, 1 to 6 and Z ALL; the guide does not describe them. ${CIPHER_NOTE}`,
       source: src,
     },
     {
@@ -134,7 +134,7 @@ export const ky58: PanelSpec = {
         { id: 'td', label: 'TD', angle: -50, hold: 'stable' },
       ],
       initial: 'off',
-      description: `Switches the KY-58 secure voice unit on and off; the guide does not describe TD. ${CIPHER_NOTE}`,
+      description: `Power knob of the KY-58, which encrypts voice communications; the guide does not describe its OFF, ON and TD positions. ${CIPHER_NOTE}`,
       source: src,
     },
     {

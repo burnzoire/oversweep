@@ -160,7 +160,7 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'oxygen', title: 'OXYGEN regulator panel', page: 77, spec: oxygen },
         { id: 'anti-ice', title: 'ANTI ICE & ANT SEL switches', page: 78, spec: antiIce },
         { id: 'avionics-power', title: 'AVIONICS POWER panel', page: 78, spec: avionicsPower },
-        { id: 'misc-switches', title: 'Voice message, zeroize, seat adjust and nuclear consent switches', page: 80, spec: miscSwitches },
+        { id: 'misc-switches', title: 'Voice message, zeroize, seat adjust, nuclear consent and plain/cipher switches', page: 80, spec: miscSwitches },
         { id: 'hud-control', title: 'HUD control panel', page: 94, spec: hudControl },
       ],
     },
