@@ -18,6 +18,7 @@ const { id } = Astro.props;
 
 <script>
   import { findPassages } from "../scripts/ask-oversweep.mjs";
+  import { wherePageReply } from "../scripts/ask-page.mjs";
   import { loadQuoteReply } from "../scripts/quote-replies.mjs";
 
   for (const panel of document.querySelectorAll<HTMLElement>("[data-ask]")) {
@@ -141,6 +142,14 @@ const { id } = Astro.props;
         button.disabled = false;
         return;
       }
+      const atHome = location.pathname === panel.dataset.base;
+      const heading = document.querySelector("main h1")?.textContent?.trim() || document.title.split("|")[0].trim();
+      const whereabouts = wherePageReply(question, atHome ? undefined : heading);
+      if (whereabouts) {
+        appendMessage("oversweep", whereabouts);
+        button.disabled = false;
+        return;
+      }
       const reply = appendMessage("oversweep", "…");
       const comeback = await loadQuoteReply(question, panel.dataset.quotes!);
       if (turn !== generation) return;
@@ -171,7 +180,7 @@ const { id } = Astro.props;
             const response = await fetch(panel.dataset.endpoint, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ question, history: contextHistory, topic: contextTopic, ids: passages.map(passage => passage.url) }),
+              body: JSON.stringify({ question, history: contextHistory, topic: contextTopic, ids: passages.map(passage => passage.url), page: location.pathname }),
               signal: AbortSignal.any([pending.signal, AbortSignal.timeout(30000)]),
             });
             const payload = await response.json();

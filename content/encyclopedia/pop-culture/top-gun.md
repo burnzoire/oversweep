@@ -27,7 +27,7 @@ quotes:
     line: "Tower, this is Ghost Rider requesting a flyby."
     cite: 4
     reply: {"speaker":"Air Boss Johnson","line":"Negative, Ghostrider. The pattern is full.","cite":3}
-    cues: ["Requesting fly-by","Request fly-by","Requesting a fly-by","Tower, requesting fly-by","Ghost Rider requesting a fly-by","This is Ghost Rider requesting a fly-by"]
+    cues: ["Requesting fly-by","Request fly-by","Requesting a fly-by","Tower, requesting fly-by","Ghost Rider requesting a fly-by","This is Ghost Rider requesting a fly-by","Requesting permission for fly-by","Requesting permission for a fly-by","Request permission for fly-by","Requesting permission to fly by","Tower, requesting permission for fly-by"]
   - speaker: "Iceman"
     line: "You can be my wingman any time."
     cite: 2

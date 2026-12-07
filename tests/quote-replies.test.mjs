@@ -11,6 +11,7 @@ const table = quoteTable(films.flatMap((film) => film.quotes));
 test("famous lines get their comeback however they are typed", () => {
   for (const [message, reply] of [
     ["requesting fly-by", "Negative, Ghostrider. The pattern is full."],
+    ["Requesting permission for fly by", "Negative, Ghostrider. The pattern is full."],
     ["Tower, this is Ghost Rider requesting a flyby!", "Negative, Ghostrider. The pattern is full."],
     ["You can be my wingman anytime", "Bullshit! You can be mine."],
     ["surely you cant be serious?", "I am serious. And don’t call me Shirley."],
