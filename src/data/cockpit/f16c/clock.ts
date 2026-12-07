@@ -35,7 +35,7 @@ const dial: Dial = {
   ],
   pointers: [
     { indicator: 'day', art: 'hand', length: mm(58), base: mm(3), tip: mm(1.6), scale: [[0, 0], [8, 360]], turn: 8 },
-    { indicator: 'hour', art: 'hand', length: mm(42), base: mm(2.5), tip: mm(7), scale: [[0, 0], [12, 360]], turn: 12 },
+    { indicator: 'hour', art: 'hand', length: mm(44), base: mm(2.5), tip: mm(7.5), point: mm(9), scale: [[0, 0], [12, 360]], turn: 12 },
     { indicator: 'minute', art: 'hand', length: mm(62.5), base: mm(6), tip: mm(1), scale: [[0, 0], [60, 360]], turn: 60 },
   ],
 };
@@ -55,23 +55,24 @@ export const clock: PanelSpec = {
     shown: { day: '0', hour: '0.7', minute: '42' },
     unresolved: [
       'The hands read about 12:42 in the guide image, with the day hand at 12. The guide labels the long tapered hand as the minute hand and the thin one at 12 as the day hand. The guide says the clock is set to local time at mission start; cold and dark is drawn at 12:00 with the day hand at 0.',
-      'The hour hand is a broad blade, drawn as a hand widening outward; its pointed end is drawn square. The minute hand\'s root is hidden near the hub; it is drawn from the centre. A dark counterweight behind the day hand is not drawn.',
+      'The hour hand is a broad blade, drawn as a hand widening outward to a pointed head. The minute hand\'s root is hidden near the hub; it is drawn from the centre. A dark counterweight behind the day hand is not drawn.',
       'The minute numerals are printed turned along the ring in the image; they are drawn upright.',
-      'A round part at the case\'s top right corner is in shadow and not described; it is drawn as a plain round boss.',
+      'A round part at the case\'s top right corner is in shadow and not described; it is drawn as a plain round boss, smaller than the wind knob.',
+      'The wind knob is tall and the camera off-axis, so its top shows over the bezel; its shaft is drawn further into the corner.',
       'The wind/control knob turns continuously; it is modelled with eight detents 45° apart. Pulling it to set the time is not simulated.',
     ],
   },
   plate: [
-    { d: path('M4 4H239V245H4Z') },
+    { d: path('M24 10H216Q230 10 230 24V219Q230 233 216 233H24Q10 233 10 219V24Q10 10 24 10Z') },
   ],
   engraving: [
-    { kind: 'path', pen: 'medium', d: `M${mm(188.5)} ${mm(41.4)}a${mm(21)} ${mm(21)} 0 1 0 ${mm(42)} 0a${mm(21)} ${mm(21)} 0 1 0 ${-mm(42)} 0` },
+    { kind: 'path', pen: 'medium', d: `M${mm(196)} ${mm(32)}a${mm(14)} ${mm(14)} 0 1 0 ${mm(28)} 0a${mm(14)} ${mm(14)} 0 1 0 ${-mm(28)} 0` },
   ],
   placements: [
     { component: 'screw-small', at: pt(33.5, 34.3) },
     { component: 'screw-small', at: pt(213.4, 203) },
     { component: 'gauge', at: pt(119.19, 118.86), dial },
-    { component: 'knob-plain', control: 'wind', at: pt(62.4, 205.6) },
+    { component: 'knob-plain', control: 'wind', at: pt(52, 209) },
   ],
   controls: [
     {

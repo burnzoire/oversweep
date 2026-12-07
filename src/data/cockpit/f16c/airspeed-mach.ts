@@ -39,16 +39,13 @@ const WINDOW = (() => {
   return `M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}A${f(mm(r1))} ${f(mm(r1))} 0 0 1 ${f(s[0])} ${f(s[1])}L${f(t[0])} ${f(t[1])}A${f(mm(r0))} ${f(mm(r0))} 0 0 0 ${f(p[0])} ${f(p[1])}Z`;
 })();
 /**
- * Mach disc spacing: Mach M is printed where the airspeed scale puts M times
- * the knots per Mach at the guide image's reading (350 kt at Mach 0.79), so it
- * opens out at low Mach like the airspeed scale. Past 850 kt the last segment
- * of the scale is carried on.
+ * Mach disc spacing, linear: in the image the .5 and 1.0 legends sit about
+ * 210° and 227° round the dial with a mark every 0.1 between them, so 34.6°
+ * a Mach number, increasing clockwise like the airspeed scale.
  */
-const KT_PER_MACH = 350 / 0.79;
-const [[v1, a1], [v0, a0]] = [SCALE[SCALE.length - 1], SCALE[SCALE.length - 2]];
-const airspeedAngle = (kt: number) => kt <= v1 ? scaleAngle(SCALE, kt) : a1 + (kt - v1) * (a1 - a0) / (v1 - v0);
-const machAngle = (m: number) => airspeedAngle(m * KT_PER_MACH) - airspeedAngle(KT_PER_MACH);
-const MACH_LABELS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2];
+const DEG_PER_MACH = 34.6;
+const machAngle = (m: number) => (m - 1) * DEG_PER_MACH;
+const MACH_LABELS = [0.5, 1, 1.5, 2];
 const lg = (text: string, x: number, y: number, cap = 18, w?: number) => ({ text, at: [mm(x), mm(y)] as Pt, cap: mm(cap), ...(w ? { width: mm(w) } : {}) });
 
 const dial: Dial = {
@@ -59,7 +56,7 @@ const dial: Dial = {
     { from: 150, to: 350, step: 100, r: [mm(92.4), mm(109.4)], width: mm(4.4) },
     { from: 450, to: 850, step: 100, r: [mm(96.5), mm(111)], width: mm(2.3) },
   ],
-  marks: TRIANGLES + `M${f(mm(-73))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(mm(146))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(-mm(146))} 0`,
+  marks: TRIANGLES + `M${f(mm(-1.15))} ${f(mm(-111))}h${f(mm(2.3))}v${f(mm(10))}h${f(mm(-2.3))}Z` + `M${f(mm(-73))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(mm(146))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(-mm(146))} 0`,
   legends: [
     lg('1', 55, -73, 18, 5), lg('1.5', 91.65, -1.6, 18, 20.8), lg('2', 59.4, 64.2, 18, 11), lg('3', -18.1, 86.1, 18, 11),
     lg('4', -70.4, 59.6, 18, 11), lg('5', -91.5, 10.9, 18, 11), lg('6', -85.4, -31.1, 18, 11), lg('7', -62.2, -62.1, 18, 11),
@@ -69,12 +66,9 @@ const dial: Dial = {
     indicator: 'mach', follows: 'airspeed', window: WINDOW,
     printed: Array.from({ length: 35 }, (_, k) => 0.5 + k * 0.05).map(m => [+m.toFixed(2), machAngle(m)] as [number, number]),
     ticks: [
-      { from: 0.55, to: 0.95, step: 0.1, r: [mm(57), mm(63)], width: mm(1.6) },
-      { from: 0.5, to: 1, step: 0.1, r: [mm(53), mm(63)], width: mm(2) },
-      { from: 1.1, to: 2.1, step: 0.2, r: [mm(57), mm(63)], width: mm(1.6) },
-      { from: 1.2, to: 2.2, step: 0.2, r: [mm(53), mm(63)], width: mm(2) },
+      { from: 0.5, to: 2.2, step: 0.1, r: [mm(53), mm(63)], width: mm(1.8) },
     ],
-    labels: MACH_LABELS.map(v => { const t = v < 1 ? String(v).slice(1) : v.toFixed(1); return { value: v, text: t, r: mm(43), cap: mm(10), width: mm(t.length * 5) }; }),
+    labels: MACH_LABELS.map(v => { const t = v < 1 ? String(v).slice(1) : v.toFixed(1); return { value: v, text: t, r: mm(45), cap: mm(10), width: mm(t.length * 5), rotate: machAngle(v) + 90 }; }),
   },
   needle: mm(100),
   pointers: [
@@ -95,28 +89,32 @@ export const airspeedMach: PanelSpec = {
     rectify: 'python3 -I scripts/gauge-dial.py fit <p51-01.jpeg> <scratch> docs/cockpit/f16c-airspeed-dial-map.json (x\' = 0.99771x - 0.00705y + 12.00, y\' = -0.00705x + 0.97829y + 12.02; output 308 x 300)',
     pxPerMm: PX,
     scale: 'The corner screw heads (about 13 px) are the shared `screw-small` (4.2 mm), giving 3.1 px/mm: a dial about 73 mm across.',
-    shown: { airspeed: '350', mach: '0.79', vne: '800', index: '850' },
+    shown: { airspeed: '350', mach: '0.61', vne: '800', index: '850' },
     unresolved: [
       'The Mach window sits across the pointer in the image, from 32° before it to 28° after it; it is drawn turning with the pointer, with the Mach disc behind it read under the pointer. The disc is drawn turned by the Mach reading alone; the guide does not say what turns it.',
-      'Only the .5 and 1.0 Mach legends show, too small to measure. The disc is spaced from the airspeed scale at the image\'s reading (350 kt at Mach 0.79), so it opens out at low Mach; legends every 0.1 to 1.0 and every 0.2 above, set along the disc.',
+      "Only the .5 and 1.0 Mach legends show, about 17° apart with a mark every 0.1 between them; the disc is drawn linear at that spacing, a mark every 0.1 from 0.5 to 2.2, labelled .5, 1.0, 1.5 and 2.0. With the pointer at 350 kt it reads about Mach 0.61.",
       'The reference index stands at the top of the dial in the image, past 850 kt; it is drawn at 850, the end of the scale.',
       'The VNE pointer is the small red pointer under the 8; it is drawn as a plain black wedge at 800 kt.',
       'Cold and dark the pointer rests below the first mark; it is drawn at 80 kt, with the Mach disc at 0.5.',
-      'SET INDEX is printed on the knob\'s face; the shared plain knob is drawn over it, so the legend does not show.',
+      "SET INDEX is printed on the knob's face, turning with it; the knob is the shared small plain knob.",
+      "A short mark at 12 o'clock, before 80 kt, is drawn like the 10-kt ticks.",
       'The top right corner of the case is hidden behind a bracket; its screw is not drawn. The faint round marks round the case edge are not drawn.',
     ],
   },
   plate: [
     { d: path('M20 12H288Q296 12 296 20V280Q296 288 288 288H20Q12 288 12 280V20Q12 12 20 12Z') },
   ],
-  engraving: [
-    { kind: 'text', at: pt(258, 247), text: 'SET', cap: mm(8), width: mm(17), rotate: 45 },
-    { kind: 'text', at: pt(251, 259), text: 'INDEX', cap: mm(8), width: mm(27), rotate: 45 },
-  ],
+  engraving: [],
   placements: [
     ...([[25, 25], [25, 277], [278, 275]] as const).map(([x, y]) => ({ component: 'screw-small' as const, at: pt(x, y) })),
     { component: 'gauge', indicator: 'airspeed', at: pt(...C), dial },
-    { component: 'knob-plain', control: 'set-index', at: pt(255, 253) },
+    {
+      component: 'knob-plain-small', control: 'set-index', at: pt(252, 250),
+      legend: [
+        { text: 'SET', at: [mm(6), mm(-7)], cap: mm(7), width: mm(13), rotate: 62 },
+        { text: 'INDEX', at: [mm(-5), mm(3)], cap: mm(7), width: mm(24), rotate: 62 },
+      ],
+    },
   ],
   controls: [
     {

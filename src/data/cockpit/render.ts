@@ -127,7 +127,7 @@ function gauge(spec: PanelSpec, dial: Dial, indicator: string | undefined, value
   for (const f of dial.flags ?? []) s += flag(f, page(f.indicator));
   if (indicator && dial.needle) s += `<g data-indicator="${indicator}">${dial.half ? `<path class="lens" d="${halfDisc(dial.face, dial.half)}" stroke="none"/>` : `<circle class="lens" r="${n(dial.face)}" stroke="none"/>`}` +
     `<g data-needle="${indicator}" transform="rotate(${n(dialAngle(dial, value(indicator)))})">${dial.needleArt === 'wedge' ? wedgeNeedleArt(dial.needle, dial.needleBase) : dial.needleArt === 'blade' ? bladeNeedleArt(dial.needle) : dial.needleArt === 'line' ? lineNeedleArt(dial.needle) : dial.needleArt === 'step' ? stepNeedleArt(dial.needle) : dial.needleArt === 'bar' ? barNeedleArt(dial.needle) : needleArt(dial.needle)}</g></g>`;
-  for (const p of dial.pointers ?? []) s += `<g data-indicator="${p.indicator}"><g data-needle="${p.indicator}" transform="rotate(${n(pointerAngle(dial, p, value(p.indicator)))})">${p.art === 'hand' ? handArt(p.length, p.base, p.tip, p.tail) : paddlePointerArt(p.legend)}</g></g>`;
+  for (const p of dial.pointers ?? []) s += `<g data-indicator="${p.indicator}"><g data-needle="${p.indicator}" transform="rotate(${n(pointerAngle(dial, p, value(p.indicator)))})">${p.art === 'hand' ? handArt(p.length, p.base, p.tip, p.tail, p.point) : paddlePointerArt(p.legend)}</g></g>`;
   return s + gaugeHub(dial.hub);
 }
 
@@ -194,9 +194,9 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       out.roll = { kind: 'needle', scale: [[-180, 180], [180, -180]], range: ind('roll')?.range ?? [-180, 180, 1] };
       if (p.ball.flag) page('off-flag');
       for (const f of p.ball.flags ?? []) page(f.indicator);
-      for (const sl of p.ball.slides ?? []) out[sl.indicator] = { kind: 'shift', per: sl.per, axis: sl.axis, range: ind(sl.indicator)?.range ?? [-2, 2, 0.1] };
+      for (const sl of p.ball.slides ?? []) out[sl.indicator] = { kind: 'shift', per: sl.per, ...(sl.axis === 'y' ? { axis: 'y' as const } : {}), range: ind(sl.indicator)?.range ?? [-2, 2, 0.1] };
     }
-    if (p.component === 'tape-window') out[p.indicator] = { kind: 'shift', per: p.tape.axis === 'x' ? -p.tape.per : p.tape.per, axis: p.tape.axis ?? 'y', range: ind(p.indicator)?.range ?? [p.tape.from, p.tape.to, 1] };
+    if (p.component === 'tape-window') out[p.indicator] = { kind: 'shift', ...(p.tape.axis === 'x' ? { per: -p.tape.per } : { per: p.tape.per, axis: 'y' as const }), range: ind(p.indicator)?.range ?? [p.tape.from, p.tape.to, 1] };
     if (p.component !== 'gauge') continue;
     const { dial } = p;
     const lo = dial.scale[0][0], hi = dial.scale[dial.scale.length - 1][0];
@@ -803,7 +803,8 @@ function placement(spec: PanelSpec, p: Placement, state: Record<string, string>)
     case 'knob-fine-knurl-small': case 'knob-knurled-small': case 'knob-knurled': case 'knob-knurled-edge': case 'knob-knurled-skirt': case 'knob-bar': case 'knob-lobed': case 'knob-bar-medium': case 'knob-knurled-mini': case 'knob-radio-large': case 'knob-bar-thick': case 'knob-spindle': case 'knob-knurled-large': case 'knob-knurled-small-edge': case 'knob-round': case 'knob-round-small': case 'knob-cross': case 'knob-cross-small': case 'knob-plain': case 'knob-plain-small': case 'knob-plain-index': case 'knob-round-tail': {
       const c = controlOf(spec, p.control);
       return at(p.at, moving(c, state[c.id] ?? c.initial, i =>
-        `<g transform="rotate(${c.positions[i].angle ?? 0})">${knobArt(p.component)}</g>`), ` data-art="${p.component}"`);
+        `<g transform="rotate(${c.positions[i].angle ?? 0})">${knobArt(p.component)}${(p.legend ?? []).map(l =>
+          `<g transform="translate(${n(l.at[0])} ${n(l.at[1])}) rotate(${l.rotate ?? 0})">${text(0, 0, l.text, l.cap, l.width)}</g>`).join('')}</g>`), ` data-art="${p.component}"`);
     }
     case 'push-round-small': case 'push-round-medium': case 'push-round-large': case 'push-round-xl': case 'push-round-flat': case 'push-round-xxl': case 'push-round-bezel': case 'push-round-wide': case 'push-round-plain': case 'push-round-xl-plain': {
       const c = controlOf(spec, p.control), art = p.component;

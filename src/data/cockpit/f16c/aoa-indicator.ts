@@ -51,7 +51,7 @@ export const aoaIndicator: PanelSpec = {
     {
       component: 'tape-window', indicator: 'aoa', at: pt(...W),
       tape: {
-        window: [mm(67), mm(130)], index: mm(0.7), per: mm(PER), from: -5, to: 32,
+        window: [mm(45), mm(130)], index: mm(0.7), per: mm(PER), from: -5, to: 32,
         ticks: [
           { step: 1, skip: 5, x: [mm(-9.2), mm(4.2)], width: mm(1.6) },
           { step: 5, x: [mm(-21.5), mm(-10.5)], width: mm(1.8) },

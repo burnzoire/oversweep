@@ -804,9 +804,10 @@ export function stepNeedleArt(length: number) {
 }
 
 /** Tapered clock hand pointing at 12 o'clock from the centre, in mm: `base` wide at the centre, `tip` wide at `length`, running back `tail` behind the centre. */
-export function handArt(length: number, base: number, tip: number, tail = 0) {
-  const b = base / 2, t = tip / 2;
-  return `<path d="M${n(-b)} ${n(tail)}L${n(-t)} ${n(-length)}H${n(t)}L${n(b)} ${n(tail)}Z" fill="${INK}" ${sw('fine')}/>`;
+/** `point`: the last `point` of the length closes to a pointed head (F-16C clock hour hand). */
+export function handArt(length: number, base: number, tip: number, tail = 0, point = 0) {
+  const b = base / 2, t = tip / 2, head = point ? `L${n(-t)} ${n(point - length)}L0 ${n(-length)}L${n(t)} ${n(point - length)}` : `L${n(-t)} ${n(-length)}H${n(t)}`;
+  return `<path d="M${n(-b)} ${n(tail)}${head}L${n(b)} ${n(tail)}Z" fill="${INK}" ${sw('fine')}/>`;
 }
 
 /**

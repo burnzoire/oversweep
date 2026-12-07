@@ -19,7 +19,7 @@ const src = 'DCS F-16C guide p. 52';
 const PER = 7.15 / 100;
 const label = (v: number) => {
   const t = Math.abs(v) === 500 ? '.5' : String(Math.abs(v) / 1000);
-  return { value: v, text: t, x: mm(5.5), cap: mm(v ? 14 : 16), width: mm(t.length > 1 ? 10 : 5) };
+  return { value: v, text: t, x: mm(6.5), cap: mm(v ? 15 : 17), width: mm(t === '.5' ? 13 : t === '1' ? 5 : 10) };
 };
 const letters = (s: string, ys: number[], cap: number) => [...s].map((t, i) => ({ text: t, at: [mm(-39.5), mm(ys[i])] as Pt, cap: mm(cap), width: mm(t === 'I' || t === '1' ? 3 : cap * 0.7) }));
 
@@ -58,7 +58,7 @@ export const vvi: PanelSpec = {
         labels: [-6000, -5000, -4000, -3000, -2000, -1000, -500, 0, 500, 1000, 2000, 3000, 4000, 5000, 6000].map(label),
         fills: [{ from: -6000, to: 0, x: [mm(-26.5), mm(23.5)], shade: true }],
         marks: rel('M10 102L25 107L10 112ZM100 102L85 107L100 112Z'),
-        legends: [...letters('VVI', [-65, -46, -28], 15), ...letters('1000FPM', [9, 18, 29, 41, 53, 63, 78], 8)],
+        legends: [...letters('VVI', [-65, -46, -28], 15), ...letters('1000FPM', [11, 22, 33, 44, 55, 66, 77], 8.5)],
       },
     },
   ],
