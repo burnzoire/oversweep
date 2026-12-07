@@ -97,7 +97,7 @@ export const ky58: PanelSpec = {
     ...FILL.slice(1, 7).map(([, t, a]) => L(polar(FILL_SEL, 45, a), t, 9, t === '1' ? 5 : 6)), L([287, 78], 'Z', 9, 7), L([287, 89], '1-5', 9, 17),
     L([370, 78], 'Z', 9, 7), L([370, 89], 'ALL', 9, 19), L([330, 104], 'PULL', 10, 30),
     { kind: 'path', d: arc(FILL_SEL, 36, -62, -8) + arc(FILL_SEL, 41, 142, 158) + arc(FILL_SEL, 41, 202, 218) },
-    { kind: 'path', pen: 'fine', d: arrowHead(FILL_SEL, 41, 218, 1) + arrowHead(FILL_SEL, 41, 142, -1) },
+    { kind: 'path', solid: true, d: arrowHead(FILL_SEL, 41, 218, 1) + arrowHead(FILL_SEL, 41, 142, -1) },
     L([292, 133], 'TD', 10, 16), L([277, 153], 'ON', 10, 17), L([278, 177], 'OFF', 10, 23),
     { kind: 'path', d: arc(POWER, 34, -62, 8) },
     // Placard panel.
