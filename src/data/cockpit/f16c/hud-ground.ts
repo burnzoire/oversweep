@@ -14,6 +14,8 @@ import { HUD_BOX, worldSlot } from '../world.ts';
  */
 export const GROUND = { pitch: 3.74, heading: 267, agl: 3000, range: 4 } as const;
 const B: [number, number] = [575, 52.4], DEG = 25.9;
+/** The HUD's boresight (figure px) and px a degree, for symbols placed by angle such as the steerpoint diamond. */
+export const HUD_FRAME = { bore: B, deg: DEG } as const;
 const FT = 1 / 6076.12;
 /** HUD px a unit of tangent: the world behind is a flat projection. */
 const F = (DEG * 180) / Math.PI;

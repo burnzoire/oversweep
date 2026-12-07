@@ -342,6 +342,46 @@ const MARK_PAGES: SPage[] = [
   ...manualMarkPages(),
 ];
 
+/**
+ * FIX, AUTO ACAL and MAN ACAL pages for the navigation update procedures, laid out as the guide's figures show them
+ * (FIX p. 192, AUTO ACAL p. 186, MAN ACAL p. 198; columns read off the figures). A sensor option that can be used is
+ * highlighted with its asterisks, as the figures draw HUD, RALT and GPS; one that cannot (GPS with no satellites
+ * tracked) is not. Steerpoint 4 is the checkpoint at Abu al-Duhur's runway midpoint, 820 ft. The deltas before a
+ * sensor has measured anything and after ENTR are drawn as zero: the guide shows neither.
+ */
+const fixLines = (sensor: 'HUD' | 'FCR', delta: string) => [
+  `       FIX {*${sensor} *}`,
+  '       STPT    4^',
+  `       DELTA ${delta.padStart(8)}`,
+  '       SYS ACCUR MED',
+  '       GPS ACCUR NO TRK',
+];
+const acalLines = (alt: string, pos: string) => [
+  ' ACAL {*RALT*} ALT     4^',
+  '       MAN',
+  '       ELEV      820FT',
+  ` ALT   DELTA${alt.padStart(10)}`,
+  ` POS   DELTA${pos.padStart(10)}`,
+];
+const NAV_UPDATE_PAGES: SPage[] = [
+  { id: 'cni-4', label: 'CNI page, steerpoint 4 selected', lines: cniLines('T 21X', 4) },
+  ...(['HUD', 'FCR'] as const).flatMap(s => [
+    { id: `fix-${s.toLowerCase()}`, label: `FIX page: ${s} sensor option, no delta yet`, lines: fixLines(s, '0.00NM') },
+    { id: `fix-${s.toLowerCase()}-delta`, label: `FIX page: ${s} sensor option, delta 0.67 NM`, lines: fixLines(s, '0.67NM') },
+    { id: `fix-${s.toLowerCase()}-done`, label: `FIX page: ${s} fix accepted`, lines: fixLines(s, '0.00NM') },
+  ]),
+  { id: 'acal-auto', label: 'AUTO ACAL page: GPS selected but not tracking, DTS acquiring', lines: [
+    ' AUTO ACAL {*}GPS {*}    4^',
+    ' NAV FILTER  AUTO',
+    ' GPS ACCUR   NO TRK',
+    '       DTS  ACQ      H:L',
+    '                     V:L',
+  ] },
+  { id: 'acal-man', label: 'MAN ACAL page: RALT, ALT update, nothing frozen', lines: acalLines('0FT', '0.00NM') },
+  { id: 'acal-man-frozen', label: 'MAN ACAL page: deltas frozen over the steerpoint (115 ft, 0.02 NM)', lines: acalLines('115FT', '0.02NM') },
+  { id: 'acal-man-done', label: 'MAN ACAL page: altitude calibration accepted', lines: acalLines('0FT', '0.00NM') },
+];
+
 const { pt, mm } = tracer(PX);
 const src = 'DCS F-16C guide p. 101';
 const C: [number, number] = [141, 59];
@@ -428,6 +468,7 @@ export const ded: PanelSpec = {
         ...LASR_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...POP_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MARK_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...NAV_UPDATE_PAGES.map(({ id, lines }) => ({ id, lines })),
       ],
     } },
   ],
@@ -447,7 +488,8 @@ export const ded: PanelSpec = {
         ...MAN_PAGES.map(({ id, label }) => ({ id, label })),
         ...LASR_PAGES.map(({ id, label }) => ({ id, label })),
         ...POP_PAGES.map(({ id, label }) => ({ id, label })),
-        ...MARK_PAGES.map(({ id, label }) => ({ id, label }))],
+        ...MARK_PAGES.map(({ id, label }) => ({ id, label })),
+        ...NAV_UPDATE_PAGES.map(({ id, label }) => ({ id, label }))],
       restNote: 'blank',
       description: 'Five lines of 24 characters. The CNI page (communications, navigation, IFF) is the home page: UHF and VHF frequencies or channels, the selected steerpoint number, the wind direction (magnetic) and speed, the system time (Zulu), the hack time when one is set, the IFF/transponder modes and Mode 3 code (not implemented in DCS), and the TACAN channel and band. The ICP override buttons and, from the CNI page, the priority function keys call up other pages; DCS RTN returns to CNI. The STPT page (key 4) shows the selected steerpoint\'s position, elevation and time over steerpoint, and edits them. The T-ILS page (key 1) sets the TACAN mode, channel and band and the ILS frequency and course. Asterisks mark the field that new data goes into.',
       source: src,

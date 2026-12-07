@@ -2,7 +2,7 @@ import type { MfdDisplay } from '../types';
 import { tracer } from '../trace.ts';
 import { f, poly, w } from './mfd-had.ts';
 import { AZ0, FRAME, PX_DEG, fcrBox, local, pad } from './mfd-fcr.ts';
-import { HSD_HEADING, JET, SPT, bearingRange } from './mfd-hsd.ts';
+import { FCR_DRIFT, HSD_HEADING, JET, SPT, bearingRange } from './mfd-hsd.ts';
 import { LAT0, LON0, NM_LAT, NM_LON } from './hud-ground.ts';
 
 /**
@@ -54,6 +54,8 @@ export const gmPx = (g: P): P => {
 /** The markpoint's landmark, the southern runway's midpoint, and where the crosshairs start (as the sim leaves them is not shown by the guide: illustrative). */
 export const GM_TARGET = gmPx(SPT.mark);
 export const GM_START: P = [396, 248];
+/** In a position fix the crosshairs start on the selected steerpoint where the drifted INS puts it. */
+export const GM_FIX_START = gmPx(FCR_DRIFT);
 
 /** Latitude or longitude in the format's DD° MM.MMM style (minutes unpadded, as p. 443 shows 37° 2.383). */
 const dm = (deg: number, pos: string, neg: string, padDeg: number) => {
@@ -72,6 +74,8 @@ interface GmState {
   cz?: boolean;
   /** Fixed Target Track: the map frozen, FZ highlighted, the diamond, coordinates, bearing and range. */
   hold?: boolean;
+  /** Where the selected steerpoint is, as the INS places it (ground NM): steerpoint 3 unless given. */
+  stpt?: P;
 }
 
 const RANGE_ARROWS = poly([[129, 192], [145, 208], [113, 208]], true) + poly([[113, 237], [145, 237], [129, 254]], true);
@@ -124,8 +128,8 @@ function gm(id: string, s: GmState): Page {
   cyan.push(poly([[AZ0, 502], [AZ0, 522]]));
   const az = at ? (Math.atan2(at[0] - OWN[0], OWN[1] - at[1]) * 180) / Math.PI : 0, ax = AZ0 + az * PX_DEG;
   cyan.push(poly([[ax - 5, 527], [ax + 5, 527]]) + poly([[ax, 527], [ax, 540]]));
-  // The selected steerpoint (3) is 4.5° left of the nose: the steering line leans that way on the aircraft reference symbol.
-  const rel = ((bearingRange(JET.start, SPT[3]).brg - HSD_HEADING + 540) % 360) - 180;
+  // The steering line leans toward the selected steerpoint on the aircraft reference symbol (steerpoint 3 is 4.5° left of the nose).
+  const rel = ((bearingRange(JET.start, s.stpt ?? SPT[3]).brg - HSD_HEADING + 540) % 360) - 180;
   cyan.push(refSymbol(rel));
 
   const page: Page = { id, words, marks, fine: (s.soi ? FRAME : '') + fine, fills, video: GM_MAP, videoScale: 1, paths: [{ d: cyan.join(''), c: 'cyan' }] };
@@ -138,7 +142,7 @@ function gm(id: string, s: GmState): Page {
   page.cursorY = { d: H_LINE, c: 'white' };
   if (at && !s.hold) {
     // The cursor's bearing (° magnetic) and range from the selected steerpoint.
-    const b = bearingRange(SPT[3], ground(at));
+    const b = bearingRange(s.stpt ?? SPT[3], ground(at));
     words.push(w(`${pad(Math.round(b.brg) % 360, 3)} ${pad(Math.round(b.nm), 2)}`, 112.5, 480, 'start'));
   }
   if (s.hold && at) {
@@ -162,6 +166,12 @@ export const GM_STATES = {
   'gm-free': { soi: true, cursor: 'free', cz: true },
   'gm-on': { soi: true, cursor: GM_TARGET, cz: true },
   'gm-ftt': { soi: true, cursor: GM_TARGET, cz: true, hold: true },
+  'gm-fix-not-soi': { soi: false, cursor: GM_FIX_START, stpt: FCR_DRIFT },
+  'gm-fix': { soi: true, cursor: GM_FIX_START, stpt: FCR_DRIFT },
+  'gm-fix-free': { soi: true, cursor: 'free', cz: true, stpt: FCR_DRIFT },
+  'gm-fix-on': { soi: true, cursor: GM_TARGET, cz: true, stpt: FCR_DRIFT },
+  'gm-fix-ftt': { soi: true, cursor: GM_TARGET, cz: true, hold: true, stpt: FCR_DRIFT },
+  'gm-fix-done': { soi: true, cursor: GM_TARGET, cz: true, hold: true, stpt: SPT.mark },
 } satisfies Record<string, GmState>;
 export const gmPages: Page[] = Object.entries(GM_STATES).map(([id, s]) => gm(id, s as GmState));
 export const gmPageLabels: Record<keyof typeof GM_STATES, string> = {
@@ -170,6 +180,17 @@ export const gmPageLabels: Record<keyof typeof GM_STATES, string> = {
   'gm-free': 'FCR ground map: crosshairs being slewed (CZ shown)',
   'gm-on': 'FCR ground map: crosshairs on the runway midpoint',
   'gm-ftt': 'FCR ground map: Fixed Target Track on the runway midpoint (FZ, diamond)',
+  'gm-fix-not-soi': 'FCR ground map, not SOI: crosshairs on the drifted steerpoint',
+  'gm-fix': 'FCR ground map: SOI, crosshairs on the drifted steerpoint',
+  'gm-fix-free': 'FCR ground map: crosshairs being slewed for a position fix',
+  'gm-fix-on': 'FCR ground map: crosshairs on the runway midpoint (position fix)',
+  'gm-fix-ftt': 'FCR ground map: Fixed Target Track on the runway midpoint (position fix)',
+  'gm-fix-done': 'FCR ground map: position fix accepted, the steerpoint on the runway midpoint',
+};
+/** The crosshairs' slew from the drifted steerpoint onto the runway midpoint. */
+export const GM_FIX_SLEW = {
+  start: local(GM_FIX_START), target: local(GM_TARGET), reach: f(mm(9)), speed: f(mm(140)),
+  box: [...local([125, 125]), ...local([537, 520])] as [number, number, number, number],
 };
 /** The crosshairs' slew from where they start onto the runway midpoint. */
 export const GM_SLEW = {

@@ -134,6 +134,13 @@ terms:
   - term: Markpoint
     definition: "A point stored in flight to come back to or target later: the ground below the jet as it passes overhead, or the spot a sensor or the HUD is on. Stored in turn in steerpoints 26 to 30, and drawn on the HSD as a small cyan X."
     cite: [{ n: 1, page: "205, 219–220" }]
+  - term: Position fix
+    definition: "A correction of the INS position over a point whose position is known, usually a steerpoint on a landmark. A sensor measures where the point really is (the HUD, the radar, the targeting pod or an overflight), the FIX page shows the difference from where the INS had it, and ENTR applies it. Needed when there is no GPS to correct the INS."
+    cite: [{ n: 1, page: "190–197" }]
+  - term: ACAL
+    expansion: Altitude calibration
+    definition: "Correction of the system altitude. In AUTO, the default, the mission computer blends GPS or the digital terrain system into the INS altitude; in MAN the pilot corrects the INS altitude by measuring the height above a steerpoint of known elevation, with the radar altimeter overhead or a sensor from a distance."
+    cite: [{ n: 1, page: "183–187, 191, 198–203" }]
   - term: GM
     expansion: Ground map
     definition: "The radar mode that draws a picture of the ground ahead from the strength of the radar returns, as a plan view with the jet at the bottom. Smooth ground such as plains and water returns little and shows dark; buildings, towns and hills return strongly and show bright."

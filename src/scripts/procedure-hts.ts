@@ -21,13 +21,13 @@ import { GUN_RADAR, GUN_VISUAL, type GunMoment } from '../data/cockpit/f16c/gun-
 import { SRM_SLEW } from '../data/cockpit/f16c/mfd-fcr-srm';
 import { FCR_SHOT, NP_SHOT, type SrmMoment } from '../data/cockpit/f16c/aim9-scene';
 import { DT_SHOT, TWS_SHOT, type Moment as ShotMoment } from '../data/cockpit/f16c/aim120-multi-scene';
-import { GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
+import { GM_FIX_SLEW, GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre } from './procedure-jdam';
-import { FPM_AT, GROUND, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
-import { HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
+import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
+import { FCR_DRIFT, FIX_DRIFT, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
 import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/takeoff-motion';
 import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
@@ -76,7 +76,7 @@ interface Scenario {
 }
 interface Dial { step: string; control: string; page: string; ok: string[]; /** Positions where the thing looked for shows, but off `ok`. */ seen: string[]; display: 'left' | 'right'; prompt: string; near: string; done: string }
 /** A slew: from page `on` (drawn as `free` while slewed), ending on `done` once the cursor is within `reach` of `target`. Several may run, one per step. */
-interface Slew { /** For a `hud` slew with a `cue`: the HUD readings with it at `at`. */ readings?: (at: [number, number]) => Record<string, number>; /** For a `hud` slew of something other than the mark cue: what is drawn with it at `at`. */ cue?: (at: [number, number]) => Parameters<typeof renderHudCue>[1]; /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean }
+interface Slew { /** For a `hud` slew with a `cue`: the HUD readings with it at `at`. */ readings?: (at: [number, number]) => Record<string, number>; /** For a `hud` slew of something other than the mark cue: what is drawn with it at `at`. */ cue?: (at: [number, number]) => Parameters<typeof renderHudCue>[1]; /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean; /** Pages once the target is reached. */ then?: Pages }
 /**
  * `advance`: the step has no button; it moves on by itself when the playback ends.
  * `hold`: the playback runs only while the reader holds this control (pausing when it is let go, with `holdPrompt`), and its
@@ -129,6 +129,13 @@ const hudDiamond = (to: [number, number], n: number) => {
   return { 'hud.steerpoint-azimuth': +d.az.toFixed(1), 'hud.steerpoint-elevation': -+d.down.toFixed(1), 'hud.steering-cue': +d.az.toFixed(1), 'hud.steering': +d.az.toFixed(0), 'hud.steerpoint-distance': Math.round(d.nm), 'hud.slant-range': +d.nm.toFixed(1), 'hud.ttg': Math.round((d.nm / 330) * 3600), 'hud.steerpoint': n };
 };
 const HUD_MARK = { 'hud.altitude': 3820, 'hud.velocity': 350, 'hud.mach': 0.57, 'hud.heading': HSD_HEADING, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.g': 1, 'hud.max-g': 2.4, 'hud.radar-alt': GROUND.agl, ...levelHud(GROUND.pitch), ...hudDiamond(SPT[3], 3) };
+// Navigation updates: the HUD mark scene with steerpoint 4 on the runway midpoint, drawn where the drifted INS puts it until a fix.
+const FIX_HUD = { ...HUD_MARK, ...hudDiamond(FIX_DRIFT, 4) };
+const FIXED_HUD = hudDiamond(SPT.mark, 4);
+const HUD_NAV = { 'hud.screen': 'on', 'hud.ground': 'airfield', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.slant-range-source': 'b' };
+/** The steerpoint diamond slewed by hand to `at` (HUD figure px): only its place moves; range and steering wait for the fix. */
+const diamondAt = ([x, y]: [number, number]) => ({ 'hud.steerpoint-azimuth': +((x - HUD_FRAME.bore[0]) / HUD_FRAME.deg).toFixed(2), 'hud.steerpoint-elevation': -+((y - HUD_FRAME.bore[1]) / HUD_FRAME.deg).toFixed(2) });
+const driftAt: [number, number] = (() => { const d = diamond(FIX_DRIFT); return [HUD_FRAME.bore[0] + d.az * HUD_FRAME.deg, HUD_FRAME.bore[1] + d.down * HUD_FRAME.deg]; })();
 // Takeoff: an AB takeoff from the start of Batumi's runway 13 (takeoff-motion.ts). Every frame redraws the ground behind the HUD.
 const WHEELS = ['landing-gear.wheels-nose', 'landing-gear.wheels-left', 'landing-gear.wheels-right'];
 const NWS_LIT = 'ar-nws-indicator.ar-nws';
@@ -596,6 +603,31 @@ const SCENARIOS: Record<string, Scenario> = {
       recall: { ded: 'mark-tgp-26' },
       select: { ded: 'mark-tgp-selected', mfd: 'hsd-hud-sel' },
       rtn: { ded: 'cni-26' },
+    },
+    slew: [],
+  },
+  'fix-hud': {
+    initial: { ded: 'cni-4', x: HUD_NAV, r: FIX_HUD },
+    after: {
+      fix: { ded: 'fix-hud' }, soi: { x: { 'hud.soi': 'on' } },
+      enter: { ded: 'fix-hud-done', r: FIXED_HUD }, rtn: { ded: 'cni-4' },
+    },
+    slew: { hud: true, step: 'slew', on: 'none', free: 'none', done: 'fix-on', noun: 'steerpoint diamond', what: 'runway’s midpoint', target: MIDPOINT, start: driftAt, cue: () => ({ id: 'none', art: '', texts: [], keepHeading: true }), readings: diamondAt, then: { ded: 'fix-hud-delta' }, reach: 7, speed: 170, box: [395, 70, 755, 415] },
+  },
+  'fix-fcr': {
+    initial: { left: 'gm-fix-not-soi', ded: 'cni-4', x: HUD_NAV, r: { ...HUD_MARK, ...hudDiamond(FCR_DRIFT, 4) } },
+    after: {
+      fix: { ded: 'fix-hud' }, seq: { ded: 'fix-fcr' }, soi: { left: 'gm-fix' },
+      hold: { left: 'gm-fix-ftt', ded: 'fix-fcr-delta' },
+      enter: { left: 'gm-fix-done', ded: 'fix-fcr-done', r: FIXED_HUD },
+    },
+    slew: { step: 'slew', on: 'gm-fix', free: 'gm-fix-free', done: 'gm-fix-on', display: 'left', freeOnMove: true, what: 'runways’ midpoint', ...GM_FIX_SLEW },
+  },
+  'acal-ralt': {
+    initial: { ded: 'cni-4', x: HUD_NAV, r: { ...HUD_MARK, ...FIXED_HUD } },
+    after: {
+      acal: { ded: 'acal-auto' }, man: { ded: 'acal-man' }, freeze: { ded: 'acal-man-frozen' },
+      enter: { ded: 'acal-man-done' }, rtn: { ded: 'cni-4' },
     },
     slew: [],
   },
@@ -1157,6 +1189,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       if (drawn) st.artwork = { ...st.artwork, 'hud.harm-cues': renderHudCue(hudFont, { ...drawn, id: sl().done }) };
       if (sl().hud) st.x = { ...st.x, 'hud.harm-cues': sl().done };
       else if (slewLeft()) st.left = sl().done; else st.mfd = sl().done;
+      apply(sl().then ?? {});
       stopSlew();
       indicate();
       done(`The ${moved()} ${moved() === 'crosshairs' ? 'are' : 'is'} on the ${sl().what ?? 'radar'}.`);
