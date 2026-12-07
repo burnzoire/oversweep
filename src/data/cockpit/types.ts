@@ -246,6 +246,8 @@ export type Placement =
  */
 export interface TapeWindow {
   window: [w: number, h: number];
+  /** 'x' for a tape that runs across the window (F-16C compass card); `index`, `per` and the ticks' and labels' `x` then swap axes. */
+  axis?: 'x';
   /** The index line, from the window centre (down is positive). */
   index: number;
   per: number;

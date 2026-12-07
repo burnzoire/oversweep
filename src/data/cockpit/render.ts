@@ -196,7 +196,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       for (const f of p.ball.flags ?? []) page(f.indicator);
       for (const sl of p.ball.slides ?? []) out[sl.indicator] = { kind: 'shift', per: sl.per, axis: sl.axis, range: ind(sl.indicator)?.range ?? [-2, 2, 0.1] };
     }
-    if (p.component === 'tape-window') out[p.indicator] = { kind: 'shift', per: p.tape.per, axis: 'y', range: ind(p.indicator)?.range ?? [p.tape.from, p.tape.to, 1] };
+    if (p.component === 'tape-window') out[p.indicator] = { kind: 'shift', per: p.tape.axis === 'x' ? -p.tape.per : p.tape.per, axis: p.tape.axis ?? 'y', range: ind(p.indicator)?.range ?? [p.tape.from, p.tape.to, 1] };
     if (p.component !== 'gauge') continue;
     const { dial } = p;
     const lo = dial.scale[0][0], hi = dial.scale[dial.scale.length - 1][0];
@@ -255,20 +255,26 @@ function displayChar(x: number, y: number, ch: string, cap: number, width: numbe
 
 /** Tape window: the tape clipped to the window, moved by the reading, under the fixed index and legends. */
 function tapeWindow(t: TapeWindow, id: string, value: number, clip: string) {
-  const [w, h] = t.window, y = (v: number) => t.index - v * t.per, box = `x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}"`;
-  const [b0, b1] = t.band ?? [-w / 2, w / 2];
-  let tape = `<rect x="${n(b0)}" y="${n(y(t.to))}" width="${n(b1 - b0)}" height="${n(y(t.from) - y(t.to))}" fill="${PAPER}" stroke="none"/>`;
-  for (const f of t.fills ?? []) tape += `<rect x="${n(f.x[0])}" y="${n(y(f.to))}" width="${n(f.x[1] - f.x[0])}" height="${n(y(f.from) - y(f.to))}" ${f.paint ? `fill="${PAINTS[f.paint]}"` : `fill="${INK}" fill-opacity="0.2"`} stroke="none"/>`;
+  const H = t.axis === 'x', [w, h] = t.window, box = `x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}"`;
+  /** Along the tape: up the window, or across it (a compass card, `per` negative for values running right to left). */
+  const pos = (v: number) => H ? t.index + v * t.per : t.index - v * t.per;
+  const rect = (v0: number, v1: number, [c0, c1]: [number, number], fill: string) => {
+    const [a0, a1] = [Math.min(pos(v0), pos(v1)), Math.max(pos(v0), pos(v1))];
+    return H ? `<rect x="${n(a0)}" y="${n(c0)}" width="${n(a1 - a0)}" height="${n(c1 - c0)}" ${fill} stroke="none"/>` : `<rect x="${n(c0)}" y="${n(a0)}" width="${n(c1 - c0)}" height="${n(a1 - a0)}" ${fill} stroke="none"/>`;
+  };
+  let tape = rect(t.from, t.to, t.band ?? (H ? [-h / 2, h / 2] : [-w / 2, w / 2]), `fill="${PAPER}"`);
+  for (const f of t.fills ?? []) tape += rect(f.from, f.to, f.x, f.paint ? `fill="${PAINTS[f.paint]}"` : `fill="${INK}" fill-opacity="0.2"`);
   for (const k of t.ticks) {
     let d = '';
     for (let v = Math.ceil(t.from / k.step) * k.step; v <= t.to + 1e-9; v += k.step) {
       if (k.skip && Math.abs(v / k.skip - Math.round(v / k.skip)) < 1e-6) continue;
-      d += `M${n(k.x[0])} ${n(y(v))}H${n(k.x[1])}`;
+      d += H ? `M${n(pos(v))} ${n(k.x[0])}V${n(k.x[1])}` : `M${n(k.x[0])} ${n(pos(v))}H${n(k.x[1])}`;
     }
     tape += `<path d="${d}" stroke="${INK}" stroke-width="${n(k.width)}" stroke-linecap="butt"/>`;
   }
-  tape += t.labels.map(l => text(l.x, y(l.value), l.text, l.cap, l.width)).join('');
-  return `<clipPath id="${clip}"><rect ${box}/></clipPath><g clip-path="url(#${clip})"><g data-shift="${id}" transform="translate(0 ${n(value * t.per)})">${tape}</g></g>` +
+  tape += t.labels.map(l => H ? text(pos(l.value), l.x, l.text, l.cap, l.width) : text(l.x, pos(l.value), l.text, l.cap, l.width)).join('');
+  const shift = H ? `${n(-value * t.per)} 0` : `0 ${n(value * t.per)}`;
+  return `<clipPath id="${clip}"><rect ${box}/></clipPath><g clip-path="url(#${clip})"><g data-shift="${id}" transform="translate(${shift})">${tape}</g></g>` +
     (t.marks ? `<path d="${t.marks}" fill="${PAPER}" ${sw('medium')}/>` : '') + (t.legends ?? []).map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width)).join('') +
     `<rect ${box} fill="none" ${sw('heavy')}/><g data-indicator="${id}"><rect class="lens" ${box} stroke="none"/></g>`;
 }
