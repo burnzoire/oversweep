@@ -177,6 +177,7 @@ export type Placement =
   | { component: 'gauge'; /** The needle's indicator; omitted when the dial has `pointers`. */ indicator?: string; at: Pt; dial: Dial }
   /** Drum counter on its own (F-16C FUEL FLOW): the counter is relative to `at`. */
   | { component: 'counter'; at: Pt; counter: DrumCounter }
+  | { component: 'tape-window'; indicator: string; at: Pt; tape: TapeWindow }
   /**
    * Knurled thumbwheel set into the plate edge (F-16C ICP SYM, BRT, RET DEPR, CONT), seen square-on: the part of the
    * wheel that stands out of its slot, `size` (w, h) centred on `at`; its control is a rotary with vertical travel,
@@ -237,6 +238,31 @@ export type Placement =
  * (value, angle) knots measured off the printed ticks, linear between knots,
  * so a scale whose spacing varies is described by more knots.
  */
+/**
+ * A scale tape moving up and down behind a window under a fixed index (F-16C
+ * AoA indicator, VVI), in mm about the window centre. The tape's value `v`
+ * is drawn `v * per` above the index line; the reading moves the tape down
+ * by `reading * per`.
+ */
+export interface TapeWindow {
+  window: [w: number, h: number];
+  /** The index line, from the window centre (down is positive). */
+  index: number;
+  per: number;
+  from: number;
+  to: number;
+  /** The tape's width across the window, where it is narrower than the window (F-16C VVI). */
+  band?: [x0: number, x1: number];
+  /** Tick runs: one every `step`, skipping `skip` multiples, from x[0] to x[1] across the window. */
+  ticks: { step: number; skip?: number; x: [number, number]; width: number }[];
+  labels: { value: number; text: string; x: number; cap: number; width?: number }[];
+  /** Bands on the tape between two values: painted, or shaded grey. */
+  fills?: { from: number; to: number; x: [number, number]; paint?: Paint; shade?: boolean }[];
+  /** Fixed printing over the tape: the index and window legends (mm path; `legends` upright text). */
+  marks?: string;
+  legends?: { text: string; at: Pt; cap: number; width?: number }[];
+}
+
 export interface Dial {
   /** Outer edge of the bezel ring, and the edge of the dial face inside it. */
   bezel: number;
@@ -253,8 +279,8 @@ export interface Dial {
   legends: { text: string; at: Pt; cap: number; width?: number }[];
   /** Needle tip radius (the shared needle's shank stretches to it); single-needle dials only. */
   needle?: number;
-  /** Needle shape: the shared thin `NEEDLE` (default), a straight-sided `wedge` (F-16C HYD PRESS), a thin shaft ending in a broad `blade` (F-16C altimeter), a `line` with a block tip (F-16C trim) or a broad shank `step`ped down to a narrow tip (F-16C EPU FUEL). */
-  needleArt?: 'wedge' | 'blade' | 'line' | 'step';
+  /** Needle shape: the shared thin `NEEDLE` (default), a straight-sided `wedge` (F-16C HYD PRESS), a thin shaft ending in a broad `blade` (F-16C altimeter), a `line` with a block tip (F-16C trim) a broad shank `step`ped down to a narrow tip (F-16C EPU FUEL) or a parallel `bar` with a pointed tip (F-16C cabin pressure). */
+  needleArt?: 'wedge' | 'blade' | 'line' | 'step' | 'bar';
   /** Wedge needle width at the centre, where it differs from the shared wedge (F-16C OXYGEN PSI). */
   needleBase?: number;
   /** Half-disc window instead of a round dial: the side the face bulges to, the flat edge running through the centre (F-16C trim indicators). */
@@ -269,7 +295,25 @@ export interface Dial {
    * its own gauge indicator, drawn back to front, as the shared `art` with its
    * two tank letters printed along it (outer letter first).
    */
-  pointers?: { indicator: string; art: 'paddle'; legend: [outer: string, inner: string] }[];
+  pointers?: ({ indicator: string; art: 'paddle'; legend: [outer: string, inner: string] }
+    /**
+     * A tapered clock hand (F-16C clock): `base` and `tip` widths, `tail`
+     * behind the centre; it reads on its own `scale` knots, a full turn
+     * every `turn`.
+     */
+    | { indicator: string; art: 'hand'; length: number; base: number; tip: number; tail?: number; scale: [value: number, angle: number][]; turn?: number })[];
+  /**
+   * A printed disc seen through a window that turns with the `follows`
+   * needle (F-16C Mach window): the reading turns the disc so its value sits
+   * under that needle. `window` is the opening as a mm path about the centre
+   * with the needle pointing up; `printed` places the disc's values in the
+   * same frame with the disc unturned.
+   */
+  disc?: {
+    indicator: string; follows: string; window: string; printed: [value: number, angle: number][];
+    ticks: { from: number; to: number; step: number; skip?: number; r: [number, number]; width: number }[];
+    labels: { value: number; text: string; r: number; cap: number; width?: number; rotate?: number }[];
+  };
   /**
    * A drum counter (totalizer) behind a window in the face. When its indicator
    * is the needle's (F-16C altimeter), needle and drums show the one reading.

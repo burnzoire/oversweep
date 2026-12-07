@@ -38,6 +38,11 @@ import { altimeter } from './altimeter.ts';
 import { ehsi } from './ehsi.ts';
 import { hud } from './hud.ts';
 import { misc } from './misc.ts';
+import { airspeedMach } from './airspeed-mach.ts';
+import { aoaIndicator } from './aoa-indicator.ts';
+import { vvi } from './vvi.ts';
+import { cabinPressure } from './cabin-pressure.ts';
+import { clock } from './clock.ts';
 import { hudControl } from './hud-control.ts';
 import { leftMfd, rightMfd } from './mfd.ts';
 import { hmcs } from './hmcs.ts';
@@ -90,10 +95,10 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'sai', title: 'Standby attitude indicator', page: 49, spec: sai },
         { id: 'engine-instruments', title: 'Engine instruments', page: 50, spec: engineInstruments },
         { id: 'fuel-flow', title: 'Fuel flow indicator', page: 50, spec: fuelFlow },
-        { id: 'airspeed-mach', title: 'Airspeed / Mach indicator', page: 51 },
+        { id: 'airspeed-mach', title: 'Airspeed / Mach indicator', page: 51, spec: airspeedMach },
         { id: 'altimeter', title: 'Altimeter', page: 51, spec: altimeter },
-        { id: 'aoa-indicator', title: 'AoA indicator', page: 52 },
-        { id: 'vvi', title: 'Vertical velocity indicator', page: 52 },
+        { id: 'aoa-indicator', title: 'AoA indicator', page: 52, spec: aoaIndicator },
+        { id: 'vvi', title: 'Vertical velocity indicator', page: 52, spec: vvi },
         { id: 'adi', title: 'Attitude director indicator', page: 53 },
         { id: 'ehsi', title: 'Electronic HSI (EHSI)', page: 230, spec: ehsi },
         { id: 'fuel-qty-sel', title: 'FUEL QTY SEL panel', page: 54, spec: fuelQtySel },
@@ -120,8 +125,8 @@ export const f16cCockpit: AircraftCockpit = {
         { id: 'caution', title: 'Caution light panel', page: 59, spec: caution },
         { id: 'hyd-pressure', title: 'Hydraulic pressure indicators', page: 61, spec: hydPressure },
         { id: 'epu-fuel', title: 'EPU fuel quantity indicator', page: 61, spec: epuFuel },
-        { id: 'cabin-pressure', title: 'Cabin pressure indicator', page: 61 },
-        { id: 'clock', title: 'Clock', page: 61 },
+        { id: 'cabin-pressure', title: 'Cabin pressure indicator', page: 61, spec: cabinPressure },
+        { id: 'clock', title: 'Clock', page: 61, spec: clock },
       ],
     },
     {

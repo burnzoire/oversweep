@@ -10,12 +10,12 @@
  * `.lens` rect that lights when the group gets the `lit` class.
  */
 import { worldSlot, type StillId } from './world.ts';
-import type { AttitudeBall, ControlDef, MfdDisplay, Cut, Rect, Dial, DrumCounter, HsiDisplay, HudDisplay, HudTape, IndicatorDef, PanelSpec, Placement, Pt, ReadoutFormat, TextDisplay } from './types';
+import type { AttitudeBall, ControlDef, MfdDisplay, Cut, Rect, Dial, DrumCounter, HsiDisplay, HudDisplay, HudTape, IndicatorDef, TapeWindow, PanelSpec, Placement, Pt, ReadoutFormat, TextDisplay } from './types';
 import { formatReadout } from './readout.ts';
 import {
   FASTENERS, FONT, INK, LAMPS, PAPER, PUSHES, ROTARIES, TOGGLES, cased, esc, fastener, guardArt, painted, PAINTS, lampModuleFrame, lampRoundBezel, n,
   thumbwheelArt, rockerBase, rockerCap, hatBase, hatLever,
-  gaugeBezel, gaugeHub, ledSegments, LED_CHARS, halfDisc, lineNeedleArt, stepNeedleArt, bladeNeedleArt, drumStrip, paddlePointerArt, PADDLE_POINTER, wedgeNeedleArt, gearKnob, gearSlot, leverSlot, slotLeverArt, SLOT_LEVER, knobArt, needleArt, polar, KNOBS, pushBase, pushCap, pushSquareBase, pushSquareCap, rotaryBase, rotaryKnob, sw, text, toggleBase, toggleLeans, toggleLever,
+  barNeedleArt, handArt, gaugeBezel, gaugeHub, ledSegments, LED_CHARS, halfDisc, lineNeedleArt, stepNeedleArt, bladeNeedleArt, drumStrip, paddlePointerArt, PADDLE_POINTER, wedgeNeedleArt, gearKnob, gearSlot, leverSlot, slotLeverArt, SLOT_LEVER, knobArt, needleArt, polar, KNOBS, pushBase, pushCap, pushSquareBase, pushSquareCap, rotaryBase, rotaryKnob, sw, text, toggleBase, toggleLeans, toggleLever,
 } from './components.ts';
 import { drumPositions, scaleAngle } from './dial.ts';
 export { drumPositions };
@@ -56,6 +56,7 @@ function dzusCut([x, y]: Pt, corner: Cut) {
 
 /** Needle angle (degrees clockwise from 12 o'clock) for `value`, linear between the dial's scale knots, clamped at the ends. */
 export const dialAngle = (dial: Dial, value: number) => scaleAngle(dial.scale, value, dial.turn);
+const pointerAngle = (dial: Dial, p: NonNullable<Dial['pointers']>[number], value: number) => p.art === 'hand' ? scaleAngle(p.scale, value, p.turn) : dialAngle(dial, value);
 
 /** Every tick value of a run, without the values another run draws. */
 export function tickValues(t: Dial['ticks'][number]) {
@@ -112,13 +113,21 @@ function gauge(spec: PanelSpec, dial: Dial, indicator: string | undefined, value
     }).join('');
     s += `<path d="${d}" stroke-width="${n(t.width)}" stroke-linecap="butt"/>`;
   }
+  if (dial.disc) {
+    const d = dial.disc, clip = `disc-${spec.id}-${d.indicator}`, at = (v: number) => scaleAngle(d.printed, v);
+    let art = `<circle r="${n(dial.face)}" fill="${PAPER}" stroke="none"/>`;
+    for (const t of d.ticks) art += `<path d="${tickValues(t).map(v => { const [x0, y0] = polar(t.r[0], at(v)), [x1, y1] = polar(t.r[1], at(v)); return `M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}`; }).join('')}" stroke-width="${n(t.width)}" stroke-linecap="butt"/>`;
+    art += d.labels.map(l => { const [x, y] = polar(l.r, at(l.value)); return l.rotate ? `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(l.rotate)})">${text(0, 0, l.text, l.cap, l.width)}</g>` : text(x, y, l.text, l.cap, l.width); }).join('');
+    s += `<g data-needle="${d.follows}" transform="rotate(${n(dialAngle(dial, value(d.follows)))})"><clipPath id="${clip}"><path d="${d.window}"/></clipPath><g data-indicator="${d.indicator}"><g clip-path="url(#${clip})"><g data-needle="${d.indicator}" transform="rotate(${n(-at(value(d.indicator)))})">${art}</g></g>` +
+      `<path class="lens" d="${d.window}" stroke="none"/><path d="${d.window}" fill="none" ${sw('medium')}/></g></g>`;
+  }
   if (dial.marks) s += `<path d="${dial.marks}" ${sw('medium')}/>`;
   s += dial.legends.map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width)).join('');
   if (dial.counter) s += counter(dial.counter, value(dial.counter.indicator), `drums-${spec.id}-${dial.counter.indicator}`);
   for (const f of dial.flags ?? []) s += flag(f, page(f.indicator));
   if (indicator && dial.needle) s += `<g data-indicator="${indicator}">${dial.half ? `<path class="lens" d="${halfDisc(dial.face, dial.half)}" stroke="none"/>` : `<circle class="lens" r="${n(dial.face)}" stroke="none"/>`}` +
-    `<g data-needle="${indicator}" transform="rotate(${n(dialAngle(dial, value(indicator)))})">${dial.needleArt === 'wedge' ? wedgeNeedleArt(dial.needle, dial.needleBase) : dial.needleArt === 'blade' ? bladeNeedleArt(dial.needle) : dial.needleArt === 'line' ? lineNeedleArt(dial.needle) : dial.needleArt === 'step' ? stepNeedleArt(dial.needle) : needleArt(dial.needle)}</g></g>`;
-  for (const p of dial.pointers ?? []) s += `<g data-indicator="${p.indicator}"><g data-needle="${p.indicator}" transform="rotate(${n(dialAngle(dial, value(p.indicator)))})">${paddlePointerArt(p.legend)}</g></g>`;
+    `<g data-needle="${indicator}" transform="rotate(${n(dialAngle(dial, value(indicator)))})">${dial.needleArt === 'wedge' ? wedgeNeedleArt(dial.needle, dial.needleBase) : dial.needleArt === 'blade' ? bladeNeedleArt(dial.needle) : dial.needleArt === 'line' ? lineNeedleArt(dial.needle) : dial.needleArt === 'step' ? stepNeedleArt(dial.needle) : dial.needleArt === 'bar' ? barNeedleArt(dial.needle) : needleArt(dial.needle)}</g></g>`;
+  for (const p of dial.pointers ?? []) s += `<g data-indicator="${p.indicator}"><g data-needle="${p.indicator}" transform="rotate(${n(pointerAngle(dial, p, value(p.indicator)))})">${p.art === 'hand' ? handArt(p.length, p.base, p.tip, p.tail) : paddlePointerArt(p.legend)}</g></g>`;
   return s + gaugeHub(dial.hub);
 }
 
@@ -185,12 +194,17 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       out.roll = { kind: 'needle', scale: [[-180, 180], [180, -180]], range: ind('roll')?.range ?? [-180, 180, 1] };
       page('off-flag');
     }
+    if (p.component === 'tape-window') out[p.indicator] = { kind: 'shift', per: p.tape.per, axis: 'y', range: ind(p.indicator)?.range ?? [p.tape.from, p.tape.to, 1] };
     if (p.component !== 'gauge') continue;
     const { dial } = p;
     const lo = dial.scale[0][0], hi = dial.scale[dial.scale.length - 1][0];
     const needle = (id: string) => { out[id] = { kind: 'needle', scale: dial.scale, ...(dial.turn ? { turn: dial.turn } : {}), range: ind(id)?.range ?? [lo, hi, 10 ** Math.floor(Math.log10((hi - lo) / 100))] }; };
     if (p.indicator) needle(p.indicator);
-    for (const q of dial.pointers ?? []) needle(q.indicator);
+    if (dial.disc) { const pr = dial.disc.printed; out[dial.disc.indicator] = { kind: 'needle', scale: pr.map(([v, a]) => [v, -a] as [number, number]), range: ind(dial.disc.indicator)?.range ?? [pr[0][0], pr[pr.length - 1][0], 0.01] }; }
+    for (const q of dial.pointers ?? []) {
+      if (q.art === 'hand') out[q.indicator] = { kind: 'needle', scale: q.scale, turn: q.turn, range: ind(q.indicator)?.range ?? [q.scale[0][0], q.turn ?? q.scale[q.scale.length - 1][0], ((q.turn ?? q.scale[q.scale.length - 1][0]) - q.scale[0][0]) / 120] };
+      else needle(q.indicator);
+    }
     const c = dial.counter;
     if (c && c.indicator === p.indicator) {
       const r = out[c.indicator] as Extract<Reading, { kind: 'needle' }>;
@@ -216,6 +230,7 @@ export function placementIndicators(p: Placement): string[] {
     case 'gear-handle': return p.indicator ? [p.indicator] : [];
     case 'gauge': return dialIndicators(p);
     case 'counter': return [p.counter.indicator];
+    case 'tape-window': return [p.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
     case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
@@ -234,6 +249,26 @@ function displayChar(x: number, y: number, ch: string, cap: number, width: numbe
     return `<path d="M${n(x)} ${n(y - t - g)}L${n(x + a)} ${n(y - g)}H${n(x - a)}ZM${n(x)} ${n(y + t + g)}L${n(x + a)} ${n(y + g)}H${n(x - a)}Z" fill="${fill}" stroke="none"/>`;
   }
   return `<text x="${n(x)}" y="${n(y + cap / 2)}" font-family="${MONO}" font-weight="700" font-size="${n(cap / 0.73)}" text-anchor="middle" textLength="${n(width)}" lengthAdjust="spacingAndGlyphs" fill="${fill}" stroke="none">${esc(ch)}</text>`;
+}
+
+/** Tape window: the tape clipped to the window, moved by the reading, under the fixed index and legends. */
+function tapeWindow(t: TapeWindow, id: string, value: number, clip: string) {
+  const [w, h] = t.window, y = (v: number) => t.index - v * t.per, box = `x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}"`;
+  const [b0, b1] = t.band ?? [-w / 2, w / 2];
+  let tape = `<rect x="${n(b0)}" y="${n(y(t.to))}" width="${n(b1 - b0)}" height="${n(y(t.from) - y(t.to))}" fill="${PAPER}" stroke="none"/>`;
+  for (const f of t.fills ?? []) tape += `<rect x="${n(f.x[0])}" y="${n(y(f.to))}" width="${n(f.x[1] - f.x[0])}" height="${n(y(f.from) - y(f.to))}" ${f.paint ? `fill="${PAINTS[f.paint]}"` : `fill="${INK}" fill-opacity="0.2"`} stroke="none"/>`;
+  for (const k of t.ticks) {
+    let d = '';
+    for (let v = Math.ceil(t.from / k.step) * k.step; v <= t.to + 1e-9; v += k.step) {
+      if (k.skip && Math.abs(v / k.skip - Math.round(v / k.skip)) < 1e-6) continue;
+      d += `M${n(k.x[0])} ${n(y(v))}H${n(k.x[1])}`;
+    }
+    tape += `<path d="${d}" stroke="${INK}" stroke-width="${n(k.width)}" stroke-linecap="butt"/>`;
+  }
+  tape += t.labels.map(l => text(l.x, y(l.value), l.text, l.cap, l.width)).join('');
+  return `<clipPath id="${clip}"><rect ${box}/></clipPath><g clip-path="url(#${clip})"><g data-shift="${id}" transform="translate(0 ${n(value * t.per)})">${tape}</g></g>` +
+    (t.marks ? `<path d="${t.marks}" fill="${PAPER}" ${sw('medium')}/>` : '') + (t.legends ?? []).map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width)).join('') +
+    `<rect ${box} fill="none" ${sw('heavy')}/><g data-indicator="${id}"><rect class="lens" ${box} stroke="none"/></g>`;
 }
 
 /** Character display: bezel, screen, and one group per page (only `current` shown). */
@@ -613,7 +648,7 @@ function cageKnob(spec: PanelSpec, p: Extract<Placement, { component: 'cage-knob
 
 /** Every indicator a dial shows: its needle, its pointers and its counter. */
 export function dialIndicators(p: Extract<Placement, { component: 'gauge' }>) {
-  const ids = [...(p.indicator ? [p.indicator] : []), ...(p.dial.pointers ?? []).map(q => q.indicator), ...(p.dial.counter ? [p.dial.counter.indicator] : []), ...(p.dial.flags ?? []).map(f => f.indicator)];
+  const ids = [...(p.indicator ? [p.indicator] : []), ...(p.dial.pointers ?? []).map(q => q.indicator), ...(p.dial.counter ? [p.dial.counter.indicator] : []), ...(p.dial.flags ?? []).map(f => f.indicator), ...(p.dial.disc ? [p.dial.disc.indicator] : [])];
   return [...new Set(ids)];
 }
 
@@ -623,6 +658,10 @@ function placement(spec: PanelSpec, p: Placement, state: Record<string, string>)
       const value = (id: string) => state[id] !== undefined ? Number(state[id]) : spec.indicators.find(i => i.id === id)?.rest ?? p.dial.scale[0][0];
       const page = (id: string) => { const i = spec.indicators.find(d => d.id === id); return state[id] ?? i?.restPage ?? i?.pages?.[0]?.id ?? ''; };
       return at(p.at, gauge(spec, p.dial, p.indicator, value, page), ' data-art="gauge"');
+    }
+    case 'tape-window': {
+      const v = state[p.indicator] !== undefined ? Number(state[p.indicator]) : spec.indicators.find(i => i.id === p.indicator)?.rest ?? 0;
+      return at(p.at, tapeWindow(p.tape, p.indicator, v, `tape-${spec.id}-${p.indicator}`), ' data-art="tape-window"');
     }
     case 'counter': {
       const c = p.counter, v = state[c.indicator] !== undefined ? Number(state[c.indicator]) : spec.indicators.find(i => i.id === c.indicator)?.rest ?? 0;
@@ -1024,13 +1063,17 @@ export function hitZones(spec: PanelSpec): HitZone[] {
         // Pointers: a round zone over the letters at the pointer's cold-and-dark reading.
         for (const q of p.dial.pointers ?? []) {
           const rest = spec.indicators.find(i => i.id === q.indicator)?.rest ?? p.dial.scale[0][0];
-          const [px, py] = polar((PADDLE_POINTER.outer + PADDLE_POINTER.inner) / 2, dialAngle(p.dial, rest)), zr = 4.5;
+          const [px, py] = polar(q.art === 'hand' ? q.length * 0.6 : (PADDLE_POINTER.outer + PADDLE_POINTER.inner) / 2, pointerAngle(p.dial, q, rest)), zr = 4.5;
           zones.push({ kind: 'indicator', id: q.indicator, box: [x + px - zr, y + py - zr, 2 * zr, 2 * zr], round: true });
         }
         const c = p.dial.counter;
         if (c && c.indicator !== p.indicator) zones.push({ kind: 'indicator', id: c.indicator, box: [x + c.at[0] - c.window[0] / 2, y + c.at[1] - c.window[1] / 2, c.window[0], c.window[1]] });
         for (const f of p.dial.flags ?? []) zones.push({ kind: 'indicator', id: f.indicator, box: [x + f.at[0] - f.size[0] / 2, y + f.at[1] - f.size[1] / 2, f.size[0], f.size[1]] });
         return zones;
+      }
+      case 'tape-window': {
+        const [w, h] = p.tape.window;
+        return [{ kind: 'indicator', id: p.indicator, box: [x - w / 2, y - h / 2, w, h] }];
       }
       case 'counter': {
         const c = p.counter;

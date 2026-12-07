@@ -803,6 +803,25 @@ export function stepNeedleArt(length: number) {
   return `<path d="M${n(-b)} 0V${n(-shank)}L${n(-t)} ${n(-neck)}V${n(-length)}H${n(t)}V${n(-neck)}L${n(b)} ${n(-shank)}V0Z" fill="${INK}" ${sw('fine')}/>`;
 }
 
+/** Tapered clock hand pointing at 12 o'clock from the centre, in mm: `base` wide at the centre, `tip` wide at `length`, running back `tail` behind the centre. */
+export function handArt(length: number, base: number, tip: number, tail = 0) {
+  const b = base / 2, t = tip / 2;
+  return `<path d="M${n(-b)} ${n(tail)}L${n(-t)} ${n(-length)}H${n(t)}L${n(b)} ${n(tail)}Z" fill="${INK}" ${sw('fine')}/>`;
+}
+
+/**
+ * Bar pointer of the F-16C cabin pressure indicator, in mm, pointing at 12
+ * o'clock from the dial centre: a parallel bar `width` wide from `tail` out,
+ * closing to a point over the last `taper`. Measured on the guide's p. 61
+ * image (3.93 px/mm): 10.3 px wide from 8 px, pointed over its last 7 px.
+ */
+export const BAR_NEEDLE = { width: 2.6, tail: 2.0, taper: 1.8 } as const;
+
+export function barNeedleArt(length: number) {
+  const { width, tail, taper } = BAR_NEEDLE, w = width / 2;
+  return `<path d="M${n(-w)} ${n(-tail)}V${n(-(length - taper))}L0 ${n(-length)}L${n(w)} ${n(-(length - taper))}V${n(-tail)}Z" fill="${INK}" ${sw('fine')}/>`;
+}
+
 /**
  * Altimeter needle (F-16C), in mm, pointing at 12 o'clock from the dial
  * centre: a thin shaft out to `shaft`, a broad blade widening to `width`

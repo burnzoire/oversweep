@@ -1,0 +1,9 @@
+{
+ "_how": "Blob numbers come from: scripts/gauge-dial.py blobs <p51-01.jpeg> <dir> asi 145 148 95 125 150 (p51-01.jpeg = PyMuPDF image 01 of p. 51). Triangles mark each hundred, wide ticks 150, 250 and 350. Blobs 0-2 and 57-59 are KNOTS, 4, 8, 10, 12 and 15 inner fragments, 17, 44, 46, 49, 52 and 55 numerals, 60 the VNE pointer. Then: scripts/gauge-dial.py fit <p51-01.jpeg> <dir> <this file>.",
+ "asi": {
+  "pairs": "3:80,5:90,7:100,9:110,11:120,13:130,14:140,16:150,18:160,19:170,20:180,21:190,22:200,23:210,24:220,25:230,26:240,27:250,28:260,29:270,30:280,31:290,32:300,33:310,34:320,35:330,36:340,37:350,38:360,39:370,40:380,41:390,42:400,43:450,45:500,47:550,48:600,50:650,51:700,53:750,54:800,56:850",
+  "breaks": [150, 200, 300, 400],
+  "classes": {"100": "T", "200": "T", "300": "T", "400": "T", "500": "T", "600": "T", "700": "T", "800": "T", "150": "M", "250": "M", "350": "M"},
+  "classes_every": [[10, "m"]]
+ }
+}
