@@ -865,6 +865,7 @@ export function renderPanel(spec: PanelSpec, opts: RenderOptions = {}) {
       return `<path d="${e.d}" fill="${PAINTS[e.paint]}" stroke="none"${e.clip ? ` clip-path="url(#${id})"` : ''}/>`;
     }
     if (e.kind === 'svg') return e.markup;
+    if (e.solid) return `<path d="${e.d}" fill="${INK}" stroke="none"/>`;
     return `<path d="${e.d}" ${sw(e.pen ?? 'medium')}${e.faint ? ' stroke-opacity="0.3"' : ''}/>`;
   }).join('');
   return `<svg class="cockpit-svg" viewBox="0 0 ${n(w)} ${n(h)}" xmlns="http://www.w3.org/2000/svg" ${opts.label ? `role="img" aria-label="${esc(opts.label)}"` : 'aria-hidden="true"'}>` +
