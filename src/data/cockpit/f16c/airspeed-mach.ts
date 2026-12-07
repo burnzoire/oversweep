@@ -46,7 +46,7 @@ const WINDOW = (() => {
  */
 const MARK_DEG = 7;
 const machAngle = (m: number) => (m <= 1 ? (m - 1) / 0.05 : (m - 1) / 0.1) * MARK_DEG;
-const MACH_LABELS = [0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2];
+const MACH_LABELS = [0.5, 1, 1.5, 2];
 const lg = (text: string, x: number, y: number, cap = 18, w?: number) => ({ text, at: [mm(x), mm(y)] as Pt, cap: mm(cap), ...(w ? { width: mm(w) } : {}) });
 
 const dial: Dial = {
@@ -58,7 +58,7 @@ const dial: Dial = {
     { from: 450, to: 850, step: 100, r: [mm(96.5), mm(111)], width: mm(2.3) },
     { from: 90, to: 190, step: 10, skip: 50, r: [mm(89.5), mm(95)], width: mm(2.3) },
   ],
-  marks: TRIANGLES + `M${f(mm(-1.15))} ${f(mm(-111))}h${f(mm(2.3))}v${f(mm(10))}h${f(mm(-2.3))}Z` + `M${f(mm(-73))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(mm(146))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(-mm(146))} 0`,
+  marks: TRIANGLES + `M${f(mm(-0.6))} ${f(mm(-111))}h${f(mm(1.2))}v${f(mm(10))}h${f(mm(-1.2))}Z` + `M${f(mm(-73))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(mm(146))} 0a${f(mm(73))} ${f(mm(73))} 0 1 0 ${f(-mm(146))} 0`,
   legends: [
     lg('1', 55, -73, 18, 5), lg('1.5', 91.65, -1.6, 18, 20.8), lg('2', 59.4, 64.2, 18, 11), lg('3', -18.1, 86.1, 18, 11),
     lg('4', -70.4, 59.6, 18, 11), lg('5', -91.5, 10.9, 18, 11), lg('6', -85.4, -31.1, 18, 11), lg('7', -62.2, -62.1, 18, 11),
@@ -71,7 +71,7 @@ const dial: Dial = {
       { from: 0.55, to: 0.95, step: 0.1, r: [mm(63), mm(71)], width: mm(1.8) },
       { from: 0.5, to: 2.2, step: 0.1, r: [mm(59), mm(71)], width: mm(2) },
     ],
-    labels: MACH_LABELS.map(v => { const t = v < 1 ? String(v).slice(1) : v.toFixed(1); return { value: v, text: t, r: mm(49), cap: mm(9), width: mm(t.length * 4.5), rotate: machAngle(v) + 90 }; }),
+    labels: MACH_LABELS.map(v => { const t = v < 1 ? String(v).slice(1) : v.toFixed(1); return { value: v, text: t, r: mm(48), cap: mm(11), width: mm(t.length * 5.5), rotate: machAngle(v) + 90 }; }),
   },
   needle: mm(100), needleGap: [mm(34), mm(72)],
   pointers: [
@@ -95,7 +95,7 @@ export const airspeedMach: PanelSpec = {
     shown: { airspeed: '350', mach: '0.91', vne: '800', index: '850' },
     unresolved: [
       'The Mach window sits across the pointer in the image, from 32° before it to 28° after it; it is drawn turning with the pointer, with the Mach disc behind it read under the pointer. The disc is drawn turned by the Mach reading alone; the guide does not say what turns it.',
-      "Only four Mach marks show clearly, about 7° apart, and two legends: 1.0 by the mark at about 226° and one ending in 5 just before the pointer, part hidden. The disc is drawn with a mark every 0.05 to 1.0 and every 0.1 above, 7° apart, labelled every 0.1 to 1.0 and every 0.2 above; with the pointer at 350 kt it reads about Mach 0.91.",
+      "Only four Mach marks show clearly, about 7° apart, and two legends: 1.0 by the mark at about 226° and one ending in 5 just before the pointer, part hidden. The disc is drawn with a mark every 0.05 to 1.0 and every 0.1 above, 7° apart, labelled .5, 1.0, 1.5 and 2.0 (the marks are too close for more); the part-hidden legend before the pointer is not explained by this spacing. With the pointer at 350 kt it reads about Mach 0.91.",
       'The reference index stands at the top of the dial in the image, past 850 kt; it is drawn at 850, the end of the scale.',
       'The VNE pointer is the small red pointer under the 8; it is drawn as a red wedge at 800 kt.',
       'Cold and dark the pointer rests below the first mark; it is drawn at 80 kt, with the Mach disc at 0.5.',
