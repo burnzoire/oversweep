@@ -62,6 +62,7 @@ export const clock: PanelSpec = {
       'The wind/control knob turns continuously; it is modelled with eight detents 45° apart. Pulling it to set the time is not simulated.',
     ],
   },
+  realTime: { hour: 'hour', minute: 'minute' },
   plate: [
     { d: path('M24 10H216Q230 10 230 24V222Q230 236 216 236H24Q10 236 10 222V24Q10 10 24 10Z') },
   ],

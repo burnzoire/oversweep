@@ -80,6 +80,7 @@ const holdText = (h?: string) => h === 'momentary' ? 'spring-loaded, returns whe
             {t && <input type="range" class="ci-slider" aria-label={`Set ${i.name}`} data-reading={`${spec.id}.${i.id}`} min={t.range[0]} max={t.range[1]} step={t.range[2]} value={v} />}
           </li>;
         })}</ul>
+        {spec.realTime && <label class="ci-live"><input type="checkbox" data-real-time={spec.id} data-hour={spec.realTime.hour} data-minute={spec.realTime.minute} /> Show the current time</label>}
         {Object.keys(tries).length > 0 && <p class="ci-meta">{Object.values(tries).some(t => t.kind === 'page') ? "Drag a slider or pick a page to see what a display shows when it is working." : "Drag a slider to set an instrument's reading."}</p>}
       </>}
     </aside>
@@ -88,6 +89,32 @@ const holdText = (h?: string) => h === 'momentary' ? 'spring-loaded, returns whe
   <p><a href={cockpit.manual.url}>{cockpit.manual.title}</a> ({cockpit.manual.edition}), p. {spec.source.page}. Artwork is traced from its {spec.source.image}.</p>
   {spec.source.credits?.map(c => <p>{c.what} derived from <a href={c.url}>{c.author}</a>, licensed <a href={c.licenseUrl}>{c.license}</a>.</p>)}
 </SiteLayout>
+<script>
+  for (const box of document.querySelectorAll<HTMLInputElement>('input[data-real-time]')) {
+    const panel = box.dataset.realTime!;
+    const ids = [box.dataset.hour, box.dataset.minute].map(id => id && `${panel}.${id}`);
+    const sliders = ids.map(id => id ? document.querySelector<HTMLInputElement>(`input[data-reading="${id}"]`) : null);
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const tick = () => {
+      const now = new Date(), minute = now.getMinutes() + now.getSeconds() / 60, hour = now.getHours() % 12 + minute / 60;
+      const readings: Record<string, number> = {};
+      [hour, minute].forEach((v, i) => {
+        const id = ids[i], slider = sliders[i];
+        if (!id) return;
+        readings[id] = v;
+        if (!slider) return;
+        slider.value = String(v);
+        const out = document.querySelector(`[data-readout="${id}"]`);
+        if (out) out.textContent = out.textContent!.replace(/^[^ ]*/, Number(slider.value).toLocaleString('en-US'));
+      });
+      dispatchEvent(new CustomEvent('cockpit:indicate', { detail: { readings } }));
+    };
+    const stop = () => { clearInterval(timer); timer = undefined; };
+    box.addEventListener('change', () => { stop(); if (box.checked) { tick(); timer = setInterval(tick, 1000); } });
+    // Moving a hand's slider, or Reset (which sets every slider), hands the clock back to the reader.
+    for (const s of sliders) s?.addEventListener('input', () => { box.checked = false; stop(); });
+  }
+</script>
 <style>
 .cockpit-where{margin-top:0;color:var(--color-muted)}
 .cockpit-area{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .75rem;margin:.5rem 0}
@@ -120,6 +147,8 @@ const holdText = (h?: string) => h === 'momentary' ? 'spring-loaded, returns whe
 .ci-list li.ci-gauge{flex-wrap:wrap;row-gap:0;padding-bottom:.3rem}
 .ci-list output{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
 .ci-page{font:inherit;font-size:.9rem;min-height:2.25rem;max-width:12rem}
+.ci-live{display:flex;align-items:center;gap:.5rem;min-height:2.75rem;margin-top:.3rem;cursor:pointer}
+.ci-live input{width:1.15rem;height:1.15rem;accent-color:var(--color-link)}
 .ci-slider{flex:1 0 100%;margin:0;min-height:2.25rem;accent-color:var(--color-link)}
 @media(max-width:60rem){.cockpit-page{grid-template-columns:1fr}}
 </style>

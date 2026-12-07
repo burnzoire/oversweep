@@ -666,6 +666,8 @@ export interface PanelSpec {
    * [x, y, w, h], one per view: the card shows the view its switch is on, without icons and captions. Default: the whole canvas.
    */
   device?: [x: number, y: number, w: number, h: number][];
+  /** Hands the panel page can set to the reader's local time with a toggle (F-16C clock): indicator ids, in hours and minutes. */
+  realTime?: { hour?: string; minute?: string };
 }
 
 /** A pop-out control pad: a four-way cross (`cross`, with a push in the middle, `centre`) and/or rows of positions (`controls`). */
