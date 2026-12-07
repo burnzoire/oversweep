@@ -260,7 +260,7 @@ export interface TapeWindow {
   /** The tape's width across the window, where it is narrower than the window (F-16C VVI). */
   band?: [x0: number, x1: number];
   /** Tick runs: one every `step`, skipping `skip` multiples, from x[0] to x[1] across the window. */
-  ticks: { step: number; skip?: number; x: [number, number]; width: number }[];
+  ticks: { step: number; skip?: number; from?: number; to?: number; x: [number, number]; width: number }[];
   labels: { value: number; text: string; x: number; cap: number; width?: number }[];
   /** Bands on the tape between two values: painted, or shaded grey. */
   fills?: { from: number; to: number; x: [number, number]; paint?: Paint; shade?: boolean }[];
@@ -268,6 +268,10 @@ export interface TapeWindow {
   inverse?: { from: number; to: number; x: [number, number] }[];
   /** The window black either side of the tape band, its legends white (F-16C VVI). */
   dark?: boolean;
+  /** Drawn with ink and paper swapped, so the sim's white printing comes out black (F-16C VVI); paint and the frame are kept. */
+  invert?: boolean;
+  /** Painted index marks, outlined in ink (F-16C VVI's yellow triangles). */
+  marksPaint?: Paint;
   /** Fixed printing over the tape: the index and window legends (mm path; `legends` upright text). */
   marks?: string;
   legends?: { text: string; at: Pt; cap: number; width?: number }[];
@@ -362,7 +366,7 @@ export interface AttitudeBall {
   index: [apex: number, base: number, half: number];
   ticks: { angle: number; r: [inner: number, outer: number]; width: number }[];
   /** Aircraft symbol outline paths (stroked) and its centre dot radius. */
-  aircraft: { wings: string; w: string; dot: number };
+  aircraft: { wings: string; w: string; dot: number; paint?: Paint };
   /** OFF flag that drops into the window (F-16C SAI): shown box, its legend, and the tip seen when hidden. */
   flag?: { shown: Rect; hidden: Rect; cap: number };
   /** Bank pointer on the sphere and fixed index at 12 o'clock too (F-16C ADI), as `pointer` and `index` mirrored. */

@@ -39,7 +39,7 @@ export const vvi: PanelSpec = {
     unresolved: [
       'Only −1,100 to +1,200 ft/min of the tape shows in the image, labelled 1, .5, 0, .5, 1 (thousands). Further labels are taken to run every 1,000 ft/min out to 6.',
       'The index triangles sit about 2 px above the 0 tick in the image; the index is drawn between them, at 0.',
-      'Traced from the image: below -77 ft/min the tape is dark with its ticks and numerals light, but for a light strip down its right edge (x 67.5–75.5 px); a thin outlined bar runs across the tape from +77 to -77 ft/min; the 0 sits in a dark box from +175 ft/min down to the dark half. Drawn black with white printing. A dark mark across the light strip at about -750 ft/min is not drawn.',
+      'Traced from the image: below -77 ft/min the tape is dark with its ticks and numerals light, but for a light strip down its right edge (x 67.5–75.5 px); a thin outlined bar runs across the tape from +77 to -77 ft/min; the 0 sits in a dark box from +175 ft/min down to the dark half. Drawn inverted like the other instruments: the dark parts white with black printing, the light parts black with white printing. The index triangles are yellow. A dark mark across the light strip at about -750 ft/min is not drawn.',
     ],
   },
   plate: [
@@ -64,6 +64,8 @@ export const vvi: PanelSpec = {
           { from: -84, to: -70, x: [mm(13), mm(21)] },
         ],
         dark: true,
+        invert: true,
+        marksPaint: 'yellow',
         marks: rel('M10 102L25 107L10 112ZM100 102L85 107L100 112Z'),
         legends: [...letters('VVI', -37.5, [-65, -46, -28], 15), ...letters('1000FPM', -36, [11, 22, 33, 44, 55, 66, 77], 8.5)],
       },

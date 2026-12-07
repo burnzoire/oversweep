@@ -274,7 +274,7 @@ function tapeWindow(t: TapeWindow, id: string, value: number, clip: string) {
   let print = '';
   for (const k of t.ticks) {
     let d = '';
-    for (let v = Math.ceil(t.from / k.step) * k.step; v <= t.to + 1e-9; v += k.step) {
+    for (let v = Math.ceil((k.from ?? t.from) / k.step) * k.step; v <= (k.to ?? t.to) + 1e-9; v += k.step) {
       if (k.skip && Math.abs(v / k.skip - Math.round(v / k.skip)) < 1e-6) continue;
       d += H ? `M${n(pos(v))} ${n(k.x[0])}V${n(k.x[1])}` : `M${n(k.x[0])} ${n(pos(v))}H${n(k.x[1])}`;
     }
@@ -287,8 +287,11 @@ function tapeWindow(t: TapeWindow, id: string, value: number, clip: string) {
     tape += `${band}<clipPath id="${clip}-inv${i}">${band}</clipPath><g clip-path="url(#${clip}-inv${i})">${print.replaceAll(INK, PAPER)}</g>`;
   });
   const shift = H ? `${n(-value * t.per)} 0` : `0 ${n(value * t.per)}`;
-  return (t.dark ? `<rect ${box} fill="${INK}" stroke="none"/>` : '') + `<clipPath id="${clip}"><rect ${box}/></clipPath><g clip-path="url(#${clip})"><g data-shift="${id}" transform="translate(${shift})">${tape}</g></g>` +
-    (t.marks ? `<path d="${t.marks}" fill="${t.dark ? PAPER : INK}" ${t.dark ? '' : 'stroke-linejoin="miter" '}${sw('medium')}/>` : '') + (t.legends ?? []).map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width, 'middle', t.dark ? PAPER : INK)).join('') +
+  const body = (t.dark ? `<rect ${box} fill="${INK}" stroke="none"/>` : '') + `<clipPath id="${clip}"><rect ${box}/></clipPath><g clip-path="url(#${clip})"><g data-shift="${id}" transform="translate(${shift})">${tape}</g></g>` +
+    (t.marks && !t.marksPaint ? `<path d="${t.marks}" fill="${t.dark ? PAPER : INK}" ${t.dark ? '' : 'stroke-linejoin="miter" '}${sw('medium')}/>` : '') + (t.legends ?? []).map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width, 'middle', t.dark ? PAPER : INK)).join('');
+  const swapped = '@ink@';
+  return (t.invert ? body.replaceAll(INK, swapped).replaceAll(PAPER, INK).replaceAll(swapped, PAPER) : body) +
+    (t.marks && t.marksPaint ? `<path d="${t.marks}" fill="${PAINTS[t.marksPaint]}" stroke="${INK}" stroke-linejoin="miter" ${sw('medium')}/>` : '') +
     `<rect ${box} fill="none" ${sw('heavy')}/><g data-indicator="${id}"><rect class="lens" ${box} stroke="none"/></g>`;
 }
 
@@ -647,8 +650,12 @@ function attitude(spec: PanelSpec, a: AttitudeBall, value: (id: string) => numbe
   }
   s += `<clipPath id="${clip}"><circle r="${n(W)}"/></clipPath><circle r="${n(W)}" fill="${PAPER}" ${sw('medium')}/>` +
     `<g clip-path="url(#${clip})">${ball}${flag}</g>` +
-    `<path d="${a.aircraft.wings}" fill="${PAPER}" ${sw('medium')}/><path d="${a.aircraft.w}" fill="none" ${sw('heavy')}/>` +
-    `<circle r="${n(a.aircraft.dot)}" fill="${PAPER}" ${sw('medium')}/>` + `<circle r="${n(W)}" fill="none" ${sw('heavy')}/>` + face;
+    (a.aircraft.paint
+      ? `<path d="${a.aircraft.wings}" fill="${PAINTS[a.aircraft.paint]}" ${sw('medium')}/>` +
+        `<path d="${a.aircraft.w}" fill="none" stroke-width="1.6" stroke-linejoin="round"/><path d="${a.aircraft.w}" fill="none" stroke="${PAINTS[a.aircraft.paint]}" stroke-width="0.9" stroke-linejoin="round"/>` +
+        `<circle r="${n(a.aircraft.dot)}" fill="${PAINTS[a.aircraft.paint]}" ${sw('medium')}/>`
+      : `<path d="${a.aircraft.wings}" fill="${PAPER}" ${sw('medium')}/><path d="${a.aircraft.w}" fill="none" ${sw('heavy')}/>` +
+        `<circle r="${n(a.aircraft.dot)}" fill="${PAPER}" ${sw('medium')}/>`) + `<circle r="${n(W)}" fill="none" ${sw('heavy')}/>` + face;
   return s;
 }
 

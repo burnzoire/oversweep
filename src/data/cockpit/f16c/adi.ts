@@ -56,6 +56,7 @@ const ball: AttitudeBall = {
     wings: rel('M82 160H128V164H82ZM196 160H242V164H196Z'),
     w: rel('M131 163L141 178L155 165M169 165L183 178L193 163'),
     dot: mm(6),
+    paint: 'yellow',
   },
   flags: [
     { indicator: 'off-flag', legend: 'OFF', paint: 'red', at: at(72, 197), size: [mm(40), mm(17)], rotate: 120, cap: mm(13) },
