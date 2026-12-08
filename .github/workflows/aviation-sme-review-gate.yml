@@ -1,7 +1,9 @@
 name: Aviation SME review gate
 
 on:
-  pull_request_target:
+  # Not pull_request_target: GitHub blocks it on public repositories unless an
+  # Actions event policy allows it, and the run ends in startup_failure.
+  pull_request:
     # The gate runs only when a review label is added or removed. Running on every
     # push failed every content PR until its review, which spammed failure emails.
     types: [labeled, unlabeled]

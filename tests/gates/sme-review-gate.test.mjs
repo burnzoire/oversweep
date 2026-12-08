@@ -185,3 +185,9 @@ test("sme-passed passes only when applied through the owner's account after the 
   assert.match(stale.message, /stale/);
   assert.equal(evaluateClaudeReview({ labels, events: [labeled("burnzoire", "2026-11-03T11:00:00Z")], owner: "burnzoire", headPushedAt: undefined }).ready, false);
 });
+
+test("the gate runs on a trigger GitHub does not block by default", async () => {
+  const gate = await readFile(new URL("../../.github/workflows/aviation-sme-review-gate.yml", import.meta.url), "utf8");
+  assert.match(gate, /^ {2}pull_request:$/m);
+  assert.doesNotMatch(gate, /^ {2}pull_request_target:/m);
+});
