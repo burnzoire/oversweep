@@ -23,7 +23,7 @@ import { FCR_SHOT, NP_SHOT, type SrmMoment } from '../data/cockpit/f16c/aim9-sce
 import { DT_SHOT, TWS_SHOT, type Moment as ShotMoment } from '../data/cockpit/f16c/aim120-multi-scene';
 import { GM_FIX_SLEW, GM_SLEW, GT_SLEW, GX_SLEW, SE_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
-import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
+import { aimCue, boreAwayCue, ccrpCue, hudFont, hudPx, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre } from './procedure-jdam';
 import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
@@ -31,13 +31,14 @@ import { FCR_DRIFT, FIX_DRIFT, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } f
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
 import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/takeoff-motion';
 import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
+import { LEGS as AP, START as AP_START, autopilotReadings, steerpointOnHud, type Leg as ApLeg, type State as ApState, type Steerpoint } from '../data/cockpit/f16c/autopilot-motion';
 import { ILS, PATTERN, STRAIGHT_IN, approachEhsi, approachHud, ilsHud, indexerLight, sight, type Flight } from '../data/cockpit/f16c/approach-motion';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms it must be held before the press counts (a long press), when the next step lets go. */ hold?: number; /** The step is the hold itself: it counts once held, and this is said if let go early. */ early?: string; /** Presses it takes (each short of the last shows `after['<step>-<n>']`). */ times?: number; /** Positions the control passes on the way to `to`. */ through?: string[] }
 interface Typing { keys: string[]; pages: string[] }
-interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string }
-interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; steps: Step[] }
+interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string; /** A knob turned until the scenario's `knob` reading shows `to`, `per` units a click. */ turn?: { control: string; to: number; per: number } }
+interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
 /** `pod`: ms of pod warm-up left (-1 off); `cur`: the HAD cursor while it is slewed by hand (page units); the rest name pages. */
 interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number] }
 type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet'>>;
@@ -65,6 +66,10 @@ interface Scenario {
   scans?: Scan | Scan[];
   /** Pages a step shows as it opens (a look step that adds a teaching overlay). */
   enter?: Record<string, Pages>;
+  /** The reading a step's `turn` knob sets. */
+  knob?: string;
+  /** Controls that move by themselves once a step's move is made (a switch that trips). */
+  trips?: Record<string, Record<string, string>>;
   /** Controls that move by themselves as a step opens, in a procedure the reader only watches. */
   moves?: Record<string, Record<string, string>>;
   /**
@@ -1082,6 +1087,37 @@ Object.assign(SCENARIOS, {
   },
 } satisfies Record<string, Scenario>);
 
+// Autopilot modes: each playback is a leg of one flight (autopilot-motion.ts).
+/** The X over the steerpoint diamond while the steerpoint is outside the HUD. */
+const apCross = (state: ApState, stpt: Steerpoint) => {
+  const d = steerpointOnHud(state, stpt);
+  if (!d.outside) return '';
+  const [x, y] = [HUD_FRAME.bore[0] + d.az * HUD_FRAME.deg, HUD_FRAME.bore[1] - d.el * HUD_FRAME.deg], a = 9;
+  return renderHudCue(hudFont, { id: 'fix-on', art: hudPx.line([x - a, y - a], [x + a, y + a]) + hudPx.line([x - a, y + a], [x + a, y - a]), texts: [] });
+};
+const apPages = (state: ApState, stpt: Steerpoint): Pages => ({ r: autopilotReadings(state, stpt), artwork: { 'hud.harm-cues': apCross(state, stpt) } });
+const apLeg = (step: string, leg: ApLeg, stpt: Steerpoint, ms: number): Scan => ({ step, secs: [0, leg.secs], ms, caption: 'of flight', prompt: 'Watch the autopilot fly. Replay it or drag through it below.', sample: t => apPages(leg.at(t), stpt) });
+const apByHand = (step: string, leg: ApLeg, prompt: string): Scan => ({ step, secs: [0, leg.secs], ms: leg.secs * 600, caption: 'by hand', prompt, advance: true, hold: { control: 'stick.paddle', to: 'in' }, holdPrompt: 'Press and hold the paddle switch: you fly only while it is held.', sample: t => apPages(leg.at(t), 3) });
+Object.assign(SCENARIOS, {
+  autopilot: {
+    initial: {
+      ded: 'cni-2',
+      x: { 'hud.screen': 'on', 'hud.ground': 'none', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'fix-on', 'hud.soi': 'off', 'hud.slant-range-source': 'b', 'ehsi.screen': 'on', 'ehsi.mode': 'nav', 'ehsi.to-from': 'none', 'ehsi.notice': 'none' },
+      r: { ...autopilotReadings(AP_START, 2), 'ehsi.heading-set': AP_START.hdg },
+    },
+    knob: 'ehsi.heading-set',
+    after: { 'next-stpt': { ded: 'cni-3', ...apPages(AP.steer2.end, 3) } },
+    trips: { disc: { 'misc.pitch': 'off' } },
+    slew: [],
+    scans: [
+      apLeg('turn', AP.heading, 2, 7000), apLeg('to-2', AP.steer2, 2, 7000), apLeg('to-3', AP.steer3, 3, 8000),
+      apByHand('bank', AP.bankByHand, 'Keep holding the paddle while you roll into the bank.'), apLeg('banked', AP.holdBank, 3, 5000),
+      apByHand('raise', AP.climbByHand, 'Keep holding the paddle while you level the wings and raise the nose.'), apLeg('climbing', AP.climb, 3, 5000),
+      apByHand('level', AP.levelByHand, 'Keep holding the paddle while you lower the nose.'),
+    ],
+  },
+} satisfies Record<string, Scenario>);
+
 let lastGround = { key: '', svg: '' };
 const cachedGround = (draw: (r: Record<string, number>) => string, r: Record<string, number>) => {
   const key = ['sg.x', 'sg.y', 'sg.h', 'sg.hdg', 'sg.roll', 'sg.pitch', 'sg.ridge', 'sg.since', 'sg.bomb', 'sg.bx', 'sg.by', 'sg.bz'].map(k => r[k]).join();
@@ -1267,6 +1303,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     else if (moves(s).length === 1) say(`${cap(instruction(moves(s)[0]))}.`);
     else if (moves(s).length) say(`Make these moves, in any order: ${moves(s).map(instruction).join('; ')}.`);
     else if (s.type) say(`Press ${keyText(s.type.keys[0])} (key 1 of ${s.type.keys.length}).`);
+    else if (s.turn) say(`Turn the ${name(s.turn.control)} to ${s.turn.to}°.`);
     else if (slewing()) say(`Steer the ${moved()} onto the ${sl().what ?? 'radar'}: press and drag on the RDR CURSOR switch.`);
     else if (dialing()) say(dialNow()!.ok.includes(dialAt()) ? `${dialNow()!.done} Check the indications, then continue.` : dialNow()!.prompt);
     else if (scanning) say(scanOf()?.prompt ?? 'Watch the HAD: each scan refines the position. Replay it or drag through it below.');
@@ -1396,6 +1433,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     render();
     const next = cfg.steps[step + 1]?.do;
     if (!scanOf()?.advance || cfg.steps[step].confirm) return;
+    say('Done.');
     const at = step;
     later(600, () => {
       if (step !== at || finished) return;
@@ -1457,6 +1495,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     const left = pending(cfg.steps[step]);
     if (left.length) { say(`Done. Still to do: ${left.map(instruction).join('; ')}.`); showPad(); indicate(); return; }
     apply(sc.after[id] ?? {});
+    const tripped = sc.trips?.[id];
+    if (tripped) { Object.assign(pos, tripped); setPositions(tripped); }
     indicate();
     const wi = warms.findIndex(w => w.step === id);
     if (wi >= 0) { st.wk = wi; st.pod = warms[wi].ms; warmUp(); return; }
@@ -1488,6 +1528,19 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       return;
     }
     const s = cfg.steps[step], t = s.type;
+    if (s.turn?.control === key && sc.knob) {
+      if (d.phase === 'release' || st.r?.[sc.knob] === s.turn.to) return;
+      const order = cfg.orders[key], n = order.length;
+      const clicks = ((order.indexOf(d.position) - order.indexOf(pos[key]) + n + n / 2) % n) - n / 2;
+      pos[key] = d.position;
+      const value = ((st.r![sc.knob] + clicks * s.turn.per) % 360 + 360) % 360;
+      st.r = { ...st.r, [sc.knob]: value };
+      indicate();
+      const shown = `${String(value).padStart(3, '0')}°`;
+      if (value === s.turn.to) done(`Set to ${shown}.`);
+      else say(`${shown}. Keep turning to ${s.turn.to}°.`);
+      return;
+    }
     // Keys typed in order: each right key advances the DED page; the last one (ENTR) finishes the step.
     if (t && typed < t.keys.length && d.phase === 'press' && d.position === 'in' && t.keys[typed] === key) {
       st.ded = t.pages[typed++];

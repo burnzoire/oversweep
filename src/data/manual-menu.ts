@@ -96,7 +96,7 @@ const systems = group('f16c-systems', 'Systems', [
   { ...proc('rwr'), title: 'Radar warning receiver' },
   plan('Navigation and INS', 'The inertial navigation system and GPS: how the jet knows where it is.'),
   plan('Radios', 'The UHF and VHF radios, their presets and the backup controls.'),
-  plan('Flight control system', 'The fly-by-wire flight controls, their limiters and the autopilot.', [plan('Autopilot modes', 'Hold attitude, altitude, heading or a steering course with the autopilot.')]),
+  group('f16c-flcs', 'Flight control system', [proc('autopilot-modes')], undefined, 'The fly-by-wire flight controls, their limiters and the autopilot.'),
   plan('HMCS', 'The helmet-mounted cueing system: its symbols, alignment and designating with it.', [plan('HMCS alignment', 'Align the helmet display so its symbols sit where you look.'), plan('Radar and ground designation with HMCS', 'Look at an aircraft or a point on the ground and designate it with the helmet.')]),
   plan('Datalink (TNDL)', 'The tactical datalink: sharing positions, tracks and points with other aircraft.', [plan('Datalink set-up', 'Enter the network settings so the jet joins its flight on the datalink.'), plan('Datalink tracks', 'Read the friendly and hostile tracks received over the datalink.'), plan('Datalink markpoints and SEAD targets', 'Send and receive markpoints and radar targets across the flight.')]),
   plan('IFF', 'Identification friend or foe: answering interrogations and making your own.', [plan('IFF set-up and interrogation', 'Set the IFF codes and interrogate a contact.')]),
