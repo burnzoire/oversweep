@@ -172,6 +172,8 @@ export function searchIndex() {
         await pagefind.close();
         await writeFile(path.join(output, "search-index.json"), JSON.stringify(entries));
         if (base === "/") {
+          const catalogue = JSON.parse(await readFile(path.join(output, "ask-catalogue.json"), "utf8"));
+          corpus[`${base}manual/`] = { title: "Oversweep manuals", text: catalogue.answer, catalogueAnswer: catalogue.answer, airframes: catalogue.airframes };
           await writeFile(path.join(output, "ask-corpus.txt"), JSON.stringify(corpus));
           await writeFile(path.join(output, "ask-search.txt"), JSON.stringify(prepareCorpus(corpus)));
         }

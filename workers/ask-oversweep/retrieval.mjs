@@ -9,6 +9,29 @@ export function terms(text = '') {
 const glossary = id => id.startsWith('/encyclopedia/terminology/#');
 const entity = id => /\/encyclopedia\/(aircraft|locations|ordnance|radar-sensors)\//.test(id);
 const root = id => id.split('#')[0];
+const thisSite = '(?:oversweep|(?:this|the) site)';
+// Anchored to the whole message: "manual" is also a cockpit switch position.
+const catalogueQuestion = new RegExp(String.raw`^\W*(?:(?:and|so|hi|hello)[, ]+)?(?:` + [
+  String.raw`(?:what|which|how many)(?: [\w-]+){0,2} manuals (?:do you (?:have|offer)|have you got|are (?:there|available|here)|does ${thisSite} (?:have|offer))`,
+  String.raw`(?:list|show)(?: me)?(?: [\w-]+){0,3} manuals`,
+  String.raw`(?:do you (?:have|offer)|have you got)(?! to\b)(?: [\w/-]+){0,3}(?<! (?:in|on|to)) manuals?(?: for [^?.!]+)?`,
+  String.raw`(?:is|are) there(?: any| an?)?(?: other)?(?: aircraft)? manuals?(?: for (?:the |an? )?(?:[\w/-]*\d[\w/-]*|hornet|tomcat|viper|warthog|eagle|apache|harrier|other aircraft))?`,
+  String.raw`(?:what|which) aircraft (?:have manuals|do you have manuals for)`,
+  String.raw`(?:what|which) (?:aircraft|planes|jets|airframes) (?:are covered|can i learn|(?:do you|does ${thisSite}) (?:cover|have|support))`,
+].join('|') + String.raw`)(?: yet| so far| here)?[\s?.!]*$`, 'i');
+const pageQuestion = /\b(?:this|current) (?:page|article|module|guide|lesson|section)\b|\bsummari[sz]e the (?:page|article)\b|\b(?:summari[sz]e|explain) this[?.!\s]*$/i;
+const aircraftRecord = /^\/encyclopedia\/aircraft\/[^/#]+\/$/;
+const thisAircraft = /\bthis (?:aircraft|airplane|jet|plane|fighter|helicopter)\b/i;
+const recordNouns = [
+  [aircraftRecord, thisAircraft],
+  [/^\/encyclopedia\/locations\/[^/#]+\/$/, /\bthis (?:airfield|airport|map)\b/i],
+  [/^\/encyclopedia\/ordnance\/[^/#]+\/$/, /\bthis (?:weapon|missile|bomb)\b/i],
+  [/^\/encyclopedia\/radar-sensors\/[^/#]+\/$/, /\bthis (?:radar|sensor)\b/i],
+  [/^\/encyclopedia\/pop-culture\/[^/#]+\/$/, /\bthis (?:film|movie)\b/i],
+];
+const namesPage = (question, id) => recordNouns.some(([page, noun]) => page.test(id) && noun.test(question));
+const isRecord = row => /#af-/.test(row.id) || recordNouns.some(([page]) => page.test(row.id));
+const pageWords = new Set(['page', 'current', 'article', 'module', 'guide', 'lesson', 'section', 'summarise', 'summarize', 'summary', 'here']);
 const leaf = id => glossary(id) || /#af-/.test(id);
 function intent(question) {
   const query = [...new Set(terms(question))];
@@ -44,6 +67,7 @@ export function prepareCorpus(corpus) {
 export function createRetriever(corpus, prepared = prepareCorpus(corpus)) {
   const rows = prepared.rows.map(row => ({ ...row, ...corpus[row.id], counts: new Map(row.counts), titleWords: new Set(row.titleWords) }));
   const byId = new Map(rows.map(row => [row.id, row]));
+  const catalogue = rows.find(row => row.catalogueAnswer);
   const procedures = rows.filter(row => row.procedure && byId.get(root(row.id))?.text)
     .map(row => ({ row, match: new RegExp(row.procedure.match, 'i'), exclude: new RegExp(row.procedure.exclude, 'i') }));
   const excludedProcedureRoots = question => new Set(procedures
@@ -85,8 +109,18 @@ export function createRetriever(corpus, prepared = prepareCorpus(corpus)) {
       seen.set(item.evidence, item.row); return true;
     }).slice(0, 3).map(item => item.row);
   }
-  return function retrieve(question, { history = [], previous = '', ids = [], topic } = {}) {
-    const { query, referential, definition, independent, followUp } = intent(question);
+  return function retrieve(question, { history = [], previous = '', ids = [], topic, page } = {}) {
+    if (catalogue && catalogueQuestion.test(question)) {
+      const { id, title, text, catalogueAnswer } = catalogue;
+      return { subject: title, topic: topic ?? [], catalogueAnswer, passages: [{ id, title, text, kind: 'article' }] };
+    }
+    const viewing = byId.get(page);
+    const airframes = catalogue?.airframes ?? [];
+    const pageAirframe = airframes.find(airframe => page?.startsWith(airframe.manual));
+    const pageAircraft = byId.get(pageAirframe?.record) ?? (viewing && aircraftRecord.test(viewing.id) ? viewing : undefined);
+    const aboutPage = Boolean(viewing) && pageQuestion.test(question);
+    const { query: asked, referential, definition, independent, followUp } = intent(question);
+    const query = aboutPage ? asked.filter(t => !pageWords.has(t)) : asked;
     const priorQuestions = history.filter(turn => turn.role === 'user').map(turn => turn.content);
     let prior = topic === undefined
       ? [...(previous ? [previous] : []), ...priorQuestions].reverse().map(named).find(matches => matches.some(row => entity(row.id))) ?? []
@@ -107,19 +141,34 @@ export function createRetriever(corpus, prepared = prepareCorpus(corpus)) {
     if (referential && /\b(differ|different|compare|than|versus|vs|same)\b/i.test(question) && subjects.length && prior.length) {
       subjects = [...new Map([...prior, ...subjects].map(row => [row.id, row])).values()].slice(0, 3);
     }
+    if (aboutPage) subjects = [viewing, ...subjects.filter(row => row !== viewing && !glossary(row.id))].slice(0, 3);
+    else if ((pageAircraft && thisAircraft.test(question)) || (viewing && namesPage(question, viewing.id))) {
+      const here = (thisAircraft.test(question) && pageAircraft) || viewing;
+      const others = [...named(question), ...(/\b(?:it|them)\b/i.test(question) ? prior : [])].filter(row => row !== here && isRecord(row));
+      subjects = [...new Set([here, ...others])].slice(0, 3);
+    } else if (viewing && !history.length && !subjects.length && query.length <= 2 && /\b(?:it|its)\b/i.test(question)) subjects = [viewing];
     const excluded = excludedProcedureRoots(question);
     const searchable = excluded.size ? candidates.filter(row => !excluded.has(root(row.id))) : candidates;
     if (excluded.size) subjects = subjects.filter(row => !excluded.has(root(row.id)));
     const subjectRoots = new Set(subjects.filter(row => !leaf(row.id)).map(row => root(row.id)));
     const subjectIds = new Set(subjects.map(row => row.id));
-    const procedure = subjects.length === 1 && procedures.find(({ row, match }) =>
+    // The aircraft a question is about when it names none.
+    const isAircraft = row => aircraftRecord.test(row.id);
+    const assumed = aboutPage || subjects.some(isAircraft) ? undefined
+      : prior.find(isAircraft) ?? [...priorQuestions].reverse().flatMap(named).find(isAircraft) ?? pageAircraft;
+    const aircraft = assumed ?? (thisAircraft.test(question) ? pageAircraft : undefined);
+    const airframe = airframes.find(candidate => candidate.record === aircraft?.id);
+    // Only a question that ends at the task: "take off from a carrier" is about something else.
+    const bareTask = /\btake[\s–—-]*off(?: (?:checklist|procedure|walkthrough))?[\s?.!]*$/i.test(question);
+    const procedure = (subjects.length === 1 || (!subjects.length && bareTask)) && procedures.find(({ row, match }) =>
       !excluded.has(root(row.id)) && (subjectIds.has(root(row.id)) ||
-        (subjectIds.has(row.procedure.aircraft) && match.test(question))))?.row;
+        ((subjectIds.has(row.procedure.aircraft) || (!subjects.length && assumed?.id === row.procedure.aircraft)) && match.test(question))))?.row;
     if (procedure) {
-      const aircraft = byId.get(procedure.procedure.aircraft) ?? subjects[0];
+      const record = byId.get(procedure.procedure.aircraft) ?? subjects[0];
       return {
-        subject: aircraft.title,
-        topic: [aircraft.id],
+        subject: record.title,
+        aircraft: airframes.find(candidate => candidate.record === record.id)?.title ?? record.title,
+        topic: [record.id],
         guide: root(procedure.id),
         passages: [procedure, byId.get(root(procedure.id))].map(({ id, title, text }) => ({
           id, title, text: text.slice(0, 3500), kind: 'simulator_record', scope: procedure.procedure.scope,
@@ -172,8 +221,14 @@ export function createRetriever(corpus, prepared = prepareCorpus(corpus)) {
         .sort((a, b) => headingScore(b.row) - headingScore(a.row) || b.score - a.score)[0]?.row;
       if (needsExplanation) for (const row of [definition, explanation, headingExplanation]) if (row && selected.length < 6) selected.push(row);
     }
+    if (aircraft) {
+      const theirs = row => root(row.id) === aircraft.id || (airframe && row.id.startsWith(airframe.manual));
+      const own = searchable.filter(row => theirs(row) && !selected.includes(row) && query.some(t => row.titleWords.has(t)))
+        .sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id)).slice(0, 2);
+      selected.splice(6 - own.length, own.length, ...own);
+    }
     let remaining = 14000;
-    return { subject: subjects.map(row => row.title).join(' and ') || undefined, topic: subjects.map(row => row.id), passages: selected.map((row, index) => {
+    return { subject: subjects.map(row => row.title).join(' and ') || undefined, aircraft: airframe?.title ?? aircraft?.title, topic: subjects.map(row => row.id), passages: selected.map((row, index) => {
       const limit = Math.min(3500, Math.floor(remaining / (selected.length - index)));
       const anchor = query.filter(t => row.counts.has(t)).sort((a, b) => weight(b) - weight(a))[0];
       const escaped = anchor?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
