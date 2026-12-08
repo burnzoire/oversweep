@@ -1,0 +1,37 @@
+# F-16C radios procedures: evidence
+
+Issue #504. Three procedures: `radio-tuning`, `radio-presets`, `radio-backup`.
+
+## Source
+
+Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), pp. 65–66, 89,
+103–104, 251–263. Page citations are on each step.
+
+## Not checked in DCS
+
+Nothing here has been flown in the simulator. No DCS build is claimed.
+
+## Assumed or inferred
+
+The guide does not show or state these:
+
+- One DCS switch movement down takes the CNI increment/decrement symbol from STPT to UHF
+  (p. 103 gives only "previous" and "next" data field).
+- Two movements down take the UHF page asterisks from the entry field to the preset
+  frequency, by way of the preset number (p. 258 gives only "up/down").
+- The CNI page's frequency in GUARD, and the preset number it shows in BACK UP.
+- How typed digits are drawn before ENTR, apart from the one partial entry on p. 258.
+- The backup frequency display keeps the manual knobs' frequency in PRESET and GRD, and
+  shows the tuned frequency only while STATUS is held (read from pp. 260–261).
+
+Channel assignments and frequencies are made up, except 243.0 and 121.5 MHz.
+
+## Not covered
+
+Encryption, frequency hopping and datalink over the radios are not implemented in DCS
+(p. 251). TONE, VOL and receiver bandwidth have no function.
+
+## Fix made on the way
+
+The backup UHF panel's LED windows were drawn at half the size of their digits, so the top
+and bottom segments fell outside them (also on the panel's cockpit page).

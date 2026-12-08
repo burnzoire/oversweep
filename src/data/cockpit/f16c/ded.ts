@@ -387,6 +387,78 @@ const NAV_UPDATE_PAGES: SPage[] = [
   { id: 'acal-man-done', label: 'MAN ACAL page: altitude calibration accepted', lines: acalLines('0FT', '0.00NM') },
 ];
 
+/**
+ * CNI, UHF, VHF and backup pages for the radio procedures, on the columns of the guide's figures (CNI p. 103 and, with a
+ * preset tuned, p. 257; UHF p. 253; VHF p. 255; BACKUP p. 254; AM GUARD p. 256; preset entry p. 258). Assumed, as no
+ * figure shows them: the frequency shown in GUARD and BACKUP on the CNI page, a preset number without the
+ * increment/decrement symbol, and digits as they are typed.
+ */
+interface Cni { uhf?: string; vhf?: string; arrow?: 'stpt' | 'uhf'; uhfStatus?: string; vhfStatus?: string; iff?: string }
+/** A frequency starts one cell left of a preset number. */
+const radioField = (v: string) => (v.includes('.') ? v : ' ' + v).padEnd(6);
+const radioCni = ({ uhf = '330.50', vhf = '147.25', arrow = 'stpt', uhfStatus = '', vhfStatus = '', iff = '' }: Cni) => [
+  ` UHF${arrow === 'uhf' ? ' ^' : '  '}${radioField(uhf)}  STPT ${arrow === 'stpt' ? '^' : ' '}  4 `,
+  ` ${uhfStatus.padEnd(15)}257°010 `,
+  ` VHF  ${radioField(vhf)}   14:14:18 `,
+  ` ${vhfStatus.padEnd(15)}0:03:50 `,
+  ` M   4   1337 ${iff.padEnd(5)}T 21X`,
+];
+interface ComPage { radio: 'UHF' | 'VHF'; tuned: string; pre: number; preFreq: string; mode?: string; on?: 'pad' | 'num' | 'freq'; typed?: string }
+const comPage = ({ radio, tuned, pre, preFreq, mode, on = 'pad', typed }: ComPage) => {
+  const uhf = radio === 'UHF';
+  const box = (field: 'pad' | 'num' | 'freq', value: string, width: number) => {
+    if (on !== field) return ` ${value.padStart(width)} `;
+    return typed === undefined ? `{*}${value.padStart(width)}{*}` : `{*${typed.padStart(width)}*}`;
+  };
+  return [
+    (uhf ? '     UHF     ' : '        VHF  ') + (mode ?? (uhf ? 'BOTH' : 'ON')),
+    '  ' + tuned,
+    ' '.repeat(13) + box('pad', tuned, 6),
+    '  PRE ' + box('num', String(pre), 2) + '^' + (uhf ? '      TOD' : ''),
+    '    ' + box('freq', preFreq, 6) + '      NB',
+  ];
+};
+/** A frequency as its digits are keyed: the point follows the third. */
+const keyedFrequency = (digits: string) => (digits.length > 3 ? `${digits.slice(0, 3)}.${digits.slice(3)}` : digits);
+const radioTyping = (id: string, label: string, digits: string, page: ComPage, drawn = keyedFrequency): SPage[] =>
+  [...digits].map((_, i) => {
+    const typed = drawn(digits.slice(0, i + 1));
+    return { id: `${id}-${i + 1}`, label: `${label}: typing ${typed}`, lines: comPage({ ...page, typed }) };
+  });
+
+const UHF_4: ComPage = { radio: 'UHF', tuned: '330.50', pre: 4, preFreq: '238.75' };
+const UHF_6: ComPage = { ...UHF_4, pre: 6, preFreq: '269.00' };
+const UHF_6_NEW: ComPage = { ...UHF_6, preFreq: '360.40' };
+const VHF_8: ComPage = { radio: 'VHF', tuned: '147.25', pre: 8, preFreq: '143.85' };
+const asTyped = (digits: string) => digits;
+const RADIO_PAGES: SPage[] = [
+  { id: 'rad-cni', label: 'CNI page: UHF 330.50, VHF 147.25', lines: radioCni({}) },
+  { id: 'rad-cni-5', label: 'CNI page: UHF preset 5', lines: radioCni({ uhf: '5' }) },
+  { id: 'rad-cni-5-arrow', label: 'CNI page: UHF preset 5, increment/decrement symbol beside UHF', lines: radioCni({ uhf: '5', arrow: 'uhf' }) },
+  { id: 'rad-cni-6-arrow', label: 'CNI page: UHF preset 6, increment/decrement symbol beside UHF', lines: radioCni({ uhf: '6', arrow: 'uhf' }) },
+  { id: 'rad-cni-vhf', label: 'CNI page: UHF preset 6, VHF 134.25', lines: radioCni({ uhf: '6', vhf: '134.25', arrow: 'uhf' }) },
+  { id: 'rad-cni-pre6', label: 'CNI page: UHF preset 6', lines: radioCni({ uhf: '6' }) },
+  { id: 'rad-cni-uhf-grd', label: 'CNI page: UHF in GUARD (GRD)', lines: radioCni({ uhf: '243.00', uhfStatus: 'GRD' }) },
+  { id: 'rad-cni-vhf-grd', label: 'CNI page: VHF in GUARD (GRD)', lines: radioCni({ uhf: '6', vhf: '121.50', vhfStatus: 'GRD' }) },
+  { id: 'rad-cni-bup', label: 'CNI page: C & I at BACK UP, UHF preset 1', lines: radioCni({ uhf: '1', uhfStatus: 'BUP', vhfStatus: 'BUP', iff: 'BUP' }) },
+  { id: 'rad-cni-bup-6', label: 'CNI page: BACK UP, UHF preset 6', lines: radioCni({ uhf: '6', uhfStatus: 'BUP', vhfStatus: 'BUP', iff: 'BUP' }) },
+  { id: 'rad-uhf', label: 'UHF page: tuned 330.50, preset 4', lines: comPage(UHF_4) },
+  ...radioTyping('rad-uhf-t', 'UHF page', '5', UHF_4, asTyped),
+  { id: 'rad-uhf-p5', label: 'UHF page: preset 5 on the preset field', lines: comPage({ ...UHF_4, pre: 5, preFreq: '251.10' }) },
+  { id: 'rad-uhf-p6', label: 'UHF page: preset 6 on the preset field, 269.00', lines: comPage(UHF_6) },
+  { id: 'rad-uhf-num', label: 'UHF page: asterisks on the preset number', lines: comPage({ ...UHF_6, on: 'num' }) },
+  { id: 'rad-uhf-freq', label: 'UHF page: asterisks on the preset frequency', lines: comPage({ ...UHF_6, on: 'freq' }) },
+  ...radioTyping('rad-uhf-edit', 'UHF page, preset 6', '36040', { ...UHF_6, on: 'freq' }),
+  { id: 'rad-uhf-edited', label: 'UHF page: preset 6 is 360.40', lines: comPage({ ...UHF_6_NEW, on: 'freq' }) },
+  ...radioTyping('rad-uhf-tune', 'UHF page', '6', UHF_6_NEW, asTyped),
+  { id: 'rad-uhf-both', label: 'UHF page: preset 6 tuned, BOTH', lines: comPage({ ...UHF_6_NEW, tuned: '360.40' }) },
+  { id: 'rad-uhf-main', label: 'UHF page: preset 6 tuned, MAIN', lines: comPage({ ...UHF_6_NEW, tuned: '360.40', mode: 'MAIN' }) },
+  { id: 'rad-uhf-bup', label: 'UHF page in BACKUP format: preset 6, 360.40', lines: ['        UHF  ON', '', '         BACKUP', '', '         6 360.40'] },
+  { id: 'rad-vhf', label: 'VHF page: tuned 147.25, preset 8', lines: comPage(VHF_8) },
+  ...radioTyping('rad-vhf-t', 'VHF page', '13425', VHF_8),
+  { id: 'rad-vhf-guard', label: 'VHF page in AM GUARD format', lines: ['        VHF  ON', '', '        AM  GUARD'] },
+];
+
 const { pt, mm } = tracer(PX);
 const src = 'DCS F-16C guide p. 101';
 const C: [number, number] = [141, 59];
@@ -475,6 +547,7 @@ export const ded: PanelSpec = {
         ...POP_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MARK_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...NAV_UPDATE_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...RADIO_PAGES.map(({ id, lines }) => ({ id, lines })),
       ],
     } },
   ],
@@ -496,7 +569,8 @@ export const ded: PanelSpec = {
         ...LASR_PAGES.map(({ id, label }) => ({ id, label })),
         ...POP_PAGES.map(({ id, label }) => ({ id, label })),
         ...MARK_PAGES.map(({ id, label }) => ({ id, label })),
-        ...NAV_UPDATE_PAGES.map(({ id, label }) => ({ id, label }))],
+        ...NAV_UPDATE_PAGES.map(({ id, label }) => ({ id, label })),
+        ...RADIO_PAGES.map(({ id, label }) => ({ id, label }))],
       restNote: 'blank',
       description: 'Five lines of 24 characters. The CNI page (communications, navigation, IFF) is the home page: UHF and VHF frequencies or channels, the selected steerpoint number, the wind direction (magnetic) and speed, the system time (Zulu), the hack time when one is set, the IFF/transponder modes and Mode 3 code (not implemented in DCS), and the TACAN channel and band. The ICP override buttons and, from the CNI page, the priority function keys call up other pages; DCS RTN returns to CNI. The STPT page (key 4) shows the selected steerpoint\'s position, elevation and time over steerpoint, and edits them. The T-ILS page (key 1) sets the TACAN mode, channel and band and the ILS frequency and course. Asterisks mark the field that new data goes into.',
       source: src,

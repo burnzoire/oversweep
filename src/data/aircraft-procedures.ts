@@ -24,6 +24,7 @@ import { airCombatProcedures } from './aircraft-procedures-air-combat';
 import { clusterProcedures } from './aircraft-procedures-cluster';
 import { selfProtectionProcedures } from './aircraft-procedures-self-protection';
 import { autopilotProcedure } from './aircraft-procedures-autopilot';
+import { radioProcedures } from './aircraft-procedures-radio';
 
 export interface ProcedureStep {
   id: string;
@@ -44,11 +45,15 @@ export interface ProcedureStep {
   show?: Record<string, string>;
   /** The same, once the step's moves are made. */
   after?: Record<string, string>;
+  /** Radios: indications by the position a knob has reached on its way to (or at) `do.to`. */
+  passing?: Record<string, Record<string, string>>;
+  /** Radios: indications only while the `do` button is held. */
+  held?: Record<string, string>;
   /** Check steps: the confirm button's label. */
   confirm?: string;
   /** Turn a knob until the readout shows `to`, `per` degrees a click. */
   turn?: { control: string; to: number; per: number };
-  /** Keys typed in order (control ids, `icp.key-N` or `icp.entr`), each pressed in turn, with the DED page after each. */
+  /** Keys typed in order (control ids, `icp.key-N` or `icp.entr`), each pressed in turn, with the DED page after each. Radios also take `control=position`. */
   type?: { keys: string[]; pages: string[] };
   /** Rings the step text can show: `{{phrase|k}}` in `action`/`expect` shows hint k. A hint is comma-separated targets `panel.indicator`, `panel.control` or `panel.indicator@row` (a DED row, 0–4). */
   hints?: string[];
@@ -66,7 +71,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'self-protection' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot';
+  model: 'radio' | 'self-protection' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -1145,6 +1150,7 @@ procedures.push(...clusterProcedures);
 procedures.push(...recoveryProcedures);
 procedures.push(...selfProtectionProcedures);
 procedures.push(autopilotProcedure);
+procedures.push(...radioProcedures);
 export const visibleProcedures = procedures.filter(p => p.status === 'public-preview' || reviewTrainers);
 export const procedureRoute = (p: AircraftProcedure) => `manual/aircraft-procedures/${p.airframe}/${p.slug}/`;
 export const airframes = [{slug:'f-16c',title:'F-16C Viper'}];

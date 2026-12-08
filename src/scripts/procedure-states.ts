@@ -1,16 +1,16 @@
 /**
- * F-16C self-protection (RWR, countermeasures, ECM pod) on the shared cockpit panels.
+ * Data-driven F-16C procedures (self-protection, radios) on the shared cockpit panels.
  *
  * Each step's data says what the displays and lamps show as it opens (`show`) and
  * once its moves are made (`after`); this script plays those back.
  */
 import { showStep, type Slots } from './procedure-layout';
 
-interface StepDo { control: string; to: string }
-interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string> }
+interface StepDo { control: string; to: string; on?: 'press' | 'release' }
+interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string>; type?: { keys: string[]; pages: string[] }; passing?: Record<string, Record<string, string>>; held?: Record<string, string> }
 interface Config { slots?: Slots[]; aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; lamps: string[]; steps: Step[] }
 
-export function startSelfProtectionModel(root: HTMLElement, cfg: Config) {
+export function startStatesModel(root: HTMLElement, cfg: Config) {
   const all = <T extends Element>(sel: string) => [...root.querySelectorAll<T>(sel)];
   const one = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
   const stepEls = all<HTMLElement>('[data-step]');
@@ -30,21 +30,27 @@ export function startSelfProtectionModel(root: HTMLElement, cfg: Config) {
   let step = 0;
   let finished = false;
   let made = new Set<string>();
+  let typed = 0;
+  let held: Record<string, string> = {};
   const history: { pos: Record<string, string>; shown: Record<string, string> }[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const setPositions = (p: Record<string, string>) => dispatchEvent(new CustomEvent('cockpit:set', { detail: { positions: p } }));
   const say = (t: string, retry = false) => { feedback.textContent = t; feedback.classList.toggle('retry', retry); };
   const name = (control: string) => cfg.names[control] ?? control;
-  const instruction = (w: StepDo) => (cfg.orders[w.control] ?? []).join() === 'out,in' && w.to === 'in'
+  const instruction = (w: StepDo) => w.on === 'release' ? `hold ${name(w.control)}${(cfg.orders[w.control] ?? []).join() === 'out,in' ? '' : ` ${cfg.labels[`${w.control}.${w.to}`]?.split(' to ').pop()}`}, then let go` : (cfg.orders[w.control] ?? []).join() === 'out,in' && w.to === 'in'
     ? `press ${name(w.control)}`
     : `set the ${cfg.labels[`${w.control}.${w.to}`] ?? `${name(w.control)} to ${w.to}`}`;
   const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
   const moves = (s: Step) => [...(s.do ? [s.do] : []), ...(s.also ?? [])];
   const pending = (s: Step) => moves(s).filter(w => !made.has(w.control));
+  /** A typed key is `control` (a press) or `control=position`. */
+  const keyMove = (key: string): StepDo => { const [control, to = 'in'] = key.split('='); return { control, to }; };
+  const typing = (s: Step) => !!s.type && typed < s.type.keys.length;
+  const keyPrompt = (s: Step) => `${cap(instruction(keyMove(s.type!.keys[typed])))} (${typed + 1} of ${s.type!.keys.length}).`;
 
   function indicate() {
-    const entries = Object.entries(shown);
+    const entries = Object.entries({ ...shown, ...held });
     dispatchEvent(new CustomEvent('cockpit:indicate', { detail: {
       lit: entries.filter(([id, v]) => lamps.has(id) && v !== 'off').map(([id]) => id),
       flash: entries.filter(([id, v]) => lamps.has(id) && v === 'flash').map(([id]) => id),
@@ -54,7 +60,8 @@ export function startSelfProtectionModel(root: HTMLElement, cfg: Config) {
 
   /** Open the switch card the step's next move needs, with the wanted position marked. */
   function showPad() {
-    const w = finished ? undefined : pending(cfg.steps[step])[0];
+    const s = cfg.steps[step];
+    const w = finished ? undefined : typing(s) ? keyMove(s.type!.keys[typed]) : pending(s)[0];
     dispatchEvent(new CustomEvent('cockpit:pad', { detail: { control: w?.control, to: w?.to } }));
   }
 
@@ -68,7 +75,7 @@ export function startSelfProtectionModel(root: HTMLElement, cfg: Config) {
     progress.textContent = `Step ${step + 1} of ${cfg.steps.length}`;
     previous.disabled = step === 0 && !finished;
     one<HTMLElement>('[data-controls]').hidden = false;
-    confirm.hidden = finished || !s.confirm || moves(s).length > 0;
+    confirm.hidden = finished || !s.confirm || moves(s).length > 0 || !!s.type;
     restart.hidden = !finished;
     confirm.textContent = s.confirm ?? 'Confirm';
     const visible = new Set(s.panels);
@@ -79,6 +86,7 @@ export function startSelfProtectionModel(root: HTMLElement, cfg: Config) {
     }
     showStep(root, panels, s.panels, cfg.slots?.[step], finished);
     if (finished) say('');
+    else if (s.type) say(keyPrompt(s));
     else if (moves(s).length === 1) say(`${cap(instruction(moves(s)[0]))}.`);
     else if (moves(s).length) say(`Make these moves, in any order: ${moves(s).map(instruction).join('; ')}.`);
     else say('Check the indications, then confirm.');
@@ -87,7 +95,7 @@ export function startSelfProtectionModel(root: HTMLElement, cfg: Config) {
   }
 
   function enter(to: number) {
-    step = to; made = new Set();
+    step = to; made = new Set(); typed = 0; held = {};
     Object.assign(shown, cfg.steps[to].show);
     render();
   }
@@ -111,7 +119,12 @@ export function startSelfProtectionModel(root: HTMLElement, cfg: Config) {
     made.add(w.control);
     const s = cfg.steps[step], left = pending(s);
     if (left.length) { say(`Done. Still to do: ${left.map(instruction).join('; ')}.`); showPad(); indicate(); return; }
+    finish(s);
+  }
+
+  function finish(s: Step) {
     Object.assign(shown, s.after);
+    showPad();
     indicate();
     if (!s.confirm) { say('Done.'); next(); return; }
     confirm.textContent = s.confirm;
@@ -125,13 +138,40 @@ export function startSelfProtectionModel(root: HTMLElement, cfg: Config) {
     const key = `${d.panel}.${d.control}`;
     const before = pos[key];
     pos[key] = d.position;
-    if (d.phase === 'release') { indicate(); return; }
-    const target = pending(cfg.steps[step]).find(w => w.control === key);
-    if (target?.to === d.position) { acted(target); return; }
+    const s = cfg.steps[step];
+    if (d.phase === 'release') {
+      held = {};
+      // A release reports the position the control springs back to; the move names the one let go from.
+      const released = pending(s).find(w => w.on === 'release' && w.control === key && before === w.to);
+      if (released) acted(released);
+      else indicate();
+      return;
+    }
+    if (typing(s)) {
+      const want = keyMove(s.type!.keys[typed]);
+      if (want.control === key && want.to === d.position) {
+        shown['ded.display'] = s.type!.pages[typed++];
+        if (!typing(s)) { finish(s); return; }
+        say(keyPrompt(s));
+        showPad();
+      } else {
+        pos[key] = before;
+        setPositions({ [key]: before });
+        say(`Try again: ${keyPrompt(s)}`, true);
+      }
+      indicate();
+      return;
+    }
+    const target = pending(s).find(w => w.control === key);
+    if (target?.to === d.position) {
+      Object.assign(shown, s.passing?.[d.position]);
+      if (target.on === 'release') { held = s.held ?? {}; indicate(); } else acted(target);
+      return;
+    }
     // A rotary on its way to its position (CMDS MODE passes STBY).
     const order = cfg.orders[key] ?? [];
     const gap = (p: string) => Math.abs(order.indexOf(p) - order.indexOf(target?.to ?? ''));
-    if (target && gap(d.position) < gap(before)) { say(`Keep going: ${instruction(target)}.`); indicate(); return; }
+    if (target && gap(d.position) < gap(before)) { Object.assign(shown, s.passing?.[d.position]); say(`Keep going: ${instruction(target)}.`); indicate(); return; }
     pos[key] = before;
     setPositions({ [key]: before });
     say(target ? `Try again: ${instruction(target)}.` : 'Not needed for this step.', true);

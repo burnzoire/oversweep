@@ -768,7 +768,7 @@ function placement(spec: PanelSpec, p: Placement, state: Record<string, string>)
         return `<path d="${segs.join('')}"/>` + dot;
       };
       // Dark window round the cells, the unlit segments faint, the lit ones in LED yellow.
-      const xs = p.cells.flatMap(c => [c.at[0] - c.size[0] / 2, c.at[0] + c.size[0] / 2]), ys = p.cells.flatMap(c => [c.at[1] - c.size[1] / 2, c.at[1] + c.size[1] / 2]);
+      const xs = p.cells.flatMap(c => [c.at[0] - c.size[0], c.at[0] + c.size[0]]), ys = p.cells.flatMap(c => [c.at[1] - c.size[1], c.at[1] + c.size[1]]);
       const [x0, x1, y0, y1] = [Math.min(...xs) - 1.6, Math.max(...xs) + 1.6, Math.min(...ys) - 1.3, Math.max(...ys) + 1.3];
       const faint = p.cells.flatMap(c => ledSegments(c.at[0], c.at[1], c.size[0], c.size[1])).join('');
       return at(p.at, `<rect x="${n(x0)}" y="${n(y0)}" width="${n(x1 - x0)}" height="${n(y1 - y0)}" rx="0.6" fill="${MFD_GLASS}" stroke="none"/>` +
