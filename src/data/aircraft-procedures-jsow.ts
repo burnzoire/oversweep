@@ -45,7 +45,7 @@ export const jsowProcedure: AircraftProcedure = {
       caution: 'Arm only when you are ready to employ weapons.', evidence: G + ' 47, 646', hints: ['hud.master-arm', RDY, STATIONS], panels: ['misc', 'hud', 'left-mfd'], do: { control: 'misc.master-arm', to: 'arm' }, confirm: 'ARM, RDY' },
     { id: 'spi', section: 'Confirm the target', title: 'Confirm where the weapon will go', control: 'HUD, DED', action: 'Check the selected steerpoint number on the [DED](term:ded) and the {{bearing and distance|0}} at the lower right of the [HUD](term:hud).',
       expect: 'Steerpoint 4 is selected, about 090° and 40 NM. With no cursor slewed and nothing designated, the sensor point of interest (SPI) is that steerpoint, and the {{target designator box|1}} sits over it. The SPI’s position is what the weapon is given at release.',
-      caution: 'Designating something else, for example with the targeting pod, moves the SPI there. Cursor zero (CZ) removes a cursor slew.',
+      caution: 'Designating something else, for example with the targeting pod, moves the SPI there, and so does a different sighting point: check that it is the target (TGT) steerpoint. Cursor zero (CZ) removes a cursor slew.',
       evidence: G + ' 332–333, 647–648', hints: [BEARING, 'hud.cue-td'], panels: ['hud', 'ded'], confirm: 'SPI on steerpoint 4' },
     { id: 'steer', section: 'Fly the run-in', title: 'Put the marker on the steering line', control: 'Stick', action: 'Bank right to bring the flight path marker onto the {{azimuth steering line|0}}, then roll the wings level.',
       expect: 'The line, right of the marker at first, closes as the jet turns. Keep the marker on it up to the release.',

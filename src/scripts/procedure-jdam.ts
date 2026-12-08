@@ -1,7 +1,7 @@
 /**
  * The flown parts of the JDAM procedure: two level run-ins at 8,000 ft, one on the steerpoint (PRE) and one on a gun
- * designated through the HUD (VIS), each steered onto the azimuth steering line and flown into the launch zone. The
- * country behind the HUD is the unguided bombs' (strike-ground.ts). The paths and numbers are illustrative.
+ * designated through the HUD (VIS), each steered onto the azimuth steering line and flown into the launch zone; and the
+ * JSOW's higher, longer run-in at 25,000 ft. The country behind the HUD is the unguided bombs' (strike-ground.ts). The paths and numbers are illustrative.
  */
 import { hudFont, hudPx, jdamCue, type JdamCue } from '../data/cockpit/f16c/hud';
 import { FPM_AT } from '../data/cockpit/f16c/hud-ground';
