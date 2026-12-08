@@ -1,0 +1,24 @@
+# Aircraft Procedures — F-16C autopilot modes (issue #461)
+
+## Scope
+One guided exercise, *Autopilot modes* (`autopilot-modes`), under Systems → Flight control system. A level navigation leg on the Syria map: ALT HOLD with HDG SEL, a new heading, STRG SEL and a steerpoint change, roll and pitch ATT HOLD flown through with the paddle switch, switching the autopilot off, and the TRIM/AP DISC trip.
+
+## Cockpit use
+- Shared panels only: MISC, HUD, EHSI, ICP, DED, side stick (paddle card), MANUAL TRIM. No new component states were needed.
+- `procedure-hts.ts`: the scenario; a step may now turn a knob to a reading (`knob`, EHSI heading set) and a move may trip another control (`trips`, PITCH to A/P OFF).
+- `autopilot-motion.ts`: the flight the HUD and EHSI show.
+
+## Sources
+Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: autopilot pp. 129–132 (modes, switch combinations, engagement limits of +3.0/−1.0 G, 20°/s roll and ±30° bank, disengagement conditions, AUTO sequencing); paddle switch p. 85; increment/decrement steerpoint cycling p. 103; EHSI pp. 230–231.
+
+## Illustrative, not sourced
+Roll rate (10°/s) and pitch rate, how a turn eases out, true airspeed, the speed lost in the climb, terrain height, the two steerpoints' places, the course set (090°) and the heading and altitude values reached.
+
+## Assumptions to check in the sim
+- ATT HOLD keeps the bank and pitch the jet has when the mode is selected or the paddle released; no capture limits are modelled.
+- Moving PITCH from ALT HOLD to ATT HOLD passes through A/P OFF and re-engages with the current attitude and bank.
+- The HDG knob can be turned with HDG SEL engaged; the playback starts once the heading is set, where the jet would start turning as the marker moves.
+- No HUD indication of the autopilot is drawn or claimed; the switch positions are the only indication shown.
+
+## Verification
+No DCS build was used: in-simulator verification is pending.
