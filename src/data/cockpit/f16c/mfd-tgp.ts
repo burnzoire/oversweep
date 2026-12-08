@@ -229,7 +229,7 @@ const JS: Gb = { view: JS_SLAVE, soi: false, laser: 'off', spi: 'stpt', range: '
 const jsTracked = (nm: number): Gb => ({ ...JS, view: jsView(nm, TARGET), soi: true, track: true, cz: true, spi: 'target', range: `T${nm.toFixed(1)}`, nm });
 /** The pod as the second JSOW arrives: `s` is seconds from the hit. */
 export function jsImpactPage(s: number): Page {
-  return gbTgpPage('js-impact', { ...jsTracked(24), scene: s < 0 ? undefined : s < 1.5 ? { aftermath: 'blast', since: s } : { aftermath: 'burning', since: s - 1.5 } });
+  return gbTgpPage('js-impact', { ...jsTracked(25.3), scene: s < 0 ? undefined : s < 1.5 ? { aftermath: 'blast', since: s } : { aftermath: 'burning', since: s - 1.5 } });
 }
 export const TGP_SLEW_J = (() => {
   const target = podPoint(JS_SLAVE, TARGET);
@@ -238,7 +238,7 @@ export const TGP_SLEW_J = (() => {
 })();
 const gbD: Page[] = [
   gbTgpPage('js-slave', JS), gbTgpPage('js-soi', { ...JS, soi: true, pan: [0, 0] }), gbTgpPage('js-slew', { ...JS, soi: true, cz: true, pan: [0, 0] }),
-  gbTgpPage('js-trk', jsTracked(26)), { ...jsImpactPage(4), id: 'js-hit' },
+  gbTgpPage('js-trk', jsTracked(27)), { ...jsImpactPage(4), id: 'js-hit' },
   gbTgpPage('gb-slave', GB), gbTgpPage('gb-armed', { ...GB, laser: 'armed' }),
   gbTgpPage('gb-soi', { ...GB, laser: 'armed', soi: true, pan: [0, 0] }), gbTgpPage('gb-slew', { ...GB, laser: 'armed', soi: true, cz: true, pan: [0, 0] }),
   gbTgpPage('gb-trk', gbT(VIEWS.wide, 10, 'T10.0')), gbTgpPage('gb-narrow', gbT(VIEWS.narrow, 10, 'T10.0')),

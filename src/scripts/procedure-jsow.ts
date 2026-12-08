@@ -27,6 +27,7 @@ function frame(fl: Fl, target: Point, { ttr, ttg }: Look = {}): Frame {
   return {
     r: {
       ...flownReadings(fl, target), 'hud.velocity': 370, 'hud.mach': 0.89,
+      'hud.steerpoint': target === DEPOT ? 5 : 4, 'hud.steerpoint-distance': Math.round(ground(fl, target) / NM),
       'hud.ttg': Math.max(0, Math.round(ttg ?? ttr ?? ground(fl, target) / fl.v)),
     },
     x: { 'hud.harm-cues': 'jsow-run' }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, jdamCue(cue)) },

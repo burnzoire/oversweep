@@ -15,12 +15,12 @@ The visual (VIS) mode is not part of the issue.
 - `hud-worlds.ts`: above 15,000 ft the haze thins with height and fields are built further ahead, without trees or houses, so the ground still shows.
 
 ## Sources
-Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: AGM-154 description p. 40; impact spacing entry p. 622; JSOW SMS format, HUD symbology and PRE employment pp. 646–648; VIS figures (for the JIZ label) pp. 649–650; sensor point of interest pp. 332–333; targeting pod pp. 489–499; HOTAS pp. 83–87; SMS weapon codes p. 368; HUD master mode p. 551; MISC panel p. 47.
+Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: AGM-154 description p. 40; impact spacing entry p. 622; JSOW SMS format, HUD symbology and PRE employment pp. 646–648; VIS figures (for the JIZ label) pp. 649–650; sensor of interest and sensor point of interest pp. 331–333; targeting pod pp. 489–499; HOTAS pp. 83–87; SMS weapon codes p. 368; HUD master mode p. 551; MISC panel p. 47.
 
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 40; 47; 83-87; 332-333; 368; 489-499; 551; 622; 646-650
+pages: 40; 47; 83-87; 331-333; 368; 489-499; 551; 622; 646-650
 ```
 
 ## From the owner's DCS experience
@@ -53,4 +53,6 @@ No DCS build was available: in-simulator verification pending.
 All 22 steps were walked in the built page with Playwright by clicking the controls (the pod slew by cursor input events), including letting go during the held release and a too-short press on the second: no console errors. `tsc --noEmit`, `astro check`, the production build and the four generated-site checks pass. `npm test` has the same 7 failures as unchanged `main` on this Windows checkout.
 
 ## Independent review
-A fresh-context agent reviewed the earlier single-release version (`2b0da717`). Fixed: the target check left out the sighting point (p. 333 names JSOW), and a stale module header. Left: from 25,000 ft the view builds about 180 ground blocks, against 96 at the start of the JDAM run; rendering was not timed.
+A fresh-context agent reviewed the earlier single-release version (`2b0da717`). Fixed: the target check left out the sighting point (p. 333 names JSOW), and a stale module header.
+
+A second fresh-context agent reviewed the two-target version (`a7dc7112`). Fixed: the HUD kept steerpoint 4 for the depot; area track is TMS right, not forward (pp. 84, 489–490); the second release moved on before its result showed; JIZ was named before it is drawn; the too-short press message did not mention a hung store; pod ranges disagreed with the HUD; p. 331 was not listed. Left: from 25,000 ft the view builds about 180 ground blocks, against 96 at the start of the JDAM run; rendering was not timed.
