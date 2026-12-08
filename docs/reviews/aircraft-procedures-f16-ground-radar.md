@@ -3,7 +3,7 @@
 ## Scope
 Three guided exercises in Systems → Radar (APG-68), and an air-to-ground section on the Radar article:
 
-- **Ground map, expand and DBS** (`radar-ground-map`): DMS aft, read the map, OSB 3 to EXP, slew onto parked Su-24s, DBS1, DBS2, TMS forward (FTT), TMS aft, OSB 3 back to NORM.
+- **Ground map, expand and DBS** (`radar-ground-map`): DMS aft, read the map, OSB 3 to EXP, DBS1, DBS2, slew onto a parked Su-24, TMS forward (FTT), TMS aft, OSB 3 back to NORM.
 - **Ground moving target** (`radar-gmt`): mode menu, GMT, EXP, slew onto the lead of five vehicles, TMS forward (GMTT), TMS aft.
 - **Sea mode** (`radar-sea`): mode menu, SEA, slew onto a ship, EXP, TMS forward (FTT), TMS aft.
 
@@ -16,7 +16,6 @@ The radar pictures (drawn in the page), the parked Su-24s, highway, convoy, ship
 ## Assumptions to check in the sim
 - The mode menu's layout in the NAV master mode (the p. 400 figure is the air-to-air page with the menu up).
 - Dropping a track with TMS aft keeps the field of view that was selected.
-- The ownship symbol is pinned to the picture's edge in an expanded view.
 - Cycling DBS2 to NORM keeps the crosshairs where they were slewed, with CZ showing.
 - With the crosshairs dead on the steerpoint the cursor bearing shows the nose heading.
 

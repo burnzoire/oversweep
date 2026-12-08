@@ -155,7 +155,7 @@ terms:
     cite: [{ n: 1, page: "439" }]
   - term: DBS
     expansion: Doppler beam sharpening
-    definition: "Radar processing that uses small differences in Doppler shift to separate returns across the beam, giving a much sharper ground map in the DBS1 and DBS2 views. It needs the ground to be off to one side of the flight path: it cannot sharpen what lies straight ahead."
+    definition: "Radar processing that uses small differences in Doppler shift to separate returns across the beam, giving a much sharper ground map in the DBS1 and DBS2 views. It needs the ground to be off to one side of the flight path: it cannot sharpen what lies straight ahead or directly abeam."
     cite: [{ n: 1, page: "440–441" }]
   - term: GMT
     expansion: Ground moving target
