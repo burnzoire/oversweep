@@ -452,8 +452,9 @@ const RADIO_PAGES: SPage[] = [
   { id: 'rad-uhf-edited', label: 'UHF page: preset 6 is 360.40', lines: comPage({ ...UHF_6_NEW, on: 'freq' }) },
   { id: 'rad-uhf-reopen', label: 'UHF page: tuned 330.50, preset 6 is 360.40', lines: comPage(UHF_6_NEW) },
   ...radioTyping('rad-uhf-tune', 'UHF page', '6', UHF_6_NEW, asTyped),
-  { id: 'rad-uhf-both', label: 'UHF page: preset 6 tuned, BOTH', lines: comPage({ ...UHF_6_NEW, tuned: '360.40' }) },
-  { id: 'rad-uhf-main', label: 'UHF page: preset 6 tuned, MAIN', lines: comPage({ ...UHF_6_NEW, tuned: '360.40', mode: 'MAIN' }) },
+  // A tuned preset reads as its channel number, not its frequency (p. 253).
+  { id: 'rad-uhf-both', label: 'UHF page: preset 6 tuned, BOTH', lines: comPage({ ...UHF_6_NEW, tuned: '6' }) },
+  { id: 'rad-uhf-main', label: 'UHF page: preset 6 tuned, MAIN', lines: comPage({ ...UHF_6_NEW, tuned: '6', mode: 'MAIN' }) },
   { id: 'rad-uhf-bup', label: 'UHF page in BACKUP format: preset 6, 360.40', lines: ['        UHF  ON', '', '         BACKUP', '', '         6 360.40'] },
   { id: 'rad-vhf', label: 'VHF page: tuned 147.25, preset 8', lines: comPage(VHF_8) },
   ...radioTyping('rad-vhf-t', 'VHF page', '13425', VHF_8),

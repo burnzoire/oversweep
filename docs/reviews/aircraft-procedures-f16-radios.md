@@ -21,6 +21,8 @@ The guide does not show or state these:
   frequency, by way of the preset number (p. 258 gives only "up/down").
 - The CNI page's frequency in GUARD, and the preset number it shows in BACK UP.
 - Reopening the UHF page after editing a preset still shows that preset.
+- Where the channel number sits on the UHF page once a preset is tuned, and that the entry field
+  repeats it (p. 253 says the page shows the channel, but has no figure of it).
 - How typed digits are drawn before ENTR, apart from the one partial entry on p. 258.
 - The backup frequency display keeps the manual knobs' frequency in PRESET and GRD, and
   shows the tuned frequency only while STATUS is held (read from pp. 260–261).
