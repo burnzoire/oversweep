@@ -1,0 +1,160 @@
+/**
+ * F-16C self-protection (RWR, countermeasures, ECM pod) on the shared cockpit panels.
+ *
+ * Each step's data says what the displays and lamps show as it opens (`show`) and
+ * once its moves are made (`after`); this script plays those back.
+ */
+import { showStep, type Slots } from './procedure-layout';
+
+interface StepDo { control: string; to: string }
+interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string> }
+interface Config { slots?: Slots[]; aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; lamps: string[]; steps: Step[] }
+
+export function startSelfProtectionModel(root: HTMLElement, cfg: Config) {
+  const all = <T extends Element>(sel: string) => [...root.querySelectorAll<T>(sel)];
+  const one = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+  const stepEls = all<HTMLElement>('[data-step]');
+  const previous = one<HTMLButtonElement>('[data-prev]');
+  const confirm = one<HTMLButtonElement>('[data-confirm]');
+  const restart = one<HTMLButtonElement>('[data-restart]');
+  const progress = one<HTMLElement>('[data-progress]');
+  const feedback = one<HTMLElement>('[data-feedback]');
+  const visual = one<HTMLElement>('[data-visual]');
+  const complete = one<HTMLElement>('[data-complete]');
+  const panels = all<HTMLElement>('[data-proc-panel]');
+  const lamps = new Set(cfg.lamps);
+
+  try { sessionStorage.removeItem(`oversweep:cockpit:${cfg.aircraft}`); } catch { /* storage unavailable */ }
+  let pos: Record<string, string> = { ...cfg.initial };
+  let shown: Record<string, string> = {};
+  let step = 0;
+  let finished = false;
+  let made = new Set<string>();
+  const history: { pos: Record<string, string>; shown: Record<string, string> }[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const setPositions = (p: Record<string, string>) => dispatchEvent(new CustomEvent('cockpit:set', { detail: { positions: p } }));
+  const say = (t: string, retry = false) => { feedback.textContent = t; feedback.classList.toggle('retry', retry); };
+  const name = (control: string) => cfg.names[control] ?? control;
+  const instruction = (w: StepDo) => (cfg.orders[w.control] ?? []).join() === 'out,in' && w.to === 'in'
+    ? `press ${name(w.control)}`
+    : `set the ${cfg.labels[`${w.control}.${w.to}`] ?? `${name(w.control)} to ${w.to}`}`;
+  const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+  const moves = (s: Step) => [...(s.do ? [s.do] : []), ...(s.also ?? [])];
+  const pending = (s: Step) => moves(s).filter(w => !made.has(w.control));
+
+  function indicate() {
+    const entries = Object.entries(shown);
+    dispatchEvent(new CustomEvent('cockpit:indicate', { detail: {
+      lit: entries.filter(([id, v]) => lamps.has(id) && v !== 'off').map(([id]) => id),
+      flash: entries.filter(([id, v]) => lamps.has(id) && v === 'flash').map(([id]) => id),
+      pages: Object.fromEntries(entries.filter(([id]) => !lamps.has(id))),
+    } }));
+  }
+
+  /** Open the switch card the step's next move needs, with the wanted position marked. */
+  function showPad() {
+    const w = finished ? undefined : pending(cfg.steps[step])[0];
+    dispatchEvent(new CustomEvent('cockpit:pad', { detail: { control: w?.control, to: w?.to } }));
+  }
+
+  function render() {
+    const s = cfg.steps[step];
+    stepEls.forEach((el, i) => { el.hidden = finished || i !== step; });
+    complete.hidden = !finished;
+    visual.hidden = finished;
+    root.classList.toggle('procedure-finished', finished);
+    progress.hidden = finished;
+    progress.textContent = `Step ${step + 1} of ${cfg.steps.length}`;
+    previous.disabled = step === 0 && !finished;
+    one<HTMLElement>('[data-controls]').hidden = false;
+    confirm.hidden = finished || !s.confirm || moves(s).length > 0;
+    restart.hidden = !finished;
+    confirm.textContent = s.confirm ?? 'Confirm';
+    const visible = new Set(s.panels);
+    for (const p of panels) {
+      p.hidden = !visible.has(p.dataset.procPanel!);
+      p.classList.toggle('acting', p.dataset.procPanel === s.panels[0]);
+      p.style.order = String(s.panels.indexOf(p.dataset.procPanel!));
+    }
+    showStep(root, panels, s.panels, cfg.slots?.[step], finished);
+    if (finished) say('');
+    else if (moves(s).length === 1) say(`${cap(instruction(moves(s)[0]))}.`);
+    else if (moves(s).length) say(`Make these moves, in any order: ${moves(s).map(instruction).join('; ')}.`);
+    else say('Check the indications, then confirm.');
+    showPad();
+    indicate();
+  }
+
+  function enter(to: number) {
+    step = to; made = new Set();
+    Object.assign(shown, cfg.steps[to].show);
+    render();
+  }
+  function go(to: number) {
+    clearTimeout(timer);
+    if (to >= cfg.steps.length) { finished = true; render(); complete.focus(); return; }
+    history[to] = { pos: { ...pos }, shown: { ...shown } };
+    enter(to);
+  }
+  function next() {
+    const at = step;
+    timer = setTimeout(() => {
+      if (step !== at || finished) return;
+      const moveFocus = root.contains(document.activeElement) && !visual.contains(document.activeElement);
+      go(step + 1);
+      if (moveFocus) stepEls[step]?.querySelector('h2')?.focus({ preventScroll: true });
+    }, matchMedia('(max-width: 48rem)').matches ? 1400 : 800);
+  }
+
+  function acted(w: StepDo) {
+    made.add(w.control);
+    const s = cfg.steps[step], left = pending(s);
+    if (left.length) { say(`Done. Still to do: ${left.map(instruction).join('; ')}.`); showPad(); indicate(); return; }
+    Object.assign(shown, s.after);
+    indicate();
+    if (!s.confirm) { say('Done.'); next(); return; }
+    confirm.textContent = s.confirm;
+    confirm.hidden = false;
+    say('Done. Check the indications, then continue.');
+  }
+
+  addEventListener('cockpit:change', e => {
+    const d = (e as CustomEvent<{ aircraft: string; panel: string; control: string; position: string; phase: 'press' | 'release' }>).detail;
+    if (d.aircraft !== cfg.aircraft || finished) return;
+    const key = `${d.panel}.${d.control}`;
+    const before = pos[key];
+    pos[key] = d.position;
+    if (d.phase === 'release') { indicate(); return; }
+    const target = pending(cfg.steps[step]).find(w => w.control === key);
+    if (target?.to === d.position) { acted(target); return; }
+    // A rotary on its way to its position (CMDS MODE passes STBY).
+    const order = cfg.orders[key] ?? [];
+    const gap = (p: string) => Math.abs(order.indexOf(p) - order.indexOf(target?.to ?? ''));
+    if (target && gap(d.position) < gap(before)) { say(`Keep going: ${instruction(target)}.`); indicate(); return; }
+    pos[key] = before;
+    setPositions({ [key]: before });
+    say(target ? `Try again: ${instruction(target)}.` : 'Not needed for this step.', true);
+    indicate();
+  });
+
+  confirm.addEventListener('click', () => { if (!confirm.hidden) go(step + 1); });
+  previous.addEventListener('click', () => {
+    clearTimeout(timer);
+    const to = finished ? cfg.steps.length - 1 : Math.max(0, step - 1);
+    finished = false;
+    const h = history[to];
+    if (h) { pos = { ...h.pos }; shown = { ...h.shown }; setPositions(pos); }
+    enter(to);
+  });
+  restart.addEventListener('click', () => {
+    clearTimeout(timer);
+    pos = { ...cfg.initial }; shown = {}; history.length = 0; finished = false;
+    setPositions(pos);
+    go(0);
+    stepEls[0]?.querySelector('h2')?.focus();
+  });
+
+  setPositions(pos);
+  go(0);
+}

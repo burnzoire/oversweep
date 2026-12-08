@@ -166,6 +166,11 @@ const MAN_PAGES: SPage[] = [
   { id: 'man-t2', label: 'MAN page: typing 37 as the wingspan', lines: manLines(' 37', true) },
   { id: 'man-done', label: 'MAN page: wingspan 37 ft', lines: manLines(' 37') },
 ];
+/** CMDS pages (LIST, 7), laid out after the pp. 700-701 figures. */
+const CMDS_PAGES: SPage[] = [
+  { id: 'cmds-bingo', label: 'CMDS BINGO page: chaff 20, flares 10, voice messages on', lines: ['     CMDS  BINGO     4^', ' CH {*}20{*}', ' FL  10    FDBK   ON', ' O1   0    REQCTR ON', ' O2   0    BINGO  ON'] },
+  { id: 'cmds-chaff-1', label: 'CMDS CHAFF page, manual program 1', lines: ['   CMDS CHAFF  PROG  1^', '     BQ {*}4{*}', '     BI   0.500', '     SQ   2', '     SI    2.00'] },
+];
 const HTS_PAGES: SPage[] = [
   { id: 'list', label: 'LIST page', lines: LIST_LINES },
   { id: 'misc', label: 'MISC page (LIST, 0)', lines: MISC_LINES },
@@ -463,6 +468,7 @@ export const ded: PanelSpec = {
         { id: 'sead', lines: ['   SEAD', ' LAT  N 36°26.2\'', ' LNG  E037°07.7\'', ' ELV  1442FT', ' TOT  00:05:34'] },
         ...STPT_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...INS_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...CMDS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...HTS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MAN_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...LASR_PAGES.map(({ id, lines }) => ({ id, lines })),
@@ -484,6 +490,7 @@ export const ded: PanelSpec = {
         { id: 'cni-aa', label: 'CNI page, air-to-air TACAN range 4.2 NM' }, { id: 'tils-aatr-1y', label: 'T-ILS: A/A TR, channel 1, band Y' }, { id: 'tils-rec-1y', label: 'T-ILS: REC, channel 1, band Y' },
         ...STPT_PAGES.map(({ id, label }) => ({ id, label })),
         ...INS_PAGES.map(({ id, label }) => ({ id, label })),
+        ...CMDS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),
         ...MAN_PAGES.map(({ id, label }) => ({ id, label })),
         ...LASR_PAGES.map(({ id, label }) => ({ id, label })),

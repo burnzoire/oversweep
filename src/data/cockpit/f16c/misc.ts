@@ -162,7 +162,7 @@ export const misc: PanelSpec = {
     },
   ],
   indicators: [
-    { id: 'ecm', name: 'ECM light', type: 'lamp', description: 'Lit while the ECM pod (if fitted and powered) is actively jamming.', source: src },
+    { id: 'ecm', name: 'ECM light', type: 'lamp', colour: 'amber', description: 'Lit while the ECM pod (if fitted and powered) is actively jamming.', source: src },
     { id: 'adv-mode', name: 'ADV MODE lights', type: 'lamp', description: 'ACTIVE and STBY legends of the Advanced Mode button (terrain following); not used in the Block 50.', source: src },
   ],
 };
