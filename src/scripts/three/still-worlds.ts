@@ -175,7 +175,7 @@ function apron(span: number) {
   for (const line of RUNWAYS) w.paint.strip(line.map(metres), 45, ground('whot', 38), 5);
   for (const ring of HANGARS) {
     const walls = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(g => new THREE.Vector2(...metres(g)))), { depth: 16, bevelEnabled: false });
-    addSolid(w.scene, walls.rotateX(-Math.PI / 2), w.model.mat('paint'), w.model.edges);
+    addSolid(w.scene, walls.rotateX(-Math.PI / 2), w.model.mat('trim'), w.model.edges);
   }
   for (const spot of PARKED) place(w.scene, su24(w.model), metres(spot), 0);
   w.scene.add(w.paint.build());
@@ -189,7 +189,7 @@ const made = once(key => {
   if (id === 'tgp-sa6' || id === 'tgp-sa11') return airDefence(id);
   if (id === 'tgp-stpt') return steerpoint();
   if (id === 'tgp-runway') return airfield();
-  if (id === 'tgp-apron-wide' || id === 'tgp-apron-naro') return apron(id === 'tgp-apron-wide' ? 4.35 : 1);
+  if (id === 'tgp-apron-wide' || id === 'tgp-apron-naro') return apron(id === 'tgp-apron-wide' ? 3.6 : 1);
   if (id in RADAR_VIEWS) return radarGround(RADAR_VIEWS[id as RadarViewId]);
   const seeker = id as keyof typeof CAMERAS;
   return maverick(seeker, CAMERAS[seeker]);

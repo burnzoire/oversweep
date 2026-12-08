@@ -61,7 +61,7 @@ const { marks: NORTH, fill: NORTH_FILL } = northCue();
 /** Aircraft reference symbol, cyan (as on p. 495; the same symbol as the DTE page's, p. 127 item 16). */
 const ARS = poly([[114.5, 503], [114.5, 539]]) + poly([[112, 515], [122, 515], [128, 527], [133.5, 515], [139, 527], [144.5, 515], [155, 515]]);
 
-type Spi = { lat: string; lon: string; elv: string; hq: boolean; video?: string; narrow?: boolean; /** The bearing the pod looks along, where the north cue is to be true. */ look?: number; cz?: boolean; altitude?: string } & (
+type Spi = { lat: string; lon: string; elv: string; hq: boolean; video?: string; narrow?: boolean; /** Extended range zoom: the picture three times larger. */ xr?: boolean; /** The bearing the pod looks along, where the north cue is to be true. */ look?: number; cz?: boolean; altitude?: string } & (
   | { navigationPreview: true }
   | { navigationPreview?: false; range: string; meter: string; ttg: string }
 );
@@ -88,7 +88,7 @@ function tgp(id: string, spi: Spi, soi: boolean, track = false, mav?: Mav): Page
     w('A-G', 186, 117.5), w('PTR', 258, 117.5), w(mav || spi.narrow ? 'NARO' : 'WIDE', 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 478, 117.5),
     sm(spi.lat, 180, 140, 'start'), sm(spi.lon, 180, 153.5, 'start'), sm(spi.elv, 272.5, 170, 'end'),
     ...(spi.hq ? [sm('HQ', 190, 181, 'start')] : []),
-    w('1.0X', 332.5, 144), w('WHOT', 551.5, 186, 'end'),
+    w('1.0X', 332.5, 144), w('WHOT', 551.5, 186, 'end'), ...(spi.xr ? [w('W-XR', 551.5, 215, 'end')] : []),
     ...stack('LST', 117, 185), ...stack('MT', 117, 330.5), ...stack('NT', 547, 259.5), ...stack('SP', 547, 330.5), ...(showCz ? stack('CZ', 547, 402.5) : []), ...stack('TGT', 547, 472),
     ...(spi.navigationPreview ? [] : [
       sm(spi.altitude ?? '18600', 531, 144, 'end'), sm(spi.meter, 441.5, 313.5, 'start'),
@@ -100,9 +100,10 @@ function tgp(id: string, spi: Spi, soi: boolean, track = false, mav?: Mav): Page
     ...hadBottom('TGP'),
   ];
   return {
-    id, words, marks: (track ? CROSS_SMALL + TRACK_BOX : CROSS) + (mav || spi.narrow ? '' : BRACKETS) + northCue(spi.look).marks, fills: northCue(spi.look).fill, fine: soi ? FRAME : '',
+    id, words, marks: (track ? CROSS_SMALL + TRACK_BOX : CROSS) + (mav || spi.narrow || spi.xr ? '' : BRACKETS) + northCue(spi.look).marks, fills: northCue(spi.look).fill, fine: soi ? FRAME : '',
     paths: [{ d: ARS, c: 'cyan' }, ...(mav ? [{ d: STATION_BOX[mav.next], c: 'white' as const, pen: 'fine' as const }] : [])],
     ...(spi.video ? { video: spi.video } : {}),
+    ...(spi.xr ? { videoScale: 3 } : {}),
     ...(mav ? { pan: true, videoScale: mav.k, cursor: { d: '', at: mav.at } } : {}),
   };
 }
@@ -462,7 +463,8 @@ const APRON = (() => {
 export const tgpPages: Page[] = [
   runwayPage,
   tgp('gx-pod', { ...APRON, meter: '184', video: 'world:tgp-apron-wide' }, false),
-  tgp('gx-pod-naro', { ...APRON, meter: '42', video: 'world:tgp-apron-naro', narrow: true }, false),
+  tgp('gx-pod-xr', { ...APRON, meter: '61', video: 'world:tgp-apron-wide', xr: true }, false),
+  tgp('gx-pod-naro', { ...APRON, meter: '51', video: 'world:tgp-apron-naro', narrow: true }, false),
   tgp('tgp', SPI.stpt, false), tgp('tgp-soi', SPI.stpt, true),
   tgp('tgp-sa6', SPI.sa6, false), tgp('tgp-sa6-near', SPI.sa6Near, false), tgp('tgp-sa11', SPI.sa11, false), tgp('tgp-sa11-near', SPI.sa11Near, false), tgp('tgp-sa11-soi', SPI.sa11Near, true), tgp('tgp-sa11-track', SPI.sa11Track, true, true), ...tgpD, ...gbD, ...tgD,
 ];
@@ -470,6 +472,7 @@ export const tgpPageLabels: Record<string, string> = {
   ...gbLabels, ...tgLabels,
   'tgp-mark-runway': 'TGP format: thermal view of the runway checkpoint in point track',
   'gx-pod': 'TGP format, wide view: the apron at the radar’s designation, a line of aircraft',
+  'gx-pod-xr': 'TGP format, wide view with extended range zoom (W-XR): the line of aircraft enlarged',
   'gx-pod-naro': 'TGP format, narrow view: five parked Su-24s, seen from the side',
   tgp: 'TGP format: Slave, on the selected steerpoint',
   'tgp-soi': 'TGP format, SOI: Slave, on the selected steerpoint',

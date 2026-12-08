@@ -213,13 +213,16 @@ function gm(id: string, s: GmState): Page {
     const [lat, lon] = s.insError ? coords([ground[0] - s.insError[0], ground[1] - s.insError[1]], scene.origin as P)
       : viewId === 'gm-map' && at === GM_TARGET ? ['35° 43.938 N', '37° 6.246 E'] : coords(ground, scene.origin as P);
     words.push(w(lat, 526, 152, 'end'), w(lon, 526, 170, 'end'), w(`${pad(Math.round(sight.brg), 3)}°`, 160, 492, 'start'), w(`${slant.toFixed(1)} NM`, 160, 510, 'start'));
-    // A track's solid diamond at the centre of the crosshairs, and the ownship's X where it lies on the map, pinned to the edge when off it.
+    // A track's solid diamond at the centre of the crosshairs, and the ownship where it lies on the map, pinned to the edge when off it:
+    // a circle with a tick on the whole map (p. 442), an X on an expanded view (p. 443).
     const [x, y] = panned ? MIDDLE : at;
     if (s.hold) fills += poly([[x, y - 6], [x + 6, y], [x, y + 6], [x - 6, y]], true);
     const [px, py] = toPx(view, jet), [jx, jy] = panned ? [px - at[0] + MIDDLE[0], py - at[1] + MIDDLE[1]] : [px, py];
     const reach = Math.min(1, 214 / Math.max(Math.abs(jx - MIDDLE[0]), 1), 197 / Math.max(Math.abs(jy - MIDDLE[1]), 1));
     const [ox, oy] = [MIDDLE[0] + (jx - MIDDLE[0]) * reach, MIDDLE[1] + (jy - MIDDLE[1]) * reach];
-    page.paths!.push({ d: poly([[ox - 6, oy - 6], [ox + 6, oy + 6]]) + poly([[ox + 6, oy - 6], [ox - 6, oy + 6]]), c: 'white' });
+    const cross = poly([[ox - 6, oy - 6], [ox + 6, oy + 6]]) + poly([[ox + 6, oy - 6], [ox - 6, oy + 6]]);
+    const ring = poly(Array.from({ length: 16 }, (_, k): P => [ox + 6 * Math.cos((k * Math.PI) / 8), oy + 6 * Math.sin((k * Math.PI) / 8)]), true) + poly([[ox, oy - 6], [ox, oy - 13]]);
+    page.paths!.push({ d: expanded ? cross : ring, c: 'white' });
   }
   return Object.assign(page, { marks, fills });
 }

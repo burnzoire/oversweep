@@ -607,7 +607,7 @@ const SCENARIOS: Record<string, Scenario> = {
     after: {
       soi: { left: 'gx-far' }, range: { left: 'gx' }, snowplow: { left: 'gx-sp' }, 'snowplow-off': { left: 'gx' },
       freeze: { left: 'gx-fz' }, unfreeze: { left: 'gx' }, exp: { left: 'gx-exp' }, dbs1: { left: 'gx-dbs1' }, dbs2: { left: 'gx-dbs2' },
-      hold: { left: 'gx-ftt' }, narrow: { mfd: 'gx-pod-naro' }, reject: { left: 'gx-dbs2-on' }, norm: { left: 'gx-done' }, cz: { left: 'gx' },
+      hold: { left: 'gx-ftt' }, xr: { mfd: 'gx-pod-xr' }, narrow: { mfd: 'gx-pod-naro' }, reject: { left: 'gx-dbs2-on' }, norm: { left: 'gx-done' }, cz: { left: 'gx' },
     },
     slew: { step: 'slew', on: 'gx-dbs2', free: 'gx-dbs2-free', done: 'gx-dbs2-on', display: 'left', freeOnMove: true, what: 'parked aircraft', ...GX_SLEW },
   },
