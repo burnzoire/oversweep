@@ -35,3 +35,5 @@ The target site, 25,000 ft, 40 NM start, speeds shown (370 kt, Mach 0.89), the i
 
 ## Verification
 No DCS build was available: in-simulator verification pending.
+
+All 10 steps were walked in the built page with Playwright by clicking the controls, including a short press on the release: no console errors. `tsc --noEmit`, `astro check`, the production build and the four generated-site checks pass. `npm test` has the same 7 failures as unchanged `main` on this Windows checkout.
