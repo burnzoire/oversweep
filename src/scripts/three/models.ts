@@ -300,6 +300,31 @@ export function fighter(look: Look) {
   return root;
 }
 
+/** A parked Su-24 by eye (24.6 m long, 17.6 m span with the wings forward), nose at +x, on its wheels. */
+export function su24(look: Look) {
+  const { root, add } = parts(look);
+  const radome = new THREE.LatheGeometry([[1.02, 0], [0.8, 1.8], [0.4, 3.4], [0.04, 4.5]].map(([r, y]) => new THREE.Vector2(r, y)), 14);
+  radome.rotateZ(-Math.PI / 2).translate(7.8, 2.45, 0);
+  add(radome, 'trim');
+  add(box(4.2, 1.8, 2.2, 5.8, 2.6), 'paint');
+  add(box(14.6, 1.9, 2.4, -3.5, 2.65), 'paint');
+  add(new THREE.SphereGeometry(0.6, 16, 10).scale(2.9, 1.1, 1.7).translate(5.4, 3.5, 0), 'glass', root, false);
+  const wing = loft([section(new THREE.Vector3(3.6, 3.45, 1.1), 6.4, 0.04), section(new THREE.Vector3(1, 3.45, 3.1), 3.6, 0.045), section(new THREE.Vector3(-1.4, 3.3, 8.8), 1.5, 0.04)]);
+  add(wing, 'paint'); add(mirrored(wing), 'paint');
+  const tail = loft([section(new THREE.Vector3(-7.4, 2.3, 1.6), 3.6, 0.04), section(new THREE.Vector3(-10.8, 2.3, 4.2), 1.4, 0.04)]);
+  add(tail, 'paint'); add(mirrored(tail), 'paint');
+  add(loft([section(new THREE.Vector3(-4.2, 3.5, 0), 6.4, 0.05, true), section(new THREE.Vector3(-9.2, 6.5, 0), 2.2, 0.05, true)]), 'paint');
+  for (const side of [1, -1]) {
+    add(box(7.4, 1.5, 0.9, 0.7, 2.35, side * 1.6), 'trim');
+    add(drum(0.68, 1.5, 'x', -11.3, 2.55, side * 0.75, 14), 'warm');
+    add(box(0.3, 1.2, 0.3, -1.6, 1.15, side * 1.8), 'trim', root, false);
+    add(drum(0.6, 0.45, 'z', -1.6, 0.6, side * 2.05, 14), 'tyre');
+  }
+  add(box(0.25, 1.4, 0.25, 6.4, 1.05), 'trim', root, false);
+  add(drum(0.38, 0.5, 'z', 6.4, 0.38, 0, 12), 'tyre');
+  return root;
+}
+
 /** A 500 lb general-purpose bomb with its tail fins, 2.2 m long, nose at +x. */
 export function bomb(look: Look) {
   const { root, add } = parts(look);

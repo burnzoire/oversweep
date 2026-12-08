@@ -3,6 +3,8 @@
  * picture rendered in 3D (`scripts/world-slots.ts`). The cockpit data stays free of three.js, so it still renders to
  * SVG at build time and in the tests.
  */
+import type { RadarViewId } from './f16c/gm-ground.ts';
+
 export type P3 = [number, number, number];
 export type Sensor = 'whot' | 'bhot' | 'tv';
 export type Aftermath = 'none' | 'blast' | 'burning';
@@ -28,8 +30,8 @@ export type StillId =
   | 'mav-tv-wide' | 'mav-tv-bore' | 'mav-tv-narrow'
   | 'mav-ir-wide-boresight' | 'mav-ir-narrow-boresight' | 'tgp-ir-boresight'
   | 'mav-ir-wide-target' | 'mav-ir-narrow-target' | 'tgp-ir-target'
-  | 'tgp-sa6' | 'tgp-sa11' | 'tgp-stpt' | 'tgp-runway'
-  | 'gm-map';
+  | 'tgp-sa6' | 'tgp-sa11' | 'tgp-stpt' | 'tgp-runway' | 'tgp-apron-wide' | 'tgp-apron-naro'
+  | RadarViewId;
 
 const n = (v: number) => +v.toFixed(3);
 

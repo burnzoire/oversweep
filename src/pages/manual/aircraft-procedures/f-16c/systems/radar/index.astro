@@ -9,7 +9,7 @@ import { groupPages } from '../../../../../../data/manual-menu';
 // landing page for this node (`article: true` in the menu).
 const node = groupPages().find(n => n.id === 'f16c-radar')!;
 ---
-<SiteLayout title="Radar (APG-68)" activeSection="manual" description="The F-16C's fire control radar: its air-to-air modes, the B-scope format, the hand controls, and procedures for searching, bugging and locking aircraft.">
+<SiteLayout title="Radar (APG-68)" activeSection="manual" description="The F-16C's fire control radar: its air-to-air modes, the B-scope format, the hand controls, and procedures for searching, bugging and locking aircraft and for mapping the ground and sea.">
   <article class="prose">
     <p class="lead">The AN/APG-68 is the F-16C's fire control radar (<Term>FCR</Term>), a <Term>pulse-Doppler radar</Term> in the nose. It is the jet's main sensor: it finds, tracks and identifies aircraft for the missiles and the gun, and maps the ground, finds moving vehicles and ships, and gives ranging for bombs. Its antenna is steered mechanically, up to 60° either side of the nose in azimuth and elevation. <a href="#source-1">[1, pp. 375–376]</a></p>
 
@@ -29,12 +29,20 @@ const node = groupPages().find(n => n.id === 'f16c-radar')!;
     <h2>The air-to-air format</h2>
     <p>The radar's air-to-air page is a <Term>B-scope</Term>: your jet is the middle of the bottom edge, range runs up the screen and bearing across it, ±60° at the edges. Contacts are small boxes with a short hot line showing which way they are going, and the bugged target is a ring with its heading drawn as a stub. Along the edges are the mode, the range scale, the scan width and number of bars, the antenna's elevation, and a horizon line. The bugged target's aspect, track, speed and closure show along the top, and the <Term>CATA</Term> cue beside it gives the heading for a collision course. <a href="#source-1">[1, pp. 394–397, 404–405]</a></p>
 
+    <h2>Air-to-ground modes</h2>
+    <p>These modes draw a plan view of the ground ahead with your jet at the bottom. They are available in the NAV master mode and the pre-planned air-to-ground sub-modes, picked from the mode menu (OSB 1); the visual sub-modes use air-to-ground ranging only. <a href="#source-1">[1, pp. 400–401, 436]</a></p>
+    <ul>
+      <li><strong><Term>GM</Term></strong>, ground map: terrain and structures, for finding and designating fixed things. It alone can sharpen its expanded views with Doppler beam sharpening (DBS1 and DBS2; see <Term>DBS</Term>). <a href="#source-1">[1, pp. 437–441]</a></li>
+      <li><strong><Term>GMT</Term></strong>, ground moving target: a ground map with moving vehicles marked as white squares, one of which can be tracked. <a href="#source-1">[1, pp. 445–447]</a></li>
+      <li><strong>SEA</strong>: for ships, rejecting the clutter of low to medium sea states. <a href="#source-1">[1, p. 448]</a></li>
+    </ul>
+
     <h2>Hand controls</h2>
     <p>The radar is worked with the <Term>HOTAS</Term> when it is the <Term>SOI</Term> (DMS aft gives it the SOI from the HUD). The RDR CURSOR/ENABLE switch on the throttle moves the acquisition cursor; the ANT ELEV knob tilts the search volume up and down. On the stick, <Term>TMS</Term> forward bugs the contact under the cursor and, again, locks it; TMS aft steps back, from STT to SAM, from SAM to search. The <Term>OSB</Term>s round the page set the sub-mode, range scale, scan width and bars. <a href="#source-1">[1, pp. 84–87, 377, 381–383]</a></p>
 
     <h2>The search volume</h2>
     <p>The antenna sweeps a block of sky in stacked bars: several side-to-side sweeps one above the other. Wider scans and more bars cover more sky but come back to each piece of it less often, so narrow the volume once you know roughly where to look. In A3 and A1 the scan is centred on the cursor; the cursor's two numbers give the top and bottom of the volume, in thousands of feet, at its range. <a href="#source-1">[1, pp. 379–383, 396]</a></p>
 
-    <section class="sources" aria-labelledby="radar-sources"><h2 id="radar-sources">Sources</h2><ol><li id="source-1"><a href={sourceUrl}>DCS F-16C Viper Early Access Guide (EN, 16 August 2026)</a> — Eagle Dynamics. HOTAS pp. 84–87; “AN/APG-68 Fire Control Radar” pp. 374–435. A sim manual: it describes the DCS F-16C, which models the real aircraft's radar in simplified form.</li></ol></section>
+    <section class="sources" aria-labelledby="radar-sources"><h2 id="radar-sources">Sources</h2><ol><li id="source-1"><a href={sourceUrl}>DCS F-16C Viper Early Access Guide (EN, 16 August 2026)</a> — Eagle Dynamics. HOTAS pp. 84–87; “AN/APG-68 Fire Control Radar” pp. 374–448. A sim manual: it describes the DCS F-16C, which models the real aircraft's radar in simplified form.</li></ol></section>
   </article>
 </SiteLayout>
