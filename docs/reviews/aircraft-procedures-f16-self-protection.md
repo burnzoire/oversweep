@@ -15,7 +15,7 @@ New panel states: threat symbol pictures on the azimuth indicator, chaff and fla
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 47-48; 85; 693-708
+pages: 47-48; 85; 693-708; 749-752
 ```
 
 ## Evidence excerpts
@@ -49,4 +49,4 @@ In a running DCS build: the CMDS status lights through SEMI and AUTO, whether th
 
 ## Reviews
 - Fresh-context agent review of the code and claims: switch positions, modes and counts matched the guide. Fixed: DISPENSE RDY staying lit after Previous, the module button hint ringing only two buttons, the last ECM step omitting that AUTO also dispenses, the SEARCH S not flashing from when the radars appear, BB drawn at eleven o'clock, a menu title promising countermeasures, and an unused page.
-- Aviation SME review: not yet requested.
+- Aviation SME review at 5e801b5: READY, no blockers. Its wording findings were applied afterwards and not re-reviewed (Nathan's standing rule for minor fixes). Radar standby timing at XMIT 2 and 3 and GO at STBY stay unverified.

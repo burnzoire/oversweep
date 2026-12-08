@@ -312,10 +312,6 @@ terms:
     expansion: Knots calibrated airspeed
     definition: "Airspeed corrected for the errors of the jet's own pitot-static system, in knots; the speed on the HUD's velocity scale in its default calibrated mode, and the one takeoff speeds and limits such as the 300 knot gear limit are given in."
     cite: [{ n: 1, page: "92, 143, 146" }]
-  - term: RWR
-    expansion: Radar warning receiver
-    definition: "A passive receiver that detects radar signals and shows the pilot what kind of radar is transmitting, what it is doing and its bearing."
-    cite: [{ n: 1, page: "693" }]
 sources:
   - n: 1
     title: "DCS: F-16C Viper Early Access Guide (English)"
