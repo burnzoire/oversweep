@@ -210,7 +210,7 @@ async function main() {
   const pullNumber = event.pull_request?.number;
   const headSha = event.pull_request?.head?.sha;
   if (!token || !repository || !pullNumber || !headSha) {
-    throw new Error("This gate requires a pull_request_target event and read-only GitHub API access.");
+    throw new Error("This gate requires a pull_request event and read-only GitHub API access.");
   }
 
   const [owner, repo] = repository.split("/");
