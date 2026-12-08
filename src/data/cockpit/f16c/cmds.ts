@@ -56,6 +56,9 @@ const tick = (c: readonly [number, number], deg: number) => {
 /** Switch boxes under the quantity display: their side lines, reference px. */
 const BOX_X = [129.5, 199.5, 268.5, 338, 406];
 
+/** Chaff and flare counts the self-protection procedures pass through. */
+const COUNTS = [[52, 58], [52, 54], [50, 52], [42, 50], [26, 46]] as const;
+
 export const cmds: PanelSpec = {
   id: 'cmds',
   title: 'CMDS control panel',
@@ -122,6 +125,7 @@ export const cmds: PanelSpec = {
       { id: 'ch', lines: [quantity(undefined, undefined, 60)] },
       { id: 'fl', lines: [quantity(undefined, undefined, undefined, 60)] },
       { id: 'ch-fl-lo', lines: [field() + field() + field(10, true) + field(8, true)] },
+      ...COUNTS.map(([ch, fl]) => ({ id: `ch${ch}-fl${fl}`, lines: [quantity(undefined, undefined, ch, fl)] })),
     ]) },
     ...LEFT.map(([id, , y]) => ({ component: 'toggle-large' as const, control: id, at: pt(TOGGLE_X, y) })),
     ...COLS.map(([id, , x]) => ({ component: 'toggle-large' as const, control: id, at: pt(x, COL_PIVOT_Y) })),
@@ -183,6 +187,7 @@ export const cmds: PanelSpec = {
         { id: 'ch', label: 'Chaff 60 (CH on)' },
         { id: 'fl', label: 'Flares 60 (FL on)' },
         { id: 'ch-fl-lo', label: 'Chaff and flares at or below bingo: LO beside each count' },
+        ...COUNTS.map(([ch, fl]) => ({ id: `ch${ch}-fl${fl}`, label: `Chaff ${ch}, flares ${fl}` })),
       ],
     },
   ],

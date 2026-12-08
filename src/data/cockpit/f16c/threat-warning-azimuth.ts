@@ -27,6 +27,38 @@ const ticks = Array.from({ length: 24 }, (_, i) => i * 15).filter(a => a % 90).m
 /** The white rings, crosshair and ticks on the screen. */
 const graticule = circle(...C, 29) + circle(...C, 89) + rel(`M32.5 185.5H342.5M187.5 30.5V340.5${ticks}`);
 const w = (t: string, x: number, y: number) => ({ t, at: [mm(x - C[0]), mm(y - C[1])] as [number, number], c: 'green' as const });
+type Threat = { name: string; bearing: number; mode: 'search' | 'track' | 'launch'; air?: boolean; diamond?: boolean };
+/** Radius from the centre by mode, reference px (p. 694: round the outside, just outside the solid ring, inside it). */
+const RING = { search: 126, track: 104, launch: 62 };
+function threatPage(id: string, centre: string, threats: Threat[]) {
+  const placed = threats.map(t => ({ ...t, at: polar(RING[t.mode], t.bearing).map(Math.round) }));
+  return {
+    id, marks: graticule,
+    words: [...(centre ? [w(centre, C[0], C[1])] : []), ...placed.map(t => w(t.name, t.at[0], t.at[1]))],
+    paths: placed.map(({ at: [x, y], mode, air, diamond }) => ({
+      c: 'green' as const,
+      d: [
+        mode === 'search' ? '' : rel(`M${x - 16} ${y - 15}H${x + 16}V${y + 15}H${x - 16}Z`),
+        mode === 'launch' ? circle(x, y, 22) : '',
+        diamond ? rel(`M${x} ${y - 33}L${x + 33} ${y}L${x} ${y + 33}L${x - 33} ${y}Z`) : '',
+        air ? rel(`M${x - 12} ${y - 9}L${x} ${y - 16}L${x + 12} ${y - 9}`) : '',
+      ].join(''),
+    })).filter(p => p.d),
+  };
+}
+const MIG: Threat = { name: '29', bearing: 215, mode: 'search', air: true };
+const SA6 = (mode: Threat['mode']): Threat => ({ name: '6', bearing: 50, mode, diamond: true });
+const BIG_BIRD: Threat = { name: 'BB', bearing: 300, mode: 'search' };
+/** The pictures the self-protection procedures pass through: an SA-6 at two o'clock and a MiG-29 behind and left. */
+const SCENARIO = [
+  { label: 'Powered, no radars detected', page: threatPage('clear', '', []) },
+  { label: 'SA-6 searching at two o\'clock, MiG-29 searching behind and left', page: threatPage('search', '', [SA6('search'), MIG]) },
+  { label: 'Search mode on: SA-10 search radar added, S in the centre', page: threatPage('search-s', 'S', [SA6('search'), MIG, BIG_BIRD]) },
+  { label: 'Low Altitude table: L in the centre', page: threatPage('search-l', 'L', [SA6('search'), MIG]) },
+  { label: 'SA-6 tracking, boxed and closer in', page: threatPage('track', '', [SA6('track'), MIG]) },
+  { label: 'SA-6 guiding a missile, inside the ring', page: threatPage('launch', '', [SA6('launch'), MIG]) },
+];
+
 const display: MfdDisplay = {
   opening: mm(334), r: mm(167), inset: mm(7),
   cap: mm(13), width: mm(10.5), pitch: mm(11.5), pad: [0.3, 0.3],
@@ -48,6 +80,7 @@ const display: MfdDisplay = {
         { c: 'green', pen: 'fine', d: rel('M225 311Q232 318 241 302M234 313V322M227 322H244') },
       ],
     },
+    ...SCENARIO.map(s => s.page),
   ],
 };
 
@@ -97,7 +130,7 @@ export const threatWarningAzimuth: PanelSpec = {
   indicators: [
     {
       id: 'scope', name: 'Azimuth indicator screen', type: 'display',
-      pages: [{ id: 'off', label: 'Off' }, { id: 'example', label: 'Radar threats (example)' }],
+      pages: [{ id: 'off', label: 'Off' }, { id: 'example', label: 'Radar threats (example)' }, ...SCENARIO.map(s => ({ id: s.page.id, label: s.label }))],
       restPage: 'off',
       description: 'A top-down, azimuth-only picture with the aircraft at the centre and radar threat symbols all round it: a threat at the top is straight ahead, at the bottom straight behind. The nearer the centre, the more lethal: search radars sit round the outside, a tracking radar just outside the solid ring with a box, and a radar guiding a missile inside the ring with a flashing circle. A chevron over a symbol marks an airborne radar, and with Handoff set to Floating a diamond marks the highest priority threat. An S or L in the centre shows Search or Low Altitude mode on.',
       source: src,
