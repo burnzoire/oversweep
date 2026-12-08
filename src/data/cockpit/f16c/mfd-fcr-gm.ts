@@ -2,6 +2,7 @@ import type { MfdDisplay } from '../types';
 import { tracer } from '../trace.ts';
 import { f, poly, w } from './mfd-had.ts';
 import { AZ0, FRAME, PX_DEG, fcrBox, local, pad } from './mfd-fcr.ts';
+import { GM_OWN as OWN, GM_PX_NM as PX_NM, GM_SCALE, GM_SECTOR, gmPx } from './gm-ground.ts';
 import { FCR_DRIFT, HSD_HEADING, JET, SPT, bearingRange } from './mfd-hsd.ts';
 import { LAT0, LON0, NM_LAT, NM_LON } from './hud-ground.ts';
 
@@ -23,33 +24,25 @@ import { LAT0, LON0, NM_LAT, NM_LON } from './hud-ground.ts';
  * (an X) where it lies in relation to the map.
  *
  * One scene, the FCR markpoint procedure's: the HUD markpoint scenario's jet (level at 3,000 ft above the ground, 4
- * NM short of the southern runway's midpoint, heading 267°), the radar on the 10 NM scale. The picture is a generated
- * illustration of the air base under radar (`scripts/gm-radar-map.py`, the same numbers), not a copy of the guide's.
- * Positions are placed as the B-scope is: the jet at the bottom centre (x 330.75, y 548), 44.1 px a nautical mile.
+ * NM short of the southern runway's midpoint, heading 267°), the radar on the 10 NM scale. The picture is an
+ * illustration of the air base under radar (`scripts/three/radar-ground.ts`), not a copy of the guide's. Positions on
+ * it are `gm-ground.ts`'s.
  */
 const PX = 4.8;
 const { mm } = tracer(PX);
 type Page = MfdDisplay['pages'][number];
 type P = [number, number];
 
-const base = ((import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/').replace(/\/+$/, '');
-/** The radar picture: 489 px, one pixel of the 660 px grid each, its top left at (85, 85.5). Served as a file (every page would otherwise inline it). */
-export const GM_MAP = `${base}/images/cockpit/radar/gm-map.webp`;
+export { GM_SCALE, gmPx };
 
-export const GM_SCALE = 10;
-const OWN: P = [AZ0, 548], PX_NM = 441 / GM_SCALE;
 const H = (HSD_HEADING * Math.PI) / 180;
 const FWD: P = [Math.sin(H), Math.cos(H)], RIGHT: P = [Math.cos(H), -Math.sin(H)];
 const AGL = 3000, FT_NM = 6076.12;
 
-/** The ground point (NM east, north of the runway midpoint) a format pixel shows, and the pixel of a ground point. */
+/** The ground point (NM east, north of the runway midpoint) a format pixel shows. */
 const ground = ([x, y]: P): P => {
   const fwd = (OWN[1] - y) / PX_NM, right = (x - OWN[0]) / PX_NM;
   return [JET.start[0] + fwd * FWD[0] + right * RIGHT[0], JET.start[1] + fwd * FWD[1] + right * RIGHT[1]];
-};
-export const gmPx = (g: P): P => {
-  const dx = g[0] - JET.start[0], dy = g[1] - JET.start[1];
-  return [OWN[0] + (dx * RIGHT[0] + dy * RIGHT[1]) * PX_NM, OWN[1] - (dx * FWD[0] + dy * FWD[1]) * PX_NM];
 };
 /** The markpoint's landmark, the southern runway's midpoint, and where the crosshairs start (as the sim leaves them is not shown by the guide: illustrative). */
 export const GM_TARGET = gmPx(SPT.mark);
@@ -83,7 +76,7 @@ interface GmState {
 const RANGE_ARROWS = poly([[129, 192], [145, 208], [113, 208]], true) + poly([[113, 237], [145, 237], [129, 254]], true);
 /** Range arcs every quarter of the scale about the ownship, in the picture's box, inside the scanned sector. */
 const ARCS = (() => {
-  const t = Math.tan(Math.PI / 6), inside = ([x, y]: P) => x >= 111 && x <= 551 && y >= 108.5 && y <= 528 && y <= 548 - (245 - x) * t && y <= 548 - (x - 416.5) * t;
+  const t = Math.tan(Math.PI / 6), inside = ([x, y]: P) => x >= 111 && x <= 551 && y >= 108.5 && y <= 528 && y <= GM_SECTOR.bottom - (GM_SECTOR.left - x) * t && y <= GM_SECTOR.bottom - (x - GM_SECTOR.right) * t;
   let d = '';
   for (const r of [PX_NM * 2.5, PX_NM * 5, PX_NM * 7.5]) {
     let pen = false;
@@ -134,7 +127,7 @@ function gm(id: string, s: GmState): Page {
   const rel = ((bearingRange(JET.start, s.stpt ?? SPT[3]).brg - HSD_HEADING + 540) % 360) - 180;
   cyan.push(refSymbol(rel));
 
-  const page: Page = { id, words, marks, fine: (s.soi ? FRAME : '') + fine, fills, video: GM_MAP, videoScale: 1, paths: [{ d: cyan.join(''), c: 'cyan' }] };
+  const page: Page = { id, words, marks, fine: (s.soi ? FRAME : '') + fine, fills, video: 'world:gm-map', paths: [{ d: cyan.join(''), c: 'cyan' }] };
   if (!s.soi) words.push(w('NOT SOI', 331, 160));
   if (s.cursor !== 'free' || at) {
     // Crosshairs through the acquisition cursor: the lines span the picture, so they follow the cursor on one axis each.

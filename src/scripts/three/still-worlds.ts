@@ -1,13 +1,14 @@
 /**
- * The seeker and pod pictures that do not move: the Maverick's scenes (layout and cameras in
- * `data/cockpit/f16c/maverick-video.ts`), the targeting pod's air defence sites and steerpoint, and the airfield of
- * the navigation preview. World unit: metres. All illustrative.
+ * The seeker, pod and radar pictures that do not move: the Maverick's scenes (layout and cameras in
+ * `data/cockpit/f16c/maverick-video.ts`), the targeting pod's air defence sites and steerpoint, the airfield of the
+ * navigation preview and the radar's ground map (`radar-ground.ts`). World unit: metres. All illustrative.
  */
 import * as THREE from 'three';
 import { offRoads, type StillId, type Way } from '../../data/cockpit/world';
 import { CAMERAS, SITES, shiftOf, type Placed, type Site, type StillCamera } from '../../data/cockpit/f16c/maverick-video';
 import { addSolid, box as cuboid } from './kit';
 import { look, shade, type Look, type View } from './looks';
+import { radarGround } from './radar-ground';
 import { block, bmp2, chimney, fighter, house, sam, storageTank, t72, trees, uaz, ural } from './models';
 import { RAD, frame, lit, once, painter, place, seeded, shadows, v3, type P, type Shot } from './scenery';
 
@@ -166,6 +167,7 @@ const made = once(key => {
   if (id === 'tgp-sa6' || id === 'tgp-sa11') return airDefence(id);
   if (id === 'tgp-stpt') return steerpoint();
   if (id === 'tgp-runway') return airfield();
+  if (id === 'gm-map') return radarGround();
   return maverick(id, CAMERAS[id]);
 });
 
