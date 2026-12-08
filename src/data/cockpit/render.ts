@@ -368,7 +368,8 @@ export function renderMfdPage(d: MfdDisplay, id: string, page?: MfdDisplay['page
     const ink = (w.t.length - 1) * pitch + width, x0 = w.a === 'start' ? w.at[0] : w.a === 'end' ? w.at[0] - ink : w.at[0] - ink / 2;
     const y = w.at[1], colour = MFD_COLOURS[w.c ?? 'white'], fill = w.inv ? MFD_GLASS : colour;
     if (w.inv) body += `<rect x="${n(x0 - d.pad[0])}" y="${n(y - cap / 2 - d.pad[1])}" width="${n(ink + 2 * d.pad[0])}" height="${n(cap + 2 * d.pad[1])}" fill="${colour}" stroke="none"/>`;
-    [...w.t].forEach((c, k) => { if (c !== ' ') body += displayChar(x0 + width / 2 + k * pitch, y, c, cap, width, fill); });
+    const chars = [...w.t].map((c, k) => (c === ' ' ? '' : displayChar(x0 + width / 2 + k * pitch, y, c, cap, width, fill))).join('');
+    body += w.blink ? `<g><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.8s" repeatCount="indefinite"/>${chars}</g>` : chars;
   }
   if (page?.marks) body += `<path d="${page.marks}" fill="none" stroke="${W}" ${sw('medium')}/>`;
   if (page?.fine) body += `<path d="${page.fine}" fill="none" stroke="${W}" ${sw('fine')}/>`;

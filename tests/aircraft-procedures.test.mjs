@@ -226,3 +226,14 @@ test('TGP field of view: OSB 3 takes two presses between WIDE and NARO, passing 
   assert.deepEqual(steps.map(m => [m[1], !!m[2]]), [['narrow', true], ['bda', true], ['narrow', true]]);
   for (const state of [/'narrow-1': \{ mfd: 'gb-wxr' \}/, /'bda-1': \{ mfd: 'gb-nxr' \}/, /'narrow-1': \{ mfd: 'tg-wxr' \}/]) assert.match(script, state);
 });
+
+test('TGP XR indicator is the N-XR / W-XR word, flashing only while XR processes', async () => {
+  if (!(process.features?.typescript || process.execArgv.includes('--experimental-strip-types'))) return;
+  const { tgpPages } = await import('../src/data/cockpit/f16c/mfd-tgp.ts');
+  const indicator = id => { const page = tgpPages.find(p => p.id === id); return [page.words.find(w => w.t.endsWith('-XR')), page.flash]; };
+  for (const [id, blink] of [['tg-xr-proc', true], ['tg-wxr', true], ['gb-nxr', true], ['tg-xr-done', false], ['gx-pod-xr', false]]) {
+    const [word, flash] = indicator(id);
+    assert.equal(!!word.blink, blink, id);
+    assert.equal(flash, undefined, id);
+  }
+});

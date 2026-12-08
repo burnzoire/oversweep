@@ -117,7 +117,7 @@ const groundMap: AircraftProcedure = {
       action: 'Press the [OSB](term:osb) above {{WIDE|0}} on the right MFD.',
       expect: '{{W-XR|1}}: the wide picture enlarged three times, the extended range zoom. The pod is not tracking, so this is an enlargement only, with no processing to sharpen it.',
       caution: 'The button steps through WIDE, W-XR, NARO and N-XR, then back to WIDE.',
-      evidence: G + ' 493, 495', hints: [POD(305, 108, 360, 128), POD(505, 205, 556, 226)], panels: ['right-mfd'], do: { control: 'right-mfd.osb-3', to: 'in' }, confirm: 'W-XR' },
+      evidence: G + ' 493, 495', hints: [POD(305, 108, 360, 128), POD(452, 293, 514, 314)], panels: ['right-mfd'], do: { control: 'right-mfd.osb-3', to: 'in' }, confirm: 'W-XR' },
     { id: 'narrow', section: 'Identify', title: 'Narrow the pod’s view', control: 'Right MFD, OSB 3 (field of view)',
       action: 'Press the [OSB](term:osb) above {{WIDE|0}} again.',
       expect: '{{NARO|0}}: the shapes are now clear enough to name. Five large jets with long pointed noses and a single tall fin, parked in a line: the Su-24s that were reported. The one the radar holds is {{under the crosshairs|1}}, second from the top as it was on the radar.',
