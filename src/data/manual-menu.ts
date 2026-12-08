@@ -174,6 +174,12 @@ export const hasArticle = (node: MenuNode): boolean =>
   (!node.children && !!node.href && !node.planned && !node.lazy) ||
   !!node.lazy || (node.children ?? []).some(hasArticle);
 
+/** Written aircraft procedures anywhere under a node (see `proc` for the id prefix). */
+export const procedureCount = (node: MenuNode): number =>
+  node.children
+    ? node.children.reduce((sum, child) => sum + procedureCount(child), 0)
+    : Number(node.id.startsWith('proc-'));
+
 export const manualMenu: MenuNode[] = linkGroups(areas(aircraftMenus.map(a => a.build())));
 
 export const aircraftMenuFile = (id: string) => `manual-menu/${id}.json`;
