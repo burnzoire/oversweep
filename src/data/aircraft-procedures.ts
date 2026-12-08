@@ -24,6 +24,7 @@ import { airCombatProcedures } from './aircraft-procedures-air-combat';
 import { clusterProcedures } from './aircraft-procedures-cluster';
 import { selfProtectionProcedures } from './aircraft-procedures-self-protection';
 import { autopilotProcedure } from './aircraft-procedures-autopilot';
+import { radioProcedures } from './aircraft-procedures-radio';
 
 export interface ProcedureStep {
   id: string;
@@ -44,11 +45,15 @@ export interface ProcedureStep {
   show?: Record<string, string>;
   /** The same, once the step's moves are made. */
   after?: Record<string, string>;
+  /** Radios: indications by the position a knob has reached on its way to (or at) `do.to`. */
+  passing?: Record<string, Record<string, string>>;
+  /** Radios: indications only while the `do` button is held. */
+  held?: Record<string, string>;
   /** Check steps: the confirm button's label. */
   confirm?: string;
   /** Turn a knob until the readout shows `to`, `per` degrees a click. */
   turn?: { control: string; to: number; per: number };
-  /** Keys typed in order (control ids, `icp.key-N` or `icp.entr`), each pressed in turn, with the DED page after each. */
+  /** Keys typed in order (control ids, `icp.key-N` or `icp.entr`), each pressed in turn, with the DED page after each. Radios also take `control=position`. */
   type?: { keys: string[]; pages: string[] };
   /** Rings the step text can show: `{{phrase|k}}` in `action`/`expect` shows hint k. A hint is comma-separated targets `panel.indicator`, `panel.control` or `panel.indicator@row` (a DED row, 0–4). */
   hints?: string[];
@@ -66,7 +71,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'self-protection' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot';
+  model: 'radio' | 'self-protection' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -272,7 +277,7 @@ const beforeTaxi: AircraftProcedure = {
     {id:'epu-test',section:'EPU check',title:'Run the EPU test',control:'EPU/GEN TEST switch',action:'Move the [EPU](term:epu)/GEN TEST switch to EPU/GEN and hold it for at least 5 seconds.',expect:'On the [EPU](term:epu) panel the {{AIR light|0}} and the EPU run light come on, and the run light stays on for at least 5 seconds. On the TEST panel the FLCS PWR A, B, C and D lights are on. The EPU GEN and EPU PMG lights on the ELEC panel stay off, though they may come on for a moment at the start. Then let go: the switch springs back to OFF and the EPU lights go out.',evidence:G2+' 140, step 23',hints:['epu.air,epu.epu-run'],panels:['test','epu','elec'],confirm:'EPU test lights checked',do:{control:'test.epu-gen',to:'test',hold:5000}},
     {id:'epu-after',section:'EPU check',title:'Throttle to IDLE, oxygen to NORM',control:'Throttle, OXYGEN diluter lever',action:'Return the throttle to IDLE and set the OXYGEN diluter lever back to NORM.',expect:'RPM settles back at idle.',evidence:G2+' 140, step 23',panels:['sidewall-controls','oxygen','engine-instruments'],confirm:'RPM back at idle',do:{control:'sidewall-controls.throttle',to:'idle'},also:[{control:'oxygen.diluter',to:'norm'}]},
     {id:'canopy',section:'Before taxi',title:'Canopy closed and locked',control:'Canopy',action:'Check that the canopy is closed and locked.',expect:'The {{CANOPY warning|0}} is off.',evidence:G2+' 142, step 1',hints:['right-eyebrow.canopy'],panels:['right-eyebrow','sidewall-controls'],confirm:'Canopy locked'},
-    {id:'uhf',section:'Before taxi',title:'Backup UHF radio',control:'Backup UHF radio panel',action:'Set and check the backup UHF radio as the mission needs. Here: turn the function knob to BOTH, so the radio receives on the selected channel and on guard.',expect:'The backup radio comes on: the {{CHAN display|0}} lights with the preset channel (01) and the {{frequency display|1}} with its frequency (330.500 here, matching the UHF line on the [DED](term:ded)).',evidence:G2+' 142, step 2; 259–260',hints:['uhf.chan-display','uhf.freq-display'],panels:['uhf'],confirm:'UHF channel and frequency checked',do:{control:'uhf.function',to:'both'}},
+    {id:'uhf',section:'Before taxi',title:'Backup UHF radio',control:'Backup UHF radio panel',action:'Set and check the backup UHF radio as the mission needs. Here: turn the function knob to BOTH, so the radio receives on the selected channel and on guard.',expect:'The backup radio comes on: the {{CHAN display|0}} lights with the preset channel (01). The {{frequency display|1}} shows what the manual knobs are set to (330.500 here), not the preset’s frequency: press and hold {{STATUS|2}} to read the frequency the radio is tuned to.',evidence:G2+' 142, step 2; 259–260',hints:['uhf.chan-display','uhf.freq-display','uhf.status'],panels:['uhf'],confirm:'UHF channel and frequency checked',do:{control:'uhf.function',to:'both'}},
     {id:'alt-elec',section:'Before taxi',title:'Altimeter to ELEC',control:'Altimeter mode lever',action:'Hold the altimeter mode lever at ELEC.',expect:'The altimeter takes its primary mode, driven by the air data computer, and the {{PNEU flag|0}} is removed.',evidence:G2+' 142, step 3; 169',hints:['altimeter.pneu'],panels:['altimeter'],confirm:'PNEU flag gone',do:{control:'altimeter.mode',to:'elec'}},
     {id:'alt-baro',section:'Before taxi',title:'Set the altimeter',control:'Barometric setting knob',action:'Turn the barometric setting knob until the setting window reads 29.97, the local setting from the airfield information (one click is 0.01).',expect:'The altimeter reads the {{field elevation|0}}, 191 ft at Incirlik.',evidence:G2+' 142, step 3',hints:['altimeter.altitude'],panels:['altimeter'],turn:{control:'altimeter.baro-set',to:29.97,per:0.01}},
     {id:'alt-hud',section:'Before taxi',title:'Compare the HUD altitude',control:'Altimeter and HUD altitude readout',action:'Compare the altitude on the altimeter with the {{altitude on the HUD|0}}.',expect:'They match, at the field elevation.',evidence:G2+' 142, step 3',hints:['hud.altitude'],panels:['altimeter','hud'],confirm:'HUD matches the altimeter'},
@@ -1145,6 +1150,7 @@ procedures.push(...clusterProcedures);
 procedures.push(...recoveryProcedures);
 procedures.push(...selfProtectionProcedures);
 procedures.push(autopilotProcedure);
+procedures.push(...radioProcedures);
 export const visibleProcedures = procedures.filter(p => p.status === 'public-preview' || reviewTrainers);
 export const procedureRoute = (p: AircraftProcedure) => `manual/aircraft-procedures/${p.airframe}/${p.slug}/`;
 export const airframes = [{slug:'f-16c',title:'F-16C Viper'}];

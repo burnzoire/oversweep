@@ -1,5 +1,5 @@
 // F-16C self-protection: the radar warning receiver, chaff and flares, and the ECM pod (guide pp. 693–708).
-// The displays each step shows are in its `show` and `after`; scripts/procedure-self-protection.ts plays them back.
+// The displays each step shows are in its `show` and `after`; scripts/procedure-states.ts plays them back.
 import type { AircraftProcedure } from './aircraft-procedures';
 
 const G = 'Eagle Dynamics pp.';
