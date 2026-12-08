@@ -61,7 +61,7 @@ const { marks: NORTH, fill: NORTH_FILL } = northCue();
 /** Aircraft reference symbol, cyan (as on p. 495; the same symbol as the DTE page's, p. 127 item 16). */
 const ARS = poly([[114.5, 503], [114.5, 539]]) + poly([[112, 515], [122, 515], [128, 527], [133.5, 515], [139, 527], [144.5, 515], [155, 515]]);
 
-type Spi = { lat: string; lon: string; elv: string; hq: boolean; video?: string; narrow?: boolean; /** The bearing the pod looks along, where the north cue is to be true. */ look?: number } & (
+type Spi = { lat: string; lon: string; elv: string; hq: boolean; video?: string; narrow?: boolean; /** The bearing the pod looks along, where the north cue is to be true. */ look?: number; cz?: boolean; altitude?: string } & (
   | { navigationPreview: true }
   | { navigationPreview?: false; range: string; meter: string; ttg: string }
 );
@@ -82,8 +82,8 @@ const SPI: Record<string, Spi> = {
 /** `cz`: the Navigation cursor has been slewed, so CZ shows at OSB 9 (p. 341: it goes out once the slews are zeroed). */
 interface Mav { mbc: string; next: '3' | '7'; at: [number, number]; k: number; cz?: boolean }
 function tgp(id: string, spi: Spi, soi: boolean, track = false, mav?: Mav): Page {
-  // CZ shows only while a slew is in: the Maverick pages say when; the slaved, HTS-designated and tracking pages never are slewed.
-  const showCz = !!mav?.cz;
+  // CZ shows only while a slew is in.
+  const showCz = !!(mav?.cz || spi.cz);
   const words: Word[] = [
     w('A-G', 186, 117.5), w('PTR', 258, 117.5), w(mav || spi.narrow ? 'NARO' : 'WIDE', 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 478, 117.5),
     sm(spi.lat, 180, 140, 'start'), sm(spi.lon, 180, 153.5, 'start'), sm(spi.elv, 272.5, 170, 'end'),
@@ -91,7 +91,7 @@ function tgp(id: string, spi: Spi, soi: boolean, track = false, mav?: Mav): Page
     w('1.0X', 332.5, 144), w('WHOT', 551.5, 186, 'end'),
     ...stack('LST', 117, 185), ...stack('MT', 117, 330.5), ...stack('NT', 547, 259.5), ...stack('SP', 547, 330.5), ...(showCz ? stack('CZ', 547, 402.5) : []), ...stack('TGT', 547, 472),
     ...(spi.navigationPreview ? [] : [
-      sm('18600', 531, 144, 'end'), sm(spi.meter, 441.5, 313.5, 'start'),
+      sm(spi.altitude ?? '18600', 531, 144, 'end'), sm(spi.meter, 441.5, 313.5, 'start'),
       sm(spi.range, 167.5, 511, 'start'), sm(spi.ttg, 520, 492.5, 'end'),
     ]),
     // In a track mode: tracking sensor and mode (p. 499 items 28-29) under the crosshairs, placed from the p. 498 image; blank in Slave.
@@ -457,7 +457,7 @@ const runwayPage: Page = {
 const degMin = (deg: number) => `0${Math.floor(deg)}:${((deg % 1) * 60).toFixed(3).padStart(6, '0')}`;
 const APRON = (() => {
   const [lat0, lon0] = SCENES.strike.origin, [east, north] = BASE_TARGET;
-  return { lat: degMin(lat0 + north / 60), lon: degMin(lon0 + east / (60 * Math.cos((lat0 * Math.PI) / 180))), elv: '+0820', hq: false, range: 'E7.1', ttg: '000:56', look: bearingRange(SCENES.strike.jet, BASE_TARGET).brg };
+  return { lat: degMin(lat0 + north / 60), lon: degMin(lon0 + east / (60 * Math.cos((lat0 * Math.PI) / 180))), elv: '+0820', hq: false, range: 'E7.1', ttg: '000:56', cz: true, altitude: '8000', look: bearingRange(SCENES.strike.jet, BASE_TARGET).brg };
 })();
 export const tgpPages: Page[] = [
   runwayPage,

@@ -110,7 +110,7 @@ const groundMap: AircraftProcedure = {
       evidence: G + ' 442–443', hints: ['stick.tms-ud', FZ, DIAMOND, COORDS, BEARING], panels: ['stick:tms', 'left-mfd'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Position read' },
     { id: 'pod', section: 'Identify', title: 'Look with the targeting pod', control: 'Right MFD (TGP)',
       action: 'Look at the pod’s picture on the right MFD.',
-      expect: 'The pod is slaved to the [system point of interest](term:spi), which the radar’s track now sets, so it is already looking at the same spot: a short {{line of aircraft|0}} under the crosshairs. The pod is in its {{wide|1}} field of view, and the corner marks show what the narrow one would cover. The radar draws a plan with your nose at the top, while the pod looks along its own line of sight, so the line leans differently on the two displays.',
+      expect: 'The pod is slaved to the [system point of interest](term:spi), which the radar’s track now sets, so it is already looking at the same spot: a short {{line of aircraft|0}} under the crosshairs. The pod is in its {{wide|1}} field of view, and the corner marks show what the narrow one would cover.',
       caution: 'If you track with the pod instead, the pod takes the point of interest and the radar breaks its track.',
       evidence: G + ' 332', hints: [POD(285, 285, 380, 370), POD(305, 108, 360, 128)], panels: ['right-mfd'], confirm: 'Pod on the apron' },
     { id: 'narrow', section: 'Identify', title: 'Narrow the pod’s view', control: 'Right MFD, OSB 3 (field of view)',
