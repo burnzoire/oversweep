@@ -52,7 +52,7 @@ const groundMap: AircraftProcedure = {
     soiStep('[TMS](term:tms), the Expand/FOV button and the RDR CURSOR/ENABLE switch now work it.'),
     { id: 'read', section: 'Set up the radar', title: 'Read the map', control: 'Left MFD (FCR, GM)',
       action: 'Look for the air base to the right of your nose.',
-      expect: 'The picture is a plan view of the ground ahead, you at the bottom centre, on a {{10 NM scale|0}}. The {{crosshairs|1}} are on steerpoint 3 at the base: the airfield is the dark strip, its runways darker still, and the bright spots are buildings. The four small ticks on the crosshair arms are the expansion cues: they mark how much ground an expanded view would fill the screen with. At this scale the parked aircraft do not show.',
+      expect: 'The picture is a plan view of the ground ahead, you at the bottom centre, on a {{10 NM scale|0}}. The {{crosshairs|1}} are on steerpoint 3 at the base: the thin dark lines are runways and the bright spots are buildings. The four small ticks on the crosshair arms are the expansion cues: they mark how much ground an expanded view would fill the screen with. At this scale the parked aircraft do not show.',
       caution: 'The gain (GAIN rocker, top left of the MFD) and contrast (CON rocker, bottom right) change the picture without changing the symbols. EGM, down the left side, is the sharper processing; RGM refreshes faster with less detail.',
       evidence: G + ' 437–438', hints: [SCALE, SPOT('gx-map', BASE_STPT, 34)], panels: ['left-mfd'], links: [{ slug: 'abu-al-duhur', label: 'Abu al-Duhur' }], confirm: 'Base found' },
     { id: 'exp', section: 'Expand', title: 'Expand round the crosshairs', control: 'Left MFD, OSB 3 (field of view)',

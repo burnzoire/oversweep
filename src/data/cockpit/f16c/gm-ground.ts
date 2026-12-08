@@ -90,7 +90,7 @@ export const SEA_STPT: P = offJet('sea', -1.2, 12.4);
  * guide's expanded view screenshots (pp. 439–441), not measured in the sim.
  */
 const SHARPNESS = {
-  norm: { az: 0.009, rg: 0.03, cell: 0, grain: 0.0385, grainAz: 0.0053, speckle: 0.62 },
+  norm: { az: 0.0035, rg: 0.014, cell: 0, grain: 0.03, grainAz: 0.0042, speckle: 0.5 },
   exp: { az: 0.0028, rg: 0.012, cell: 0.019, grain: 0, grainAz: 0, speckle: 0.34 },
   dbs1: { az: 0.0012, rg: 0.008, cell: 0.014, grain: 0, grainAz: 0, speckle: 0.34 },
   dbs2: { az: 0.0004, rg: 0.004, cell: 0.005, grain: 0, grainAz: 0, speckle: 0.35 },

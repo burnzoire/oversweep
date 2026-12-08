@@ -176,10 +176,10 @@ function land(s: Sampling) {
     r = mix(r, 0.06, road[k] * 0.85);
     r = mix(r, 0.05, highway[k]);
     r = mix(r, 1.3, railway[k] * 0.7);
-    // The airfield's short, level grass sends back much less than farmland, which is what picks it out on a whole map.
-    if (aerodrome[k]) r = mix(r, 0.17 * (0.85 + 0.3 * fbm(x / 14, y / 14, 3)), aerodrome[k]);
-    // The plan's own variation is too coarse to show in a patch.
-    if (s.patch) r *= 0.72 + 0.56 * fbm(x * 0.9, y * 0.9, 4);
+    // A whole map's runway is about a pixel wide: a little darker grass there lets the airfield be found.
+    if (aerodrome[k]) r = mix(r, (s.patch ? 0.42 : 0.3) * (0.85 + 0.3 * fbm(x / 14, y / 14, 3)), aerodrome[k] * 0.95);
+    // The plan's own variation is too coarse to show in a patch. Less of it on the airfield, whose level grass is the pavement's backdrop.
+    if (s.patch) r *= 1 + (0.56 * fbm(x * 0.9, y * 0.9, 4) - 0.28) * (1 - 0.7 * aerodrome[k]);
     r = mix(r, 0.11, apron[k]);
     r = mix(r, 0.03, clamp(taxiway[k] * 1.4));
     r = mix(r, 0.008, runway[k]);
