@@ -221,12 +221,12 @@ export const GM_STATES = {
 
   'gx-not-soi': { ...base, view: 'gx-map', soi: false, cursor: on('gx-map', BASE_STPT) },
   'gx': { ...base, view: 'gx-map', soi: true, cursor: on('gx-map', BASE_STPT) },
-  'gx-exp': { ...base, view: 'gx-exp', fov: 'EXP', soi: true, cursor: on('gx-exp', BASE_STPT) },
-  'gx-exp-free': { ...base, view: 'gx-exp', fov: 'EXP', soi: true, cursor: 'free', cz: true },
-  'gx-exp-on': { ...base, view: 'gx-exp', fov: 'EXP', soi: true, cursor: on('gx-exp', BASE_TARGET), cz: true },
-  'gx-dbs1': { ...base, view: 'gx-dbs1', fov: 'DBS1', soi: true, cursor: MIDDLE, cz: true },
-  'gx-dbs2': { ...base, view: 'gx-dbs2', fov: 'DBS2', soi: true, cursor: MIDDLE, cz: true },
-  'gx-ftt': { ...base, view: 'gx-dbs2', fov: 'DBS2', soi: true, cursor: MIDDLE, cz: true, hold: true },
+  'gx-exp': { ...base, view: 'gx-exp', fov: 'EXP', soi: true, cursor: MIDDLE },
+  'gx-dbs1': { ...base, view: 'gx-dbs1', fov: 'DBS1', soi: true, cursor: MIDDLE },
+  'gx-dbs2': { ...base, view: 'gx-dbs2', fov: 'DBS2', soi: true, cursor: MIDDLE },
+  'gx-dbs2-free': { ...base, view: 'gx-dbs2', fov: 'DBS2', soi: true, cursor: 'free', cz: true },
+  'gx-dbs2-on': { ...base, view: 'gx-dbs2', fov: 'DBS2', soi: true, cursor: on('gx-dbs2', BASE_TARGET), cz: true },
+  'gx-ftt': { ...base, view: 'gx-dbs2', fov: 'DBS2', soi: true, cursor: on('gx-dbs2', BASE_TARGET), cz: true, hold: true },
   'gx-done': { ...base, view: 'gx-map', soi: true, cursor: on('gx-map', BASE_TARGET), cz: true },
 
   'gt-not-soi': { ...road, soi: false, cursor: on('gm-map', ROAD_STPT) },
@@ -263,10 +263,10 @@ export const gmPageLabels: Record<keyof typeof GM_STATES, string> = {
   'gx-not-soi': 'FCR ground map of the air base off the nose, not SOI',
   'gx': 'FCR ground map of the air base off the nose, expansion cues round the crosshairs',
   'gx-exp': 'FCR ground map, expanded view (EXP) of the air base',
-  'gx-exp-free': 'FCR EXP: the patch being slewed under the crosshairs',
-  'gx-exp-on': 'FCR EXP: crosshairs on a parked aircraft',
-  'gx-dbs1': 'FCR DBS1: the parked aircraft separating',
-  'gx-dbs2': 'FCR DBS2: the parked aircraft distinct',
+  'gx-dbs1': 'FCR DBS1: the air base sharpened',
+  'gx-dbs2': 'FCR DBS2: the parked aircraft as separate returns',
+  'gx-dbs2-free': 'FCR DBS2: the patch being slewed under the crosshairs',
+  'gx-dbs2-on': 'FCR DBS2: crosshairs on a parked aircraft',
   'gx-ftt': 'FCR DBS2 in Fixed Target Track on a parked aircraft',
   'gx-done': 'FCR ground map back in NORM, crosshairs on the aircraft',
   'gt-not-soi': 'FCR ground map of the highway, not SOI',
@@ -291,7 +291,7 @@ const patchSlew = (view: RadarViewId, g: P) => ({
   start: [0, 0] as [number, number], target: local(on(view, g)) as [number, number],
   reach: f(mm(9)), speed: f(mm(90)), box: [f(mm(-118)), f(mm(-118)), f(mm(118)), f(mm(118))] as [number, number, number, number],
 });
-export const GX_SLEW = patchSlew('gx-exp', BASE_TARGET);
+export const GX_SLEW = patchSlew('gx-dbs2', BASE_TARGET);
 export const GT_SLEW = patchSlew('gt-exp', CONVOY[0]);
 export const SE_SLEW = {
   start: local(on('se-map', SEA_STPT)) as [number, number], target: local(on('se-map', SHIP)) as [number, number], reach: f(mm(7)), speed: f(mm(90)),

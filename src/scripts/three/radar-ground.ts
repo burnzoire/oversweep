@@ -47,16 +47,18 @@ const ridged = (x: number, y: number) => {
 
 /** A view's texture: its side in texels, the texels to a NM, and how plan units and ground points land on it. */
 function sampling(v: RadarView) {
-  const side = Math.round(SIZE * v.over * v.detail), perNm = v.pxNm * v.detail, ref = normFrame(REFERENCE[SCENES[v.scene].terrain]);
-  const margin = (side / v.detail - SIZE) / 2;
-  const texel = (g: P): P => { const [x, y] = toPx(v, g); return [(x - GM_GLASS.x + margin) * v.detail, (y - GM_GLASS.y + margin) * v.detail]; };
+  const side = Math.round(SIZE * v.over), perNm = v.pxNm, ref = normFrame(REFERENCE[SCENES[v.scene].terrain]);
+  const margin = (side - SIZE) / 2;
+  const texel = (g: P): P => { const [x, y] = toPx(v, g); return [x - GM_GLASS.x + margin, y - GM_GLASS.y + margin]; };
   const fromPlan = (x: number, y: number) => texel(toGround(ref, [x + GM_GLASS.x, y + GM_GLASS.y]));
   const o = fromPlan(0, 0), u = fromPlan(1, 0), d = fromPlan(0, 1);
   const m = [u[0] - o[0], u[1] - o[1], d[0] - o[0], d[1] - o[1], o[0], o[1]] as const;
   const det = m[0] * m[3] - m[1] * m[2];
   const toPlan = (i: number, j: number): P => [(m[3] * (i - m[4]) - m[2] * (j - m[5])) / det, (m[0] * (j - m[5]) - m[1] * (i - m[4])) / det];
   const plan = (g: P): P => { const [x, y] = toPx(ref, g); return [x - GM_GLASS.x, y - GM_GLASS.y]; };
-  return { side, perNm, m, toPlan, texel, plan, patch: v.pxNm > ref.pxNm * 1.5 };
+  /** A true length in plan units. */
+  const metres = (length: number) => (length / 1852) * ref.pxNm;
+  return { side, perNm, m, toPlan, texel, plan, metres, patch: v.pxNm > ref.pxNm * 1.5 };
 }
 type Sampling = ReturnType<typeof sampling>;
 
@@ -128,25 +130,21 @@ function invented() {
 }
 
 /** One side of an Su-24 from above, wings forward: right of the centreline and ahead of the middle, in lengths. */
-const SU24: P[] = [[0.03, 0.43], [0.055, 0.28], [0.095, 0.24], [0.1, 0.08], [0.17, 0.01], [0.4, -0.1], [0.4, -0.17], [0.17, -0.13], [0.1, -0.15], [0.1, -0.3], [0.24, -0.43], [0.24, -0.5], [0.09, -0.45], [0.06, -0.5]];
+const SU24: P[] = [[0.03, 0.43], [0.055, 0.28], [0.095, 0.24], [0.1, 0.08], [0.17, 0.01], [0.36, -0.1], [0.36, -0.17], [0.17, -0.13], [0.1, -0.15], [0.1, -0.3], [0.24, -0.43], [0.24, -0.5], [0.09, -0.45], [0.06, -0.5]];
 const su24 = ([e, n]: P): P[] => ([[0, 0.5], ...SU24, ...SU24.map(([x, y]): P => [-x, y]).reverse()] as P[]).map(([x, y]) => [e + x * PARKED_LENGTH, n + y * PARKED_LENGTH]);
 
 function land(s: Sampling) {
   const mask = masker(s), { wadis, roads, rail, houses } = invented();
   const planned = (groups: P[][]) => groups.map(g => g.map(s.plan));
-  // Wider than life on the whole map (a runway is about a pixel there), so that it reads as the landmark; true in a patch.
-  const widen = s.patch ? 0.27 : 1;
   const aerodrome = mask(c => filled(c, planned(AERODROME)));
   const apron = mask(c => filled(c, planned(APRONS)));
-  const taxiway = mask(c => stroked(c, planned(TAXIWAYS), 1.7 * widen));
-  const runway = mask(c => stroked(c, planned(RUNWAYS), 4 * widen));
-  const hangar = mask(c => { const rings = planned(HANGARS); filled(c, rings); if (!s.patch) stroked(c, rings.map(r => [...r, r[0]]), 1.8); });
+  const taxiway = mask(c => stroked(c, planned(TAXIWAYS), s.metres(20)));
+  const runway = mask(c => stroked(c, planned(RUNWAYS), s.metres(45)));
+  const hangar = mask(c => filled(c, planned(HANGARS)));
   const wadi = mask(c => { stroked(c, wadis.slice(0, 2), 2.4); stroked(c, wadis.slice(2), 1.5); });
-  const road = mask(c => stroked(c, roads, 1.1));
-  // Far wider than life, or the beam's smear averages it away and the convoy has no road under it.
-  const verge = mask(c => stroked(c, planned([HIGHWAY]), s.patch ? 7 : 6));
-  const highway = mask(c => stroked(c, planned([HIGHWAY]), s.patch ? 4.5 : 3.2));
-  const railway = mask(c => stroked(c, [rail], 0.9));
+  const road = mask(c => stroked(c, roads, s.metres(12)));
+  const highway = mask(c => stroked(c, planned([HIGHWAY]), s.metres(25)));
+  const railway = mask(c => stroked(c, [rail], s.metres(8)));
   const aircraft = mask(c => filled(c, planned(PARKED.map(su24))));
   const built = (value: (h: House) => number) => mask(c => houses.forEach(h => boxed(c, h.x, h.y, h.turn, h.w, h.h, value(h))));
   const house = built(() => 1), houseEcho = built(h => 0.35 + 0.65 * h.echo), houseTall = built(h => h.tall / 50);
@@ -176,11 +174,12 @@ function land(s: Sampling) {
 
     if (wadi[k]) r = mix(r, 0.08, wadi[k] * (0.35 + 0.65 * smooth(0.3, 0.6, fbm(x / 18, y / 18, 3))));
     r = mix(r, 0.06, road[k] * 0.85);
-    r = mix(r, 0.85, verge[k]);
-    r = mix(r, 0.04, highway[k]);
-    if (s.patch) r *= 0.8 + 0.4 * fbm(x * 3, y * 3, 2);
+    r = mix(r, 0.05, highway[k]);
     r = mix(r, 1.3, railway[k] * 0.7);
-    if (aerodrome[k]) r = mix(r, 0.42 * (0.8 + 0.4 * fbm(x / 14, y / 14, 3)), aerodrome[k] * 0.92);
+    // The airfield's short, level grass sends back much less than farmland, which is what picks it out on a whole map.
+    if (aerodrome[k]) r = mix(r, 0.17 * (0.85 + 0.3 * fbm(x / 14, y / 14, 3)), aerodrome[k]);
+    // The plan's own variation is too coarse to show in a patch.
+    if (s.patch) r *= 0.72 + 0.56 * fbm(x * 0.9, y * 0.9, 4);
     r = mix(r, 0.11, apron[k]);
     r = mix(r, 0.03, clamp(taxiway[k] * 1.4));
     r = mix(r, 0.008, runway[k]);
@@ -188,7 +187,8 @@ function land(s: Sampling) {
     // Walls and roofs send far more back than the ground does.
     if (house[k] > 0.3) { r = 1.2 + 4 * houseEcho[k] ** 2; z += (houseTall[k] / house[k]) * 50; }
     if (hangar[k] > 0.35) { r = 3.2; z += 55; }
-    if (aircraft[k] > 0.35) { r = 10 + 8 * fbm(x * 40, y * 40, 2); z += 14; }
+    r = mix(r, 10, aircraft[k]);
+    z += aircraft[k] * 14;
 
     height[k] = z;
     reflect[k] = r;
@@ -197,7 +197,7 @@ function land(s: Sampling) {
 }
 
 /** A ship from above, bow to the right, in lengths. */
-const HULL: P[] = [[0.5, 0], [0.28, -0.09], [-0.46, -0.1], [-0.5, -0.06], [-0.5, 0.06], [-0.46, 0.1], [0.28, 0.09]];
+const HULL: P[] = [[0.5, 0], [0.28, -0.065], [-0.46, -0.07], [-0.5, -0.045], [-0.5, 0.045], [-0.46, 0.07], [0.28, 0.065]];
 
 /** The sea, the ships on it and the coast beyond, with its harbour. */
 function sea(s: Sampling, clutter: boolean) {
@@ -207,7 +207,7 @@ function sea(s: Sampling, clutter: boolean) {
     return { x, y, turn, back: (d: number): P => [x - Math.cos(turn) * d, y - Math.sin(turn) * d] };
   };
   const ships = mask(c => SHIPS.forEach(ship => {
-    const { x, y, turn } = stern(ship), l = ship.length;
+    const { x, y, turn } = stern(ship), l = s.metres(ship.length);
     c.save();
     c.translate(x, y);
     c.rotate(turn);
@@ -215,10 +215,10 @@ function sea(s: Sampling, clutter: boolean) {
     c.restore();
   }));
   const wake = mask(c => SHIPS.forEach(ship => {
-    const { x, y, back } = stern(ship);
-    stroked(c, [[[x, y], back(ship.length * 2.2)]], ship.length * 0.1);
+    const { x, y, back } = stern(ship), l = s.metres(ship.length);
+    stroked(c, [[[x, y], back(l * 3)]], l * 0.14);
   }));
-  const breakwater = mask(c => stroked(c, [[[196, 98], [198, 122], [232, 128]], [[268, 126], [262, 106]]], 1.4));
+  const breakwater = mask(c => stroked(c, [[[196, 98], [198, 122], [232, 128]], [[268, 126], [262, 106]]], s.metres(30)));
   const town = mask(c => {
     for (let i = 0; i < 260; i++) boxed(c, 212 + (rand() - 0.5) * 110 * rand(), 78 + (rand() - 0.5) * 44, rand() * 3, 0.8 + rand() * 2.2, 0.7 + rand() * 1.4);
   });
@@ -236,8 +236,9 @@ function sea(s: Sampling, clutter: boolean) {
     }
     r = mix(r, 0.1, wake[k] * 0.5);
     if (town[k] > 0.3) { r = 2.4; z += 30; }
-    if (breakwater[k] > 0.3) { r = 2.2; z = 12; }
-    if (ships[k] > 0.3) { r = 6; z = 60; }
+    r = mix(r, 2.2, breakwater[k]);
+    r = mix(r, 90, ships[k]);
+    z += ships[k] * 60;
     height[k] = z;
     reflect[k] = r;
   }
@@ -284,7 +285,7 @@ const FRAGMENT = /* glsl */ `
 uniform sampler2D uReturns;
 uniform vec2 uOwn;
 uniform vec4 uSector;
-uniform float uSide, uPerNm, uPatch, uSpeckle;
+uniform float uSide, uPerNm, uPatch, uSpeckle, uCell;
 uniform vec4 uSharp;
 varying vec2 vUv;
 
@@ -301,23 +302,46 @@ float speckle(vec2 cell) {
   return sum;
 }
 
+// Stays random at the large coordinates where hash() runs out of precision and repeats.
+float scatter(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+// The beam's width smears returns across the bearing, more the farther they are.
+float beam(vec2 p) {
+  vec2 d = p - uOwn;
+  float range = length(d), bearing = atan(d.x, -d.y);
+  float sum = 0.0, weight = 0.0;
+  for (int i = -3; i <= 3; i++) for (int j = 0; j < 2; j++) {
+    float a = bearing + float(i) / 3.0 * uSharp.x, r = range + (float(j) - 0.5) * uSharp.y * uPerNm;
+    float w = exp(-float(i * i) / 4.5);
+    sum += w * textureLod(uReturns, (uOwn + r * vec2(sin(a), -cos(a))) / uSide, 0.0).r;
+    weight += w;
+  }
+  return sum / weight;
+}
+
 void main() {
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uSide;
   vec2 d = p - uOwn;
   float range = length(d), bearing = atan(d.x, -d.y);
 
-  // The beam's width smears returns across the bearing, more the farther they are.
-  float sum = 0.0, weight = 0.0;
-  for (int i = -3; i <= 3; i++) for (int j = 0; j < 2; j++) {
-    float a = bearing + float(i) / 3.0 * uSharp.x, r = range + (float(j) - 0.5) * uSharp.y * uPerNm;
-    float w = exp(-float(i * i) / 4.5);
-    sum += w * texture2D(uReturns, (uOwn + r * vec2(sin(a), -cos(a))) / uSide).r;
-    weight += w;
+  float power, grain;
+  if (uCell > 0.0) {
+    float side = uCell * uPerNm;
+    vec2 cell = floor(p / side);
+    power = 0.0;
+    for (int x = 0; x < 3; x++) for (int y = 0; y < 3; y++) power += beam((cell + (vec2(x, y) + 0.5) / 3.0) * side) / 9.0;
+    grain = -0.5 * (log(1.0 - 0.999 * scatter(cell + 3.0)) + log(1.0 - 0.999 * scatter(cell + 74.7)));
+  } else {
+    power = beam(p);
+    grain = speckle(vec2(range / (uSharp.z * uPerNm), bearing / uSharp.w));
   }
-  float power = sum / weight * mix(1.0, speckle(vec2(range / (uSharp.z * uPerNm), bearing / uSharp.w)), uSpeckle);
-  power *= 1.0 - 0.018 * range / uPerNm;
+  power *= mix(1.0, grain, uSpeckle) * (1.0 - 0.018 * range / uPerNm);
   float v = 0.02 + 0.98 * pow(1.0 - exp(-1.7 * power), 1.12);
-  v += (hash(floor(p) + 9.1) - 0.5) * 0.035;
+  v += (scatter(floor(p) + 9.1) - 0.5) * 0.035;
 
   float edge = 0.57735;
   float scanned = uPatch > 0.5 ? step(abs(bearing), 1.0472)
@@ -341,6 +365,7 @@ export function radarGround(v: RadarView): Shot {
       uPerNm: { value: s.perNm },
       uPatch: { value: s.patch ? 1 : 0 },
       uSpeckle: { value: v.sharp.speckle },
+      uCell: { value: v.sharp.cell },
       uSharp: { value: new THREE.Vector4(v.sharp.az, v.sharp.rg, v.sharp.grain, v.sharp.grainAz) },
     },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',

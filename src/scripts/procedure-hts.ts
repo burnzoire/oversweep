@@ -606,9 +606,9 @@ const SCENARIOS: Record<string, Scenario> = {
     initial: { left: 'gx-not-soi' },
     after: {
       soi: { left: 'gx' }, exp: { left: 'gx-exp' }, dbs1: { left: 'gx-dbs1' }, dbs2: { left: 'gx-dbs2' },
-      hold: { left: 'gx-ftt' }, reject: { left: 'gx-dbs2' }, norm: { left: 'gx-done' },
+      hold: { left: 'gx-ftt' }, reject: { left: 'gx-dbs2-on' }, norm: { left: 'gx-done' },
     },
-    slew: { step: 'slew', on: 'gx-exp', free: 'gx-exp-free', done: 'gx-exp-on', display: 'left', freeOnMove: true, what: 'parked aircraft', ...GX_SLEW },
+    slew: { step: 'slew', on: 'gx-dbs2', free: 'gx-dbs2-free', done: 'gx-dbs2-on', display: 'left', freeOnMove: true, what: 'parked aircraft', ...GX_SLEW },
   },
   'fcr-gmt': {
     initial: { left: 'gt-not-soi' },

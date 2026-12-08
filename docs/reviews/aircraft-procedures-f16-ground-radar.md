@@ -11,7 +11,7 @@ Three guided exercises in Systems → Radar (APG-68), and an air-to-ground secti
 Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: sensor of interest p. 331; FCR mode menu pp. 400–401; air-to-ground modes p. 436; GM pp. 437–438; EXP, DBS1, DBS2 pp. 439–441; Freeze p. 442; FTT pp. 443–444; GMT pp. 445–446; GMTT p. 447; SEA p. 448; hands-on controls p. 450.
 
 ## Illustrative, not sourced
-The radar pictures (drawn in the page), the parked Su-24s, highway, convoy, ships, coastline and harbour, and every position, range and bearing. The Su-24s are 24.6 m long, true to the mapped hangars, but resolve far more cleanly than a radar would show. Ships and the highway are drawn larger than life. The order of resolution NORM, EXP, DBS1, DBS2 is the guide's; the ratios are not to scale. The DBS2 patch is 0.625 NM, a quarter of the DBS1 patch, the small end of the guide's 25–50%.
+The radar pictures (drawn in the page), the parked Su-24s, highway, convoy, ships, coastline and harbour, and every position, range and bearing. Aircraft (24.6 m), ships (180, 120 and 60 m), runways, taxiways, roads and the highway are drawn to true size; the village and harbour buildings are invented clutter, drawn as blocks. Resolution cells are matched by eye to the guide's expanded view screenshots (pp. 439–441), not measured in DCS, and do not reproduce the guide's stated 4:1, 8:1 and 64:1 ratios. The DBS2 patch is 0.625 NM, a quarter of the DBS1 patch, the small end of the guide's 25–50%.
 
 ## Assumptions to check in the sim
 - The mode menu's layout in the NAV master mode (the p. 400 figure is the air-to-air page with the menu up).
