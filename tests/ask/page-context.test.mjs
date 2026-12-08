@@ -5,7 +5,13 @@ import { createHandler } from "../../workers/ask-oversweep/handler.mjs";
 
 const catalogueAnswer = "Aircraft manuals: F-16C Viper (in progress).";
 const handle = createHandler({
-  "/manual/": { title: "Oversweep manuals", text: catalogueAnswer, catalogueAnswer },
+  "/manual/": {
+    title: "Oversweep manuals", text: catalogueAnswer, catalogueAnswer,
+    airframes: [{ title: "F-16C Viper", manual: "/manual/aircraft-procedures/f-16c/", record: "/encyclopedia/aircraft/f-16/" }],
+  },
+  "/encyclopedia/aircraft/f-16/": { title: "F-16 Fighting Falcon", text: "A single-engine fighter." },
+  "/manual/aircraft-procedures/f-16c/aim-9/": { title: "AIM-9 shot", text: "Uncage the seeker and shoot." },
+  "/manual/aircraft-procedures/f-16c/landing-gear/": { title: "Landing gear", text: "Lower the gear handle below 300 knots." },
   "/manual/navigation/charts/": { title: "Aeronautical charts", text: "Charts show terrain, airspace and navaids." },
   "/manual/navigation/charts/#scale": { title: "Aeronautical charts · Scale", text: "A larger scale shows more detail." },
   "/encyclopedia/aircraft/f-15/": { title: "F-15 Eagle", text: "A twin-engine fighter." },
@@ -35,7 +41,7 @@ test("questions about the manual collection are answered from the catalogue with
   }
   for (const question of [
     "What do the flight manuals say about charts?", "Is there a manual for landing gear extension?",
-    "Is there a manual for emergency gear extension on the F-16?", "Is there a way to select manual?", "Do you have to go manual?", "Have you got to be in manual?",
+    "Is there a manual for emergency gear extension on the F-16?", "Is there a way to select manual?", "Do you have to go manual?", "Do you have flaps in manual?", "Have you got to be in manual?",
     "Are there any switches for manual?", "Are there manuals on how to trim?",
     "What do I do if there are no flight manuals on board?",
   ]) {
@@ -47,7 +53,7 @@ test("questions about the manual collection are answered from the catalogue with
 test("questions about the current page are answered from that page", async () => {
   for (const question of ["Summarise this page", "Summarize the page", "What is this article about?", "How big is it?"]) {
     const input = await modelInput({ question, page: "/manual/navigation/charts/" });
-    assert.equal(input.currentPage, "Aeronautical charts", question);
+    assert.equal(input.context.page, "Aeronautical charts", question);
     assert.equal(input.passages[0].title, "Aeronautical charts", question);
   }
 });
@@ -78,6 +84,44 @@ test("this missile on an aircraft page keeps the missile being discussed", async
   const page = "/encyclopedia/aircraft/f-15/";
   assert.equal((await modelInput({ question: "What is the range of this missile?", page, history, topic })).subject, "AIM-120 AMRAAM");
   assert.equal((await modelInput({ question: "Can this aircraft carry it?", page, history, topic })).subject, "F-15 Eagle and AIM-120 AMRAAM");
+});
+
+test("a question naming no aircraft assumes the one being read about", async () => {
+  const page = "/manual/aircraft-procedures/f-16c/aim-9/";
+  const gear = await modelInput({ question: "How fast can I lower the gear?", page });
+  assert.equal(gear.context.aircraft, "F-16C Viper");
+  assert.ok(gear.passages.some(passage => passage.title === "Landing gear"));
+  assert.equal((await modelInput({ question: "How fast is this aircraft?", page })).subject, "F-16 Fighting Falcon");
+  assert.equal((await modelInput({ question: "How heavy is a fighter?", page: "/encyclopedia/aircraft/f-15/" })).context.aircraft, "F-15 Eagle");
+  assert.equal((await modelInput({ question: "How do I read charts?" })).context.aircraft, undefined);
+});
+
+test("a named or discussed aircraft is assumed ahead of the page", async () => {
+  const page = "/manual/aircraft-procedures/f-16c/aim-9/";
+  assert.equal((await modelInput({ question: "How fast is the MiG-29 Fulcrum?", page })).context.aircraft, undefined);
+  const history = [{ role: "user", content: "Tell me about the MiG-29" }, { role: "assistant", content: "A fighter." }];
+  const topic = ["/encyclopedia/aircraft/mig-29/"];
+  assert.equal((await modelInput({ question: "How do I uncage a seeker?", page, history, topic })).context.aircraft, "MiG-29 Fulcrum");
+});
+
+test("this aircraft and this record in one question does not fail", async () => {
+  const input = await modelInput({ question: "Can this jet carry this missile?", page: "/encyclopedia/ordnance/aim-120/" });
+  assert.equal(input.subject, "AIM-120 AMRAAM");
+});
+
+test("this jet on a manual page still reaches that aircraft's manual", async () => {
+  const input = await modelInput({ question: "How fast can I lower the gear in this jet?", page: "/manual/aircraft-procedures/f-16c/aim-9/" });
+  assert.equal(input.context.aircraft, "F-16C Viper");
+  assert.ok(input.passages.some(passage => passage.title === "Landing gear"));
+});
+
+test("the discussed aircraft survives a general question", async () => {
+  const history = [
+    { role: "user", content: "Tell me about the MiG-29" }, { role: "assistant", content: "A fighter." },
+    { role: "user", content: "How do I read charts?" }, { role: "assistant", content: "Carefully." },
+  ];
+  const input = await modelInput({ question: "How fast can I lower the gear?", page: "/manual/aircraft-procedures/f-16c/aim-9/", history });
+  assert.equal(input.context.aircraft, "MiG-29 Fulcrum");
 });
 
 test("a named subject wins over the current page", async () => {

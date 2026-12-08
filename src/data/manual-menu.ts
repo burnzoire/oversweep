@@ -147,10 +147,10 @@ return group('f16c', 'F-16C Viper', [systems, ...phases, emergency, weapons], F1
 // The full tree is built for the current airframe alone (and once for the
 // manual landing page counts); see `menuFor`.
 
-interface AircraftMenu { id: string; title: string; href: string; summary: string; build: () => MenuNode }
+interface AircraftMenu { id: string; title: string; href: string; record: string; summary: string; build: () => MenuNode }
 const once = <T>(f: () => T): (() => T) => { let v: T | undefined; return () => (v ??= f()); };
 export const aircraftMenus: AircraftMenu[] = [
-  { id: 'f16c', title: 'F-16C Viper', href: F16C_HREF, summary: 'Cockpit, systems, procedures and weapons for the DCS F-16C Block 50.', build: once(buildF16c) },
+  { id: 'f16c', title: 'F-16C Viper', href: F16C_HREF, record: 'encyclopedia/aircraft/f-16/', summary: 'Cockpit, systems, procedures and weapons for the DCS F-16C Block 50.', build: once(buildF16c) },
 ];
 
 const areas = (aircraft: MenuNode[]): MenuNode[] => [
