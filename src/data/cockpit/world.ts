@@ -30,7 +30,7 @@ export type StillId =
   | 'mav-tv-wide' | 'mav-tv-bore' | 'mav-tv-narrow'
   | 'mav-ir-wide-boresight' | 'mav-ir-narrow-boresight' | 'tgp-ir-boresight'
   | 'mav-ir-wide-target' | 'mav-ir-narrow-target' | 'tgp-ir-target'
-  | 'tgp-sa6' | 'tgp-sa11' | 'tgp-stpt' | 'tgp-runway'
+  | 'tgp-sa6' | 'tgp-sa11' | 'tgp-stpt' | 'tgp-runway' | 'tgp-apron-wide' | 'tgp-apron-naro'
   | RadarViewId;
 
 const n = (v: number) => +v.toFixed(3);

@@ -4,7 +4,7 @@ import { f, poly, w } from './mfd-had.ts';
 import { AZ0, FRAME, PX_DEG, fcrBox, local, pad } from './mfd-fcr.ts';
 import {
   BASE_STPT, BASE_TARGET, CONVOY, GM_OWN as OWN, GM_SCALE, GM_SECTOR, RADAR_VIEWS, ROAD_STPT, SCENES, SEA_STPT, SHIPS,
-  gmPx, toGround, toPx, normFrame, type RadarViewId,
+  gmPx, offJet, toGround, toPx, normFrame, type RadarViewId,
 } from './gm-ground.ts';
 import { FCR_DRIFT, SPT, bearingRange } from './mfd-hsd.ts';
 
@@ -77,6 +77,14 @@ interface GmState {
   movers?: boolean;
   /** The mode menu page, with `mode` the one in use. */
   menu?: boolean;
+  /** Automatic range scale switching, rather than manual. */
+  auto?: boolean;
+  /** Snowplow on: the SP option highlighted. */
+  snowplow?: boolean;
+  /** The map frozen with nothing designated. */
+  freeze?: boolean;
+  /** The FCR control page and its settings. */
+  cntl?: { mtr: 'LO' | 'HI'; history: 1 | 2 };
 }
 
 const RANGE_ARROWS = poly([[129, 192], [145, 208], [113, 208]], true) + poly([[113, 237], [145, 237], [129, 254]], true);
@@ -113,6 +121,19 @@ function modeMenu(id: string, s: GmState): Page {
   return { id, words, fine: s.soi ? FRAME : '' };
 }
 
+/** The control page's options down both sides (p. 402 figure). */
+function controlPage(id: string, s: GmState, { mtr, history }: NonNullable<GmState['cntl']>): Page {
+  const option = (label: string, value: string, row: number, right = false) => [label, value].map((t, i) =>
+    w(t, right ? 551.5 : 112.5, 180 + row * 70 + i * 17, right ? 'end' : 'start'));
+  const words: Page['words'] = [
+    w(s.mode ?? 'GM', 185.5, 117.5), w('NORM', 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 477, 117.5),
+    ...option('MTR', mtr, 0), ...option('ALT TRK', 'OFF', 1), ...option('TGT HIS', String(history), 2), ...option('LVL', '0', 3),
+    ...option('CHAN', '1', 0, true), ...option('MK INT', '1', 1, true), ...option('BAND', 'WIDE', 2, true), ...option('BCN DLY', '0:0', 3, true), ...option('PM', 'OFF', 4, true),
+    ...formatRow(),
+  ];
+  return { id, words, fine: s.soi ? FRAME : '' };
+}
+
 /** The crosshairs: the vertical line over the whole height of the picture (it follows the cursor sideways) and the horizontal over its width (up and down). */
 const V_LINE = `M0 ${f(mm(108.5 - 330))}V${f(mm(548 - 330))}`;
 const H_LINE = `M${f(mm(110.5 - 329.5))} 0H${f(mm(551.5 - 329.5))}`;
@@ -124,18 +145,19 @@ const refSymbol = (rel: number) => {
 
 function gm(id: string, s: GmState): Page {
   if (s.menu) return modeMenu(id, s);
+  if (s.cntl) return controlPage(id, s, s.cntl);
   const viewId = s.view ?? 'gm-map', view = RADAR_VIEWS[viewId], scene = SCENES[view.scene];
   const mode = s.mode ?? 'GM', fov = s.fov ?? 'NORM', expanded = fov !== 'NORM', panned = view.over > 1;
   const stpt = s.stpt ?? SPT[3], jet = scene.jet as P;
   const at = s.cursor === 'free' ? null : s.cursor;
   const ground = at && toGround(view, at);
   const words: Page['words'] = [
-    w(mode, 185.5, 117.5), w('MAN', 258.5, 117.5), w(fov, 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 477, 117.5),
+    w(mode, 185.5, 117.5), w(s.auto ? 'AUTO' : 'MAN', 258.5, 117.5), w(fov, 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 477, 117.5),
     w(String(scene.scale), 128.5, 223),
     w('A', 117.5, 321), w('6', 117.5, 341),
     ...(mode === 'GMT' ? [w('MAP', 128.5, 401)] : [w('E', 117.5, 389), w('G', 117.5, 408.5), w('M', 117.5, 428)]),
     ...['B', 'A', 'R', 'O'].map((ch, i) => w(ch, 551.5, 160 + i * 17.5, 'end')),
-    w('FZ', 551.5, 258, 'end', s.hold), w('SP', 551.5, 328, 'end'),
+    w('FZ', 551.5, 258, 'end', s.hold || s.freeze), w('SP', 551.5, 328, 'end', s.snowplow),
     ...(s.cz ? ['C', 'Z'].map((ch, i) => w(ch, 551.5, 387 + i * 17, 'end')) : []),
     ...['T', 'G', 'T'].map((ch, i) => w(ch, 551.5, 437 + i * 18, 'end')),
     ...formatRow(),
@@ -178,21 +200,22 @@ function gm(id: string, s: GmState): Page {
     fills += squares(movers);
   }
   // The cursor's bearing (° magnetic) and range from the selected steerpoint.
-  if (ground && !s.hold) {
+  const frozen = s.hold || s.freeze;
+  if (ground && !frozen) {
     const b = bearingRange(stpt, ground);
     // Dead on the steerpoint there is no bearing to speak of: the nose's is shown.
     const brg = b.nm < 0.05 ? scene.heading : b.brg;
     words.push(w(`${pad(Math.round(brg) % 360, 3)} ${pad(Math.round(b.nm), 2)}`, 112.5, 480, 'start'));
   }
-  if (s.hold && at && ground) {
+  if (frozen && at && ground) {
     const slant = Math.hypot(sight.nm, scene.agl / FT_NM);
     // On the runway midpoint the held point is the HUD mark's: the MARK page's coordinates (N 35°43.938', E 037°06.246').
     const [lat, lon] = s.insError ? coords([ground[0] - s.insError[0], ground[1] - s.insError[1]], scene.origin as P)
       : viewId === 'gm-map' && at === GM_TARGET ? ['35° 43.938 N', '37° 6.246 E'] : coords(ground, scene.origin as P);
     words.push(w(lat, 526, 152, 'end'), w(lon, 526, 170, 'end'), w(`${pad(Math.round(sight.brg), 3)}°`, 160, 492, 'start'), w(`${slant.toFixed(1)} NM`, 160, 510, 'start'));
-    // The solid diamond at the centre of the crosshairs, and the ownship's X where it lies on the map, pinned to the edge when off it.
+    // A track's solid diamond at the centre of the crosshairs, and the ownship's X where it lies on the map, pinned to the edge when off it.
     const [x, y] = panned ? MIDDLE : at;
-    fills += poly([[x, y - 6], [x + 6, y], [x, y + 6], [x - 6, y]], true);
+    if (s.hold) fills += poly([[x, y - 6], [x + 6, y], [x, y + 6], [x - 6, y]], true);
     const [px, py] = toPx(view, jet), [jx, jy] = panned ? [px - at[0] + MIDDLE[0], py - at[1] + MIDDLE[1]] : [px, py];
     const reach = Math.min(1, 214 / Math.max(Math.abs(jx - MIDDLE[0]), 1), 197 / Math.max(Math.abs(jy - MIDDLE[1]), 1));
     const [ox, oy] = [MIDDLE[0] + (jx - MIDDLE[0]) * reach, MIDDLE[1] + (jy - MIDDLE[1]) * reach];
@@ -219,7 +242,10 @@ export const GM_STATES = {
   'gm-fix-ftt': { soi: true, cursor: GM_TARGET, cz: true, hold: true, stpt: FCR_DRIFT, insError: FCR_DRIFT },
   'gm-fix-done': { soi: true, cursor: GM_TARGET, hold: true, stpt: SPT.mark },
 
-  'gx-not-soi': { ...base, view: 'gx-map', soi: false, cursor: on('gx-map', BASE_STPT) },
+  'gx-not-soi': { ...base, view: 'gx-far', auto: true, soi: false, cursor: on('gx-far', BASE_STPT) },
+  'gx-far': { ...base, view: 'gx-far', auto: true, soi: true, cursor: on('gx-far', BASE_STPT) },
+  'gx-sp': { ...base, view: 'gx-map', soi: true, snowplow: true, cursor: on('gx-map', offJet('strike', 0, 5)) },
+  'gx-fz': { ...base, view: 'gx-map', soi: true, freeze: true, cursor: on('gx-map', BASE_STPT) },
   'gx': { ...base, view: 'gx-map', soi: true, cursor: on('gx-map', BASE_STPT) },
   'gx-exp': { ...base, view: 'gx-exp', fov: 'EXP', soi: true, cursor: MIDDLE },
   'gx-dbs1': { ...base, view: 'gx-dbs1', fov: 'DBS1', soi: true, cursor: MIDDLE },
@@ -233,6 +259,9 @@ export const GM_STATES = {
   'gt-gm': { ...road, soi: true, cursor: on('gm-map', ROAD_STPT) },
   'gt-menu': { soi: true, cursor: MIDDLE, menu: true },
   'gt': { ...road, mode: 'GMT', soi: true, cursor: on('gm-map', ROAD_STPT), movers: true },
+  'gt-cntl': { mode: 'GMT', soi: true, cursor: MIDDLE, cntl: { mtr: 'LO', history: 1 } },
+  'gt-cntl-hi': { mode: 'GMT', soi: true, cursor: MIDDLE, cntl: { mtr: 'HI', history: 1 } },
+  'gt-cntl-his': { mode: 'GMT', soi: true, cursor: MIDDLE, cntl: { mtr: 'LO', history: 2 } },
   'gt-exp': { ...road, mode: 'GMT', view: 'gt-exp', fov: 'EXP', soi: true, cursor: on('gt-exp', ROAD_STPT), movers: true },
   'gt-exp-free': { ...road, mode: 'GMT', view: 'gt-exp', fov: 'EXP', soi: true, cursor: 'free', cz: true, movers: true },
   'gt-exp-on': { ...road, mode: 'GMT', view: 'gt-exp', fov: 'EXP', soi: true, cursor: on('gt-exp', CONVOY[0]), cz: true, movers: true },
@@ -260,7 +289,10 @@ export const gmPageLabels: Record<keyof typeof GM_STATES, string> = {
   'gm-fix-on': 'FCR ground map: crosshairs on the runway midpoint (position fix)',
   'gm-fix-ftt': 'FCR ground map: Fixed Target Track on the runway midpoint (position fix)',
   'gm-fix-done': 'FCR ground map: position fix accepted, the steerpoint on the runway midpoint',
-  'gx-not-soi': 'FCR ground map of the air base off the nose, not SOI',
+  'gx-not-soi': 'FCR ground map of the air base off the nose on the 20 NM scale, not SOI',
+  'gx-far': 'FCR ground map on the 20 NM scale, automatic range switching',
+  'gx-sp': 'FCR ground map in Snowplow: the crosshairs straight ahead at half range',
+  'gx-fz': 'FCR ground map frozen: FZ highlighted, coordinates and the ownship shown',
   'gx': 'FCR ground map of the air base off the nose, expansion cues round the crosshairs',
   'gx-exp': 'FCR ground map, expanded view (EXP) of the air base',
   'gx-dbs1': 'FCR DBS1: the air base sharpened',
@@ -273,6 +305,9 @@ export const gmPageLabels: Record<keyof typeof GM_STATES, string> = {
   'gt-gm': 'FCR ground map of the highway',
   'gt-menu': 'FCR mode menu, GM in use',
   'gt': 'FCR ground moving target: a convoy on the highway',
+  'gt-cntl': 'FCR control page: moving target rejection LO, target history 1',
+  'gt-cntl-hi': 'FCR control page: moving target rejection HI',
+  'gt-cntl-his': 'FCR control page: moving target rejection LO, target history 2',
   'gt-exp': 'FCR GMT, expanded view: five moving targets',
   'gt-exp-free': 'FCR GMT EXP: the patch being slewed under the crosshairs',
   'gt-exp-on': 'FCR GMT EXP: crosshairs on the lead vehicle',

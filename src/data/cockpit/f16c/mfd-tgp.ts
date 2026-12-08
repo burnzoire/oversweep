@@ -3,6 +3,8 @@ import { tracer } from '../trace.ts';
 import { FRAME, hadBottom } from './mfd-had.ts';
 import { TGP_VIDEO_RUNWAY, TGP_VIDEO_SA11, TGP_VIDEO_SA6, TGP_VIDEO_STPT } from './tgp-video.ts';
 import { IR, underIn, TGP_IR_B, TGP_IR_T } from './maverick-video.ts';
+import { BASE_TARGET, SCENES } from './gm-ground.ts';
+import { bearingRange } from './mfd-hsd.ts';
 import { FOV, GLASS, STEERPOINT, TARGET, VEHICLES, jetAt, laserSpot, podPoint, skyScene, tgpScene, type P3, type PodView, type SceneOptions, type Sensor } from './tgp-scene.ts';
 
 /**
@@ -45,13 +47,21 @@ const TRACK_BOX = poly([[X[0] - 38, X[1] - 38], [X[0] + 38, X[1] - 38], [X[0] + 
 /** Field-of-view brackets (WIDE): corners at x 276/388.5, y 272.5/383.5, arms 22 px. */
 const BRACKETS = ([[276, 272.5, 1, 1], [388.5, 272.5, -1, 1], [276, 383.5, 1, -1], [388.5, 383.5, -1, -1]] as const)
   .map(([x, y, sx, sy]) => poly([[x + sx * 22, y], [x, y], [x, y + sy * 22]])).join('');
+/** `points` of the north cue turned to show north when looking along `look`; as drawn it is for looking east. */
+const turned = (points: P[], look = 90): P[] => {
+  const a = ((90 - look) * Math.PI) / 180, [cx, cy] = [440, 172.5];
+  return points.map(([x, y]) => [cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a)]);
+};
 /** North-pointing cue (p. 495 item 9): a line with the arrowhead on the north end, a bow-tie across it. */
-const NORTH = poly([[409, 172.5], [472.5, 172.5]]) + poly([[434, 163], [449, 182], [449, 163], [434, 182]], true);
-const NORTH_FILL = poly([[407.5, 172.5], [417, 167.5], [417, 177.5]], true);
+const northCue = (look?: number) => ({
+  marks: poly(turned([[409, 172.5], [472.5, 172.5]], look)) + poly(turned([[434, 163], [449, 182], [449, 163], [434, 182]], look), true),
+  fill: poly(turned([[407.5, 172.5], [417, 167.5], [417, 177.5]], look), true),
+});
+const { marks: NORTH, fill: NORTH_FILL } = northCue();
 /** Aircraft reference symbol, cyan (as on p. 495; the same symbol as the DTE page's, p. 127 item 16). */
 const ARS = poly([[114.5, 503], [114.5, 539]]) + poly([[112, 515], [122, 515], [128, 527], [133.5, 515], [139, 527], [144.5, 515], [155, 515]]);
 
-type Spi = { lat: string; lon: string; elv: string; hq: boolean; video?: string } & (
+type Spi = { lat: string; lon: string; elv: string; hq: boolean; video?: string; narrow?: boolean; /** The bearing the pod looks along, where the north cue is to be true. */ look?: number } & (
   | { navigationPreview: true }
   | { navigationPreview?: false; range: string; meter: string; ttg: string }
 );
@@ -75,7 +85,7 @@ function tgp(id: string, spi: Spi, soi: boolean, track = false, mav?: Mav): Page
   // CZ shows only while a slew is in: the Maverick pages say when; the slaved, HTS-designated and tracking pages never are slewed.
   const showCz = !!mav?.cz;
   const words: Word[] = [
-    w('A-G', 186, 117.5), w('PTR', 258, 117.5), w(mav ? 'NARO' : 'WIDE', 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 478, 117.5),
+    w('A-G', 186, 117.5), w('PTR', 258, 117.5), w(mav || spi.narrow ? 'NARO' : 'WIDE', 332, 117.5), w('OVRD', 405, 117.5), w('CNTL', 478, 117.5),
     sm(spi.lat, 180, 140, 'start'), sm(spi.lon, 180, 153.5, 'start'), sm(spi.elv, 272.5, 170, 'end'),
     ...(spi.hq ? [sm('HQ', 190, 181, 'start')] : []),
     w('1.0X', 332.5, 144), w('WHOT', 551.5, 186, 'end'),
@@ -90,7 +100,7 @@ function tgp(id: string, spi: Spi, soi: boolean, track = false, mav?: Mav): Page
     ...hadBottom('TGP'),
   ];
   return {
-    id, words, marks: (track ? CROSS_SMALL + TRACK_BOX : CROSS) + (mav ? '' : BRACKETS) + NORTH, fills: NORTH_FILL, fine: soi ? FRAME : '',
+    id, words, marks: (track ? CROSS_SMALL + TRACK_BOX : CROSS) + (mav || spi.narrow ? '' : BRACKETS) + northCue(spi.look).marks, fills: northCue(spi.look).fill, fine: soi ? FRAME : '',
     paths: [{ d: ARS, c: 'cyan' }, ...(mav ? [{ d: STATION_BOX[mav.next], c: 'white' as const, pen: 'fine' as const }] : [])],
     ...(spi.video ? { video: spi.video } : {}),
     ...(mav ? { pan: true, videoScale: mav.k, cursor: { d: '', at: mav.at } } : {}),
@@ -443,14 +453,24 @@ const runwayPage: Page = {
   ...tgp('tgp-mark-runway', RUNWAY, true, true),
   pan: true, videoScale: 1.35, cursor: { d: '', at: [mm(72), mm(-35)] },
 };
+/** The ground radar procedure's parked Su-24, where the FCR holds it. */
+const degMin = (deg: number) => `0${Math.floor(deg)}:${((deg % 1) * 60).toFixed(3).padStart(6, '0')}`;
+const APRON = (() => {
+  const [lat0, lon0] = SCENES.strike.origin, [east, north] = BASE_TARGET;
+  return { lat: degMin(lat0 + north / 60), lon: degMin(lon0 + east / (60 * Math.cos((lat0 * Math.PI) / 180))), elv: '+0820', hq: false, range: 'E7.1', ttg: '000:56', look: bearingRange(SCENES.strike.jet, BASE_TARGET).brg };
+})();
 export const tgpPages: Page[] = [
   runwayPage,
+  tgp('gx-pod', { ...APRON, meter: '184', video: 'world:tgp-apron-wide' }, false),
+  tgp('gx-pod-naro', { ...APRON, meter: '42', video: 'world:tgp-apron-naro', narrow: true }, false),
   tgp('tgp', SPI.stpt, false), tgp('tgp-soi', SPI.stpt, true),
   tgp('tgp-sa6', SPI.sa6, false), tgp('tgp-sa6-near', SPI.sa6Near, false), tgp('tgp-sa11', SPI.sa11, false), tgp('tgp-sa11-near', SPI.sa11Near, false), tgp('tgp-sa11-soi', SPI.sa11Near, true), tgp('tgp-sa11-track', SPI.sa11Track, true, true), ...tgpD, ...gbD, ...tgD,
 ];
 export const tgpPageLabels: Record<string, string> = {
   ...gbLabels, ...tgLabels,
   'tgp-mark-runway': 'TGP format: thermal view of the runway checkpoint in point track',
+  'gx-pod': 'TGP format, wide view: the apron at the radar’s designation, a line of aircraft',
+  'gx-pod-naro': 'TGP format, narrow view: five parked Su-24s, seen from the side',
   tgp: 'TGP format: Slave, on the selected steerpoint',
   'tgp-soi': 'TGP format, SOI: Slave, on the selected steerpoint',
   'tgp-sa6': 'TGP format: slaved to the HTS-designated SA-6',

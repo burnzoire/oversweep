@@ -9,8 +9,9 @@ import { CAMERAS, SITES, shiftOf, type Placed, type Site, type StillCamera } fro
 import { addSolid, box as cuboid } from './kit';
 import { look, shade, type Look, type View } from './looks';
 import { radarGround } from './radar-ground';
-import { RADAR_VIEWS, type RadarViewId } from '../../data/cockpit/f16c/gm-ground';
-import { block, bmp2, chimney, fighter, house, sam, storageTank, t72, trees, uaz, ural } from './models';
+import { PARKED, RADAR_VIEWS, SCENES, type RadarViewId } from '../../data/cockpit/f16c/gm-ground';
+import { AERODROME, APRONS, HANGARS, RUNWAYS, TAXIWAYS } from '../../data/cockpit/f16c/hud-ground';
+import { block, bmp2, chimney, fighter, house, sam, storageTank, su24, t72, trees, uaz, ural } from './models';
 import { RAD, frame, lit, once, painter, place, seeded, shadows, v3, type P, type Shot } from './scenery';
 
 /** Ground greys as the infrared sees them; the black-and-white TV sees the same land much lighter. */
@@ -163,11 +164,32 @@ function airfield() {
   return w;
 }
 
+/** The radar's air base and parked Su-24s through the pod, from where the jet is, so the two sensors agree. */
+function apron(span: number) {
+  const w = dressed('whot', 330), jet = SCENES.strike.jet, aim = PARKED[1];
+  const metres = ([e, n]: readonly number[]): P => [(e - aim[0]) * NM, (n - aim[1]) * NM];
+  farmland(w.paint, 'whot', 91, -3000, 3000, -7000, 4000);
+  for (const ring of AERODROME) w.paint.poly(ring.map(metres), ground('whot', 54), 2);
+  for (const ring of APRONS) w.paint.poly(ring.map(metres), ground('whot', 82), 3);
+  for (const line of TAXIWAYS) w.paint.strip(line.map(metres), 20, ground('whot', 70), 4);
+  for (const line of RUNWAYS) w.paint.strip(line.map(metres), 45, ground('whot', 38), 5);
+  for (const ring of HANGARS) {
+    const walls = new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(g => new THREE.Vector2(...metres(g)))), { depth: 16, bevelEnabled: false });
+    addSolid(w.scene, walls.rotateX(-Math.PI / 2), w.model.mat('paint'), w.model.edges);
+  }
+  for (const spot of PARKED) place(w.scene, su24(w.model), metres(spot), 0);
+  w.scene.add(w.paint.build());
+  const eye = metres(jet);
+  aimAt(w.camera, [eye[0], eye[1], SCENES.strike.agl * FT], [0, 0], span);
+  return w;
+}
+
 const made = once(key => {
   const id = key as StillId;
   if (id === 'tgp-sa6' || id === 'tgp-sa11') return airDefence(id);
   if (id === 'tgp-stpt') return steerpoint();
   if (id === 'tgp-runway') return airfield();
+  if (id === 'tgp-apron-wide' || id === 'tgp-apron-naro') return apron(id === 'tgp-apron-wide' ? 4.35 : 1);
   if (id in RADAR_VIEWS) return radarGround(RADAR_VIEWS[id as RadarViewId]);
   const seeker = id as keyof typeof CAMERAS;
   return maverick(seeker, CAMERAS[seeker]);

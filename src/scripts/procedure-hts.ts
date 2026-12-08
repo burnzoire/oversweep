@@ -603,17 +603,19 @@ const SCENARIOS: Record<string, Scenario> = {
     slew: { step: 'slew', on: 'gm', free: 'gm-free', done: 'gm-on', display: 'left', freeOnMove: true, what: 'runways’ midpoint', ...GM_SLEW },
   },
   'fcr-gm': {
-    initial: { left: 'gx-not-soi' },
+    initial: { left: 'gx-not-soi', mfd: 'gx-pod' },
     after: {
-      soi: { left: 'gx' }, exp: { left: 'gx-exp' }, dbs1: { left: 'gx-dbs1' }, dbs2: { left: 'gx-dbs2' },
-      hold: { left: 'gx-ftt' }, reject: { left: 'gx-dbs2-on' }, norm: { left: 'gx-done' },
+      soi: { left: 'gx-far' }, range: { left: 'gx' }, snowplow: { left: 'gx-sp' }, 'snowplow-off': { left: 'gx' },
+      freeze: { left: 'gx-fz' }, unfreeze: { left: 'gx' }, exp: { left: 'gx-exp' }, dbs1: { left: 'gx-dbs1' }, dbs2: { left: 'gx-dbs2' },
+      hold: { left: 'gx-ftt' }, narrow: { mfd: 'gx-pod-naro' }, reject: { left: 'gx-dbs2-on' }, norm: { left: 'gx-done' }, cz: { left: 'gx' },
     },
     slew: { step: 'slew', on: 'gx-dbs2', free: 'gx-dbs2-free', done: 'gx-dbs2-on', display: 'left', freeOnMove: true, what: 'parked aircraft', ...GX_SLEW },
   },
   'fcr-gmt': {
     initial: { left: 'gt-not-soi' },
     after: {
-      soi: { left: 'gt-gm' }, menu: { left: 'gt-menu' }, gmt: { left: 'gt' }, exp: { left: 'gt-exp' },
+      soi: { left: 'gt-gm' }, menu: { left: 'gt-menu' }, gmt: { left: 'gt' }, cntl: { left: 'gt-cntl' }, 'mtr-high': { left: 'gt-cntl-hi' },
+      'mtr-low': { left: 'gt-cntl' }, history: { left: 'gt-cntl-his' }, 'cntl-exit': { left: 'gt' }, exp: { left: 'gt-exp' },
       track: { left: 'gt-track' }, reject: { left: 'gt-exp-on' },
     },
     slew: { step: 'slew', on: 'gt-exp', free: 'gt-exp-free', done: 'gt-exp-on', display: 'left', freeOnMove: true, what: 'lead vehicle', ...GT_SLEW },

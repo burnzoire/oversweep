@@ -33,6 +33,8 @@ export const SCENES = {
   mark: { terrain: 'land', jet: JET, heading: GROUND.heading, scale: 10, agl: GROUND.agl, origin: [LAT0, LON0] },
   /** The air base 7 NM away and 30° right of the nose, where Doppler beam sharpening works. */
   strike: { terrain: 'land', jet: towards(BASE_TARGET, 87, 7), heading: 237, scale: 10, agl: 8000, origin: [LAT0, LON0] },
+  /** The same geometry on the 20 NM scale the expand procedure starts on. */
+  search: { terrain: 'land', jet: towards(BASE_TARGET, 87, 7), heading: 237, scale: 20, agl: 8000, origin: [LAT0, LON0] },
   /** Open sea short of an invented coast, heading east. */
   sea: { terrain: 'sea', jet: [0, 0], heading: 90, scale: 20, agl: 8000, origin: [35.55, 35.3] },
 } satisfies Record<string, RadarScene>;
@@ -109,6 +111,7 @@ export const PATCH_NM = { exp: 2.5, dbs2: 0.625, seaExp: 5 };
 export const RADAR_VIEWS = {
   'gm-map': view(normFrame('mark'), 'norm'),
   'gx-map': view(normFrame('strike'), 'norm'),
+  'gx-far': view(normFrame('search'), 'norm'),
   'gx-exp': view(patchFrame('strike', BASE_STPT, PATCH_NM.exp), 'exp'),
   'gx-dbs1': view(patchFrame('strike', BASE_STPT, PATCH_NM.exp), 'dbs1'),
   'gx-dbs2': view(patchFrame('strike', BASE_STPT, PATCH_NM.dbs2), 'dbs2', 1.6),
