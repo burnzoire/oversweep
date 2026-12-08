@@ -194,7 +194,7 @@ export function gbTgpPage(id: string, g: Gb): Page {
     ...(g.spi === 'stpt' ? [sm('HQ', 190, 181, 'start')] : []),
     w('1.0X', 332.5, 144), w('WHOT', 551.5, 186, 'end'),
     ...stack('LST', 117, 185), ...stack('MT', 117, 330.5), ...stack('NT', 547, 259.5), ...stack('SP', 547, 330.5), ...(g.cz ? stack('CZ', 547, 402.5) : []), ...stack('TGT', 547, 472),
-    sm('18600', 531, 144, 'end'), sm(String(meter), 441.5, 313.5, 'start'), sm(g.range, 167.5, 511, 'start'), sm(clock((g.nm / 480) * 3600), 520, 492.5, 'end'),
+    sm(String(GB_AGL), 531, 144, 'end'), sm(String(meter), 441.5, 313.5, 'start'), sm(g.range, 167.5, 511, 'start'), sm(clock((g.nm / 480) * 3600), 520, 492.5, 'end'),
     ...(g.laser !== 'off' ? [sm('CMBT', 232, 511, 'start'), sm('1564', 288, 511, 'start')] : []),
     ...(g.laser === 'armed' ? [sm('L', 340, 511, 'start')] : []),
     ...(g.track ? [sm('IR AREA', 344, 482, 'middle')] : []),
@@ -280,7 +280,7 @@ export interface Tg {
   sp?: boolean; cz?: boolean; declutter?: boolean; mask?: 'warn' | 'masked'; pip?: boolean;
   /** A picture in place of the depot (the sky), and a laser spot (glass mm about the crosshairs). */
   picture?: (sensor: Sensor) => string; spot?: [number, number];
-  sai?: [number, number]; blank?: boolean; ovrd?: boolean; altitude?: string;
+  sai?: [number, number]; blank?: boolean; ovrd?: boolean;
   pan?: [number, number]; scene?: SceneOptions;
 }
 const glassPx = (p: [number, number]): P => [X[0] + p[0] * PX, X[1] + p[1] * PX];
@@ -303,7 +303,7 @@ export function tgPage(id: string, g: Tg): Page {
   const meter = Math.round((1139 * g.nm) / 44.1 * (fov / FOV.wide) / zoom);
   const fovWord = g.fov ?? (wide ? 'WIDE' : narrow ? 'NARO' : 'TV');
   const polWord = g.polarity ?? { whot: 'WHOT', bhot: 'BHOT', tv: 'TV' }[sensor];
-  const range = [sm(g.range, 167.5, 511, 'start'), ...(quiet ? [] : [sm(String(meter), 441.5, 313.5, 'start')]), sm(g.altitude ?? '13700', 531, 144, 'end')];
+  const range = [sm(g.range, 167.5, 511, 'start'), ...(quiet ? [] : [sm(String(meter), 441.5, 313.5, 'start')]), sm(String(GB_AGL), 531, 144, 'end')];
   const words: Word[] = [
     w(mode, 186, 117.5), ...(stby ? [] : [w('PTR', 258, 117.5, undefined, !!g.ptr), w(fovWord, 332, 117.5)]), w('OVRD', 405, 117.5, undefined, !!g.ovrd), w('CNTL', 478, 117.5),
     ...(stby ? [] : [w(`${(xr ? 1 : zoom).toFixed(1)}X`, 332.5, 144), w(polWord, 551.5, 186, 'end')]),
@@ -367,8 +367,8 @@ const cntlWords = (mgc: boolean): Word[] => [
   w('TV', 551.5, 178, 'end'), w('ON', 551.5, 194, 'end'), w('FOCUS', 551.5, 259.5, 'end'), w('V/INST', 551.5, 330.5, 'end'),
   w('FLIR', 551.5, 394, 'end'), w('CAL', 551.5, 410, 'end'), w('AUTO', 551.5, 464, 'end'), w('BORE', 551.5, 480, 'end'), ...hadBottom('TGP'),
 ];
-/** The GBU-12 pod's extended range settings, which OSB 3 passes through; 18600 as on its other pages. */
-const gbXr = (id: string, g: Gb): Page => tgPage(id, { ...g, trackMode: 'AREA', xr: 'proc', altitude: '18600' });
+/** The GBU-12 pod's extended range settings, which OSB 3 passes through. */
+const gbXr = (id: string, g: Gb): Page => tgPage(id, { ...g, trackMode: 'AREA', xr: 'proc' });
 export const tgD: Page[] = [
   gbXr('gb-wxr', gbT(VIEWS.wide, 10, 'T10.0')),
   gbXr('gb-nxr', { ...gbT({ ...VIEWS.past, fov: FOV.narrow }, 1.2, 'T1.2'), scene: { aftermath: 'burning', since: 14 } }),
