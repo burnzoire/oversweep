@@ -38,7 +38,7 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
   const setPositions = (p: Record<string, string>) => dispatchEvent(new CustomEvent('cockpit:set', { detail: { positions: p } }));
   const say = (t: string, retry = false) => { feedback.textContent = t; feedback.classList.toggle('retry', retry); };
   const name = (control: string) => cfg.names[control] ?? control;
-  const instruction = (w: StepDo) => w.on === 'release' ? `hold ${name(w.control)}${(cfg.orders[w.control] ?? []).join() === 'out,in' ? '' : ` ${cfg.labels[`${w.control}.${w.to}`]?.split(' to ').pop()}`}, then let go` : (cfg.orders[w.control] ?? []).join() === 'out,in' && w.to === 'in'
+  const instruction = (w: StepDo) => w.on === 'release' ? `hold ${name(w.control)}${(cfg.orders[w.control] ?? []).join() === 'out,in' ? '' : ` at ${cfg.labels[`${w.control}.${w.to}`]?.split(' to ').pop()}`}, then let go` : (cfg.orders[w.control] ?? []).join() === 'out,in' && w.to === 'in'
     ? `press ${name(w.control)}`
     : `set the ${cfg.labels[`${w.control}.${w.to}`] ?? `${name(w.control)} to ${w.to}`}`;
   const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
@@ -162,6 +162,8 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
       indicate();
       return;
     }
+    // A held display can be looked at again after the step is done.
+    if (s.held && made.has(key) && s.do?.to === d.position) { held = s.held; indicate(); return; }
     const target = pending(s).find(w => w.control === key);
     if (target?.to === d.position) {
       Object.assign(shown, s.passing?.[d.position]);

@@ -450,6 +450,7 @@ const RADIO_PAGES: SPage[] = [
   { id: 'rad-uhf-freq', label: 'UHF page: asterisks on the preset frequency', lines: comPage({ ...UHF_6, on: 'freq' }) },
   ...radioTyping('rad-uhf-edit', 'UHF page, preset 6', '36040', { ...UHF_6, on: 'freq' }),
   { id: 'rad-uhf-edited', label: 'UHF page: preset 6 is 360.40', lines: comPage({ ...UHF_6_NEW, on: 'freq' }) },
+  { id: 'rad-uhf-reopen', label: 'UHF page: tuned 330.50, preset 6 is 360.40', lines: comPage(UHF_6_NEW) },
   ...radioTyping('rad-uhf-tune', 'UHF page', '6', UHF_6_NEW, asTyped),
   { id: 'rad-uhf-both', label: 'UHF page: preset 6 tuned, BOTH', lines: comPage({ ...UHF_6_NEW, tuned: '360.40' }) },
   { id: 'rad-uhf-main', label: 'UHF page: preset 6 tuned, MAIN', lines: comPage({ ...UHF_6_NEW, tuned: '360.40', mode: 'MAIN' }) },

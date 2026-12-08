@@ -20,6 +20,7 @@ The guide does not show or state these:
 - Two movements down take the UHF page asterisks from the entry field to the preset
   frequency, by way of the preset number (p. 258 gives only "up/down").
 - The CNI page's frequency in GUARD, and the preset number it shows in BACK UP.
+- Reopening the UHF page after editing a preset still shows that preset.
 - How typed digits are drawn before ENTR, apart from the one partial entry on p. 258.
 - The backup frequency display keeps the manual knobs' frequency in PRESET and GRD, and
   shows the tuned frequency only while STATUS is held (read from pp. 260–261).
