@@ -236,4 +236,5 @@ test('TGP XR indicator is the N-XR / W-XR word, flashing only while XR processes
     assert.equal(!!word.blink, blink, id);
     assert.equal(flash, undefined, id);
   }
+  assert.ok(tgpPages.find(p => p.id === 'tg-xr-done').words.some(w => w.t === 'IR POINT'));
 });

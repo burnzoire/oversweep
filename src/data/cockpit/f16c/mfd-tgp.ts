@@ -315,7 +315,7 @@ export function tgPage(id: string, g: Tg): Page {
       ...range, sm(clock((g.nm / 480) * 3600), 520, 492.5, 'end'),
     ]),
     ...(g.laser && g.laser !== 'off' ? [sm(laserMode, 232, 511, 'start'), ...(laserMode === 'CMBT' ? [sm('1564', 288, 511, 'start')] : []), ...(g.laser === 'armed' ? [sm(laserMode === 'CMBT' ? 'L' : 'T', 340, 511, 'start')] : [])] : []),
-    ...(trk && !quiet && !lst ? [sm(`${sensor === 'tv' ? 'TV' : 'IR'} ${trk}`, 344, 482, 'middle')] : []),
+    ...(trk && !g.declutter && !lst ? [sm(`${sensor === 'tv' ? 'TV' : 'IR'} ${trk}`, 344, 482, 'middle')] : []),
     ...(lst ? [sm({ search: 'LSRCH', detect: 'DETECT', track: 'LTRACK' }[lst], 344, 482, 'middle')] : []),
     ...(g.ptr === 'on' && !quiet ? [sm('PTR', 344, 497, 'middle')] : []),
     ...(xr ? [xrWord(`${narrow ? 'N' : 'W'}-XR`, xr === 'proc')] : []),
