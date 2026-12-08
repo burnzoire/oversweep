@@ -75,9 +75,17 @@ const levelByHand = timed(climb.end, 5, 0, 0);
 
 export const LEGS = { heading, steer2, steer3, bankByHand, holdBank, climbByHand, climb, levelByHand };
 
+/** Where the HUD draws the steerpoint symbols (° right of and above the boresight), pinned at its edges. */
+export function steerpointOnHud(s: State, n: Steerpoint) {
+  const to = bearingTo(s, n);
+  const az = turnBy(s.hdg, to.brg), el = -(AOA + s.gamma + Math.atan((s.alt - TERRAIN) / (to.nm * NM)) / RAD);
+  const shown = { az: +clamp(az, -6, 6).toFixed(1), el: +clamp(el, -13, 0).toFixed(1) };
+  return { ...shown, outside: Math.abs(az) > 6 || el < -13 };
+}
+
 export function autopilotReadings(s: State, steerpoint: Steerpoint): Record<string, number> {
   const to = bearingTo(s, steerpoint), off = turnBy(s.hdg, to.brg);
-  const az = +off.toFixed(1), g = 1 / Math.cos(s.roll * RAD);
+  const { az, el } = steerpointOnHud(s, steerpoint), g = 1 / Math.cos(s.roll * RAD);
   const hdg = Math.round(s.hdg) % 360;
   return {
     'hud.altitude': Math.round(s.alt / 10) * 10, 'hud.radar-alt': Math.round((s.alt - TERRAIN) / 10) * 10,
@@ -85,7 +93,7 @@ export function autopilotReadings(s: State, steerpoint: Steerpoint): Record<stri
     'hud.roll': +s.roll.toFixed(1), 'hud.pitch': +(s.gamma + AOA).toFixed(1), 'hud.fpm-elevation': -AOA, 'hud.fpm-azimuth': 0,
     'hud.g': +g.toFixed(1), 'hud.max-g': 1.2,
     'hud.steerpoint': steerpoint, 'hud.steerpoint-azimuth': az, 'hud.steering-cue': az, 'hud.steering': Math.round(off),
-    'hud.steerpoint-elevation': -+(AOA + s.gamma + Math.atan((s.alt - TERRAIN) / (to.nm * NM)) / RAD).toFixed(1),
+    'hud.steerpoint-elevation': el,
     'hud.steerpoint-distance': Math.round(to.nm), 'hud.slant-range': +to.nm.toFixed(1), 'hud.ttg': Math.round((to.nm / (s.kt * 1.33)) * 3600),
     'ehsi.heading': hdg, 'ehsi.course': COURSE, 'ehsi.course-set': COURSE, 'ehsi.bearing': Math.round(to.brg) % 360, 'ehsi.range': +to.nm.toFixed(1),
     'ehsi.deviation': +clamp(turnBy(COURSE, to.brg) / 5, -2.5, 2.5).toFixed(2),

@@ -23,7 +23,7 @@ import { FCR_SHOT, NP_SHOT, type SrmMoment } from '../data/cockpit/f16c/aim9-sce
 import { DT_SHOT, TWS_SHOT, type Moment as ShotMoment } from '../data/cockpit/f16c/aim120-multi-scene';
 import { GM_FIX_SLEW, GM_SLEW, GT_SLEW, GX_SLEW, SE_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
-import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
+import { aimCue, boreAwayCue, ccrpCue, hudFont, hudPx, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre } from './procedure-jdam';
 import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
@@ -31,7 +31,7 @@ import { FCR_DRIFT, FIX_DRIFT, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } f
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
 import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/takeoff-motion';
 import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
-import { LEGS as AP, START as AP_START, autopilotReadings, type Leg as ApLeg, type State as ApState, type Steerpoint } from '../data/cockpit/f16c/autopilot-motion';
+import { LEGS as AP, START as AP_START, autopilotReadings, steerpointOnHud, type Leg as ApLeg, type State as ApState, type Steerpoint } from '../data/cockpit/f16c/autopilot-motion';
 import { ILS, PATTERN, STRAIGHT_IN, approachEhsi, approachHud, ilsHud, indexerLight, sight, type Flight } from '../data/cockpit/f16c/approach-motion';
 import { renderHudCue, renderMfdPage } from '../data/cockpit/render';
 
@@ -1088,14 +1088,21 @@ Object.assign(SCENARIOS, {
 } satisfies Record<string, Scenario>);
 
 // Autopilot modes: each playback is a leg of one flight (autopilot-motion.ts).
-const apPages = (state: ApState, stpt: Steerpoint): Pages => ({ r: autopilotReadings(state, stpt) });
+/** The X over the steerpoint diamond while the steerpoint is outside the HUD. */
+const apCross = (state: ApState, stpt: Steerpoint) => {
+  const d = steerpointOnHud(state, stpt);
+  if (!d.outside) return '';
+  const [x, y] = [HUD_FRAME.bore[0] + d.az * HUD_FRAME.deg, HUD_FRAME.bore[1] - d.el * HUD_FRAME.deg], a = 9;
+  return renderHudCue(hudFont, { id: 'fix-on', art: hudPx.line([x - a, y - a], [x + a, y + a]) + hudPx.line([x - a, y + a], [x + a, y - a]), texts: [] });
+};
+const apPages = (state: ApState, stpt: Steerpoint): Pages => ({ r: autopilotReadings(state, stpt), artwork: { 'hud.harm-cues': apCross(state, stpt) } });
 const apLeg = (step: string, leg: ApLeg, stpt: Steerpoint, ms: number): Scan => ({ step, secs: [0, leg.secs], ms, caption: 'of flight', prompt: 'Watch the autopilot fly. Replay it or drag through it below.', sample: t => apPages(leg.at(t), stpt) });
 const apByHand = (step: string, leg: ApLeg, prompt: string): Scan => ({ step, secs: [0, leg.secs], ms: leg.secs * 600, caption: 'by hand', prompt, advance: true, hold: { control: 'stick.paddle', to: 'in' }, holdPrompt: 'Press and hold the paddle switch: you fly only while it is held.', sample: t => apPages(leg.at(t), 3) });
 Object.assign(SCENARIOS, {
   autopilot: {
     initial: {
       ded: 'cni-2',
-      x: { 'hud.screen': 'on', 'hud.ground': 'none', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.slant-range-source': 'b', 'ehsi.screen': 'on', 'ehsi.mode': 'nav', 'ehsi.to-from': 'none', 'ehsi.notice': 'none' },
+      x: { 'hud.screen': 'on', 'hud.ground': 'none', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'fix-on', 'hud.soi': 'off', 'hud.slant-range-source': 'b', 'ehsi.screen': 'on', 'ehsi.mode': 'nav', 'ehsi.to-from': 'none', 'ehsi.notice': 'none' },
       r: { ...autopilotReadings(AP_START, 2), 'ehsi.heading-set': AP_START.hdg },
     },
     knob: 'ehsi.heading-set',
@@ -1426,6 +1433,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     render();
     const next = cfg.steps[step + 1]?.do;
     if (!scanOf()?.advance || cfg.steps[step].confirm) return;
+    say('Done.');
     const at = step;
     later(600, () => {
       if (step !== at || finished) return;

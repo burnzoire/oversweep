@@ -9,7 +9,7 @@ One guided exercise, *Autopilot modes* (`autopilot-modes`), under Systems → Fl
 - `autopilot-motion.ts`: the flight the HUD and EHSI show.
 
 ## Sources
-Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: autopilot pp. 129–132 (modes, switch combinations, engagement limits of +3.0/−1.0 G, 20°/s roll and ±30° bank, disengagement conditions, AUTO sequencing); paddle switch p. 85; increment/decrement steerpoint cycling p. 103; EHSI pp. 230–231.
+Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read from the PDF: autopilot pp. 129–132 (modes, switch combinations, engagement limits of +3.0/−1.0 G, 20°/s roll and ±30° bank, disengagement conditions, AUTO sequencing); paddle switch p. 85; TRIM/AP DISC p. 72; HUD steering cue and diamond (X when outside the field of view) p. 229; increment/decrement steerpoint cycling p. 103; EHSI pp. 230–231.
 
 ## Illustrative, not sourced
 Roll rate (10°/s) and pitch rate, how a turn eases out, true airspeed, the speed lost in the climb, terrain height, the two steerpoints' places, the course set (090°) and the heading and altitude values reached.
@@ -21,4 +21,8 @@ Roll rate (10°/s) and pitch rate, how a turn eases out, true airspeed, the spee
 - No HUD indication of the autopilot is drawn or claimed; the switch positions are the only indication shown.
 
 ## Verification
-No DCS build was used: in-simulator verification is pending.
+No DCS build was used: in-simulator verification is pending. The HUD limits the steering cue and diamond are pinned at (±6° across, 13° down) are drawn by eye.
+
+An independent fresh-context agent review of ba1feef4 checked the claims against pp. 72, 85, 103, 129–132, 229 and 231 and found no blockers. Resolved: the steering cue and diamond left the HUD in turns (now pinned, with the X, p. 229), the p. 72 and p. 231 citations, and a stray prompt after a paddle playback. Left as is: Previous onto a release step can show the paddle still held, and one click releases it.
+
+Every step (23) was walked in the built page with Playwright by clicking the panel controls, including an early release of the paddle: each completes, no page errors. Checks: `npm test` (7 failures, none in this change's tests), `astro check`, `tsc --noEmit`, `npm run build`, `check_site.mjs`, `check_experiences.mjs`, `check_modules.mjs`, `check_encyclopedia.mjs`.
