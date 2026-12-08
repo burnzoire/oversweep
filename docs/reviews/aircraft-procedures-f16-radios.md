@@ -7,6 +7,12 @@ Issue #504. Three procedures: `radio-tuning`, `radio-presets`, `radio-backup`.
 Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), pp. 65–66, 89,
 103–104, 251–263. Page citations are on each step.
 
+```review-sources
+source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
+sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
+pages: 65-66; 89; 103-104; 251-263
+```
+
 ## Not checked in DCS
 
 Nothing here has been flown in the simulator. No DCS build is claimed.
@@ -26,6 +32,9 @@ The guide does not show or state these:
 - How typed digits are drawn before ENTR, apart from the one partial entry on p. 258.
 - The backup frequency display keeps the manual knobs' frequency in PRESET and GRD, and
   shows the tuned frequency only while STATUS is held (read from pp. 260–261).
+- The CHAN display is blank in GRD (p. 260 covers only PRESET and MNL).
+- SQL after GD returns the radio to its earlier preset or frequency (pp. 65–66 describe only
+  what GD tunes).
 
 Channel assignments and frequencies are made up, except 243.0 and 121.5 MHz.
 
