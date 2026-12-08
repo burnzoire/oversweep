@@ -1,0 +1,201 @@
+// F-16C air-to-ground radar: ground map with the expanded views, ground moving target and sea mode.
+import type { AircraftProcedure } from './aircraft-procedures';
+import { BASE_STPT, BASE_TARGET, CONVOY, PARKED, RADAR_VIEWS, SHIPS, normFrame, toPx } from './cockpit/f16c/gm-ground';
+import { gmBox, viewSpot } from './cockpit/f16c/mfd-fcr-gm';
+
+const G = 'Eagle Dynamics pp.';
+const GB = (x0: number, y0: number, x1: number, y1: number) => 'left-mfd.display' + gmBox(x0, y0, x1, y1);
+const SPOT = (...args: Parameters<typeof viewSpot>) => 'left-mfd.display' + viewSpot(...args);
+const MODE = GB(163, 108, 209, 128), FOV = GB(305, 108, 360, 128), FRAME = GB(105, 103, 556, 552), NOT_SOI = GB(290, 150, 372, 170);
+const SCALE = GB(108, 186, 150, 258), QUARTER = GB(130, 134, 182, 152), CZ = GB(528, 378, 556, 415), FZ = GB(534, 246, 556, 270);
+const DIAMOND = GB(314, 315, 346, 345), COORDS = GB(368, 142, 530, 180), BEARING = GB(158, 482, 246, 520), CROSS = GB(300, 300, 360, 360);
+const [X0, Y0] = toPx(RADAR_VIEWS['gx-dbs2'], PARKED[0]), [X1, Y1] = toPx(RADAR_VIEWS['gx-dbs2'], PARKED[4]);
+const DBS2_LINE = GB(Math.min(X0, X1) - 14, Math.min(Y0, Y1) - 14, Math.max(X0, X1) + 14, Math.max(Y0, Y1) + 14);
+const [SAX, SAY] = toPx(normFrame('strike'), BASE_STPT);
+const SA_CUE = GB(SAX - 14, SAY - 14, SAX + 14, SAY + 14);
+
+const APPLIES = 'DCS F-16C Block 50 (circa 2007). In-simulator verification pending.';
+const NOT_LIVE = 'The panels beside the steps are a teaching simulation, not connected to DCS: the radar picture is drawn in the page, positions, ranges and bearings are illustrative, and the picture holds still while you read each step.';
+const SOURCE = 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): HOTAS pp. 83–85, 450; sensor of interest p. 331; the FCR mode menu pp. 400–401';
+
+const soiStep = (page: string) => ({
+  id: 'soi', section: 'Set up the radar', title: 'Make the FCR the SOI', control: 'DMS aft (short)',
+  action: 'The [FCR](term:fcr) format on the left [MFD](term:mfd) reads {{NOT SOI|1}}. Press the {{DMS aft|0}}, briefly.',
+  expect: `NOT SOI goes out and a {{frame|2}} is drawn round the format: the radar is the [SOI](term:soi), so the ${page}`,
+  evidence: G + ' 83–84, 331', hints: ['stick.dms-ud', NOT_SOI, FRAME], panels: ['stick:dms', 'left-mfd'], do: { control: 'stick.dms-ud', to: 'aft' }, confirm: 'FCR is the SOI',
+});
+
+const groundMap: AircraftProcedure = {
+  id: 'procedure.dcs-f16c.fcr-ground-map',
+  slug: 'radar-ground-map',
+  airframe: 'f-16c',
+  addedAt: '2026-12-08T12:00:00Z',
+  title: 'F-16C — Radar: ground map, expand and DBS',
+  objective: 'Read the ground map, expand the area round the crosshairs, sharpen it with Doppler beam sharpening until the shapes of single parked aircraft show, and hold one in fixed target track.',
+  applicability: APPLIES,
+  simVersion: 'DCS build not yet verified',
+  status: 'public-preview',
+  model: 'fcr-gm',
+  intro: 'Scenario: a reconnaissance of [Abu al-Duhur](record:abu-al-duhur) air base in the Syria map, in the NAV master mode. Su-24 bombers have been reported parked on its western apron. [Steerpoint](term:steerpoint) 3, the selected steerpoint, is in the middle of the base, about 7 NM away and 30° right of your nose. The [FCR](term:fcr) is on the left [MFD](term:mfd) in [ground map](term:gm) (GM) at 10 NM, with its range scale switching set to manual. The parked aircraft are invented, and their shapes are drawn more cleanly than a radar would show them, so that the difference between the views is easy to see. ' + NOT_LIVE,
+  description: 'Illustrated DCS F-16C ground map: make the FCR the SOI, expand the air base with EXP, slew the crosshairs onto a parked Su-24, sharpen the picture with DBS1 and DBS2, hold the aircraft in fixed target track and return to the whole map.',
+  complete: 'A parked Su-24 picked out in DBS2, held in fixed target track and its position read',
+  summary: [
+    '[Ground map](term:gm) draws the strength of the radar returns: pavement is dark, buildings, metal and slopes facing you are bright.',
+    'OSB 3, or the Expand/FOV button on the stick, steps the field of view: NORM, [EXP](term:exp), DBS1, DBS2 and back to NORM. The crosshairs choose what is expanded.',
+    '[Doppler beam sharpening](term:dbs) does not work on ground straight ahead: put the target off the nose, best about 45° to one side.',
+    'In an expanded view the crosshairs stay in the middle and the cursor switch moves the picture under them.',
+    'TMS forward holds the point under the crosshairs in [fixed target track](term:ftt); TMS aft drops it.',
+  ],
+  next: 'radar-gmt',
+  sources: SOURCE + '; ground map mode pp. 437–438; expand and Doppler beam sharpening pp. 439–441; the Freeze option p. 442; FTT pp. 443–444. The air base is drawn from OpenStreetMap contributors’ data (ODbL).',
+  steps: [
+    soiStep('[TMS](term:tms), the Expand/FOV button and the RDR CURSOR/ENABLE switch now work it.'),
+    { id: 'read', section: 'Set up the radar', title: 'Read the map', control: 'Left MFD (FCR, GM)',
+      action: 'Look for the air base to the right of your nose.',
+      expect: 'The picture is a plan view of the ground ahead, you at the bottom centre, on a {{10 NM scale|0}}. The {{crosshairs|1}} are on steerpoint 3 in the middle of the base: the dark lines are runways and taxiways, the bright spots buildings. The four small ticks on the crosshair arms are the expansion cues: they mark how much ground an expanded view would fill the screen with. At this scale the apron’s aircraft run together or are lost.',
+      caution: 'The gain (GAIN rocker, top left of the MFD) and contrast (CON rocker, bottom right) change the picture without changing the symbols. EGM, down the left side, is the sharper processing; RGM refreshes faster with less detail.',
+      evidence: G + ' 437–438', hints: [SCALE, SPOT('gx-map', BASE_STPT, 34)], panels: ['left-mfd'], links: [{ slug: 'abu-al-duhur', label: 'Abu al-Duhur' }], confirm: 'Base found' },
+    { id: 'exp', section: 'Expand', title: 'Expand round the crosshairs', control: 'Left MFD, OSB 3 (field of view)',
+      action: 'Press the [OSB](term:osb) above {{NORM|0}}.',
+      expect: 'The field of view reads {{EXP|0}} and the patch inside the expansion cues, 2.5 NM across on this scale, fills the screen. The crosshairs are now fixed in the {{middle|1}}. The {{¼ NM bracket|2}} at the top left gives the new scale, and the small {{cross|3}} is the situation awareness cue: where the patch lies on the whole map, to your right.',
+      caution: 'The Expand/FOV button on the stick does the same. Changing the range scale drops the view back to NORM.',
+      evidence: G + ' 439', hints: [FOV, CROSS, QUARTER, SA_CUE], panels: ['left-mfd'], do: { control: 'left-mfd.osb-3', to: 'in' }, confirm: 'EXP' },
+    { id: 'slew', section: 'Expand', title: 'Slew onto an aircraft', control: 'RDR CURSOR/ENABLE',
+      action: 'Slew toward the {{cluster of returns|0}} on the apron, up and to the right of the crosshairs, until the crosshairs are on it: press and drag on the switch like a joystick.',
+      expect: 'The picture moves under the fixed crosshairs until they sit on the aircraft. {{CZ|1}} shows: the navigation cursor has been slewed off the steerpoint. The aircraft still run together: expanding enlarges the picture but the radar’s beam is as wide as before.',
+      evidence: G + ' 437, 439', hints: [SPOT('gx-exp', BASE_TARGET, 24), CZ], panels: ['throttle:cursor', 'left-mfd'], confirm: 'Crosshairs on the aircraft' },
+    { id: 'dbs1', section: 'Sharpen', title: 'Select DBS1', control: 'Left MFD, OSB 3 (field of view)',
+      action: 'Press the [OSB](term:osb) above {{EXP|0}}.',
+      expect: '{{DBS1|0}}: the same 2.5 NM patch, much sharper, because [Doppler beam sharpening](term:dbs) separates returns across the beam by their Doppler shift. The parked aircraft come apart into {{separate returns|1}}, though their shape is not yet clear. It takes longer to scan than EXP.',
+      caution: 'Within about 5° of your flight path DBS1 loses resolution. A hard manoeuvre during the scan can spoil it, and the radar then starts again.',
+      evidence: G + ' 439–441', hints: [FOV, GB(290, 300, 370, 360)], panels: ['left-mfd'], do: { control: 'left-mfd.osb-3', to: 'in' }, confirm: 'DBS1' },
+    { id: 'dbs2', section: 'Sharpen', title: 'Select DBS2', control: 'Left MFD, OSB 3 (field of view)',
+      action: 'Press the [OSB](term:osb) above {{DBS1|0}}.',
+      expect: '{{DBS2|0}}: a smaller patch, the sharpest picture and the slowest scan. The returns in the {{line|1}} resolve into five small aircraft: fuselage, wings and tailplanes, the size and shape of an Su-24 beside the hangars.',
+      caution: 'A shape on the radar is a cue, not an identification: confirm it with the targeting pod. DBS2 needs the ground to be further off the nose than DBS1: within about 15° of your flight path it loses resolution. How much smaller the patch is varies with range.',
+      evidence: G + ' 439–441', hints: [FOV, DBS2_LINE], panels: ['left-mfd'], do: { control: 'left-mfd.osb-3', to: 'in' }, confirm: 'DBS2' },
+    { id: 'hold', section: 'Designate', title: 'Hold the aircraft', control: 'TMS forward (short)',
+      action: 'Press the {{TMS forward|0}}, briefly.',
+      expect: '[Fixed target track](term:ftt): the map freezes with {{FZ|1}} highlighted, and a {{solid diamond|2}} sits on the aircraft. Its {{latitude and longitude|3}} are at the top right and its {{bearing and slant range|4}} from you at the lower left.',
+      caution: 'The OSB beside FZ freezes the map without designating: the radar then stops transmitting. In FTT it keeps transmitting and tracking the point.',
+      evidence: G + ' 442–443', hints: ['stick.tms-ud', FZ, DIAMOND, COORDS, BEARING], panels: ['stick:tms', 'left-mfd'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Position read' },
+    { id: 'reject', section: 'Designate', title: 'Drop the hold', control: 'TMS aft (short)',
+      action: 'Press the {{TMS aft|0}}, briefly.',
+      expect: 'The radar goes back to ground map, still in {{DBS2|1}} and still emitting, with the crosshairs where you left them.',
+      evidence: G + ' 443', hints: ['stick.tms-ud', FOV], panels: ['stick:tms', 'left-mfd'], do: { control: 'stick.tms-ud', to: 'aft' }, confirm: 'Back in GM' },
+    { id: 'norm', section: 'Designate', title: 'Return to the whole map', control: 'Left MFD, OSB 3 (field of view)',
+      action: 'Press the [OSB](term:osb) above {{DBS2|0}}.',
+      expect: 'The view cycles back to {{NORM|0}}. The {{crosshairs|1}} are on the apron, where you slewed them.',
+      caution: 'The slew stays on the navigation cursor. Press the OSB beside CZ to take it out and put the crosshairs back on the steerpoint.',
+      evidence: G + ' 341, 441', hints: [FOV, SPOT('gx-map', BASE_TARGET)], panels: ['left-mfd'], do: { control: 'left-mfd.osb-3', to: 'in' }, confirm: 'Back to NORM' },
+  ],
+};
+
+const movingTarget: AircraftProcedure = {
+  id: 'procedure.dcs-f16c.fcr-gmt',
+  slug: 'radar-gmt',
+  airframe: 'f-16c',
+  addedAt: '2026-12-08T12:00:00Z',
+  title: 'F-16C — Radar: ground moving target (GMT)',
+  objective: 'Select ground moving target mode, find a convoy, expand it to separate its vehicles and track the lead vehicle.',
+  applicability: APPLIES,
+  simVersion: 'DCS build not yet verified',
+  status: 'public-preview',
+  model: 'fcr-gmt',
+  intro: 'Scenario: an armed reconnaissance in the Syria map, in the NAV master mode. A convoy has been reported on a highway about 6 NM ahead; [steerpoint](term:steerpoint) 3, the selected steerpoint, is on the road. The [FCR](term:fcr) is on the left [MFD](term:mfd) in [ground map](term:gm) (GM) at 10 NM, with its range scale switching set to manual. The highway and convoy are invented. ' + NOT_LIVE,
+  description: 'Illustrated DCS F-16C ground moving target mode: select GMT from the mode menu, find the moving target squares, expand the convoy, slew onto the lead vehicle and designate it into ground moving target track.',
+  complete: 'The lead vehicle held in ground moving target track and its position read',
+  summary: [
+    '[GMT](term:gmt) is on the FCR mode menu (OSB 1, then OSB 7). It draws a ground map and marks anything moving fast enough as a solid white square.',
+    'Expand (OSB 3) to separate vehicles that run together. GMT has EXP only: no Doppler beam sharpening.',
+    'TMS forward on a square starts [ground moving target track](term:gmtt); on anything standing still it starts [fixed target track](term:ftt) instead.',
+    'The rejection thresholds decide what counts as moving: MTR LO 8–55 kt, MTR HI 16–75 kt, set on the FCR’s CNTL page. A vehicle that stops disappears.',
+  ],
+  next: 'radar-sea',
+  sources: SOURCE + '; expand pp. 439–440; GMT mode pp. 445–446; GMTT mode p. 447.',
+  steps: [
+    soiStep('[TMS](term:tms), the Expand/FOV button and the RDR CURSOR/ENABLE switch now work it.'),
+    { id: 'menu', section: 'Select GMT', title: 'Open the mode menu', control: 'Left MFD, OSB 1 (mode)',
+      action: 'Press the [OSB](term:osb) above {{GM|0}}.',
+      expect: 'The mode menu lists the radar’s modes: the air-to-air ones on the left and, down the right, {{GM|1}} (highlighted, the one in use), GMT, SEA, BCN and STBY.',
+      evidence: G + ' 400–401', hints: [MODE, GB(515, 176, 556, 200)], panels: ['left-mfd'], do: { control: 'left-mfd.osb-1', to: 'in' }, confirm: 'Mode menu' },
+    { id: 'gmt', section: 'Select GMT', title: 'Select GMT', control: 'Left MFD, OSB 7 (GMT)',
+      action: 'Press the [OSB](term:osb) beside {{GMT|0}}.',
+      expect: 'The format returns with {{GMT|1}} as the mode. The radar maps the ground, then scans again for Doppler shift, and draws what is moving as {{solid white squares|2}}: here a short bright streak on the road, just left of where the crosshairs cross.',
+      caution: 'The rejection velocity rises with your groundspeed and as the antenna looks further to the side, so slow vehicles are found most reliably near the nose.',
+      evidence: G + ' 445–446', hints: [GB(500, 246, 556, 270), MODE, SPOT('gm-map', CONVOY[2], 24)], panels: ['left-mfd'], do: { control: 'left-mfd.osb-7', to: 'in' }, confirm: 'Movers on the road' },
+    { id: 'exp', section: 'Find the convoy', title: 'Expand the convoy', control: 'Left MFD, OSB 3 (field of view)',
+      action: 'Press the [OSB](term:osb) above {{NORM|0}}.',
+      expect: '{{EXP|0}}: the streak separates into {{five squares|1}} in line along the highway. The crosshairs are fixed in the middle, and the {{¼ NM bracket|2}} shows the scale of the patch.',
+      caution: 'To spread them further, pick a smaller range scale and expand again. In GMT the field of view button only swaps NORM and EXP.',
+      evidence: G + ' 439, 445–446', hints: [FOV, GB(150, 252, 265, 315), QUARTER], panels: ['left-mfd'], do: { control: 'left-mfd.osb-3', to: 'in' }, confirm: 'Five vehicles' },
+    { id: 'slew', section: 'Track', title: 'Slew onto the lead vehicle', control: 'RDR CURSOR/ENABLE',
+      action: 'The convoy is driving left to right. Slew until the {{right-hand square|0}} is under the crosshairs: press and drag on the switch like a joystick.',
+      expect: 'The picture moves under the crosshairs until they sit on the lead vehicle, and {{CZ|1}} shows.',
+      caution: 'Confirm what a square is with another sensor, such as the targeting pod, before attacking it: the radar shows that something moves, not what it is.',
+      evidence: G + ' 437, 446', hints: [SPOT('gt-exp', CONVOY[0], 12), CZ], panels: ['throttle:cursor', 'left-mfd'], confirm: 'Crosshairs on the lead' },
+    { id: 'track', section: 'Track', title: 'Designate it', control: 'TMS forward (short)',
+      action: 'Press the {{TMS forward|0}}, briefly.',
+      expect: 'Ground moving target track: the map freezes with {{FZ|1}} highlighted, the other squares go, and a {{solid diamond|2}} follows the vehicle. Its {{coordinates|3}} are at the top right and its {{bearing and slant range|4}} at the lower left, kept up to date as it moves.',
+      caution: 'While it tracks, the radar makes no new map and finds no other movers.',
+      evidence: G + ' 446–447', hints: ['stick.tms-ud', FZ, DIAMOND, COORDS, BEARING], panels: ['stick:tms', 'left-mfd'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Lead vehicle tracked' },
+    { id: 'reject', section: 'Track', title: 'Drop the track', control: 'TMS aft (short)',
+      action: 'Press the {{TMS aft|0}}, briefly.',
+      expect: 'The radar returns to {{GMT|1}}, searching again, and the five squares are back.',
+      evidence: G + ' 447', hints: ['stick.tms-ud', MODE], panels: ['stick:tms', 'left-mfd'], do: { control: 'stick.tms-ud', to: 'aft' }, confirm: 'Searching again' },
+  ],
+};
+
+const seaSearch: AircraftProcedure = {
+  id: 'procedure.dcs-f16c.fcr-sea',
+  slug: 'radar-sea',
+  airframe: 'f-16c',
+  addedAt: '2026-12-08T12:00:00Z',
+  title: 'F-16C — Radar: sea mode',
+  objective: 'Select sea mode to clear the clutter off the water, pick out a ship, hold it in fixed target track and read its position.',
+  applicability: APPLIES,
+  simVersion: 'DCS build not yet verified',
+  status: 'public-preview',
+  model: 'fcr-sea',
+  intro: 'Scenario: a maritime patrol off the Syrian coast, in the NAV master mode, heading east. Ships have been reported ahead; [steerpoint](term:steerpoint) 3, the selected steerpoint, marks the area. The [FCR](term:fcr) is on the left [MFD](term:mfd) in [ground map](term:gm) (GM) at 20 NM, with its range scale switching set to manual. The ships, coastline and harbour are invented, not a real place. ' + NOT_LIVE,
+  description: 'Illustrated DCS F-16C sea mode: compare the sea in ground map and sea mode, slew the crosshairs onto a ship, expand it, hold it in fixed target track and drop the track.',
+  complete: 'A ship picked out in sea mode, held in fixed target track and its position read',
+  summary: [
+    'SEA is on the FCR mode menu (OSB 1, then OSB 8). It works like [ground map](term:gm) but is tuned to reject the clutter of low to medium sea states.',
+    'Ships are strong returns on dark water. Coastlines, islands and harbours still show.',
+    'SEA has [EXP](term:exp) only: no Doppler beam sharpening.',
+    'TMS forward holds a stationary or slow ship in [fixed target track](term:ftt); TMS aft returns to SEA.',
+  ],
+  sources: SOURCE + '; expand pp. 439–440; FTT pp. 443–444; sea mode p. 448.',
+  steps: [
+    soiStep('[TMS](term:tms), the Expand/FOV button and the RDR CURSOR/ENABLE switch now work it.'),
+    { id: 'menu', section: 'Select SEA', title: 'Open the mode menu', control: 'Left MFD, OSB 1 (mode)',
+      action: 'The water on the ground map is speckled with returns from the waves. Press the [OSB](term:osb) above {{GM|0}}.',
+      expect: 'The mode menu shows, with {{GM|1}} highlighted and SEA below it on the right.',
+      evidence: G + ' 400–401', hints: [MODE, GB(515, 176, 556, 200)], panels: ['left-mfd'], do: { control: 'left-mfd.osb-1', to: 'in' }, confirm: 'Mode menu' },
+    { id: 'sea', section: 'Select SEA', title: 'Select SEA', control: 'Left MFD, OSB 8 (SEA)',
+      action: 'Press the [OSB](term:osb) beside {{SEA|0}}.',
+      expect: 'The mode reads {{SEA|1}}. The water darkens and the ships stand out: {{one|2}} below and left of where the crosshairs cross, and two others elsewhere. The coast runs across the top of the picture.',
+      caution: 'In rough water the waves still return strongly. The GAIN rocker changes how bright the picture is without changing the symbols.',
+      evidence: G + ' 448', hints: [GB(505, 316, 556, 340), MODE, SPOT('se-map', SHIPS[0].at)], panels: ['left-mfd'], do: { control: 'left-mfd.osb-8', to: 'in' }, confirm: 'Ships found' },
+    { id: 'slew', section: 'Designate', title: 'Slew onto the ship', control: 'RDR CURSOR/ENABLE',
+      action: 'Slew the {{crosshairs|0}} onto the {{ship|1}}: press and drag on the switch like a joystick.',
+      expect: 'The crosshairs cross on the ship, and {{CZ|2}} shows. The cursor’s bearing and range from the steerpoint are at the lower left.',
+      evidence: G + ' 437, 448', hints: ['throttle.cursor-ud', SPOT('se-map', SHIPS[0].at), CZ], panels: ['throttle:cursor', 'left-mfd'], confirm: 'Crosshairs on the ship' },
+    { id: 'exp', section: 'Designate', title: 'Expand it', control: 'Left MFD, OSB 3 (field of view)',
+      action: 'Press the [OSB](term:osb) above {{NORM|0}}.',
+      expect: '{{EXP|0}}: a 5 NM patch round the ship fills the screen, the crosshairs fixed on it. Its {{return|1}} is long and bright, smeared across the beam.',
+      evidence: G + ' 439, 448', hints: [FOV, CROSS], panels: ['left-mfd'], do: { control: 'left-mfd.osb-3', to: 'in' }, confirm: 'EXP' },
+    { id: 'hold', section: 'Designate', title: 'Hold the ship', control: 'TMS forward (short)',
+      action: 'Press the {{TMS forward|0}}, briefly.',
+      expect: '[Fixed target track](term:ftt): {{FZ|1}} is highlighted, a {{solid diamond|2}} marks the ship, and its {{coordinates|3}} and {{bearing and slant range|4}} are written on the format.',
+      caution: 'FTT follows only a slow-moving vessel. A radar return does not identify a ship: confirm it before acting on it.',
+      evidence: G + ' 443, 448', hints: ['stick.tms-ud', FZ, DIAMOND, COORDS, BEARING], panels: ['stick:tms', 'left-mfd'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Position read' },
+    { id: 'reject', section: 'Designate', title: 'Drop the track', control: 'TMS aft (short)',
+      action: 'Press the {{TMS aft|0}}, briefly.',
+      expect: 'The radar returns to {{SEA|1}}, still expanded on the ship.',
+      evidence: G + ' 443', hints: ['stick.tms-ud', MODE], panels: ['stick:tms', 'left-mfd'], do: { control: 'stick.tms-ud', to: 'aft' }, confirm: 'Back in SEA' },
+  ],
+};
+
+export const groundRadarProcedures: AircraftProcedure[] = [groundMap, movingTarget, seaSearch];

@@ -358,7 +358,7 @@ export function renderMfdPage(d: MfdDisplay, id: string, page?: MfdDisplay['page
   const image = !page?.video ? ''
     : page.video.startsWith('world:') ? `<g data-video>${worldSlot({ k: 'still', id: page.video.slice(6) as StillId }, [-vg, -vg, 2 * vg, 2 * vg])}</g>`
       : `<image data-video href="${page.video}" x="${n(-vg)}" y="${n(-vg)}" width="${n(2 * vg)}" height="${n(2 * vg)}" preserveAspectRatio="xMidYMid slice" opacity="0.9"/>`;
-  const picture = page?.scene ? `<g data-scene>${page.scene}</g>` : image;
+  const picture = image + (page?.scene ? `<g data-scene>${page.scene}</g>` : '');
   let body = page?.video || page?.scene ? `<clipPath id="${clip}"><rect x="${n(-g)}" y="${n(-g)}" width="${n(2 * g)}" height="${n(2 * g)}" rx="${n(Math.max(0, d.r - d.inset))}"/></clipPath><g clip-path="url(#${clip})">` +
     (page.pan ? `<g data-pan="${id}" transform="translate(${n(-at[0])} ${n(-at[1])})">${picture}</g>` : picture) + '</g>' : '';
   if (page?.fills) body += `<path d="${page.fills}" fill="${W}" stroke="none"/>`;

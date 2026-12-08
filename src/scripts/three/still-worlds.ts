@@ -9,6 +9,7 @@ import { CAMERAS, SITES, shiftOf, type Placed, type Site, type StillCamera } fro
 import { addSolid, box as cuboid } from './kit';
 import { look, shade, type Look, type View } from './looks';
 import { radarGround } from './radar-ground';
+import { RADAR_VIEWS, type RadarViewId } from '../../data/cockpit/f16c/gm-ground';
 import { block, bmp2, chimney, fighter, house, sam, storageTank, t72, trees, uaz, ural } from './models';
 import { RAD, frame, lit, once, painter, place, seeded, shadows, v3, type P, type Shot } from './scenery';
 
@@ -167,8 +168,9 @@ const made = once(key => {
   if (id === 'tgp-sa6' || id === 'tgp-sa11') return airDefence(id);
   if (id === 'tgp-stpt') return steerpoint();
   if (id === 'tgp-runway') return airfield();
-  if (id === 'gm-map') return radarGround();
-  return maverick(id, CAMERAS[id]);
+  if (id in RADAR_VIEWS) return radarGround(RADAR_VIEWS[id as RadarViewId]);
+  const seeker = id as keyof typeof CAMERAS;
+  return maverick(seeker, CAMERAS[seeker]);
 });
 
 export const stillWorld = (id: StillId): Shot => made(id);

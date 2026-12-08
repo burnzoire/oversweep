@@ -149,6 +149,22 @@ terms:
     expansion: Fixed target track
     definition: "The radar holds a point on the ground, a building or a slow ship that the pilot picked by slewing the crosshairs and pressing TMS forward. The map freezes, FZ lights, a solid diamond marks the point and its position and range are shown; TMS aft goes back to the ground map."
     cite: [{ n: 1, page: "443–444" }]
+  - term: EXP
+    expansion: Expanded field of view
+    definition: "A radar view that fills the screen with the patch of ground round the acquisition cursor, 2.5 NM across on the 10 NM scale. The crosshairs stay in the middle and the cursor switch moves the picture under them."
+    cite: [{ n: 1, page: "439" }]
+  - term: DBS
+    expansion: Doppler beam sharpening
+    definition: "Radar processing that uses small differences in Doppler shift to separate returns across the beam, giving a much sharper ground map in the DBS1 and DBS2 views. It needs the ground to be off to one side of the flight path: it cannot sharpen what lies straight ahead."
+    cite: [{ n: 1, page: "440–441" }]
+  - term: GMT
+    expansion: Ground moving target
+    definition: "The radar mode that draws a ground map and marks returns moving faster than a threshold as solid white squares."
+    cite: [{ n: 1, page: "445–446" }]
+  - term: GMTT
+    expansion: Ground moving target track
+    definition: "The radar follows one moving vehicle designated with TMS forward in ground moving target mode: the map freezes and a diamond, coordinates, bearing and range follow the vehicle."
+    cite: [{ n: 1, page: "447" }]
   - term: CZ
     expansion: Cursor zero
     definition: "The option (OSB 9 on the radar and pod formats, OSB 10 on the HSD) that takes out the slews put on the navigation cursor with the cursor switch, so the symbols are back on the navigation system's own solution. It shows only while there are slews."

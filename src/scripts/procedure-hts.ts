@@ -21,7 +21,7 @@ import { GUN_RADAR, GUN_VISUAL, type GunMoment } from '../data/cockpit/f16c/gun-
 import { SRM_SLEW } from '../data/cockpit/f16c/mfd-fcr-srm';
 import { FCR_SHOT, NP_SHOT, type SrmMoment } from '../data/cockpit/f16c/aim9-scene';
 import { DT_SHOT, TWS_SHOT, type Moment as ShotMoment } from '../data/cockpit/f16c/aim120-multi-scene';
-import { GM_FIX_SLEW, GM_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
+import { GM_FIX_SLEW, GM_SLEW, GT_SLEW, GX_SLEW, SE_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
@@ -601,6 +601,30 @@ const SCENARIOS: Record<string, Scenario> = {
       select: { ded: 'mark-fcr-26-stpt', mfd: 'hsd-hud-sel' },
     },
     slew: { step: 'slew', on: 'gm', free: 'gm-free', done: 'gm-on', display: 'left', freeOnMove: true, what: 'runways’ midpoint', ...GM_SLEW },
+  },
+  'fcr-gm': {
+    initial: { left: 'gx-not-soi' },
+    after: {
+      soi: { left: 'gx' }, exp: { left: 'gx-exp' }, dbs1: { left: 'gx-dbs1' }, dbs2: { left: 'gx-dbs2' },
+      hold: { left: 'gx-ftt' }, reject: { left: 'gx-dbs2' }, norm: { left: 'gx-done' },
+    },
+    slew: { step: 'slew', on: 'gx-exp', free: 'gx-exp-free', done: 'gx-exp-on', display: 'left', freeOnMove: true, what: 'parked aircraft', ...GX_SLEW },
+  },
+  'fcr-gmt': {
+    initial: { left: 'gt-not-soi' },
+    after: {
+      soi: { left: 'gt-gm' }, menu: { left: 'gt-menu' }, gmt: { left: 'gt' }, exp: { left: 'gt-exp' },
+      track: { left: 'gt-track' }, reject: { left: 'gt-exp-on' },
+    },
+    slew: { step: 'slew', on: 'gt-exp', free: 'gt-exp-free', done: 'gt-exp-on', display: 'left', freeOnMove: true, what: 'lead vehicle', ...GT_SLEW },
+  },
+  'fcr-sea': {
+    initial: { left: 'se-not-soi' },
+    after: {
+      soi: { left: 'se-gm' }, menu: { left: 'se-menu' }, sea: { left: 'se' }, exp: { left: 'se-exp' },
+      hold: { left: 'se-ftt' }, reject: { left: 'se-exp' },
+    },
+    slew: { step: 'slew', on: 'se', free: 'se-free', done: 'se-on', display: 'left', freeOnMove: true, what: 'ship', ...SE_SLEW },
   },
   'markpoint-tgp': {
     initial: { left: 'tgp-mark-runway', mfd: 'hsd-start', ded: 'cni-3' },
