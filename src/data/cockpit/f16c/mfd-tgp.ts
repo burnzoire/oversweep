@@ -181,6 +181,8 @@ interface Gb {
   pan?: [number, number];
   /** The pod's SPI: the steerpoint (with its confidence word) or the tracked target. */
   spi: 'stpt' | 'target'; range: string; nm: number;
+  /** Radar altitude, ft, where it is not the GBU-12 run's. */
+  agl?: number;
 }
 const GB_SPI = { stpt: { lat: '036:41.275', lon: '037:22.610', elv: '+1310' }, target: { lat: '036:41.342', lon: '037:22.744', elv: '+1306' } };
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(3, '0')}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -194,7 +196,7 @@ export function gbTgpPage(id: string, g: Gb): Page {
     ...(g.spi === 'stpt' ? [sm('HQ', 190, 181, 'start')] : []),
     w('1.0X', 332.5, 144), w('WHOT', 551.5, 186, 'end'),
     ...stack('LST', 117, 185), ...stack('MT', 117, 330.5), ...stack('NT', 547, 259.5), ...stack('SP', 547, 330.5), ...(g.cz ? stack('CZ', 547, 402.5) : []), ...stack('TGT', 547, 472),
-    sm(String(GB_AGL), 531, 144, 'end'), sm(String(meter), 441.5, 313.5, 'start'), sm(g.range, 167.5, 511, 'start'), sm(clock((g.nm / 480) * 3600), 520, 492.5, 'end'),
+    sm(String(g.agl ?? GB_AGL), 531, 144, 'end'), sm(String(meter), 441.5, 313.5, 'start'), sm(g.range, 167.5, 511, 'start'), sm(clock((g.nm / 480) * 3600), 520, 492.5, 'end'),
     ...(g.laser !== 'off' ? [sm('CMBT', 232, 511, 'start'), sm('1564', 288, 511, 'start')] : []),
     ...(g.laser === 'armed' ? [sm('L', 340, 511, 'start')] : []),
     ...(g.track ? [sm('IR AREA', 344, 482, 'middle')] : []),
@@ -216,7 +218,27 @@ export const TGP_SLEW_G = (() => {
 })();
 const GB: Gb = { view: VIEWS.slave, soi: false, laser: 'off', spi: 'stpt', range: 'E10.0', nm: 10 };
 const gbT = (view: PodView, nm: number, range: string): Gb => ({ ...GB, view, soi: true, laser: 'armed', track: true, cz: true, spi: 'target', range, nm });
+/*
+ * The JSOW's second target: the same depot, seen heading 090 from 25,000 ft and much further out, so the pod is in its
+ * narrow view throughout. Ranges are illustrative.
+ */
+const JS_AGL = 25000;
+const jsView = (nm: number, aim: P3): PodView => ({ jet: jetAt(TARGET, nm, 90, JS_AGL), aim, fov: FOV.narrow });
+const JS_SLAVE = jsView(27, STEERPOINT);
+const JS: Gb = { view: JS_SLAVE, soi: false, laser: 'off', spi: 'stpt', range: 'E27.0', nm: 27, agl: JS_AGL };
+const jsTracked = (nm: number): Gb => ({ ...JS, view: jsView(nm, TARGET), soi: true, track: true, cz: true, spi: 'target', range: `T${nm.toFixed(1)}`, nm });
+/** The pod as the second JSOW arrives: `s` is seconds from the hit. */
+export function jsImpactPage(s: number): Page {
+  return gbTgpPage('js-impact', { ...jsTracked(24), scene: s < 0 ? undefined : s < 1.5 ? { aftermath: 'blast', since: s } : { aftermath: 'burning', since: s - 1.5 } });
+}
+export const TGP_SLEW_J = (() => {
+  const target = podPoint(JS_SLAVE, TARGET);
+  const edge = (SLEW_SPAN - 1) * GLASS;
+  return { start: [0, 0] as [number, number], target, reach: mm(7), speed: Math.max(mm(110), Math.hypot(target[0], target[1]) / 3), box: [-edge, -edge, edge, edge] as [number, number, number, number], what: 'depot yard' };
+})();
 const gbD: Page[] = [
+  gbTgpPage('js-slave', JS), gbTgpPage('js-soi', { ...JS, soi: true, pan: [0, 0] }), gbTgpPage('js-slew', { ...JS, soi: true, cz: true, pan: [0, 0] }),
+  gbTgpPage('js-trk', jsTracked(26)), { ...jsImpactPage(4), id: 'js-hit' },
   gbTgpPage('gb-slave', GB), gbTgpPage('gb-armed', { ...GB, laser: 'armed' }),
   gbTgpPage('gb-soi', { ...GB, laser: 'armed', soi: true, pan: [0, 0] }), gbTgpPage('gb-slew', { ...GB, laser: 'armed', soi: true, cz: true, pan: [0, 0] }),
   gbTgpPage('gb-trk', gbT(VIEWS.wide, 10, 'T10.0')), gbTgpPage('gb-narrow', gbT(VIEWS.narrow, 10, 'T10.0')),
@@ -240,6 +262,12 @@ export function gbImpactPage(s: number, lasing = s >= GB_LASE_S): Page {
   });
 }
 const gbLabels: Record<string, string> = {
+  'js-slave': 'TGP format, A-G: slaved to steerpoint 5 (a road junction)',
+  'js-soi': 'TGP format, SOI: slaved to steerpoint 5',
+  'js-slew': 'TGP format, SOI: slewed by hand toward the depot, CZ shown',
+  'js-trk': 'TGP format, SOI: area track on the depot yard',
+  'js-impact': 'TGP format: the weapon arriving at the depot',
+  'js-hit': 'TGP format: the depot burning',
   'gb-slave': 'TGP format, A-G: WIDE, slaved to the steerpoint (a road junction)',
   'gb-armed': 'TGP format: slaved to the steerpoint, laser armed (CMBT, code 1564, L)',
   'gb-soi': 'TGP format, SOI: slaved to the steerpoint, laser armed',

@@ -13,7 +13,7 @@ import { scrubKeys } from './procedure-player';
 
 import { HAD_SLEW, HADH, HADX } from '../data/cockpit/f16c/mfd-had';
 import { MAV_D_SLEW3, MAV_D_SLEW7, MAV_SLEW } from '../data/cockpit/f16c/mfd-maverick';
-import { TGP_SLEW_B, TGP_SLEW_G, TGP_SLEW_T, GB_LASE_S, GB_STOP_S, gbImpactPage, gbRange } from '../data/cockpit/f16c/mfd-tgp';
+import { TGP_SLEW_B, TGP_SLEW_G, TGP_SLEW_J, TGP_SLEW_T, GB_LASE_S, GB_STOP_S, gbImpactPage, gbRange, jsImpactPage } from '../data/cockpit/f16c/mfd-tgp';
 import { AIM_SLEW, FCR_SLEW, aimFcr } from '../data/cockpit/f16c/mfd-fcr';
 import { TWO_SLEW } from '../data/cockpit/f16c/mfd-fcr-two';
 import { SHOT_SLEW } from '../data/cockpit/f16c/mfd-fcr-shots';
@@ -25,7 +25,8 @@ import { GM_FIX_SLEW, GM_SLEW, GT_SLEW, GX_SLEW, SE_SLEW } from '../data/cockpit
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, hudPx, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
-import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre, jsowPre } from './procedure-jdam';
+import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre } from './procedure-jdam';
+import { JSOW_T, WING_SECS, depotAt, depotAway, impactAt, siteAt, siteAway, siteHeld, trimmedFrame, wingAt } from './procedure-jsow';
 import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { FCR_DRIFT, FIX_DRIFT, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -66,6 +67,8 @@ interface Scenario {
   scans?: Scan | Scan[];
   /** Pages a step shows as it opens (a look step that adds a teaching overlay). */
   enter?: Record<string, Pages>;
+  /** The display a step's `type` keys write to, where it is not the DED. */
+  typeOn?: Record<string, 'left' | 'mfd'>;
   /** The reading a step's `turn` knob sets. */
   knob?: string;
   /** Controls that move by themselves once a step's move is made (a switch that trips). */
@@ -1066,20 +1069,46 @@ Object.assign(SCENARIOS, {
     slew: [],
     scans: jdamRuns(wcmdPre, ['steer', 'range', 'away'], 'sms-wc-away'),
   },
-  // AGM-154A pre-planned: a higher, longer PRE run-in with the JSOW's SMS pages (mfd-sms-jsow.ts) and launch zone.
+  // AGM-154A: a cued pair on the site, then a pod-designated single on the depot (mfd-sms-jsow.ts, procedure-jsow.ts).
   jsow: {
     ground: groundOf,
-    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { ...BOMB_X, 'hud.soi': 'off' }, r: { ...BOMB_HUD, ...jsowPre.frame(0).r } },
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni-4', x: { ...BOMB_X, 'hud.soi': 'off' }, r: { ...BOMB_HUD, ...siteAt(0).r } },
     after: {
       'a-g': { left: 'sms-js-off', x: { 'hud.master-mode': 'pre' } },
       power: { left: 'sms-js-align' },
-      'master-arm': flown(jsowPre.frame(0), { left: 'sms-js-rdy', x: { 'hud.master-arm': 'arm' } }),
-      release: flown(jsowPre.frame(jsowPre.tRel), { left: 'sms-js-away' }),
+      pairs: { left: 'sms-js-pairs' }, spacing: { left: 'sms-js-entry' },
+      'master-arm': flown(siteAt(0), { left: 'sms-js-rdy', x: { 'hud.master-arm': 'arm' } }),
+      hold: flown(siteHeld(JSOW_T.hold, true)),
+      release: flown(siteAway, { left: 'sms-js-pair-away' }),
+      stpt5: flown(depotAt(0), { ded: 'cni-5', mfd: 'js-slave' }),
+      'single-1': { left: 'sms-js-lat' }, single: { left: 'sms-js-single' },
+      'tgp-soi': { mfd: 'js-soi' },
+      track: { mfd: 'js-trk', x: { 'hud.slant-range-source': 't' } },
+      release2: flown(depotAway, { left: 'sms-js-away' }),
+      trim: flown(trimmedFrame),
+      impact: flown(impactAt(0), { mfd: 'js-hit' }),
       safe: { left: 'sms-js-safe', x: { 'hud.master-arm': 'none' } },
     },
+    typeOn: { type: 'left' },
     warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The JSOWs are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-js-pre' } },
-    slew: [],
-    scans: jdamRuns(jsowPre, ['steer', 'range', 'away'], 'sms-js-away'),
+    slew: { step: 'tgp-slew', on: 'js-soi', free: 'js-slew', done: 'js-slew', freeOnMove: true, ...TGP_SLEW_J },
+    scans: [
+      span('steer', 0, STEER_END, t => flown(siteAt(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank until the flight path marker is on the steering line, then level the wings. Replay it or drag through it below.' }),
+      span('range', STEER_END, JSOW_T.hold, t => flown(siteAt(t)), { ms: 7000, caption: 'of playback', prompt: 'Hold the line and watch the range caret come down toward the bracket. Replay it or drag through it below.' }),
+      {
+        step: 'release', secs: [0, JSOW_T.rel - JSOW_T.hold], ms: 7000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE,
+        sample: (s, held) => {
+          const t = JSOW_T.hold + s, gone = t >= JSOW_T.rel - 0.001;
+          return flown(gone ? siteAway : siteHeld(t, held('stick.weapon-release', 'in')), { left: gone ? 'sms-js-pair-away' : 'sms-js-rdy' });
+        },
+      },
+      span('steer2', 0, STEER_END, t => flown(depotAt(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank left onto the new line, then level the wings. Replay it or drag through it below.' }),
+      span('wing', 0, WING_SECS, t => flown(wingAt(t)), { ms: 6000, caption: 'after the release', prompt: 'Watch the horizon tilt as the right wing sinks. Replay it or drag through it below.' }),
+      {
+        step: 'impact', secs: [0, 14], ms: 14000, caption: 'of playback', prompt: 'Watch the time run out, then the hit. Replay it or drag through it below.',
+        sample: s => { const f = flown(impactAt(s - 10), { mfd: 'js-impact' }); return { ...f, artwork: { ...f.artwork, 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', jsImpactPage(s - 10)) } }; },
+      },
+    ],
   },
 } satisfies Record<string, Scenario>);
 
@@ -1558,7 +1587,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     }
     // Keys typed in order: each right key advances the DED page; the last one (ENTR) finishes the step.
     if (t && typed < t.keys.length && d.phase === 'press' && d.position === 'in' && t.keys[typed] === key) {
-      st.ded = t.pages[typed++];
+      st[sc.typeOn?.[stepId()] ?? 'ded'] = t.pages[typed++];
       indicate();
       if (typed === t.keys.length) { done('Accepted.'); return; }
       say(`Press ${keyText(t.keys[typed])} (key ${typed + 1} of ${t.keys.length}).`); showPad();

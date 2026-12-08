@@ -1,7 +1,7 @@
 /**
  * The flown parts of the JDAM procedure: two level run-ins at 8,000 ft, one on the steerpoint (PRE) and one on a gun
- * designated through the HUD (VIS), each steered onto the azimuth steering line and flown into the launch zone; and the
- * JSOW's higher, longer run-in at 25,000 ft. The country behind the HUD is the unguided bombs' (strike-ground.ts). The paths and numbers are illustrative.
+ * designated through the HUD (VIS), each steered onto the azimuth steering line and flown into the launch zone. The
+ * country behind the HUD is the unguided bombs' (strike-ground.ts). The paths and numbers are illustrative.
  */
 import { hudFont, hudPx, jdamCue, type JdamCue } from '../data/cockpit/f16c/hud';
 import { FPM_AT } from '../data/cockpit/f16c/hud-ground';
@@ -16,7 +16,7 @@ export const STEER_END = STEER.in + STEER.hold + STEER.out;
 type Point = [number, number];
 
 /** A level run starting with the target `off` degrees right of the nose (negative: left), banked onto it. */
-function run(target: Point, startY: number, off: number, h = 8000, v = 760) {
+export function run(target: Point, startY: number, off: number, h = 8000, v = 760) {
   const plan = (bank: number): Plan => ({
     start: { x: target[0], y: startY, h, hdg: -off, gam: 0, roll: 0, v }, gam: [[0, 0]],
     roll: [[0, 0], [STEER.in, bank], [STEER.in + STEER.hold, bank], [STEER_END, 0]],
@@ -31,13 +31,13 @@ const PRE: Point = [0, 0];
 const GUN: Point = [-3000, -7600];
 const prePath = run(PRE, -62000, 2.4), visPath = run(GUN, GUN[1] - 62000, -3);
 
-const onGlass = (p?: Point) => p && Math.abs(p[0]) < 10 && p[1] > -3 && p[1] < 13.5 ? p : undefined;
-const cueAt = (fl: Fl, target: Point) => ({
+export const onGlass = (p?: Point) => p && Math.abs(p[0]) < 10 && p[1] > -3 && p[1] < 13.5 ? p : undefined;
+export const cueAt = (fl: Fl, target: Point) => ({
   sl: Math.max(-9, Math.min(9, steeringError(fl, target))),
   nm: Math.hypot(ground(fl, target), fl.h) / NM,
   brg: (450 + Math.atan2(target[0] - fl.x, target[1] - fl.y) * 180 / Math.PI) % 360,
 });
-const flownReadings = (fl: Fl, target: Point) => readings(fl, 90, false, {
+export const flownReadings = (fl: Fl, target: Point) => readings(fl, 90, false, {
   'hud.slant-range': +(Math.hypot(ground(fl, target), fl.h) / NM).toFixed(1), 'hud.steerpoint-distance': Math.round(ground(fl) / NM), 'hud.ttg': Math.round(ground(fl, target) / fl.v),
 });
 const T_RANGE = 49, T_REL = 51;
@@ -113,9 +113,8 @@ function gunScene(fl: Fl, clock: number) {
   return art + spot(1.1, '#1d1812') + (flash ? spot(1.5, '#ffd98a') : '');
 }
 
-const JSOW_DLZ = { scale: 80, min: 5, max: 32, label: 'JIZ' };
 const draw = (carrier: string, cue: JdamCue): Pick<Frame, 'x' | 'artwork'> => ({
-  x: { 'hud.harm-cues': carrier }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, jdamCue({ ...cue, id: carrier, releaseCue: carrier === 'wcmd-run', ...(carrier === 'jsow-run' ? { dlz: JSOW_DLZ } : {}) })) },
+  x: { 'hud.harm-cues': carrier }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, jdamCue({ ...cue, id: carrier, releaseCue: carrier === 'wcmd-run' })) },
 });
 /** The run-in at `t`, the box over the target while it is on the glass. */
 const frame = (path: (t: number) => Fl, target: Point, carrier: string, t: number): Frame => {
@@ -139,15 +138,6 @@ export const jdamPre = runIn(prePath, PRE, 'jdam-run', RANGE_MS.pre);
 export const jdamVis = runIn(visPath, GUN, 'jdam-vis', RANGE_MS.vis);
 /** The CBU-105 flies the same pre-planned run-in, with the dispenser's release cue on the HUD. */
 export const wcmdPre = runIn(prePath, PRE, 'wcmd-run', RANGE_MS.pre);
-
-/** The JSOW's PRE run-in: higher, faster and from much further out, so the speeds the HUD reads are set to suit. */
-const jsowPath = run(PRE, -40 * NM, 2.4, 25000, 900);
-const JSOW_T = { range: 64, rel: 68 };
-const atHeight = (f: Frame): Frame => ({ ...f, r: { ...f.r, 'hud.velocity': 370, 'hud.mach': 0.89 } });
-const jsowAway = away(jsowPath, JSOW_T.rel, PRE, 'jsow-run');
-export const jsowPre: typeof jdamPre = {
-  rangeAt: JSOW_T.range, rangeMs: 8000, tRel: JSOW_T.rel, frame: t => atHeight(frame(jsowPath, PRE, 'jsow-run', t)), away: s => atHeight(jsowAway(s)),
-};
 
 /** The ground point under a place on the HUD, wings level (the inverse of `onHud`); at or above the horizon it is held at `FAR` ahead. */
 const FAR = 120000;

@@ -1,29 +1,35 @@
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
-const read = async path => (await readFile(new URL(`../${path}`, import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const data = read('src/data/aircraft-procedures-jsow.ts');
+const pages = read('src/data/cockpit/f16c/mfd-sms-jsow.ts');
 
-test('every JSOW SMS page the scenario names exists', async () => {
-  const script = await read('src/scripts/procedure-hts.ts'), sms = await read('src/data/cockpit/f16c/mfd-sms-jsow.ts');
-  const named = new Set(script.match(/sms-js-[a-z-]+/g));
-  assert.ok(named.size >= 6);
-  for (const id of named) assert.ok(sms.includes(`'${id}':`), id);
+test('the JSOW scenario shows only SMS pages that exist', () => {
+  const used = new Set([...(read('src/scripts/procedure-hts.ts') + data).matchAll(/'(sms-js-[a-z0-9-]+)'/g)].map(m => m[1]));
+  assert.ok(used.size >= 12);
+  for (const id of used) assert.ok(pages.includes(`'${id}'`), id);
 });
 
-test('the JSOW release is a held button with no confirm', async () => {
-  const data = await read('src/data/aircraft-procedures-jsow.ts');
-  const release = data.slice(data.indexOf("{ id: 'release'"), data.indexOf("{ id: 'away'"));
-  assert.match(release, /hold: 1000, early: /);
-  assert.doesNotMatch(release, /confirm:/);
+test('typing the spacing presses the buttons beside 5, 0, 0 and ENTR', () => {
+  assert.match(data, /keys: \['left-mfd\.osb-16', 'left-mfd\.osb-10', 'left-mfd\.osb-10', 'left-mfd\.osb-2'\]/);
 });
 
-test('the JSOW run-in releases inside its launch zone and inside the flown path', async () => {
-  const flown = await read('src/scripts/procedure-jdam.ts');
-  const [, start, height, speed] = flown.match(/jsowPath = run\(PRE, -(\d+) \* NM, [\d.]+, (\d+), (\d+)\)/).map(Number);
-  const [, rel] = flown.match(/JSOW_T = \{ range: \d+, rel: (\d+) \}/).map(Number);
-  const [, min, max] = flown.match(/JSOW_DLZ = \{ scale: \d+, min: (\d+), max: (\d+)/).map(Number);
-  const NM = 6076.12, slant = Math.hypot(start * NM - speed * rel, height) / NM;
+test('the held release goes as the target comes into the launch zone', () => {
+  const flight = read('src/scripts/procedure-jsow.ts');
+  const [, hold, rel] = flight.match(/JSOW_T = \{ hold: ([\d.]+), rel: ([\d.]+) \}/).map(Number);
+  const [, start] = flight.match(/sitePath = run\(SITE, -(\d+) \* NM/).map(Number);
+  const [, speed] = flight.match(/SPEED = (\d+)/).map(Number);
+  const [, max] = flight.match(/max: (\d+), label: 'JIZ'/).map(Number);
+  const range = t => start - (speed * t) / 6076.12;
+  assert.equal(rel - hold, 10);
+  assert.ok(range(hold) > max, `held at ${range(hold)} NM, outside the zone`);
+  assert.ok(Math.abs(range(rel) - max) < 0.5, `released at ${range(rel)} NM`);
   assert.ok(rel < 80, 'the flight model runs for 80 s');
-  assert.ok(slant > min && slant < max, `released at ${slant} NM`);
+});
+
+test('releasing in range is a short hold, followed by the wing drop and trim', () => {
+  assert.match(data, /id: 'release2'[\s\S]*?hold: 800, early: /);
+  assert.match(data, /id: 'wing'[\s\S]*?id: 'trim'[\s\S]*?stick\.trim-lr', to: 'left'/);
 });

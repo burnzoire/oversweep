@@ -660,7 +660,7 @@ harmCues.pages.push(...POP_CUES);
  * the scale length (15 NM) and the bracket's ends are illustrative. `sl` is the line's offset from the marker in
  * degrees, `nm` the range, `brg` the bearing, `td` the box in degrees right of and below the boresight cross.
  */
-export interface JdamCue { id: string; sl: number; nm: number; brg: number; td?: [number, number]; /** VIS before designation: no steering line or launch zone scale (p. 645). */ undesignated?: boolean; /** What is seen through the glass beyond the ground (not symbology), as SVG. */ scene?: string; /** The WCMD release cue: a bar across the steering line above the marker (p. 652). */ releaseCue?: boolean; /** The launch zone, where it is not the JDAM's; `label` rides beside the caret while it is in range. */ dlz?: { scale: number; min: number; max: number; label?: string } }
+export interface JdamCue { id: string; sl: number; nm: number; brg: number; td?: [number, number]; /** VIS before designation: no steering line or launch zone scale (p. 645). */ undesignated?: boolean; /** What is seen through the glass beyond the ground (not symbology), as SVG. */ scene?: string; /** The WCMD release cue: a bar across the steering line above the marker (p. 652). */ releaseCue?: boolean; /** The launch zone, where it is not the JDAM's; `label` rides beside the caret while it is in range. */ dlz?: { scale: number; min: number; max: number; label?: string }; /** Seconds to a held release: the solution cue falling down the line over the last 10. */ ttr?: number }
 export const JDAM_DLZ = { scale: 15, min: 2, max: 4.5 };
 export function jdamCue(o: JdamCue) {
   const x = FPM_AT[0] + o.sl * DEG, top = 95, bottom = 205;
@@ -670,9 +670,12 @@ export function jdamCue(o: JdamCue) {
   const foot = rel([[x - 9, 430], [x - 9, 415], [x + 9, 415], [x + 9, 430]]) + rel([[x - 6, 418], [x + 6, 427]], false) + rel([[x + 6, 418], [x - 6, 427]], false);
   const box = ([px, py]: [number, number]) => rel([[px - 8, py - 8], [px + 8, py - 8], [px + 8, py + 8], [px - 8, py + 8]]) + rel([[px - 1, py], [px + 1, py]], false);
   const td = o.td ? box([B[0] + o.td[0] * DEG, B[1] + o.td[1] * DEG]) : '';
+  const cueTop = B[1] + 14, cueY = o.ttr === undefined ? undefined : FPM_AT[1] - (Math.max(0, Math.min(10, o.ttr)) / 10) * (FPM_AT[1] - cueTop);
+  // Wider than the heading box it falls through.
+  const solution = cueY === undefined ? '' : rel([[x - 24, cueY], [x + 24, cueY]], false);
   const art = o.undesignated ? td : rel([[x, B[1] - 45], [x, o.td ? 430 : 415]], false) + (td || foot) +
     rel([[B[0] + 107, y(dlz.max)], [B[0] + 97, y(dlz.max)], [B[0] + 97, y(dlz.min)], [B[0] + 107, y(dlz.min)]], false) +
-    bar(97, 108, B[1] + top) + bar(97, 108, B[1] + bottom) + (o.releaseCue ? rel([[x - 8, FPM_AT[1] - 24], [x + 8, FPM_AT[1] - 24]], false) : '');
+    bar(97, 108, B[1] + top) + bar(97, 108, B[1] + bottom) + (o.releaseCue ? rel([[x - 8, FPM_AT[1] - 24], [x + 8, FPM_AT[1] - 24]], false) : '') + solution;
   const marks = [
     mark('bearing', B[0] + 120, 33, 358, 378),
     ...(o.td ? [around('td', [B[0] + o.td[0] * DEG, B[1] + o.td[1] * DEG], 19)] : []),
@@ -681,6 +684,7 @@ export function jdamCue(o: JdamCue) {
       ...(o.td ? [] : [mark('td', x, 20, 408, 434)]),
     ]),
     ...(o.releaseCue ? [mark('release', x, 13, FPM_AT[1] - 34, FPM_AT[1] - 14)] : []),
+    ...(cueY === undefined ? [] : [mark('solution', x, 26, cueY - 11, cueY + 11)]),
   ];
   return {
     id: o.id, art, marks, ...(o.scene ? { scene: o.scene } : {}), texts: [
@@ -693,7 +697,7 @@ export function jdamCue(o: JdamCue) {
   };
 }
 // Carriers for the flown frames and the slewed box, which are drawn over them.
-export const JDAM_CUES = ['jdam-run', 'jdam-vis', 'jdam-slew', 'jdam-on', 'wcmd-run', 'jsow-run'].map(id => jdamCue({ id, sl: 0, nm: 10, brg: 90 }));
+export const JDAM_CUES = ['jdam-run', 'jdam-vis', 'jdam-slew', 'jdam-on', 'wcmd-run', 'jsow-run'].map(id => jdamCue({ id, sl: 0, nm: 10, brg: 90, ...(id === 'jsow-run' ? { ttr: 10 } : {}) }));
 harmCues.pages.push(...JDAM_CUES);
 const MODES = ['NAV', 'CCIP', 'CCRP', 'DTOS', 'LADD', 'MAN', 'VIS', 'PRE', 'BORE', 'STRF', 'HARM', 'HTS', 'AAM', 'MSL', 'DGFT', 'MRM', 'SRM', 'HOB', 'EEGS', 'JETT', 'VRPCRP', 'VIPCRP'];
 const num = (id: string, name: string, unit: string, rest: number, range: [number, number, number], description: string) =>
