@@ -25,7 +25,7 @@ import { GM_FIX_SLEW, GM_SLEW, GT_SLEW, GX_SLEW, SE_SLEW } from '../data/cockpit
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, hudPx, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
-import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre } from './procedure-jdam';
+import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre, jsowPre } from './procedure-jdam';
 import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { FCR_DRIFT, FIX_DRIFT, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -1065,6 +1065,21 @@ Object.assign(SCENARIOS, {
     warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The CBU-105s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-wc-pre' } },
     slew: [],
     scans: jdamRuns(wcmdPre, ['steer', 'range', 'away'], 'sms-wc-away'),
+  },
+  // AGM-154A pre-planned: a higher, longer PRE run-in with the JSOW's SMS pages (mfd-sms-jsow.ts) and launch zone.
+  jsow: {
+    ground: groundOf,
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { ...BOMB_X, 'hud.soi': 'off' }, r: { ...BOMB_HUD, ...jsowPre.frame(0).r } },
+    after: {
+      'a-g': { left: 'sms-js-off', x: { 'hud.master-mode': 'pre' } },
+      power: { left: 'sms-js-align' },
+      'master-arm': flown(jsowPre.frame(0), { left: 'sms-js-rdy', x: { 'hud.master-arm': 'arm' } }),
+      release: flown(jsowPre.frame(jsowPre.tRel), { left: 'sms-js-away' }),
+      safe: { left: 'sms-js-safe', x: { 'hud.master-arm': 'none' } },
+    },
+    warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The JSOWs are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-js-pre' } },
+    slew: [],
+    scans: jdamRuns(jsowPre, ['steer', 'range', 'away'], 'sms-js-away'),
   },
 } satisfies Record<string, Scenario>);
 
