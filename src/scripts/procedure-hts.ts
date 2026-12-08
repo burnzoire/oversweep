@@ -763,11 +763,11 @@ const SCENARIOS: Record<string, Scenario> = {
       'laser-arm': { mfd: 'gb-armed', x: { 'hud.laser': 'l' } },
       'tgp-soi': { mfd: 'gb-soi', x: { 'hud.soi': 'off' } },
       track: { mfd: 'gb-trk', x: { 'hud.slant-range-source': 't' } },
-      narrow: { mfd: 'gb-narrow' },
+      'narrow-1': { mfd: 'gb-wxr' }, narrow: { mfd: 'gb-narrow' },
       hold: { x: { 'hud.harm-cues': 'ccrp-fall', 'hud.slant-range-source': 'l' }, r: { 'hud.ttg': 10 }, artwork: {} },
       lase: { mfd: 'gb-lase', artwork: {}, x: { 'hud.slant-range-source': 'l' }, r: { 'hud.slant-range': gbRange(GB_LASE_S) } },
       'lase-stop': { mfd: 'gb-stop', artwork: {}, x: { 'hud.slant-range-source': 't' }, r: { 'hud.slant-range': gbRange(GB_STOP_S) } },
-      bda: { mfd: 'gb-bda', artwork: {} },
+      'bda-1': { mfd: 'gb-nxr' }, bda: { mfd: 'gb-bda', artwork: {} },
       safe: { mfd: 'gb-off', left: 'sms-gb12-away', artwork: {}, x: { 'hud.laser': 'none' } },
     },
     // Closer to the target, 34 s from the release point.
@@ -810,7 +810,7 @@ const SCENARIOS: Record<string, Scenario> = {
     after: {
       power: { mfd: 'tg-ibit' }, menu: { mfd: 'tg-menu' }, ag: { mfd: 'tg-slave' }, ovrd: { mfd: 'tg-ovrd' }, 'ovrd-off': { mfd: 'tg-slave' },
       soi: { mfd: 'tg-soi', x: { 'hud.soi': 'off' } },
-      area: { mfd: 'tg-area', x: { 'hud.slant-range-source': 't' } }, narrow: { mfd: 'tg-narrow' }, point: { mfd: 'tg-point' }, wt: { mfd: 'tg-point-wt' }, inr: { mfd: 'tg-inr' }, reacquire: { mfd: 'tg-point-wt' },
+      area: { mfd: 'tg-area', x: { 'hud.slant-range-source': 't' } }, 'narrow-1': { mfd: 'tg-wxr' }, narrow: { mfd: 'tg-narrow' }, point: { mfd: 'tg-point' }, wt: { mfd: 'tg-point-wt' }, inr: { mfd: 'tg-inr' }, reacquire: { mfd: 'tg-point-wt' },
       bhot: { mfd: 'tg-bhot' }, tv: { mfd: 'tg-tv' }, 'pip-1': { mfd: 'tg-tv-wide' }, pip: { mfd: 'tg-pip' }, whot: { mfd: 'tg-whot' },
       'xr-on': { mfd: 'tg-xr-proc' }, 'xr-off': { mfd: 'tg-point-wt' }, declutter: { mfd: 'tg-declutter' }, 
       cntl: { mfd: 'tg-cntl' }, mgc: { mfd: 'tg-cntl-mgc' }, 'cntl-back': { mfd: 'tg-point-wt' },

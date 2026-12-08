@@ -218,3 +218,23 @@ test('air refuelling procedure: sourced steps, its own model and a place under E
   assert.ok(data.includes("cmds.mode',to:'stby'"), 'CMDS to standby on the drawn panel');
   assert.ok(script.includes("import('./tanker-3d')"), 'tanker view loaded only by this procedure');
 });
+
+test('TGP field of view: OSB 3 takes two presses between WIDE and NARO, passing an XR setting', async () => {
+  const data = await read('src/data/aircraft-procedures.ts');
+  const script = await read('src/scripts/procedure-hts.ts');
+  const steps = [...data.matchAll(/\{id:'([\w-]+)'[^\n]*control:'Right MFD, OSB 3[^\n]*do:\{control:'right-mfd\.osb-3',to:'in'(,times:2)?\}/g)];
+  assert.deepEqual(steps.map(m => [m[1], !!m[2]]), [['narrow', true], ['bda', true], ['narrow', true]]);
+  for (const state of [/'narrow-1': \{ mfd: 'gb-wxr' \}/, /'bda-1': \{ mfd: 'gb-nxr' \}/, /'narrow-1': \{ mfd: 'tg-wxr' \}/]) assert.match(script, state);
+});
+
+test('TGP XR indicator is the N-XR / W-XR word, flashing only while XR processes', async () => {
+  if (!(process.features?.typescript || process.execArgv.includes('--experimental-strip-types'))) return;
+  const { tgpPages } = await import('../src/data/cockpit/f16c/mfd-tgp.ts');
+  const indicator = id => { const page = tgpPages.find(p => p.id === id); return [page.words.find(w => w.t.endsWith('-XR')), page.flash]; };
+  for (const [id, blink] of [['tg-xr-proc', true], ['tg-wxr', true], ['gb-nxr', true], ['tg-xr-done', false], ['gx-pod-xr', false]]) {
+    const [word, flash] = indicator(id);
+    assert.equal(!!word.blink, blink, id);
+    assert.equal(flash, undefined, id);
+  }
+  assert.ok(tgpPages.find(p => p.id === 'tg-xr-done').words.some(w => w.t === 'IR POINT'));
+});
