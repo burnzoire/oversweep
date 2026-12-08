@@ -94,7 +94,7 @@ export function autopilotReadings(s: State, steerpoint: Steerpoint): Record<stri
     'hud.g': +g.toFixed(1), 'hud.max-g': 1.2,
     'hud.steerpoint': steerpoint, 'hud.steerpoint-azimuth': az, 'hud.steering-cue': az, 'hud.steering': Math.round(off),
     'hud.steerpoint-elevation': el,
-    'hud.steerpoint-distance': Math.round(to.nm), 'hud.slant-range': +to.nm.toFixed(1), 'hud.ttg': Math.round((to.nm / (s.kt * 1.33)) * 3600),
+    'hud.steerpoint-distance': Math.round(to.nm), 'hud.slant-range': +Math.hypot(to.nm, (s.alt - TERRAIN) / NM).toFixed(1), 'hud.ttg': Math.round((to.nm / (s.kt * 1.33)) * 3600),
     'ehsi.heading': hdg, 'ehsi.course': COURSE, 'ehsi.course-set': COURSE, 'ehsi.bearing': Math.round(to.brg) % 360, 'ehsi.range': +to.nm.toFixed(1),
     'ehsi.deviation': +clamp(turnBy(COURSE, to.brg) / 5, -2.5, 2.5).toFixed(2),
   };
