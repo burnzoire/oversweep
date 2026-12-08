@@ -218,3 +218,11 @@ test('air refuelling procedure: sourced steps, its own model and a place under E
   assert.ok(data.includes("cmds.mode',to:'stby'"), 'CMDS to standby on the drawn panel');
   assert.ok(script.includes("import('./tanker-3d')"), 'tanker view loaded only by this procedure');
 });
+
+test('TGP field of view: OSB 3 takes two presses between WIDE and NARO, passing an XR setting', async () => {
+  const data = await read('src/data/aircraft-procedures.ts');
+  const script = await read('src/scripts/procedure-hts.ts');
+  const steps = [...data.matchAll(/\{id:'([\w-]+)'[^\n]*control:'Right MFD, OSB 3[^\n]*do:\{control:'right-mfd\.osb-3',to:'in'(,times:2)?\}/g)];
+  assert.deepEqual(steps.map(m => [m[1], !!m[2]]), [['narrow', true], ['bda', true], ['narrow', true]]);
+  for (const state of [/'narrow-1': \{ mfd: 'gb-wxr' \}/, /'bda-1': \{ mfd: 'gb-nxr' \}/, /'narrow-1': \{ mfd: 'tg-wxr' \}/]) assert.match(script, state);
+});

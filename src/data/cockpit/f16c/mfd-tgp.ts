@@ -242,7 +242,9 @@ const gbLabels: Record<string, string> = {
   'gb-soi': 'TGP format, SOI: slaved to the steerpoint, laser armed',
   'gb-slew': 'TGP format, SOI: slewed by hand toward the depot, CZ shown',
   'gb-trk': 'TGP format, SOI: area track on the bowser, WIDE',
+  'gb-wxr': 'TGP format, SOI: area track, wide view with XR zoom (W-XR) processing',
   'gb-narrow': 'TGP format, SOI: area track on the bowser, NARO, 10 NM',
+  'gb-nxr': 'TGP format, SOI: narrow view with XR zoom (N-XR) processing, fire at the bowser',
   'gb-run': 'TGP format, SOI: area track on the bowser, NARO, 7.2 NM',
   'gb-lase': 'TGP format, SOI: laser firing (L flashing)',
   'gb-impact': 'TGP format: the last seconds before impact, then the hit',
@@ -275,7 +277,7 @@ export interface Tg {
   sp?: boolean; cz?: boolean; declutter?: boolean; mask?: 'warn' | 'masked'; pip?: boolean;
   /** A picture in place of the depot (the sky), and a laser spot (glass mm about the crosshairs). */
   picture?: (sensor: Sensor) => string; spot?: [number, number];
-  sai?: [number, number]; blank?: boolean; ovrd?: boolean;
+  sai?: [number, number]; blank?: boolean; ovrd?: boolean; altitude?: string;
   pan?: [number, number]; scene?: SceneOptions;
 }
 const glassPx = (p: [number, number]): P => [X[0] + p[0] * PX, X[1] + p[1] * PX];
@@ -299,10 +301,10 @@ export function tgPage(id: string, g: Tg): Page {
   const meter = Math.round((1139 * g.nm) / 44.1 * (fov / FOV.wide) / zoom);
   const fovWord = g.fov ?? (wide ? 'WIDE' : narrow ? 'NARO' : 'TV');
   const polWord = g.polarity ?? { whot: 'WHOT', bhot: 'BHOT', tv: 'TV' }[sensor];
-  const range = [sm(g.range, 167.5, 511, 'start'), ...(quiet ? [] : [sm(String(meter), 441.5, 313.5, 'start')]), sm('13700', 531, 144, 'end')];
+  const range = [sm(g.range, 167.5, 511, 'start'), ...(quiet ? [] : [sm(String(meter), 441.5, 313.5, 'start')]), sm(g.altitude ?? '13700', 531, 144, 'end')];
   const words: Word[] = [
     w(mode, 186, 117.5), ...(stby ? [] : [w('PTR', 258, 117.5, undefined, !!g.ptr), w(fovWord, 332, 117.5)]), w('OVRD', 405, 117.5, undefined, !!g.ovrd), w('CNTL', 478, 117.5),
-    ...(stby ? [] : [w(`${zoom.toFixed(1)}X`, 332.5, 144), w(polWord, 551.5, 186, 'end')]),
+    ...(stby ? [] : [w(`${(xr ? 1 : zoom).toFixed(1)}X`, 332.5, 144), w(polWord, 551.5, 186, 'end')]),
     ...(stby ? [] : air ? [...(g.airMt ? stackInv('MT', 117, 330.5, g.airMt.on) : []), ...stack(g.nt ?? 'NT', 547, 259.5), ...range] : [
       sm(spi.lat, 180, 140, 'start'), sm(spi.lon, 180, 153.5, 'start'), sm(spi.elv, 272.5, 170, 'end'),
       ...(g.spi === 'stpt' ? [sm('HQ', 190, 181, 'start')] : []),
@@ -363,7 +365,12 @@ const cntlWords = (mgc: boolean): Word[] => [
   w('TV', 551.5, 178, 'end'), w('ON', 551.5, 194, 'end'), w('FOCUS', 551.5, 259.5, 'end'), w('V/INST', 551.5, 330.5, 'end'),
   w('FLIR', 551.5, 394, 'end'), w('CAL', 551.5, 410, 'end'), w('AUTO', 551.5, 464, 'end'), w('BORE', 551.5, 480, 'end'), ...hadBottom('TGP'),
 ];
+/** The GBU-12 pod's extended range settings, which OSB 3 passes through; 18600 as on its other pages. */
+const gbXr = (id: string, g: Gb): Page => tgPage(id, { ...g, trackMode: 'AREA', xr: 'proc', altitude: '18600' });
 export const tgD: Page[] = [
+  gbXr('gb-wxr', gbT(VIEWS.wide, 10, 'T10.0')),
+  gbXr('gb-nxr', { ...gbT({ ...VIEWS.past, fov: FOV.narrow }, 1.2, 'T1.2'), scene: { aftermath: 'burning', since: 14 } }),
+  tgPage('tg-wxr', TK(V.wide, { trackMode: 'AREA', xr: 'proc' })),
   { id: 'tg-off', words: [w('TGP', 332, 290), w('OFF', 332, 322), ...hadBottom('TGP')], paths: [{ d: ARS, c: 'cyan' }] },
   { id: 'tg-ibit', words: [w('NOT TIMED OUT', 332, 215), sm('IBIT', 300, 252, 'end'), sm('37', 345, 252, 'end'), sm('% CMP', 350, 252, 'start'), ...hadBottom('TGP')], paths: [{ d: ARS, c: 'cyan' }] },
   tgPage('tg-stby', { ...T0, mode: 'STBY', blank: true, soi: false }),
@@ -428,7 +435,7 @@ export const tgLabels: Record<string, string> = {
   'tg-tv': 'TGP format: TV camera, full-screen', 'tg-tv-wide': 'TGP format: TV selected, FLIR wide picture (TV WIDE)',
   'tg-pip': 'TGP format: TV picture-in-picture over the narrow FLIR', 'tg-whot': 'TGP format: FLIR white-hot again',
   ...Object.fromEntries(ZOOM_POS.map(v => [`tg-zoom-p${v}`, `TGP format: variable zoom ${(1 + (3 * v) / 100).toFixed(1)}X`])),
-  'tg-xr-proc': 'TGP format: XR zoom processing (soft picture, XR indicator flashing)', 'tg-xr-done': 'TGP format: XR zoom enhanced, centre symbology removed',
+  'tg-wxr': 'TGP format: area track, wide view with XR zoom (W-XR) processing', 'tg-xr-proc': 'TGP format: XR zoom processing (soft picture, XR indicator flashing)', 'tg-xr-done': 'TGP format: XR zoom enhanced, centre symbology removed',
   'tg-declutter': 'TGP format: centre symbology decluttered (TMS aft held)', 'tg-cntl': 'TGP control page: automatic gain', 'tg-cntl-mgc': 'TGP control page: manual gain, gain and level shown',
   'tg-n-point': 'TGP format: point track, 7.2 NM', 'tg-n-trng': 'TGP format: laser armed in TRNG mode (T)', 'tg-n-fire': 'TGP format: laser firing in TRNG, range L',
   'tg-n-slave': 'TGP format, SOI: back in Slave, still slewed, CZ shown', 'tg-n-zero': 'TGP format, SOI: slews zeroed, back on the steerpoint',
