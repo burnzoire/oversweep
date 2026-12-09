@@ -50,7 +50,8 @@ patches.push({ pts: [[-420, -380], [380, -420], [420, 260], [-380, 300]], fill: 
 box(-210, 170, 150, 70, 34, '#b8b2a2', '#7d786d', 'shed'); box(140, 130, 70, 40, 24, '#a8a090', '#6e6a62', 'shed'); box(-300, -60, 60, 36, 20, '#b3a98f', '#8c5a44');
 solids.push({ x: 230, y: -120, kind: 'tank', w: 44, l: 44, h: 26, fill: '#9a9c92', roof: '#b9bcb2' }, { x: 290, y: -140, kind: 'tank', w: 44, l: 44, h: 26, fill: '#9a9c92', roof: '#b9bcb2' });
 // A column of Ural trucks, nose along the approach; the fuel bowser in its middle is the target.
-for (let i = 0; i < 5; i++) box(-80 + i * 52, i === 2 ? 0 : -250, 24, 60, 24, '#8f8a62', '#b5a780', i === 2 ? 'bowser' : 'truck');
+export const BOWSER_X = 24;
+for (let i = 0; i < 5; i++) box(BOWSER_X + (i - 2) * 52, i === 2 ? 0 : -250, 24, 60, 24, '#8f8a62', '#b5a780', i === 2 ? 'bowser' : 'truck');
 const tree = (x: number, y: number, r: number) => solids.push({ x, y, kind: 'tree', w: r, l: r, h: r * 2.2, fill: pick(['#2f5a2a', '#3a6a30', '#284d26']), roof: '#4f8040' });
 for (let i = 0; i < 700; i++) { const near = i < 320; tree((rnd() - 0.5) * (near ? 12000 : 28000), near ? -16000 + rnd() * 24000 : -45000 + rnd() * 30000, 14 + rnd() * 12); }
 for (const [x, y, n] of [[-600, -600, 14], [700, 400, 12], [-900, 300, 10]] as number[][]) for (let i = 0; i < n; i++) tree(x + (rnd() - 0.5) * 500, y + (rnd() - 0.5) * 400, 16 + rnd() * 8);

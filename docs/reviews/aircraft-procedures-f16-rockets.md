@@ -27,7 +27,9 @@ pages: 40; 47; 91; 99; 368; 614-616
 - The target, terrain, 20° dive, 450 knots, firing range (about 7,000 ft slant) and pull-away are made up.
 - The rocket flies as a bomb thrown 2,000 ft/s faster than the jet, with no drag. The pipper position comes from that, not from DCS ballistics. A pair is drawn as one projectile, using the shared ground's bomb and burst.
 - On the SMS page, RDY beside the rocket count and at the bottom are both blank with master arm off; the guide's figures show only the armed page.
-- The pipper and in-range line shapes are drawn from the guide's figures by eye. The slant range reads F (radar ranging), as in the p. 615 figure.
+- The pipper and in-range line shapes are drawn from the guide's figures by eye. The slant range reads F (radar ranging), as in the p. 615 figure, and is measured to the pipper's ground point.
 
 ## Reviews
-- Fresh-context aviation SME review pending; not yet requested.
+- Aviation SME review of head 3c399d4b (2026-12-09): READY, no blockers. Changed afterwards: the rounds per press are marked as assumed on the page (N1), the default MFD is stated (N2), the slant range is measured to the pipper (N4), the pipper is lined up on the fuel truck (N5) and the release caution no longer goes beyond the source (N6).
+- Left as is: SMS RDY blank with master arm off stays an assumption (N3).
+- These changes have not been SME reviewed.

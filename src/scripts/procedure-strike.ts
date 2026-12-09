@@ -8,7 +8,7 @@ import { ccipCue, ccrpCue, hudFont, popCue, rocketCue } from '../data/cockpit/f1
 import { FPM_AT, GROUND } from '../data/cockpit/f16c/hud-ground';
 import { renderHudCue } from '../data/cockpit/render';
 import { FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, steeringError, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
-import { onHud, offBoresight, strikeGround } from '../data/cockpit/f16c/strike-ground';
+import { BOWSER_X, onHud, offBoresight, strikeGround } from '../data/cockpit/f16c/strike-ground';
 
 export interface Frame { x: Record<string, string>; r: Record<string, number>; artwork: Record<string, string> }
 const DEG = 25.9, B: [number, number] = [575, 52.4];
@@ -93,20 +93,20 @@ export const ccip = {
 const BOOST = 2000, ROCKET_REL = 7, IN_RANGE_FT = 8000;
 const boosted = (fl: Fl): Fl => ({ ...fl, v: fl.v + BOOST });
 const rocketPath = (() => {
-  const plan: Plan = { start: { x: 0, y: -11000, h: 2450 + 260 * ROCKET_REL, hdg: 0, gam: -20, roll: 0, v: 760 }, gam: [[0, -20]], roll: [[0, 0]] };
+  const plan: Plan = { start: { x: BOWSER_X, y: -11000, h: 2450 + 260 * ROCKET_REL, hdg: 0, gam: -20, roll: 0, v: 760 }, gam: [[0, -20]], roll: [[0, 0]] };
   const beyond = impact(boosted(makePath(plan)(ROCKET_REL)), 1)[1];
   return makePath({ ...plan, start: { ...plan.start, y: plan.start.y - beyond } });
 })();
 const rocketFrame = (t: number): Frame => {
-  const fl = rocketPath(t), p = onHud(fl, fl.gam + fl.aoa, [...impact(boosted(fl), 1), 0])!;
-  const inRange = Math.hypot(ground(fl), fl.h) < IN_RANGE_FT;
-  return frame(readings(fl, 90, false), rocketCue({ id: 'rocket-run', pip: B[1] + p[1] * DEG - FPM_AT[1], inRange }), 'rocket-run');
+  const fl = rocketPath(t), aim = impact(boosted(fl), 1), p = onHud(fl, fl.gam + fl.aoa, [...aim, 0])!;
+  const slant = Math.hypot(ground(fl, aim), fl.h), inRange = slant < IN_RANGE_FT;
+  return frame(readings(fl, 90, false, { 'hud.slant-range': +(slant / 6076.12).toFixed(1) }), rocketCue({ id: 'rocket-run', pip: B[1] + p[1] * DEG - FPM_AT[1], inRange }), 'rocket-run');
 };
 export const rocket = {
   tRel: ROCKET_REL,
   frame: rocketFrame,
   away: away(rocketPath, ROCKET_REL, 1, 90, false, 10, 45, BOOST),
-  start: () => readings(rocketPath(0), 90, false),
+  start: () => rocketFrame(0).r,
 };
 
 // ---- CCRP: a level run at 3,000 ft, steered by bank onto the line, released 34 s after the start. ----
