@@ -92,7 +92,7 @@ export const ccip = {
 };
 
 // ---- Rockets: a 20 degree dive, fired at about 7,000 ft slant range. ----
-const BOOST = 2000, ROCKET_REL = 7, IN_RANGE_FT = 8000, FIRE_SECS = 4.5;
+const BOOST = 2000, ROCKET_REL = 7, IN_RANGE_FT = 8000, FIRE_SECS = 3.5;
 const boosted = (fl: Fl): Fl => ({ ...fl, v: fl.v + BOOST });
 const rocketPath = (() => {
   const plan: Plan = { start: { x: BOWSER_X, y: -11000, h: 2450 + 260 * ROCKET_REL, hdg: 0, gam: -20, roll: 0, v: 760 }, gam: [[0, -20]], roll: [[0, 0]] };
@@ -107,9 +107,9 @@ const rocketFrame = (t: number): Frame => {
 export const rocket = {
   tRel: ROCKET_REL,
   fireSecs: FIRE_SECS,
+  awaySecs: 5,
   frame: rocketFrame,
-  away: away(rocketPath, ROCKET_REL, 1, 90, false, 10, 45, BOOST, true),
-  fire: away(rocketPath, ROCKET_REL, 1, 90, false, 10, 45, BOOST, true, FIRE_SECS),
+  run: away(rocketPath, ROCKET_REL, 1, 90, false, 10, 45, BOOST, true, FIRE_SECS),
   start: () => rocketFrame(0).r,
 };
 
