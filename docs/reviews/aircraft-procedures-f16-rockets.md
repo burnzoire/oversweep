@@ -18,7 +18,7 @@ pages: 40; 47; 91; 99; 368; 614-616
 
 ## What the sources give and what they do not
 - DCS behaviour, not from the Eagle Dynamics guide: the rocket rate of fire (single or ripple) is a Mission Editor setting. Confirmed outside the cited sources at the owner's direction.
-- How many rockets one press fires is not established. The scenario sets the rate of fire to single, and reading "single" as one rocket from each selected launcher (38 to 36 with PAIR) is an assumption. Not checked in DCS. Ripple is not taught.
+- How many rockets one press fires is not established. The scenario sets the rate of fire to single, and reading "single" as one rocket from each selected launcher (14 to 12 with PAIR) is an assumption. Not checked in DCS. Ripple is not taught.
 - The Eagle Dynamics guide says the SMS page opens on the right MFD; the procedure uses the left, as the other F-16C weapon procedures do.
 - No minimum attack range, dive angle or pull-off profile is given, and the procedure gives none as guidance.
 - Laser ranging is mentioned only; no targeting pod is carried.
