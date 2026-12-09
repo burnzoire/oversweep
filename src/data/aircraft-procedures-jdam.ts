@@ -1,6 +1,7 @@
 // F-16C GBU-38 JDAM: a pre-planned (PRE) drop on a steerpoint, then a target of opportunity designated through the HUD (VIS).
 import type { AircraftProcedure } from './aircraft-procedures';
 import { hadSpot } from './cockpit/f16c/mfd-had';
+import { emptyJet } from './aircraft-procedures-unguided';
 
 const G = 'Eagle Dynamics pp.';
 const L = (x0: number, y0: number, x1: number, y1: number) => 'left-mfd.display' + hadSpot(x0, y0, x1, y1);
@@ -43,7 +44,8 @@ export const jdamProcedure: AircraftProcedure = {
     'A JDAM guides to the coordinates it is given at release. It cannot be steered or retargeted afterwards.',
     'In PRE the target is the sensor point of interest, by default the selected steerpoint. Check it before you release.',
     'In VIS you place the HUD target designator box with the cursor and designate with TMS forward.',
-    'Fly the marker onto the steering line, release inside the bracket, and hold the button until the bomb has gone.',
+    'Short of range, hold the release button and the solution cue picks the moment. Inside the bracket, a short hold releases.',
+    'With the last bomb gone, acknowledge the master caution and move STORES CONFIG to CAT I.',
   ],
   sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Joint Direct Attack Munitions (JDAM)”, SMS format and control page, HUD symbology, employment in PRE and VIS modes pp. 639–645; sensor point of interest pp. 332–333; SMS weapon codes p. 368; HUD master mode p. 551; MISC panel p. 47; HOTAS pp. 83–87.',
   steps: [
@@ -71,8 +73,16 @@ export const jdamProcedure: AircraftProcedure = {
     { id: 'steer', section: 'Fly the run-in', title: 'Put the marker on the steering line', control: 'Stick', action: 'Bank right to bring the flight path marker onto the {{azimuth steering line|0}}, then roll the wings level.',
       expect: 'The line, right of the marker at first, closes as the jet turns. Centred, it is the quickest course to the launch acceptability region, where the bomb can be released.',
       evidence: G + ' 641–642', hints: [ASL], panels: ['hud'], confirm: 'Marker on the line' },
-    range('range'),
-    release('release', 'The [SMS](term:sms) page shows 1GB38, with station 7 next.'),
+    { id: 'range', section: 'Fly the run-in', title: 'Close to the edge of range', control: 'HUD launch zone scale', action: 'Keep the marker on the line and watch the {{range caret|0}} on the right of the HUD.',
+      expect: 'The caret slides down the dynamic launch zone scale toward the in-range bracket. It is still just short: from here you can commit to the release and let the jet pick the moment.',
+      caution: 'The scale and the bracket’s ends shown here are illustrative.', evidence: G + ' 641–642', hints: [DLZ], panels: ['hud'], confirm: 'Just short of range' },
+    { id: 'hold', section: 'Release', title: 'Press and hold', control: 'Weapon release button', action: 'Press and hold the {{weapon release button|0}} on the stick, and keep it held.',
+      expect: 'A solution cue appears across the top of the steering line and the {{time to release|1}} counts down at the lower right of the HUD.',
+      caution: 'Letting go once the bomb is taking its target data can leave a hung store that cannot be used.',
+      evidence: 'DCS behaviour; ' + G + ' 639', hints: ['stick.weapon-release', 'hud.ttg'], panels: ['stick:weapon-release', 'hud'], do: { control: 'stick.weapon-release', to: 'in' } },
+    { id: 'release', section: 'Release', title: 'Let the cue come down', control: 'Weapon release button, stick', action: 'Keep holding, and keep the flight path marker on the steering line.',
+      expect: 'The {{solution cue|0}} falls down the line. As it reaches the marker the jet releases the bomb: the [SMS](term:sms) page shows {{1GB38|1}}, with station 7 next.',
+      evidence: 'DCS behaviour; ' + G + ' 641–642', hints: ['hud.cue-solution', WEAPON], panels: ['stick:weapon-release', 'hud', 'left-mfd'], confirm: 'Bomb away' },
     { id: 'away', section: 'After the release', title: 'Turn away', control: 'Stick', action: 'Fly level for a moment, then roll into a turn away from the target.',
       expect: 'The bomb guides itself to the coordinates it was given, whatever the jet does now. No laser, no tracking and no further input.',
       caution: 'There is no way to steer it, retarget it or call it back.', evidence: G + ' 639', hints: [], panels: ['hud', 'left-mfd'], confirm: 'Clear of the target' },
@@ -97,6 +107,7 @@ export const jdamProcedure: AircraftProcedure = {
     release('vis-release', 'Both bombs are gone: here the [SMS](term:sms) page shows 0GB38.'),
     { id: 'vis-away', section: 'After the release', title: 'Turn away', control: 'Stick', action: 'Roll into a turn away from the target.',
       expect: 'The second bomb flies to the point you designated. Assess the hit with a sensor or a second look from a safe distance.', evidence: G + ' 639', hints: [], panels: ['hud'], confirm: 'Clear of the target' },
+    ...emptyJet,
     { id: 'safe', section: 'Make safe', title: 'Master arm OFF', control: 'MISC panel, MASTER ARM', action: 'Set the MASTER ARM switch to OFF.',
       expect: '{{ARM|0}} leaves the [HUD](term:hud) and {{RDY|1}} leaves the foot of the [SMS](term:sms) page.', evidence: G + ' 47', hints: ['hud.master-arm', RDY], panels: ['misc', 'hud', 'left-mfd'], do: { control: 'misc.master-arm', to: 'off' }, confirm: 'Safe' },
   ],

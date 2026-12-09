@@ -77,6 +77,19 @@ const releaseStep = (title: string, expect: string, caution: string, id = 'relea
   expect, caution, evidence: G + ' 630', hints: [WEAPON], panels: ['stick:weapon-release', 'hud', 'left-mfd'], confirm: 'One bomb left',
 });
 
+/** Once the last air-to-ground store is gone, CAT III is the wrong switch position (no tanks on these jets). */
+export const emptyJet = [
+  { id: 'caution', section: 'All weapons gone', title: 'Acknowledge the caution', control: 'MASTER CAUTION',
+    action: 'With the last bomb gone, the {{MASTER CAUTION light|0}} comes on. Press it.',
+    expect: 'The MASTER CAUTION light goes out. On the caution light panel {{STORES CONFIG|1}} stays lit: the switch no longer matches what the jet carries.',
+    evidence: 'DCS behaviour; ' + G + ' 56, 59', hints: ['left-eyebrow.master-caution', 'caution.stores-config'], panels: ['left-eyebrow', 'caution'], do: { control: 'left-eyebrow.master-caution', to: 'in' }, confirm: 'STORES CONFIG lit' },
+  { id: 'cat', section: 'All weapons gone', title: 'STORES CONFIG to CAT I', control: 'STORES CONFIG switch',
+    action: 'On the landing gear panel, set the {{STORES CONFIG switch|0}} to CAT I.',
+    expect: 'The STORES CONFIG light goes out. With no air-to-ground stores left, and no fuel tanks on this jet, the flight controls no longer need to hold back angle of attack and onset rates.',
+    caution: 'Check what is still hanging before moving it: wing tanks with a centreline tank, and some missile loads, still call for CAT III.',
+    evidence: G + ' 56', hints: ['landing-gear.stores-config'], panels: ['landing-gear', 'caution'], do: { control: 'landing-gear.stores-config', to: 'cat-1' }, confirm: 'CAT I' },
+];
+
 const ccip: AircraftProcedure = {
   id: 'procedure.dcs-f16c.unguided-ccip',
   slug: 'unguided-ccip',
@@ -148,6 +161,7 @@ const ccip: AircraftProcedure = {
     { id: 'pd-pull-up', section: 'Post-designate CCIP', title: 'Pull up and break away', control: 'Stick',
       action: 'Pull up at once and take evasive action.', expect: 'The jet levels out and banks away from the target; the bomb has gone to the spot you designated.',
       caution: 'Fly away immediately to avoid the bomb’s fragments and enemy fire.', evidence: G + ' 627', panels: ['hud', 'left-mfd'], confirm: 'Clear of the target' },
+    ...emptyJet,
   ],
 };
 

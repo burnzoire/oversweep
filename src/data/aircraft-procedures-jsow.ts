@@ -91,7 +91,7 @@ export const jsowProcedure: AircraftProcedure = {
       evidence: 'DCS behaviour', hints: ['stick.weapon-release', WEAPON], panels: ['stick:weapon-release', 'hud', 'left-mfd'], do: { control: 'stick.weapon-release', to: 'in', hold: 800, early: 'Too quick. In the jet, letting go while the weapon is taking its data can leave a hung store. Here, press again and hold for a moment.' }, confirm: 'One away' },
     { id: 'wing', section: 'The heavy wing', title: 'Feel the wing drop', control: 'HUD', action: 'Watch the horizon.',
       expect: 'The right wing sinks and the nose starts to wander off the {{steering line|0}}. Station 3 on the left is a weapon lighter than station 7 on the right, so the jet rolls toward the weight.',
-      caution: 'Any heavy store released singly does this: the heavier it is, the more you feel it.', evidence: 'DCS behaviour', hints: [ASL], panels: ['hud'], confirm: 'Right wing low' },
+      caution: 'You notice this after a single release of a store of about 1,000 lb or more.', evidence: 'DCS behaviour', hints: [ASL], panels: ['hud'], confirm: 'Right wing low' },
     { id: 'trim', section: 'The heavy wing', title: 'Trim it out', control: 'Stick TRIM switch', action: 'Press the {{trim switch|0}} left, left wing down.',
       expect: 'The jet rolls back to level and stays there hands off.',
       caution: 'In the jet this takes a few presses: trim until it flies level by itself, and take the trim out again once the load is even.',
