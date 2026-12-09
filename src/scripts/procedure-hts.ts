@@ -90,7 +90,7 @@ interface Slew { /** For a `hud` slew with a `cue`: the HUD readings with it at 
  * `hold`: the playback runs only while the reader holds this control (pausing when it is let go, with `holdPrompt`), and its
  * Play button and scrubber stay off until it has played through.
  */
-interface ScanTiming { step: string; secs: number[]; ms: number; caption: string; display?: 'left' | 'right'; prompt?: string; advance?: boolean; hold?: { control: string; to: string }; holdPrompt?: string }
+interface ScanTiming { step: string; secs: number[]; ms: number; caption: string; display?: 'left' | 'right'; prompt?: string; advance?: boolean; /** The playback waits for the step's own control and then plays through whether or not it is held. */ fire?: boolean; hold?: { control: string; to: string }; holdPrompt?: string }
 /** Whether a control is at a position now (the trigger the reader is still holding). */
 type Held = (control: string, to: string) => boolean;
 type Scan = ScanTiming & (
@@ -905,8 +905,8 @@ const SCENARIOS: Record<string, Scenario> = {
 /** A flown frame as the pages to show, with more pages over it. */
 const flown = (f: StrikeFrame, more: Pages = {}): Pages => ({ ...more, x: { ...more.x, ...f.x }, r: { ...more.r, ...f.r }, artwork: f.artwork });
 /** A playback of the path from `t0` to `t1`: its clock runs from 0 (the path's own time is `t0 + s`). */
-const span = (step: string, t0: number, t1: number, frameAt: (t: number) => Pages, o: { ms: number; caption: string; prompt: string; hold?: Scan['hold']; holdPrompt?: string }): Scan => ({
-  step, secs: [0, +(t1 - t0).toFixed(2)], ms: o.ms, caption: o.caption, prompt: o.prompt, ...(o.hold ? { hold: o.hold, holdPrompt: o.holdPrompt } : {}), sample: s => frameAt(t0 + s),
+const span = (step: string, t0: number, t1: number, frameAt: (t: number) => Pages, o: { ms: number; caption: string; prompt: string; hold?: Scan['hold']; holdPrompt?: string; fire?: boolean }): Scan => ({
+  step, secs: [0, +(t1 - t0).toFixed(2)], ms: o.ms, caption: o.caption, prompt: o.prompt, ...(o.fire ? { fire: true } : {}), ...(o.hold ? { hold: o.hold, holdPrompt: o.holdPrompt } : {}), sample: s => frameAt(t0 + s),
 });
 const diveRun = span('dive', 0, ccip.t1, t => flown(ccip.frame(t)), { ms: 2500, caption: 'of playback', prompt: 'Hold the dive until the pipper comes onto the glass. Replay it or drag through it below.' });
 const HOLD_RELEASE = { hold: { control: 'stick.weapon-release', to: 'in' }, holdPrompt: 'The release button is up. Press and hold it: the jet releases only while you hold it, so the run waits.' } as const;
@@ -1075,8 +1075,8 @@ Object.assign(SCENARIOS, {
     slew: [],
     scans: [
       span('track', 0, rocket.tRel, t => flown(rocket.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Hold the dive and let the pipper creep onto the fuel truck. Replay it or drag through it below.' }),
-      span('release', 0, rocket.fireSecs, s => flown(rocket.fire(s), { left: 'sms-rk-away' }), { ms: 6000, caption: 'after firing', prompt: 'Watch the smoke trails run in and the rockets hit the fuel truck. Replay it or drag through it below.', ...HOLD_RELEASE }),
-      span('away', 0, 5, s => flown(rocket.away(s), { left: 'sms-rk-away' }), { ms: 5000, caption: 'after firing', prompt: 'Pull up and roll away while the rockets run in. Replay it or drag through it below.' }),
+      span('release', 0, rocket.fireSecs, s => flown(rocket.run(s), { left: 'sms-rk-away' }), { ms: 4000, caption: 'after firing', prompt: 'Watch the smoke trails run in and the rockets hit the fuel truck. Replay it or drag through it below.', fire: true }),
+      span('away', rocket.fireSecs, rocket.fireSecs + rocket.awaySecs, s => flown(rocket.run(s), { left: 'sms-rk-away' }), { ms: 5000, caption: 'after firing', prompt: 'Pull up and roll away from the target. Replay it or drag through it below.' }),
     ],
   },
   // CBU-87 in CCIP: the unguided CCIP dive on the same truck column, with the dispenser's SMS page.
@@ -1263,6 +1263,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   let presses: Record<string, number> = {};
   let typed = 0;
   let scanning = false;
+  let armed = false;
   const history: { pos: Record<string, string>; st: State }[] = [];
   const timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -1488,7 +1489,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const redrawFrame = () => seek(t);
   const holdOf = () => (scanning ? scanOf()?.hold : undefined);
   const holding = () => { const h = holdOf(); return !h || pos[h.control] === h.to; };
-  const syncPlayer = () => { playBtn.disabled = scrub.disabled = !!holdOf(); };
+  const syncPlayer = () => { playBtn.disabled = scrub.disabled = !!holdOf() || armed; };
   function setPlaying(on: boolean) {
     cancelAnimationFrame(frame);
     playBtn.dataset.state = on ? 'pause' : t >= +scrub.max ? 'replay' : 'play';
@@ -1512,7 +1513,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     };
     frame = requestAnimationFrame(tick);
   }
-  function stopPlayer() { cancelAnimationFrame(frame); player.hidden = true; }
+  function stopPlayer() { cancelAnimationFrame(frame); player.hidden = true; armed = false; }
   /**
    * The playback has been seen to its end: offer the step's button, or, for an `advance` scan, move on. A trigger already let
    * go during the playback counts as the next step's release.
@@ -1520,6 +1521,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   function scanDone() {
     scanning = false;
     syncPlayer();
+    if (scanOf()?.fire) { done('Done.'); return; }
     render();
     const next = cfg.steps[step + 1]?.do;
     if (!scanOf()?.advance || cfg.steps[step].confirm) return;
@@ -1540,6 +1542,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     scrub.max = String(secs[secs.length - 1]);
     scrub.step = continuous ? '0.01' : '1';
     player.hidden = false;
+    if (scanOf()!.fire) { scanning = false; armed = true; render(); syncPlayer(); seek(+scrub.min); setPlaying(false); return; }
     scanning = true; render(); syncPlayer();
     seek(+scrub.min);
     if (!holding()) { setPlaying(false); say(scanOf()!.holdPrompt!, true); return; }
@@ -1584,6 +1587,13 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     const id = stepId();
     const left = pending(cfg.steps[step]);
     if (left.length) { say(`Done. Still to do: ${left.map(instruction).join('; ')}.`); showPad(); indicate(); return; }
+    if (armed) {
+      armed = false; scanning = true; indicate(); render(); syncPlayer();
+      seek(+scrub.min); say(scanOf()!.prompt ?? '');
+      if (reduced.matches) { seek(+scrub.max); setPlaying(false); scanDone(); return; }
+      setPlaying(true);
+      return;
+    }
     apply(sc.after[id] ?? {});
     const tripped = sc.trips?.[id];
     if (tripped) { Object.assign(pos, tripped); setPositions(tripped); }
