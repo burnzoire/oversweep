@@ -24,7 +24,7 @@ import { DT_SHOT, TWS_SHOT, type Moment as ShotMoment } from '../data/cockpit/f1
 import { GM_FIX_SLEW, GM_SLEW, GT_SLEW, GX_SLEW, SE_SLEW } from '../data/cockpit/f16c/mfd-fcr-gm';
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, hudPx, markCue } from '../data/cockpit/f16c/hud';
-import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
+import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, rocket, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre, JDAM_CUED } from './procedure-jdam';
 import { JSOW_T, WING_SECS, depotAt, depotAway, impactAt, siteAt, siteAway, siteHeld, trimmedFrame, wingAt } from './procedure-jsow';
 import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
@@ -1061,6 +1061,24 @@ Object.assign(SCENARIOS, {
 } satisfies Record<string, Scenario>);
 
 Object.assign(SCENARIOS, {
+  // Rockets in CCIP: a shallower dive on the same ground (mfd-sms-rocket.ts, procedure-strike.ts).
+  'rockets-ccip': {
+    ground: groundOf,
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { ...BOMB_X, 'hud.soi': 'off', 'hud.slant-range-source': 'f' }, r: { ...BOMB_HUD, ...rocket.start() } },
+    after: {
+      'a-g': flown(rocket.frame(0), { left: 'sms-rk-sgl', x: { 'hud.master-mode': 'ccip' } }),
+      pair: { left: 'sms-rk-pair' },
+      'master-arm': { left: 'sms-rk-rdy', x: { 'hud.master-arm': 'arm' } },
+      release: flown(rocket.frame(rocket.tRel), { left: 'sms-rk-away' }),
+      safe: { left: 'sms-rk-safe', x: { 'hud.master-arm': 'none' } },
+    },
+    slew: [],
+    scans: [
+      span('track', 0, rocket.tRel, t => flown(rocket.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Hold the dive and let the pipper creep onto the fuel truck. Replay it or drag through it below.' }),
+      span('release', 0, rocket.fireSecs, s => flown(rocket.fire(s), { left: 'sms-rk-away' }), { ms: 6000, caption: 'after firing', prompt: 'Watch the smoke trails run in and the rockets hit the fuel truck. Replay it or drag through it below.', ...HOLD_RELEASE }),
+      span('away', 0, 5, s => flown(rocket.away(s), { left: 'sms-rk-away' }), { ms: 5000, caption: 'after firing', prompt: 'Pull up and roll away while the rockets run in. Replay it or drag through it below.' }),
+    ],
+  },
   // CBU-87 in CCIP: the unguided CCIP dive on the same truck column, with the dispenser's SMS page.
   'cbu87-ccip': {
     ground: groundOf,
@@ -1192,7 +1210,7 @@ Object.assign(SCENARIOS, {
 
 let lastGround = { key: '', svg: '' };
 const cachedGround = (draw: (r: Record<string, number>) => string, r: Record<string, number>) => {
-  const key = ['sg.x', 'sg.y', 'sg.h', 'sg.hdg', 'sg.roll', 'sg.pitch', 'sg.ridge', 'sg.since', 'sg.bomb', 'sg.bx', 'sg.by', 'sg.bz'].map(k => r[k]).join();
+  const key = ['sg.x', 'sg.y', 'sg.h', 'sg.hdg', 'sg.roll', 'sg.pitch', 'sg.ridge', 'sg.since', 'sg.bomb', 'sg.bx', 'sg.by', 'sg.bz', 'sg.rocket', 'sg.lx', 'sg.ly', 'sg.lz', 'sg.tx', 'sg.ty'].map(k => r[k]).join();
   if (lastGround.key !== key) lastGround = { key, svg: draw(r) };
   return lastGround.svg;
 };

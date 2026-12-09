@@ -14,6 +14,7 @@ import { smsAaPageLabels, smsAaPages } from './mfd-sms-aa.ts';
 import { smsBombPageLabels, smsBombPages } from './mfd-sms-bomb.ts';
 import { smsJdamPageLabels, smsJdamPages } from './mfd-sms-jdam.ts';
 import { smsJsowPageLabels, smsJsowPages } from './mfd-sms-jsow.ts';
+import { smsRocketPageLabels, smsRocketPages } from './mfd-sms-rocket.ts';
 import { smsWcmdPageLabels, smsWcmdPages } from './mfd-sms-wcmd.ts';
 import { maverickDPageLabels, maverickDPages, maverickPageLabels, maverickPages } from './mfd-maverick.ts';
 
@@ -122,6 +123,7 @@ export const mfdDisplay: MfdDisplay = {
     ...smsBombPages,
     ...smsJdamPages,
     ...smsJsowPages,
+    ...smsRocketPages,
     ...smsWcmdPages,
     {
       id: 'dte', words: [
@@ -262,7 +264,7 @@ function build(side: 'left' | 'right'): PanelSpec {
           ...Object.entries(aimFcrLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(smsAaPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(smsBombPageLabels).map(([id, label]) => ({ id, label })),
-          ...Object.entries({ ...smsJdamPageLabels, ...smsJsowPageLabels }).map(([id, label]) => ({ id, label })),
+          ...Object.entries({ ...smsJdamPageLabels, ...smsJsowPageLabels, ...smsRocketPageLabels }).map(([id, label]) => ({ id, label })),
           ...Object.entries(smsWcmdPageLabels).map(([id, label]) => ({ id, label })),
         ],
         restPage: 'off',

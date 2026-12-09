@@ -1,14 +1,14 @@
 /**
- * The flown parts of the four unguided bomb procedures: for each, the jet's path (strike-flight.ts), what the HUD draws from it
+ * The flown parts of the four unguided bomb procedures and the rocket attack: for each, the jet's path (strike-flight.ts), what the HUD draws from it
  * (the CCIP pipper, the CCRP steering line and target box, the pop-up symbols) and the country behind it (strike-ground.ts).
  * Every frame comes from the same positions, so the cues, the ground, the bomb and the pull away agree. The paths and the
  * numbers on the HUD are illustrative.
  */
-import { ccipCue, ccrpCue, hudFont, popCue } from '../data/cockpit/f16c/hud';
+import { ccipCue, ccrpCue, hudFont, popCue, rocketCue } from '../data/cockpit/f16c/hud';
 import { FPM_AT, GROUND } from '../data/cockpit/f16c/hud-ground';
 import { renderHudCue } from '../data/cockpit/render';
 import { FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, steeringError, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
-import { onHud, offBoresight, strikeGround } from '../data/cockpit/f16c/strike-ground';
+import { BOWSER_X, onHud, offBoresight, strikeGround } from '../data/cockpit/f16c/strike-ground';
 
 export interface Frame { x: Record<string, string>; r: Record<string, number>; artwork: Record<string, string> }
 const DEG = 25.9, B: [number, number] = [575, 52.4];
@@ -22,13 +22,14 @@ export const readings = (fl: Fl, ref: number, ridge: boolean, extra: Record<stri
   'hud.altitude': Math.round(fl.h + ELEVATION), 'hud.radar-alt': Math.round(fl.h), 'hud.velocity': Math.round(fl.v / FPS_PER_KT), 'hud.mach': MACH(fl.v),
   'hud.heading': Math.round((((ref + fl.hdg) % 360) + 360) % 360), 'hud.pitch': +(fl.gam + fl.aoa).toFixed(2), 'hud.fpm-elevation': -+fl.aoa.toFixed(2), 'hud.roll': +fl.roll.toFixed(1),
   'hud.slant-range': +(Math.hypot(ground(fl), fl.h) / 6076.12).toFixed(1), 'hud.steerpoint-distance': Math.round(ground(fl) / 6076.12), 'hud.g': +fl.n.toFixed(1),
-  'sg.x': fl.x, 'sg.y': fl.y, 'sg.h': fl.h, 'sg.hdg': fl.hdg, 'sg.roll': fl.roll, 'sg.pitch': fl.gam + fl.aoa, 'sg.aoa': fl.aoa, 'sg.ridge': ridge ? 1 : 0, 'sg.since': -1, 'sg.bomb': 0, 'sg.bx': 0, 'sg.by': 0, 'sg.bz': 0,
+  'sg.x': fl.x, 'sg.y': fl.y, 'sg.h': fl.h, 'sg.hdg': fl.hdg, 'sg.roll': fl.roll, 'sg.pitch': fl.gam + fl.aoa, 'sg.aoa': fl.aoa, 'sg.ridge': ridge ? 1 : 0, 'sg.since': -1, 'sg.bomb': 0, 'sg.bx': 0, 'sg.by': 0, 'sg.bz': 0, 'sg.rocket': 0,
   ...extra,
 });
 /** The country for a set of readings (the scenario's `ground`). */
 export const groundOf = (r: Record<string, number>) => r['sg.x'] === undefined ? '' : strikeGround({
   fl: { x: r['sg.x'], y: r['sg.y'], h: r['sg.h'], hdg: r['sg.hdg'], gam: 0, roll: r['sg.roll'], v: 0, n: 1, aoa: r['sg.aoa'] }, pitch: r['sg.pitch'], fpm: [0, r['sg.aoa'] * 25.9 / 3], ridge: r['sg.ridge'] === 1,
   ...(r['sg.bomb'] ? { bomb: [r['sg.bx'], r['sg.by'], r['sg.bz']] as [number, number, number] } : {}), ...(r['sg.since'] >= 0 ? { since: r['sg.since'] } : {}),
+  ...(r['sg.rocket'] ? { rocket: { from: [r['sg.lx'], r['sg.ly'], r['sg.lz']] as [number, number, number], to: [r['sg.tx'], r['sg.ty']] as [number, number] } } : {}),
 });
 /** What a bomb procedure's HUD shows before a flown frame goes over it. */
 export const BOMB_HUD = {
@@ -41,11 +42,12 @@ const frame = (r: Record<string, number>, cue: { id: string } | undefined, carri
 });
 
 /** The pull away after a release: the jet levels out near `climb` degrees and rolls to `bank` right, the bomb falls and, if it lands, bursts. */
-const away = (path: (t: number) => Fl, tRel: number, drag: number, ref: number, ridge: boolean, climb: number, bank: number) => {
-  const f0 = path(tRel), after = fromRelease(path, tRel, [[0, f0.gam], [3, climb], [20, climb]], [[0, f0.roll], [2.5, bank], [20, bank]]), fall = bomb(f0, drag).t;
+const away = (path: (t: number) => Fl, tRel: number, drag: number, ref: number, ridge: boolean, climb: number, bank: number, boost = 0, rockets = false, hold = 0) => {
+  const f0 = path(tRel), store = { ...f0, v: f0.v + boost }, after = fromRelease(path, tRel, [[0, f0.gam], [hold, f0.gam], [hold + 3, climb], [hold + 20, climb]], [[0, f0.roll], [hold, f0.roll], [hold + 2.5, bank], [hold + 20, bank]]), fall = bomb(store, drag).t, [ix, iy] = impact(store, drag);
+  const trail: Record<string, number> = rockets ? { 'sg.rocket': 1, 'sg.lx': f0.x, 'sg.ly': f0.y, 'sg.lz': f0.h, 'sg.tx': ix, 'sg.ty': iy } : {};
   return (s: number): Frame => {
-    const fl = after(s), b = bombAt(f0, drag, s);
-    return frame(readings(fl, ref, ridge, { 'sg.since': s - fall >= 0 ? s - fall : -1, ...(b ? { 'sg.bomb': 1, 'sg.bx': b[0], 'sg.by': b[1], 'sg.bz': b[2] } : {}) }), undefined, '');
+    const fl = after(s), b = bombAt(store, drag, s);
+    return frame(readings(fl, ref, ridge, { ...trail, 'sg.since': s - fall >= 0 ? s - fall : -1, ...(b ? { 'sg.bomb': 1, 'sg.bx': b[0], 'sg.by': b[1], 'sg.bz': b[2] } : {}) }), undefined, '');
   };
 };
 
@@ -87,6 +89,28 @@ export const ccip = {
   away: away(dive1, 5, SLICK, 90, false, 3, 30),
   away2: away(dive2, 12, SLICK, 90, false, 3, 30),
   start: () => readings(dive1(0), 90, false),
+};
+
+// ---- Rockets: a 20 degree dive, fired at about 7,000 ft slant range. ----
+const BOOST = 2000, ROCKET_REL = 7, IN_RANGE_FT = 8000, FIRE_SECS = 4.5;
+const boosted = (fl: Fl): Fl => ({ ...fl, v: fl.v + BOOST });
+const rocketPath = (() => {
+  const plan: Plan = { start: { x: BOWSER_X, y: -11000, h: 2450 + 260 * ROCKET_REL, hdg: 0, gam: -20, roll: 0, v: 760 }, gam: [[0, -20]], roll: [[0, 0]] };
+  const beyond = impact(boosted(makePath(plan)(ROCKET_REL)), 1)[1];
+  return makePath({ ...plan, start: { ...plan.start, y: plan.start.y - beyond } });
+})();
+const rocketFrame = (t: number): Frame => {
+  const fl = rocketPath(t), aim = impact(boosted(fl), 1), p = onHud(fl, fl.gam + fl.aoa, [...aim, 0])!;
+  const slant = Math.hypot(ground(fl, aim), fl.h), inRange = slant < IN_RANGE_FT;
+  return frame(readings(fl, 90, false, { 'hud.slant-range': +(slant / 6076.12).toFixed(1) }), rocketCue({ id: 'rocket-run', pip: B[1] + p[1] * DEG - FPM_AT[1], inRange }), 'rocket-run');
+};
+export const rocket = {
+  tRel: ROCKET_REL,
+  fireSecs: FIRE_SECS,
+  frame: rocketFrame,
+  away: away(rocketPath, ROCKET_REL, 1, 90, false, 10, 45, BOOST, true),
+  fire: away(rocketPath, ROCKET_REL, 1, 90, false, 10, 45, BOOST, true, FIRE_SECS),
+  start: () => rocketFrame(0).r,
 };
 
 // ---- CCRP: a level run at 3,000 ft, steered by bank onto the line, released 34 s after the start. ----

@@ -18,6 +18,7 @@ import { navUpdateProcedures } from './aircraft-procedures-nav-update';
 import { groundRadarProcedures } from './aircraft-procedures-ground-radar';
 import { jdamProcedure } from './aircraft-procedures-jdam';
 import { jsowProcedure } from './aircraft-procedures-jsow';
+import { rocketProcedure } from './aircraft-procedures-rockets';
 import { aim120MultiProcedures } from './aircraft-procedures-aim120';
 import { aim9Procedures } from './aircraft-procedures-aim9';
 import { gunProcedures } from './aircraft-procedures-gun';
@@ -72,7 +73,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'radio' | 'self-protection' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'jsow' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot';
+  model: 'radio' | 'self-protection' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'jsow' | 'rockets-ccip' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -1148,6 +1149,7 @@ procedures.push(...groundRadarProcedures);
 procedures.push(refuelProcedure);
 procedures.push(jdamProcedure);
 procedures.push(jsowProcedure);
+procedures.push(rocketProcedure);
 procedures.push(...clusterProcedures);
 procedures.push(...recoveryProcedures);
 procedures.push(...selfProtectionProcedures);

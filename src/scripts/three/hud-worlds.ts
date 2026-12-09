@@ -79,6 +79,7 @@ const country = once(() => {
 });
 
 const BLOCK_REACH = 75000;
+const TRAIL_PUFFS = 22;
 /** Builds the blocks of country that have come within reach of the eye, and hides the ones left behind. */
 function loadBlocks(scene: THREE.Scene, blocks: Map<string, THREE.Object3D>, [x, y, h]: P3) {
   for (const b of blocks.values()) b.visible = false;
@@ -115,8 +116,8 @@ function strike(s: Spec<'strike'>, box: Box): Shot {
   // The slot's box is in the HUD frame about the boresight, as the camera's line of sight is.
   frame(w.camera, HUD_F, box, NEAR, FAR);
   w.ridge.visible = s.ridge;
-  w.store.visible = !!s.bomb;
-  if (s.bomb) {
+  w.store.visible = !!s.bomb && !s.rocket;
+  if (s.bomb && !s.rocket) {
     const at = v3(...(s.bomb as P3));
     // Drawn large enough to be followed down at any range.
     const size = Math.max(1, (eye.distanceTo(at) * 0.012) / (2.2 * FT_PER_M));
@@ -125,17 +126,34 @@ function strike(s: Spec<'strike'>, box: Box): Shot {
     w.store.scale.setScalar(FT_PER_M * size);
   }
   empty(w.burst);
-  if (s.since >= 0) {
+  const blast = (ox: number, oy: number, sc: number) => {
     const k = s.since, ball = Math.min(1, k / 0.6), smoke = Math.min(1, k / 5);
     for (let i = 0; i < 9; i++) {
-      const a = i * 2.4, h = 60 + i * 75 * smoke, r = (55 + 11 * i) * (0.4 + 0.9 * smoke);
-      puff(w.burst, v3(Math.cos(a) * 45 * smoke + k * 9, Math.sin(a) * 45 * smoke, h), r, 0x3b3b38, 0.8 - 0.35 * smoke);
+      const a = i * 2.4, h = (60 + i * 75 * smoke) * sc, r = (55 + 11 * i) * (0.4 + 0.9 * smoke) * sc;
+      puff(w.burst, v3(ox + (Math.cos(a) * 45 * smoke + k * 9) * sc, oy + Math.sin(a) * 45 * smoke * sc, h), r, 0x3b3b38, 0.8 - 0.35 * smoke);
     }
     if (k < 2.5) {
-      puff(w.burst, v3(0, 0, 25 + 100 * ball), 60 + 100 * ball, 0xf3b23a, Math.max(0, 1 - k / 3));
-      puff(w.burst, v3(0, -40, 25 + 100 * ball), 35 + 55 * ball, 0xfff0b0, Math.max(0, 1 - k / 2));
+      puff(w.burst, v3(ox, oy, (25 + 100 * ball) * sc), (60 + 100 * ball) * sc, 0xf3b23a, Math.max(0, 1 - k / 3));
+      puff(w.burst, v3(ox, oy - 40 * sc, (25 + 100 * ball) * sc), (35 + 55 * ball) * sc, 0xfff0b0, Math.max(0, 1 - k / 2));
     }
-  }
+  };
+  if (s.rocket) {
+    const { from, to } = s.rocket, head = s.bomb ?? (s.since >= 0 ? [to[0], to[1], 0] as P3 : undefined);
+    const a = s.hdg * RAD, side = [Math.cos(a), -Math.sin(a)];
+    // One rocket from each launcher, on stations 3 and 7.
+    for (const lane of [-9, 9]) {
+      if (head) {
+        const at = (u: number): P3 => [from[0] + side[0] * lane + (head[0] - from[0]) * u, from[1] + side[1] * lane + (head[1] - from[1]) * u, from[2] + (head[2] - from[2]) * u];
+        const fade = s.since >= 0 ? Math.max(0.25, 1 - s.since / 14) : 1;
+        for (let i = 0; i <= TRAIL_PUFFS; i++) {
+          const u = i / TRAIL_PUFFS, p = v3(...at(u));
+          puff(w.burst, p, eye.distanceTo(p) * 0.005 * (0.7 + 0.9 * (1 - u)), 0xdcdcd4, (0.2 + 0.35 * u) * fade);
+        }
+        if (s.since < 0) { const p = v3(...at(1)); puff(w.burst, p, eye.distanceTo(p) * 0.005, 0xffd27a, 1); }
+      }
+      if (s.since >= 0) blast(to[0] + side[0] * lane, to[1] + side[1] * lane, 0.6);
+    }
+  } else if (s.since >= 0) blast(0, 0, 1);
   return w;
 }
 
