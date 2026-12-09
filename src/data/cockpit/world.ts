@@ -11,7 +11,7 @@ export type Aftermath = 'none' | 'blast' | 'burning';
 
 /** World axes for all of these: feet, x east (or right of the approach), y north (or along it), z up. */
 export type WorldSpec =
-  | { k: 'strike'; at: P3; hdg: number; pitch: number; ridge: boolean; since: number; bomb?: P3 }
+  | { k: 'strike'; at: P3; hdg: number; pitch: number; ridge: boolean; since: number; bomb?: P3; /** Rockets in flight: the launch point and the ground point they strike. */ rocket?: { from: P3; to: [number, number] } }
   | { k: 'takeoff'; u: number; eye: number; pitch: number; /** Feet right of runway 13's centreline, degrees right of its heading, and bank. */ v?: number; hdg?: number; roll?: number; /** A recovery to runway 13, by day or night: the sea off its threshold, and the threshold lit green. */ approach?: 'day' | 'night' }
   | { k: 'airfield' }
   | { k: 'depot'; jet: P3; aim: P3; fov: number; sensor: Sensor; aftermath: Aftermath; since: number; /** The pod's digital zoom: the video enlarged this many times without more detail. */ digital?: number }

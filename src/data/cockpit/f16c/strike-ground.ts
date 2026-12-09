@@ -12,7 +12,7 @@ import { offRoads, HUD_ROLL_REACH, worldSlot } from '../world.ts';
  */
 const NEAR = 12;
 type P3 = [number, number, number];
-export interface Cam { fl: Fl; /** Boresight climb angle (the pitch the HUD reads). */ pitch: number; /** Where the flight path marker sits, mm. */ fpm: [number, number]; ridge?: boolean; /** A bomb in flight, and seconds since the target was hit. */ bomb?: P3; since?: number }
+export interface Cam { fl: Fl; /** Boresight climb angle (the pitch the HUD reads). */ pitch: number; /** Where the flight path marker sits, mm. */ fpm: [number, number]; ridge?: boolean; /** A bomb in flight, and seconds since the target was hit. */ bomb?: P3; since?: number; /** Rockets: where they left and where they strike; `bomb` is then the rocket in flight. */ rocket?: { from: P3; to: [number, number] } }
 
 let seed = 7;
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -105,6 +105,7 @@ export function strikeGround(cam: Cam): string {
   const slot = worldSlot({
     k: 'strike', at: [n2(fl.x), n2(fl.y), n2(fl.h)], hdg: n2(fl.hdg), pitch: n2(cam.pitch), ridge: !!cam.ridge, since: n2(cam.since ?? -1),
     ...(cam.bomb ? { bomb: cam.bomb.map(n2) as P3 } : {}),
+    ...(cam.rocket ? { rocket: { from: cam.rocket.from.map(n2) as P3, to: cam.rocket.to.map(n2) as [number, number] } } : {}),
   }, [x - r, y - r, 2 * r, 2 * r]);
   return `<g transform="rotate(${n2(-fl.roll)} ${n2(x)} ${n2(y)})">${slot}</g>`;
 }

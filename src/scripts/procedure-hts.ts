@@ -1075,6 +1075,7 @@ Object.assign(SCENARIOS, {
     slew: [],
     scans: [
       span('track', 0, rocket.tRel, t => flown(rocket.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Hold the dive and let the pipper creep onto the fuel truck. Replay it or drag through it below.' }),
+      span('release', 0, rocket.fireSecs, s => flown(rocket.fire(s), { left: 'sms-rk-away' }), { ms: 6000, caption: 'after firing', prompt: 'Watch the smoke trails run in and the rockets hit the fuel truck. Replay it or drag through it below.', ...HOLD_RELEASE }),
       span('away', 0, 5, s => flown(rocket.away(s), { left: 'sms-rk-away' }), { ms: 5000, caption: 'after firing', prompt: 'Pull up and roll away while the rockets run in. Replay it or drag through it below.' }),
     ],
   },
@@ -1209,7 +1210,7 @@ Object.assign(SCENARIOS, {
 
 let lastGround = { key: '', svg: '' };
 const cachedGround = (draw: (r: Record<string, number>) => string, r: Record<string, number>) => {
-  const key = ['sg.x', 'sg.y', 'sg.h', 'sg.hdg', 'sg.roll', 'sg.pitch', 'sg.ridge', 'sg.since', 'sg.bomb', 'sg.bx', 'sg.by', 'sg.bz'].map(k => r[k]).join();
+  const key = ['sg.x', 'sg.y', 'sg.h', 'sg.hdg', 'sg.roll', 'sg.pitch', 'sg.ridge', 'sg.since', 'sg.bomb', 'sg.bx', 'sg.by', 'sg.bz', 'sg.rocket', 'sg.lx', 'sg.ly', 'sg.lz', 'sg.tx', 'sg.ty'].map(k => r[k]).join();
   if (lastGround.key !== key) lastGround = { key, svg: draw(r) };
   return lastGround.svg;
 };

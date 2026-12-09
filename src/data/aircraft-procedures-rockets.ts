@@ -56,7 +56,7 @@ export const rocketProcedure: AircraftProcedure = {
       caution: 'Without the cue, hold your fire and keep closing. Once you reach your minimum attack range, break off whether or not you have fired.',
       evidence: G + ' 615–616', hints: [IN_RANGE, 'hud.slant-range'], panels: ['hud'], confirm: 'In-range cue, pipper on the fuel truck' },
     { id: 'release', section: 'Fire', title: 'Fire a pair', control: 'Weapon release button', action: 'With the pipper on the fuel truck and the in-range cue showing, press the {{weapon release button|0}} on the stick.',
-      expect: 'The rockets leave and the [SMS](term:sms) page shows {{36M151|1}}: one gone from each launcher, as assumed here for single fire.',
+      expect: 'The rockets leave and the [SMS](term:sms) page shows {{36M151|1}}: one gone from each launcher, as assumed here for single fire. Two smoke trails run in to the fuel truck and the rockets burst on it, a second or two later.',
       caution: 'Rockets are best used to suppress an area, not as a precision weapon.',
       evidence: G + ' 614, 616', hints: ['stick.weapon-release', COUNT], panels: ['stick:weapon-release', 'hud', 'left-mfd'], do: { control: 'stick.weapon-release', to: 'in' }, confirm: 'Rockets away' },
     { id: 'away', section: 'Break away', title: 'Break off', control: 'Stick', action: 'Pull up and turn away from the target at once.',
