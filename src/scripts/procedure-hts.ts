@@ -1078,6 +1078,13 @@ Object.assign(SCENARIOS, {
       span('away', rocket.fireSecs, rocket.fireSecs + rocket.awaySecs, s => flown(rocket.run(s), { left: 'sms-rk-away' }), { ms: 5000, caption: 'after firing', prompt: 'Pull up and roll away from the target. Replay it or drag through it below.' }),
     ],
   },
+  // Emergency stores jettison: level flight in NAV; the E-J page (mfd-sms-ej.ts) and JETT show while the button is held.
+  'ordnance-jettison': {
+    initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b', 'hud.soi': 'off' }, r: { ...HUD_CAP, ...levelHud(1), 'hud.altitude': 15000, 'hud.velocity': 420, 'hud.mach': 0.8, 'hud.heading': 90, 'hud.g': 1, 'hud.radar-alt': 13500 } },
+    after: { press: { left: 'sms-ej', x: { 'hud.master-mode': 'jett' } } },
+    enter: { back: { left: 'menu-blank', x: { 'hud.master-mode': 'nav' } } },
+    slew: [],
+  },
   // CBU-87 in CCIP: the unguided CCIP dive on the same truck column, with the dispenser's SMS page.
   'cbu87-ccip': {
     ground: groundOf,
