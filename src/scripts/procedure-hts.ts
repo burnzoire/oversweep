@@ -1070,7 +1070,6 @@ Object.assign(SCENARIOS, {
       pair: { left: 'sms-rk-pair' },
       'master-arm': { left: 'sms-rk-rdy', x: { 'hud.master-arm': 'arm' } },
       release: flown(rocket.frame(rocket.tRel), { left: 'sms-rk-away' }),
-      safe: { left: 'sms-rk-safe', x: { 'hud.master-arm': 'none' } },
     },
     slew: [],
     scans: [
@@ -1464,17 +1463,17 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   let said = '';
   let sceneStart: SceneFrame | undefined;
   const mmss = (v: number) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
-  function seek(v: number) {
+  function seek(v: number, draw = true) {
     const scan = scanOf()!;
     const { secs, caption } = scan, end = secs[secs.length - 1];
     t = Math.max(+scrub.min, Math.min(end, v));
-    if (scan.motion) {
+    if (draw && scan.motion) {
       st.scene = sampleScene(scan.motion, t, sceneStart);
       indicate();
-    } else if (scan.sample) {
+    } else if (draw && scan.sample) {
       apply(scan.sample(t, held));
       indicate();
-    } else {
+    } else if (draw && scan.pages) {
       let k = 0;
       secs.forEach((x, i) => { if (x <= t) k = i; });
       const page = scan.pages[k], display = scan.display === 'left' ? 'left' : 'mfd';
@@ -1542,7 +1541,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     scrub.max = String(secs[secs.length - 1]);
     scrub.step = continuous ? '0.01' : '1';
     player.hidden = false;
-    if (scanOf()!.fire) { scanning = false; armed = true; render(); syncPlayer(); seek(+scrub.min); setPlaying(false); return; }
+    if (scanOf()!.fire) { scanning = false; armed = true; render(); syncPlayer(); seek(+scrub.min, false); setPlaying(false); return; }
     scanning = true; render(); syncPlayer();
     seek(+scrub.min);
     if (!holding()) { setPlaying(false); say(scanOf()!.holdPrompt!, true); return; }

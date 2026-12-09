@@ -1,7 +1,7 @@
 # Aircraft Procedures — F-16C 2.75 in rockets: CCIP
 
 ## Scope
-One procedure under Weapons and tactics → Air-to-ground weapons → Rockets → CCIP (issue 484): A-G and the SMS rocket page, pair release, master arm, the pipper and slant range, tracking onto the target, the in-range cue, firing, breaking off and making safe.
+One procedure under Weapons and tactics → Air-to-ground weapons → Rockets → CCIP (issue 484): A-G and the SMS rocket page, pair release, master arm, the pipper and slant range, tracking onto the target, the in-range cue, firing and breaking off.
 
 New shared-panel pieces: the SMS rocket pages (`mfd-sms-rocket.ts`) and the rocket HUD cue (`rocketCue` in `hud.ts`).
 

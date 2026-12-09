@@ -20,7 +20,7 @@ export const rocketProcedure: AircraftProcedure = {
   model: 'rockets-ccip',
   intro: 'Scenario: a daytime attack on a fuel truck in a compound in open country, just beyond a row of other trucks. You have rolled in at about 4,300 ft above the ground in a 20° dive at 450 knots on a 090° heading, about 2 NM from the target, in the NAV master mode with the INS aligned. The jet carries two LAU-3 launchers, on stations 3 and 7, each with 19 [Hydra 70](record:hydra-70) M151 high-explosive rockets. Their rate of fire was set to single in the mission editor. No targeting pod is carried, and the master arm switch is OFF. You will aim in [CCIP](term:ccip). Your displays are set up to show the stores page on the left [MFD](term:mfd); by default it opens on the right. The terrain, ranges, speeds and angles are illustrative. The panels beside the steps are a teaching simulation, not connected to DCS, and the HUD picture holds still while you read each step except in the playbacks.',
   description: 'Illustrated DCS F-16C rocket attack in CCIP: the SMS rocket page, single and pair release, the pipper, slant range and in-range cue, firing on a fuel truck and breaking away.',
-  complete: 'A pair of rockets on the fuel truck, the jet clear of it and safe again',
+  complete: 'A pair of rockets on the fuel truck, and the jet clear of it',
   summary: [
     'The centre of the CCIP pipper is where the rockets will go, provided the target is in range.',
     'The in-range cue, a line over the pipper, appears inside 8,000 ft of slant range.',
@@ -63,8 +63,5 @@ export const rocketProcedure: AircraftProcedure = {
       expect: 'The jet climbs and banks away while the rockets run on to the fuel truck.',
       caution: 'Do not fix on the target: that is how you miss another threat or press too close. Break off in both the horizontal and the vertical, and consider flares in case a heat-seeking missile has been fired at you unseen.',
       evidence: G + ' 616', panels: ['hud'], confirm: 'Clear of the target' },
-    { id: 'safe', section: 'Make safe', title: 'Master arm OFF', control: 'MISC panel, MASTER ARM', action: 'Set the MASTER ARM switch back to OFF.',
-      expect: '{{ARM|0}} leaves the HUD and RDY leaves the [SMS](term:sms) page, which still shows {{36M151|1}} for another pass.',
-      evidence: G + ' 47, 91', hints: ['hud.master-arm', COUNT], panels: ['misc', 'hud', 'left-mfd'], do: { control: 'misc.master-arm', to: 'off' }, confirm: 'Safe' },
   ],
 };
