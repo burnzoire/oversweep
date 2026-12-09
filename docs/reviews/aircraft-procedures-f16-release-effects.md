@@ -1,7 +1,7 @@
 # F-16C weapon procedures: what a release does to the jet
 
 ## Scope
-- CBU-87 and CBU-105: after the single release, the right wing drops; trim left.
+- CBU-87 and CBU-105: after the single release, the right wing drops; level it with the stick, then trim left to take out the pressure.
 - GBU-38 JDAM: the first drop is committed to short of range, with the solution cue falling while the button is held.
 - JDAM and Mk-82 CCIP: both bombs gone, so MASTER CAUTION, then STORES CONFIG to CAT I.
 - GBU-12: area track corrected from TMS forward to TMS right.
@@ -27,7 +27,7 @@ Nathan, 2026-12-09:
 - The JDAM and CCIP jets are taken to carry no external tanks, so CAT I is right once the bombs are gone.
 
 ## Illustrative
-The 13 degree roll and its rate, one press of trim levelling the jet, and the 10 s cue fall.
+The 13 degree roll and its rate, one press of trim taking out the stick pressure, and the 10 s cue fall.
 
 ## Verification
 No DCS build was available: in-simulator verification pending. The JDAM, Mk-82 CCIP, CBU-87 and CBU-105 procedures were walked in full, and the GBU-12 up to the pod track, in the built page with Playwright (slews by cursor input events): no console errors.

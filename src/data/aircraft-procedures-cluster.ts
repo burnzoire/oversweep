@@ -16,11 +16,11 @@ const SIM = 'The panels beside the steps are a teaching simulation, not connecte
 
 /** After one of the two goes, the right wing still carries a 1,000 lb class store: let it drop, then trim it out. */
 const heavyWing = (store: string) => [
-  { id: 'wing', section: 'The heavy wing', title: 'Feel the wing drop', control: 'HUD', action: 'Roll the wings level, ease off the stick and watch the horizon.',
+  { id: 'wing', section: 'The heavy wing', title: 'Feel the wing drop', control: 'HUD', action: 'Watch the horizon.',
     expect: `The right wing sinks. Station 3 is now empty while station 7 still carries a ${store}, so the jet rolls toward the weight.`,
     caution: 'You notice this after a single release from one wing of a store of about 1,000 lb or more.', evidence: 'DCS behaviour', panels: ['hud'], confirm: 'Right wing low' },
-  { id: 'trim', section: 'The heavy wing', title: 'Trim it out', control: 'Stick TRIM switch', action: 'Press the {{trim switch|0}} left, left wing down.',
-    expect: 'The jet rolls back to level and stays there hands off.', caution: 'In the jet this takes a few presses: trim until it flies level by itself.',
+  { id: 'trim', section: 'The heavy wing', title: 'Level it, then trim it out', control: 'Stick TRIM switch', action: 'Roll the wings level with the stick, then press the {{trim switch|0}} left, left wing down, until you can let go.',
+    expect: 'With your hand off the stick the jet stays level.', caution: 'The stick senses force and barely moves, so you level the jet by pressing on it, then trim until that pressure is gone. In the jet this takes a few presses.',
     evidence: 'DCS behaviour; ' + G + ' 83', hints: ['stick.trim-lr'], panels: ['stick:trim', 'hud'], do: { control: 'stick.trim-lr', to: 'left' }, confirm: 'Wings level' },
 ];
 

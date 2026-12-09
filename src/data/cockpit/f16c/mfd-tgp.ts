@@ -229,9 +229,9 @@ const jsView = (nm: number, aim: P3): PodView => ({ jet: jetAt(TARGET, nm, 90, J
 const JS_SLAVE = jsView(27, STEERPOINT);
 const JS: Gb = { view: JS_SLAVE, soi: false, laser: 'off', spi: 'stpt', range: 'E27.0', nm: 27, agl: JS_AGL };
 const jsTracked = (nm: number): Gb => ({ ...JS, view: jsView(nm, TARGET), soi: true, track: true, cz: true, spi: 'target', range: `T${nm.toFixed(1)}`, nm });
-/** The pod as the second JSOW arrives: `s` is seconds from the hit. */
+/** The pod as the second JSOW arrives and the jet flies straight on: `s` is seconds from the hit. Speed matches procedure-jsow. */
 export function jsImpactPage(s: number): Page {
-  return gbTgpPage('js-impact', { ...jsTracked(25.3), tti: Math.max(0, -s), scene: s < 0 ? undefined : s < 1.5 ? { aftermath: 'blast', since: s } : { aftermath: 'burning', since: s - 1.5 } });
+  return gbTgpPage('js-impact', { ...jsTracked(25.3 - (900 / 6076.12) * (s + 10)), tti: Math.max(0, -s), scene: s < 0 ? undefined : s < 1.5 ? { aftermath: 'blast', since: s } : { aftermath: 'burning', since: s - 1.5 } });
 }
 export const TGP_SLEW_J = (() => {
   const target = podPoint(JS_SLAVE, TARGET);

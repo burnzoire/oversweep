@@ -39,12 +39,12 @@ Both targets, 25,000 ft, the ranges and times, speeds shown (370 kt, Mach 0.89),
 - The release button cycles single, in trail, side by side: p. 647 lists the options without an order.
 - The HUD time changes from time to release to time to impact once the weapons are gone.
 - The two bomblet patterns overlap at 500 ft spacing: no pattern size is given.
-- The impact playback holds the jet at its distance; flown straight for the whole glide it would pass the target.
+- The impact playback has the jet flying straight on for its last 10 s; flown straight for the whole glide it would pass the target, so the times are illustrative.
 - JIZ shows beside the range caret only while in range.
 - ECEA and ROB are shown as on the figure and not explained: the guide names neither.
 - The solution cue is the CCRP one, widened here so it can be seen over the heading scale.
 - The first single release comes from station 3, leaving the right wing heavy.
-- One press of trim levels the jet; the text says the real thing takes several.
+- One press of trim takes out the stick pressure; the text says the real thing takes several.
 
 ## Simplifications
 - The alignment countdown is not drawn: A10 holds until RDY.

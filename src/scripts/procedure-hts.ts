@@ -26,7 +26,7 @@ import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMoti
 import { aimCue, boreAwayCue, ccrpCue, hudFont, hudPx, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, rocket, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
 import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre, JDAM_CUED } from './procedure-jdam';
-import { JSOW_T, WING_SECS, depotAt, depotAway, impactAt, siteAt, siteAway, siteHeld, trimmedFrame, wingAt } from './procedure-jsow';
+import { IMPACT_SECS, JSOW_T, WING_SECS, depotAt, depotAway, impactAt, siteAt, siteAway, siteHeld, trimmedFrame, wingAt } from './procedure-jsow';
 import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { FCR_DRIFT, FIX_DRIFT, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
@@ -1151,7 +1151,7 @@ Object.assign(SCENARIOS, {
       span('wing', 0, WING_SECS, t => flown(wingAt(t)), { ms: 6000, caption: 'after the release', prompt: 'Watch the horizon tilt as the right wing sinks. Replay it or drag through it below.' }),
       {
         step: 'impact', secs: [0, 14], ms: 14000, caption: 'of playback', prompt: 'Watch the time run out, then the hit. Replay it or drag through it below.',
-        sample: s => { const f = flown(impactAt(s - 10), { mfd: 'js-impact' }); return { ...f, artwork: { ...f.artwork, 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', jsImpactPage(s - 10)) } }; },
+        sample: s => { const f = flown(impactAt(s - IMPACT_SECS), { mfd: 'js-impact' }); return { ...f, artwork: { ...f.artwork, 'right-mfd.display': renderMfdPage(mfdDisplay, 'display', jsImpactPage(s - IMPACT_SECS)) } }; },
       },
     ],
   },

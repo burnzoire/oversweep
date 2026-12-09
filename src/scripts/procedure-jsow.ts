@@ -19,6 +19,7 @@ const sitePath = run(SITE, -40 * NM, 2.4, ALT, SPEED), depotPath = run(DEPOT, -1
 export const JSOW_T = { hold: 46.5, rel: 56.5 };
 /** Seconds of flight left to the weapon as it leaves. */
 const GLIDE = { site: 245, depot: 205 };
+export const IMPACT_SECS = 10;
 
 interface Look { ttr?: number; ttg?: number }
 function frame(fl: Fl, target: Point, { ttr, ttg }: Look = {}): Frame {
@@ -47,5 +48,8 @@ export const wingAt = (s: number) => frame(dropping(s), DEPOT, { ttg: GLIDE.depo
 const dropped = dropping(WING_SECS);
 const trimmed: Fl = { ...dropped, roll: 0 };
 export const trimmedFrame = frame(trimmed, DEPOT, { ttg: GLIDE.depot - 20 });
-/** The last seconds of the second weapon's flight: `s` runs up to 0 at the hit. */
-export const impactAt = (s: number) => frame(trimmed, DEPOT, { ttg: Math.max(0, -s) });
+/** The last seconds of the second weapon's flight, as the jet flies straight on: `s` runs up to 0 at the hit. */
+export const impactAt = (s: number) => {
+  const dt = s + IMPACT_SECS, a = (trimmed.hdg * Math.PI) / 180;
+  return frame({ ...trimmed, x: trimmed.x + Math.sin(a) * trimmed.v * dt, y: trimmed.y + Math.cos(a) * trimmed.v * dt }, DEPOT, { ttg: Math.max(0, -s) });
+};
