@@ -82,12 +82,12 @@ export const emptyJet = [
   { id: 'caution', section: 'All weapons gone', title: 'Acknowledge the caution', control: 'MASTER CAUTION',
     action: 'With the last bomb gone, the {{MASTER CAUTION light|0}} comes on. Press it.',
     expect: 'The MASTER CAUTION light goes out. On the caution light panel {{STORES CONFIG|1}} stays lit: the switch no longer matches what the jet carries.',
-    evidence: 'DCS behaviour; ' + G + ' 56, 59', hints: ['left-eyebrow.master-caution', 'caution.stores-config'], panels: ['left-eyebrow', 'caution'], do: { control: 'left-eyebrow.master-caution', to: 'in' }, confirm: 'STORES CONFIG lit' },
+    evidence: 'DCS behaviour; ' + G + ' 57, 59–60', hints: ['left-eyebrow.master-caution', 'caution.stores-config'], panels: ['left-eyebrow', 'caution'], do: { control: 'left-eyebrow.master-caution', to: 'in' }, confirm: 'STORES CONFIG lit' },
   { id: 'cat', section: 'All weapons gone', title: 'STORES CONFIG to CAT I', control: 'STORES CONFIG switch',
     action: 'On the landing gear panel, set the {{STORES CONFIG switch|0}} to CAT I.',
     expect: 'The STORES CONFIG light goes out. With no air-to-ground stores left, and no fuel tanks on this jet, the flight controls no longer need to hold back angle of attack and onset rates.',
     caution: 'Check what is still hanging before moving it: wing tanks with a centreline tank, and some missile loads, still call for CAT III.',
-    evidence: G + ' 56', hints: ['landing-gear.stores-config'], panels: ['landing-gear', 'caution'], do: { control: 'landing-gear.stores-config', to: 'cat-1' }, confirm: 'CAT I' },
+    evidence: G + ' 57', hints: ['landing-gear.stores-config'], panels: ['landing-gear', 'caution'], do: { control: 'landing-gear.stores-config', to: 'cat-1' }, confirm: 'CAT I' },
 ];
 
 const ccip: AircraftProcedure = {
@@ -110,7 +110,8 @@ const ccip: AircraftProcedure = {
     'With the time delay cue showing, the pipper is off the glass: place it over the target anyway and hold the release button to designate, and the jet flies you in CCRP style.',
   ],
   next: 'unguided-ccrp',
-  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Unguided Bombs” and the Mk-82 and Mk-82 AIR p. 617; “Unguided/Laser Guided Bombs SMS Page” pp. 618–622; “Unguided Bombs CCIP Attack” pp. 623–626; “Unguided Bombs CCIP Attack (Post-Designate)” pp. 626–627; CCRP symbology pp. 628–630; MISC panel p. 47; HUD master arm p. 91; HOTAS pp. 83–87; master modes p. 99.',
+  initial: { 'landing-gear.lg-handle': 'up' },
+  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Unguided Bombs” and the Mk-82 and Mk-82 AIR p. 617; “Unguided/Laser Guided Bombs SMS Page” pp. 618–622; “Unguided Bombs CCIP Attack” pp. 623–626; “Unguided Bombs CCIP Attack (Post-Designate)” pp. 626–627; CCRP symbology pp. 628–630; MISC panel p. 47; HUD master arm p. 91; HOTAS pp. 83–87; master modes p. 99; STORES CONFIG switch and caution light pp. 57, 59–60.',
   steps: [
     aG('MK82'),
     smsCheck('m82'),

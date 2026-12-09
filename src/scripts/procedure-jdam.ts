@@ -142,8 +142,8 @@ const runIn = (path: (t: number) => Fl, target: Point, carrier: string, rangeMs:
 });
 export const jdamPre = {
   ...runIn(prePath, PRE, 'jdam-run', RANGE_MS.pre, JDAM_CUED.hold, JDAM_CUED.rel),
-  /** With the button down the solution cue is up, and falls over the last 10 s. */
-  held: (t: number, down: boolean) => frame(prePath, PRE, 'jdam-run', t, down ? JDAM_CUED.rel - t : undefined),
+  /** The run with the button down: the solution cue is up, and falls over the last 10 s. */
+  held: (t: number) => frame(prePath, PRE, 'jdam-run', t, JDAM_CUED.rel - t),
 };
 export const jdamVis = runIn(visPath, GUN, 'jdam-vis', RANGE_MS.vis);
 /** The CBU-105 flies the same pre-planned run-in, with the dispenser's release cue on the HUD. */

@@ -943,7 +943,7 @@ Object.assign(SCENARIOS, {
       power: { left: 'sms-jd-align' },
       cntl: { left: 'sms-jd-cntl' }, 'cntl-back': { left: 'sms-jd-pre' },
       'master-arm': flown(jdamPre.frame(0), { left: 'sms-jd-pre-rdy', x: { 'hud.master-arm': 'arm' } }),
-      hold: flown(jdamPre.held(JDAM_CUED.hold, true)),
+      hold: flown(jdamPre.held(JDAM_CUED.hold)),
       release: flown(jdamPre.frame(jdamPre.tRel), { left: 'sms-jd-pre-away' }),
       vis: flown(visSlewFrame(), { left: 'sms-jd-vis', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on' } }),
       designate: flown(jdamVis.frame(0)),
@@ -958,9 +958,9 @@ Object.assign(SCENARIOS, {
       ...jdamRuns(jdamPre, ['steer', 'range', 'away'], 'sms-jd-pre-away', 'toward the bracket'),
       {
         step: 'release', secs: [0, JDAM_CUED.rel - JDAM_CUED.hold], ms: 7000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE,
-        sample: (s: number, held: Held) => {
+        sample: (s: number) => {
           const t = JDAM_CUED.hold + s, gone = t >= JDAM_CUED.rel - 0.001;
-          return flown(gone ? jdamPre.frame(JDAM_CUED.rel) : jdamPre.held(t, held('stick.weapon-release', 'in')), { left: gone ? 'sms-jd-pre-away' : 'sms-jd-pre-rdy' });
+          return flown(gone ? jdamPre.frame(JDAM_CUED.rel) : jdamPre.held(t), { left: gone ? 'sms-jd-pre-away' : 'sms-jd-pre-rdy' });
         },
       },
       span('spot', -9, 0, t => flown(visBeforeFrame(t)), { ms: 9000, caption: 'of the gunfire', prompt: 'Watch where the tracer climbs from. Replay it or drag through it below.' }),

@@ -7,12 +7,12 @@
 - GBU-12: area track corrected from TMS forward to TMS right.
 
 ## Sources
-Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): STORES CONFIG switch p. 56; caution light panel p. 59; HOTAS p. 83; TGP track modes pp. 489-490; JDAM employment pp. 639-645; CBU-87 and CBU-97 weights pp. 617-618.
+Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): STORES CONFIG switch p. 57; caution light panel pp. 59-60; HOTAS p. 83; TGP track modes pp. 489-490; JDAM employment pp. 639-645; CBU-87 and CBU-97 weights pp. 617-618.
 
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 56; 59; 83-87; 489-490; 617-618; 639-645
+pages: 57; 59-60; 83-87; 489-490; 617-618; 639-645
 ```
 
 ## From the owner's DCS experience
@@ -31,3 +31,6 @@ The 13 degree roll and its rate, one press of trim levelling the jet, and the 10
 
 ## Verification
 No DCS build was available: in-simulator verification pending. The JDAM, Mk-82 CCIP, CBU-87 and CBU-105 procedures were walked in full, and the GBU-12 up to the pod track, in the built page with Playwright (slews by cursor input events): no console errors.
+
+## Independent review
+A fresh-context agent reviewed `6e549735`. Fixed: the CAT I step showed the gear handle down; a replayed cued release had no solution cue (JSOW too); the STORES CONFIG and hung-store pages were miscited; the boxed X was no longer explained on the first JDAM run; source lists. Note: p. 634 gives TMS forward for area track, which conflicts with p. 490 (short TMS right); the page follows p. 490.
