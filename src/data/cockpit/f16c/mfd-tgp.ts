@@ -183,6 +183,8 @@ interface Gb {
   spi: 'stpt' | 'target'; range: string; nm: number;
   /** Radar altitude, ft, where it is not the GBU-12 run's. */
   agl?: number;
+  /** Seconds to weapon impact, once one is on its way. */
+  tti?: number;
 }
 const GB_SPI = { stpt: { lat: '036:41.275', lon: '037:22.610', elv: '+1310' }, target: { lat: '036:41.342', lon: '037:22.744', elv: '+1306' } };
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(3, '0')}:${String(Math.round(s % 60)).padStart(2, '0')}`;
@@ -196,7 +198,7 @@ export function gbTgpPage(id: string, g: Gb): Page {
     ...(g.spi === 'stpt' ? [sm('HQ', 190, 181, 'start')] : []),
     w('1.0X', 332.5, 144), w('WHOT', 551.5, 186, 'end'),
     ...stack('LST', 117, 185), ...stack('MT', 117, 330.5), ...stack('NT', 547, 259.5), ...stack('SP', 547, 330.5), ...(g.cz ? stack('CZ', 547, 402.5) : []), ...stack('TGT', 547, 472),
-    sm(String(g.agl ?? GB_AGL), 531, 144, 'end'), sm(String(meter), 441.5, 313.5, 'start'), sm(g.range, 167.5, 511, 'start'), sm(clock((g.nm / 480) * 3600), 520, 492.5, 'end'),
+    sm(String(g.agl ?? GB_AGL), 531, 144, 'end'), sm(String(meter), 441.5, 313.5, 'start'), sm(g.range, 167.5, 511, 'start'), sm(clock(g.tti ?? (g.nm / 480) * 3600), 520, 492.5, 'end'),
     ...(g.laser !== 'off' ? [sm('CMBT', 232, 511, 'start'), sm('1564', 288, 511, 'start')] : []),
     ...(g.laser === 'armed' ? [sm('L', 340, 511, 'start')] : []),
     ...(g.track ? [sm('IR AREA', 344, 482, 'middle')] : []),
@@ -229,7 +231,7 @@ const JS: Gb = { view: JS_SLAVE, soi: false, laser: 'off', spi: 'stpt', range: '
 const jsTracked = (nm: number): Gb => ({ ...JS, view: jsView(nm, TARGET), soi: true, track: true, cz: true, spi: 'target', range: `T${nm.toFixed(1)}`, nm });
 /** The pod as the second JSOW arrives: `s` is seconds from the hit. */
 export function jsImpactPage(s: number): Page {
-  return gbTgpPage('js-impact', { ...jsTracked(25.3), scene: s < 0 ? undefined : s < 1.5 ? { aftermath: 'blast', since: s } : { aftermath: 'burning', since: s - 1.5 } });
+  return gbTgpPage('js-impact', { ...jsTracked(25.3), tti: Math.max(0, -s), scene: s < 0 ? undefined : s < 1.5 ? { aftermath: 'blast', since: s } : { aftermath: 'burning', since: s - 1.5 } });
 }
 export const TGP_SLEW_J = (() => {
   const target = podPoint(JS_SLAVE, TARGET);
