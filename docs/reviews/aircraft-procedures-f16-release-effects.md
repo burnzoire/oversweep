@@ -34,3 +34,6 @@ No DCS build was available: in-simulator verification pending. The JDAM, Mk-82 C
 
 ## Independent review
 A fresh-context agent reviewed `6e549735`. Fixed: the CAT I step showed the gear handle down; a replayed cued release had no solution cue (JSOW too); the STORES CONFIG and hung-store pages were miscited; the boxed X was no longer explained on the first JDAM run; source lists. Note: p. 634 gives TMS forward for area track, which conflicts with p. 490 (short TMS right); the page follows p. 490.
+
+## Aviation SME review
+2026-12-09, `1e50e6ea936a2bf1fafd0c77a9eb81e976532a2f`: READY, no blockers. Pages read: 40, 57, 59-60, 83-87, 331-333, 489-491, 551, 617-618, 622, 633-635, 639-650 (pinned PDF). Independent cases: JDAM button down 5.70 NM, outside the 4.5 NM bracket, and release at 4.50 NM. Fixed after the review, with local checks only: the Mk-82 CCIP summary now has the CAT I step, the trim caution says the release is from one wing, and the JSOW findings.

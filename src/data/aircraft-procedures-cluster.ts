@@ -18,7 +18,7 @@ const SIM = 'The panels beside the steps are a teaching simulation, not connecte
 const heavyWing = (store: string) => [
   { id: 'wing', section: 'The heavy wing', title: 'Feel the wing drop', control: 'HUD', action: 'Roll the wings level, ease off the stick and watch the horizon.',
     expect: `The right wing sinks. Station 3 is now empty while station 7 still carries a ${store}, so the jet rolls toward the weight.`,
-    caution: 'You notice this after a single release of a store of about 1,000 lb or more.', evidence: 'DCS behaviour', panels: ['hud'], confirm: 'Right wing low' },
+    caution: 'You notice this after a single release from one wing of a store of about 1,000 lb or more.', evidence: 'DCS behaviour', panels: ['hud'], confirm: 'Right wing low' },
   { id: 'trim', section: 'The heavy wing', title: 'Trim it out', control: 'Stick TRIM switch', action: 'Press the {{trim switch|0}} left, left wing down.',
     expect: 'The jet rolls back to level and stays there hands off.', caution: 'In the jet this takes a few presses: trim until it flies level by itself.',
     evidence: 'DCS behaviour; ' + G + ' 83', hints: ['stick.trim-lr'], panels: ['stick:trim', 'hud'], do: { control: 'stick.trim-lr', to: 'left' }, confirm: 'Wings level' },

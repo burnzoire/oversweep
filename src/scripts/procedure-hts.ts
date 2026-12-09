@@ -910,6 +910,8 @@ const span = (step: string, t0: number, t1: number, frameAt: (t: number) => Page
 });
 const diveRun = span('dive', 0, ccip.t1, t => flown(ccip.frame(t)), { ms: 2500, caption: 'of playback', prompt: 'Hold the dive until the pipper comes onto the glass. Replay it or drag through it below.' });
 const HOLD_RELEASE = { hold: { control: 'stick.weapon-release', to: 'in' }, holdPrompt: 'The release button is up. Press and hold it: the jet releases only while you hold it, so the run waits.' } as const;
+/** For a held release whose weapons take target data first. */
+const HOLD_DATA = { ...HOLD_RELEASE, holdPrompt: 'The release button is up. Press and hold it again: the run waits. In the jet, letting go once the weapons are taking their data can leave a hung store.' } as const;
 const AWAY_PROMPT = 'Level out and roll into the turn away. Replay it or drag through it below.';
 /** The release run: the last 10 s to the bomb coming off, gated on the button. */
 const releaseRun = (key: string, sub: 'ccip' | 'ccrp', tRel: number, frameAt: (t: number) => StrikeFrame, step = 'release', from = 'rdy', to = 'away'): Scan =>
@@ -1122,7 +1124,7 @@ Object.assign(SCENARIOS, {
       span('steer', 0, STEER_END, t => flown(siteAt(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank until the flight path marker is on the steering line, then level the wings. Replay it or drag through it below.' }),
       span('range', STEER_END, JSOW_T.hold, t => flown(siteAt(t)), { ms: 7000, caption: 'of playback', prompt: 'Hold the line and watch the range caret come down toward the bracket. Replay it or drag through it below.' }),
       {
-        step: 'release', secs: [0, JSOW_T.rel - JSOW_T.hold], ms: 7000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE,
+        step: 'release', secs: [0, JSOW_T.rel - JSOW_T.hold], ms: 7000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_DATA,
         sample: s => {
           const t = JSOW_T.hold + s, gone = t >= JSOW_T.rel - 0.001;
           return flown(gone ? siteAway : siteHeld(t), { left: gone ? 'sms-js-pair-away' : 'sms-js-rdy' });

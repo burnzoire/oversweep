@@ -103,11 +103,12 @@ const ccip: AircraftProcedure = {
   model: 'unguided-ccip',
   intro: `Scenario: a daytime attack on a truck parked by a road in the Syria map. You have rolled in at about 6,400 ft (4,900 ft above the ground) in a 30° dive at 450 knots on a 090° heading, about 1.1 NM short of the truck, with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page, the master arm switch is OFF and nothing is designated: CCIP needs no designation, only your eye. ${SIM}`,
   description: 'Illustrated DCS F-16C unguided bomb delivery in CCIP: A-G and the SMS bomb page, master arm, the bomb fall line, pipper and pull-up anticipation cue, flying the pipper onto the target, release, and the post-designate technique.',
-  complete: 'CCIP delivered: one bomb dropped with the pipper on the truck, a second with the post-designate technique',
+  complete: 'CCIP delivered: one bomb dropped with the pipper on the truck, a second with the post-designate technique, and CAT I set',
   summary: [
     'CCIP shows where a bomb would land if released now: put the pipper on the target and press the release button.',
     'The pipper climbs the bomb fall line toward the flight path marker as you close; keep the marker above the pull-up anticipation cue or the bomb will be a dud.',
     'With the time delay cue showing, the pipper is off the glass: place it over the target anyway and hold the release button to designate, and the jet flies you in CCRP style.',
+    'With both bombs gone, acknowledge the master caution and set STORES CONFIG to CAT I.',
   ],
   next: 'unguided-ccrp',
   initial: { 'landing-gear.lg-handle': 'up' },

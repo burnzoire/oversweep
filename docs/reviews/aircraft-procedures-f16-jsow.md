@@ -35,7 +35,11 @@ Both targets, 25,000 ft, the ranges and times, speeds shown (370 kt, Mach 0.89),
 ## Assumptions to check in the sim
 - With power off the SMS page shows PWR OFF and no alignment field.
 - The lateral pairs triangles, and both stations highlighted for a pair.
-- The spacing entry page is drawn from the p. 622 description of the bomb spacing entry, titled IMPACT SPACING.
+- The spacing entry page follows the p. 622 figure, taken to be the same for JSOW.
+- The release button cycles single, in trail, side by side: p. 647 lists the options without an order.
+- The HUD time changes from time to release to time to impact once the weapons are gone.
+- The two bomblet patterns overlap at 500 ft spacing: no pattern size is given.
+- The impact playback holds the jet at its distance; flown straight for the whole glide it would pass the target.
 - JIZ shows beside the range caret only while in range.
 - ECEA and ROB are shown as on the figure and not explained: the guide names neither.
 - The solution cue is the CCRP one, widened here so it can be seen over the heading scale.
@@ -56,3 +60,6 @@ All 22 steps were walked in the built page with Playwright by clicking the contr
 A fresh-context agent reviewed the earlier single-release version (`2b0da717`). Fixed: the target check left out the sighting point (p. 333 names JSOW), and a stale module header.
 
 A second fresh-context agent reviewed the two-target version (`a7dc7112`). Fixed: the HUD kept steerpoint 4 for the depot; area track is TMS right, not forward (pp. 84, 489–490); the second release moved on before its result showed; JIZ was named before it is drawn; the too-short press message did not mention a hung store; pod ranges disagreed with the HUD; p. 331 was not listed. Left: from 25,000 ft the view builds about 180 ground blocks, against 96 at the start of the JDAM run; rendering was not timed.
+
+## Aviation SME review
+2026-12-09, `3d1d8508b792f21b5d94ae44cb156eae00ef3bc1`: READY, no blockers. Pages read: 40, 47, 83-84, 331-333, 368, 489-490, 497-499, 551, 622, 646-650 (pinned PDF). Independent cases: button down 33.4 NM slant and release 31.9 NM against the 32 NM bracket; depot 27.0 NM at start; Mach 0.89 at 900 ft/s. Fixed after the review, with local checks only: hold wording on the second release, the spacing claim, the sighting point check, the trim caution, the p. 87 citation, the pod's time to impact, the let-go prompt, the straight-flight impact note and the assumptions above.
