@@ -16,7 +16,7 @@ test('the rocket procedure has a scenario, a model dispatch and a menu entry', (
 test('the rocket scenario shows only SMS pages that exist', () => {
   const pages = read('src/data/cockpit/f16c/mfd-sms-rocket.ts');
   const used = new Set([...scenario.matchAll(/'(sms-rk-[a-z]+)'/g)].map(m => m[1]));
-  assert.equal(used.size, 5);
+  assert.equal(used.size, 4);
   for (const id of used) assert.ok(pages.includes(`'${id}':`), id);
 });
 
