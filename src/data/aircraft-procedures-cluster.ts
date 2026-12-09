@@ -14,6 +14,16 @@ const ATK = L(108, 164, 180, 210), AD = L(108, 244, 226, 274), BA = L(108, 322, 
 const ASL = 'hud.cue-line', DLZ = 'hud.cue-dlz', BEARING = 'hud.cue-bearing', RELEASE_CUE = 'hud.cue-release', TD = 'hud.cue-td';
 const SIM = 'The panels beside the steps are a teaching simulation, not connected to DCS: the terrain, ranges, speeds and angles are illustrative, and the HUD picture holds still while you read each step except in the playbacks.';
 
+/** After one of the two goes, the right wing still carries a 1,000 lb class store: let it drop, then trim it out. */
+const heavyWing = (store: string) => [
+  { id: 'wing', section: 'The heavy wing', title: 'Feel the wing drop', control: 'HUD', action: 'Roll the wings level, ease off the stick and watch the horizon.',
+    expect: `The right wing sinks. Station 3 is now empty while station 7 still carries a ${store}, so the jet rolls toward the weight.`,
+    caution: 'You notice this after a single release from one wing of a store of about 1,000 lb or more.', evidence: 'DCS behaviour', panels: ['hud'], confirm: 'Right wing low' },
+  { id: 'trim', section: 'The heavy wing', title: 'Trim it out', control: 'Stick TRIM switch', action: 'Press the {{trim switch|0}} left, left wing down.',
+    expect: 'The jet rolls back to level and stays there hands off.', caution: 'In the jet this takes a few presses: trim until it flies level by itself.',
+    evidence: 'DCS behaviour; ' + G + ' 83', hints: ['stick.trim-lr'], panels: ['stick:trim', 'hud'], do: { control: 'stick.trim-lr', to: 'left' }, confirm: 'Wings level' },
+];
+
 const cbu87: AircraftProcedure = {
   id: 'procedure.dcs-f16c.cbu87-ccip',
   slug: 'cbu87-ccip',
@@ -79,6 +89,7 @@ const cbu87: AircraftProcedure = {
       expect: 'The jet levels out and banks away. Behind it the canister opens at its height of function and the bomblets come down in a patch across the column.',
       caution: 'The opening and the bomblets are behind and below you, so the HUD playback does not show them.',
       evidence: G + ' 617, 621, 626', panels: ['hud', 'left-mfd'], confirm: 'Clear of the target' },
+    ...heavyWing('CBU-87'),
     { id: 'safe', section: 'Make safe', title: 'Master arm OFF', control: 'MISC panel, MASTER ARM', action: 'Set the MASTER ARM switch to OFF.',
       expect: '{{ARM|0}} leaves the [HUD](term:hud) and {{RDY|1}} leaves the foot of the [SMS](term:sms) page. The second CBU-87 is still on station 7.',
       evidence: G + ' 47', hints: ['hud.master-arm', RDY], panels: ['misc', 'hud', 'left-mfd'], do: { control: 'misc.master-arm', to: 'off' }, confirm: 'Safe' },
@@ -155,6 +166,7 @@ const cbu105: AircraftProcedure = {
       expect: 'The tail kit steers the canister to the point it was given, allowing for the winds, and the submunitions are released at the burst altitude. Their skeets look for vehicles; a skeet that finds none destroys itself before reaching the ground. Nothing more is needed from the jet.',
       caution: 'The bomb’s fall is not drawn here. For a target you find by eye, WCMD also has a visual (VIS) mode, worked like the [JDAM’s](procedure:jdam).',
       evidence: G + ' 38, 651, 655–656', panels: ['hud', 'left-mfd'], confirm: 'Clear of the target' },
+    ...heavyWing('CBU-105'),
     { id: 'safe', section: 'Make safe', title: 'Master arm OFF', control: 'MISC panel, MASTER ARM', action: 'Set the MASTER ARM switch to OFF.',
       expect: '{{ARM|0}} leaves the [HUD](term:hud) and {{RDY|1}} leaves the foot of the [SMS](term:sms) page.', evidence: G + ' 47', hints: ['hud.master-arm', RDY], panels: ['misc', 'hud', 'left-mfd'], do: { control: 'misc.master-arm', to: 'off' }, confirm: 'Safe' },
   ],

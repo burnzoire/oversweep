@@ -697,7 +697,7 @@ export function jdamCue(o: JdamCue) {
   };
 }
 // Carriers for the flown frames and the slewed box, which are drawn over them.
-export const JDAM_CUES = ['jdam-run', 'jdam-vis', 'jdam-slew', 'jdam-on', 'wcmd-run', 'jsow-run'].map(id => jdamCue({ id, sl: 0, nm: 10, brg: 90, ...(id === 'jsow-run' ? { ttr: 10 } : {}) }));
+export const JDAM_CUES = ['jdam-run', 'jdam-vis', 'jdam-slew', 'jdam-on', 'wcmd-run', 'jsow-run'].map(id => jdamCue({ id, sl: 0, nm: 10, brg: 90, ...(id === 'jsow-run' || id === 'jdam-run' ? { ttr: 10 } : {}) }));
 harmCues.pages.push(...JDAM_CUES);
 const MODES = ['NAV', 'CCIP', 'CCRP', 'DTOS', 'LADD', 'MAN', 'VIS', 'PRE', 'BORE', 'STRF', 'HARM', 'HTS', 'AAM', 'MSL', 'DGFT', 'MRM', 'SRM', 'HOB', 'EEGS', 'JETT', 'VRPCRP', 'VIPCRP'];
 const num = (id: string, name: string, unit: string, rest: number, range: [number, number, number], description: string) =>

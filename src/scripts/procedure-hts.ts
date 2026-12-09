@@ -25,7 +25,7 @@ import { GM_FIX_SLEW, GM_SLEW, GT_SLEW, GX_SLEW, SE_SLEW } from '../data/cockpit
 import { SCENE_MOTIONS, sampleScene, sceneFrame, type SceneFrame, type SceneMotion } from '../data/cockpit/f16c/aim120-scene';
 import { aimCue, boreAwayCue, ccrpCue, hudFont, hudPx, markCue } from '../data/cockpit/f16c/hud';
 import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, studyFrame, studyView, toss, type Frame as StrikeFrame } from './procedure-strike';
-import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre } from './procedure-jdam';
+import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre, JDAM_CUED } from './procedure-jdam';
 import { JSOW_T, WING_SECS, depotAt, depotAway, impactAt, siteAt, siteAway, siteHeld, trimmedFrame, wingAt } from './procedure-jsow';
 import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
 import { FCR_DRIFT, FIX_DRIFT, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
@@ -918,9 +918,21 @@ const releaseRun = (key: string, sub: 'ccip' | 'ccrp', tRel: number, frameAt: (t
   span(step, tRel - 10, tRel, t => flown(frameAt(t), { left: `sms-${key}-${sub}-${t >= tRel - 0.001 ? to : from}` }), { ms: 6000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE });
 const awayRun = (step: string, key: string, sub: 'ccip' | 'ccrp', frameAt: (s: number) => StrikeFrame, last = 'away'): Scan =>
   span(step, 0, 5, s => flown(frameAt(s), { left: `sms-${key}-${sub}-${last}` }), { ms: 5000, caption: 'after the release', prompt: AWAY_PROMPT });
-const jdamRuns = (run: typeof jdamPre, ids: [steer: string, range: string, away: string], sms: string): Scan[] => [
+/** The wing drop and trim of the cluster procedures: `level` is the HUD once clear, the right wing then sinking. */
+const heavyWing = (level: Pages) => {
+  const rolled = (roll: number): Pages => ({ ...level, r: { ...level.r, 'hud.roll': roll, 'sg.roll': roll } });
+  const scan: Scan = {
+    step: 'wing', secs: [0, 6], ms: 6000, caption: 'after levelling', prompt: 'Watch the horizon tilt as the right wing sinks. Replay it or drag through it below.',
+    sample: s => rolled(+(13 * Math.min(1, s / 4)).toFixed(1)),
+  };
+  return { scan, trimmed: rolled(0) };
+};
+const cbu87Wing = heavyWing(flown(ccip.away(5))), cbu105Wing = heavyWing(flown(wcmdPre.away(8)));
+const EMPTY_LIT = ['left-eyebrow.master-caution', 'caution.stores-config'];
+const emptyAfter: Record<string, Pages> = { caution: { lit: ['caution.stores-config'] }, cat: { lit: [] } };
+const jdamRuns = (run: typeof jdamVis, ids: [steer: string, range: string, away: string], sms: string, upTo = 'into the bracket'): Scan[] => [
   span(ids[0], 0, STEER_END, t => flown(run.frame(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank until the flight path marker is on the steering line, then level the wings. Replay it or drag through it below.' }),
-  span(ids[1], STEER_END, run.rangeAt, t => flown(run.frame(t)), { ms: run.rangeMs, caption: 'of playback', prompt: 'Hold the line and watch the range caret come down into the bracket. Replay it or drag through it below.' }),
+  span(ids[1], STEER_END, run.rangeAt, t => flown(run.frame(t)), { ms: run.rangeMs, caption: 'of playback', prompt: `Hold the line and watch the range caret come down ${upTo}. Replay it or drag through it below.` }),
   span(ids[2], 0, 8, s => flown(run.away(s), { left: sms }), { ms: 5000, caption: 'after the release', prompt: 'Level out and roll into the turn away. Replay it or drag through it below.' }),
 ];
 Object.assign(SCENARIOS, {
@@ -933,17 +945,26 @@ Object.assign(SCENARIOS, {
       power: { left: 'sms-jd-align' },
       cntl: { left: 'sms-jd-cntl' }, 'cntl-back': { left: 'sms-jd-pre' },
       'master-arm': flown(jdamPre.frame(0), { left: 'sms-jd-pre-rdy', x: { 'hud.master-arm': 'arm' } }),
+      hold: flown(jdamPre.held(JDAM_CUED.hold)),
       release: flown(jdamPre.frame(jdamPre.tRel), { left: 'sms-jd-pre-away' }),
       vis: flown(visSlewFrame(), { left: 'sms-jd-vis', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on' } }),
       designate: flown(jdamVis.frame(0)),
       'vis-release': flown(jdamVis.frame(jdamVis.tRel), { left: 'sms-jd-empty' }),
+      ...emptyAfter,
       safe: { left: 'sms-jd-safe', x: { 'hud.master-arm': 'none' } },
     },
-    enter: { spot: flown(visBeforeFrame(-9)), vis: flown(visBeforeFrame()) },
+    enter: { spot: flown(visBeforeFrame(-9)), vis: flown(visBeforeFrame()), caution: { lit: EMPTY_LIT } },
     warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The GBU-38s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-jd-pre' } },
     slew: { hud: true, step: 'slew', on: 'jdam-slew', free: 'jdam-slew', done: 'jdam-on', noun: 'target designator box', what: 'gun', target: JDAM_SLEW.target, start: JDAM_SLEW.start, cue: JDAM_SLEW.cue, readings: JDAM_SLEW.readings, reach: 7, speed: 170, box: [395, 70, 755, 415] },
     scans: [
-      ...jdamRuns(jdamPre, ['steer', 'range', 'away'], 'sms-jd-pre-away'),
+      ...jdamRuns(jdamPre, ['steer', 'range', 'away'], 'sms-jd-pre-away', 'toward the bracket'),
+      {
+        step: 'release', secs: [0, JDAM_CUED.rel - JDAM_CUED.hold], ms: 7000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE,
+        sample: (s: number) => {
+          const t = JDAM_CUED.hold + s, gone = t >= JDAM_CUED.rel - 0.001;
+          return flown(gone ? jdamPre.frame(JDAM_CUED.rel) : jdamPre.held(t), { left: gone ? 'sms-jd-pre-away' : 'sms-jd-pre-rdy' });
+        },
+      },
       span('spot', -9, 0, t => flown(visBeforeFrame(t)), { ms: 9000, caption: 'of the gunfire', prompt: 'Watch where the tracer climbs from. Replay it or drag through it below.' }),
       ...jdamRuns(jdamVis, ['vis-steer', 'vis-range', 'vis-away'], 'sms-jd-empty'),
     ],
@@ -963,9 +984,11 @@ Object.assign(SCENARIOS, {
       'master-arm': flown(ccip.frame(0), { left: 'sms-m82-ccip-rdy', x: { 'hud.master-arm': 'arm' } }),
       release: flown(ccip.frame(ccip.tRel), { left: 'sms-m82-ccip-away' }),
       'pd-hold': flown(ccip.hold2(2)),
+      ...emptyAfter,
     },
     enter: {
       'pd-tdc': flown(ccip.frame2(0), { left: 'sms-m82-ccip-away' }),
+      caution: { lit: EMPTY_LIT },
     },
     slew: [],
     scans: [
@@ -1046,6 +1069,7 @@ Object.assign(SCENARIOS, {
       'a-g': { left: 'sms-cb87-ccip', x: { 'hud.master-mode': 'ccip' } },
       'master-arm': flown(ccip.frame(0), { left: 'sms-cb87-ccip-rdy', x: { 'hud.master-arm': 'arm' } }),
       release: flown(ccip.frame(ccip.tRel), { left: 'sms-cb87-ccip-away' }),
+      trim: cbu87Wing.trimmed,
       safe: { left: 'sms-cb87-ccip-safe', x: { 'hud.master-arm': 'none' } },
     },
     slew: [],
@@ -1053,6 +1077,7 @@ Object.assign(SCENARIOS, {
       diveRun,
       span('track', ccip.t1, ccip.tRel, t => flown(ccip.frame(t)), { ms: 5000, caption: 'of playback', prompt: 'Hold the dive and let the pipper climb the line onto the column. Replay it or drag through it below.' }),
       awayRun('pull-up', 'cb87', 'ccip', ccip.away),
+      cbu87Wing.scan,
     ],
   },
   // CBU-105 pre-planned: the JDAM's PRE run-in with the dispenser's SMS pages (mfd-sms-wcmd.ts) and release cue.
@@ -1065,11 +1090,12 @@ Object.assign(SCENARIOS, {
       cntl: { left: 'sms-wc-cntl' }, 'cntl-back': { left: 'sms-wc-pre' },
       'master-arm': flown(wcmdPre.frame(0), { left: 'sms-wc-rdy', x: { 'hud.master-arm': 'arm' } }),
       release: flown(wcmdPre.frame(wcmdPre.tRel), { left: 'sms-wc-away' }),
+      trim: cbu105Wing.trimmed,
       safe: { left: 'sms-wc-safe', x: { 'hud.master-arm': 'none' } },
     },
     warm: { step: 'power', secs: 180, ms: 6000, label: 'Aligning…', busy: 'The CBU-105s are aligning: a few minutes in the jet, a few seconds here.', ready: 'Alignment is complete: the status reads RDY. Continue.', after: { left: 'sms-wc-pre' } },
     slew: [],
-    scans: jdamRuns(wcmdPre, ['steer', 'range', 'away'], 'sms-wc-away'),
+    scans: [...jdamRuns(wcmdPre, ['steer', 'range', 'away'], 'sms-wc-away'), cbu105Wing.scan],
   },
   // AGM-154A: a cued pair on the site, then a pod-designated single on the depot (mfd-sms-jsow.ts, procedure-jsow.ts).
   jsow: {

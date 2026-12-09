@@ -77,6 +77,19 @@ const releaseStep = (title: string, expect: string, caution: string, id = 'relea
   expect, caution, evidence: G + ' 630', hints: [WEAPON], panels: ['stick:weapon-release', 'hud', 'left-mfd'], confirm: 'One bomb left',
 });
 
+/** Once the last air-to-ground store is gone, CAT III is the wrong switch position (no tanks on these jets). */
+export const emptyJet = [
+  { id: 'caution', section: 'All weapons gone', title: 'Acknowledge the caution', control: 'MASTER CAUTION',
+    action: 'With the last bomb gone, the {{MASTER CAUTION light|0}} comes on. Press it.',
+    expect: 'The MASTER CAUTION light goes out. On the caution light panel {{STORES CONFIG|1}} stays lit: the switch no longer matches what the jet carries.',
+    evidence: 'DCS behaviour; ' + G + ' 57, 59–60', hints: ['left-eyebrow.master-caution', 'caution.stores-config'], panels: ['left-eyebrow', 'caution'], do: { control: 'left-eyebrow.master-caution', to: 'in' }, confirm: 'STORES CONFIG lit' },
+  { id: 'cat', section: 'All weapons gone', title: 'STORES CONFIG to CAT I', control: 'STORES CONFIG switch',
+    action: 'On the landing gear panel, set the {{STORES CONFIG switch|0}} to CAT I.',
+    expect: 'The STORES CONFIG light goes out. With no air-to-ground stores left, and no fuel tanks on this jet, the flight controls no longer need to hold back angle of attack and onset rates.',
+    caution: 'Check what is still hanging before moving it: wing tanks with a centreline tank, and some missile loads, still call for CAT III.',
+    evidence: G + ' 57', hints: ['landing-gear.stores-config'], panels: ['landing-gear', 'caution'], do: { control: 'landing-gear.stores-config', to: 'cat-1' }, confirm: 'CAT I' },
+];
+
 const ccip: AircraftProcedure = {
   id: 'procedure.dcs-f16c.unguided-ccip',
   slug: 'unguided-ccip',
@@ -90,14 +103,16 @@ const ccip: AircraftProcedure = {
   model: 'unguided-ccip',
   intro: `Scenario: a daytime attack on a truck parked by a road in the Syria map. You have rolled in at about 6,400 ft (4,900 ft above the ground) in a 30° dive at 450 knots on a 090° heading, about 1.1 NM short of the truck, with the INS aligned. The jet carries two Mk-82 low-drag bombs on stations 3 and 7. The left [MFD](term:mfd) is on the [SMS](term:sms) page, the master arm switch is OFF and nothing is designated: CCIP needs no designation, only your eye. ${SIM}`,
   description: 'Illustrated DCS F-16C unguided bomb delivery in CCIP: A-G and the SMS bomb page, master arm, the bomb fall line, pipper and pull-up anticipation cue, flying the pipper onto the target, release, and the post-designate technique.',
-  complete: 'CCIP delivered: one bomb dropped with the pipper on the truck, a second with the post-designate technique',
+  complete: 'CCIP delivered: one bomb dropped with the pipper on the truck, a second with the post-designate technique, and CAT I set',
   summary: [
     'CCIP shows where a bomb would land if released now: put the pipper on the target and press the release button.',
     'The pipper climbs the bomb fall line toward the flight path marker as you close; keep the marker above the pull-up anticipation cue or the bomb will be a dud.',
     'With the time delay cue showing, the pipper is off the glass: place it over the target anyway and hold the release button to designate, and the jet flies you in CCRP style.',
+    'With both bombs gone, acknowledge the master caution and set STORES CONFIG to CAT I.',
   ],
   next: 'unguided-ccrp',
-  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Unguided Bombs” and the Mk-82 and Mk-82 AIR p. 617; “Unguided/Laser Guided Bombs SMS Page” pp. 618–622; “Unguided Bombs CCIP Attack” pp. 623–626; “Unguided Bombs CCIP Attack (Post-Designate)” pp. 626–627; CCRP symbology pp. 628–630; MISC panel p. 47; HUD master arm p. 91; HOTAS pp. 83–87; master modes p. 99.',
+  initial: { 'landing-gear.lg-handle': 'up' },
+  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): “Unguided Bombs” and the Mk-82 and Mk-82 AIR p. 617; “Unguided/Laser Guided Bombs SMS Page” pp. 618–622; “Unguided Bombs CCIP Attack” pp. 623–626; “Unguided Bombs CCIP Attack (Post-Designate)” pp. 626–627; CCRP symbology pp. 628–630; MISC panel p. 47; HUD master arm p. 91; HOTAS pp. 83–87; master modes p. 99; STORES CONFIG switch and caution light pp. 57, 59–60.',
   steps: [
     aG('MK82'),
     smsCheck('m82'),
@@ -148,6 +163,7 @@ const ccip: AircraftProcedure = {
     { id: 'pd-pull-up', section: 'Post-designate CCIP', title: 'Pull up and break away', control: 'Stick',
       action: 'Pull up at once and take evasive action.', expect: 'The jet levels out and banks away from the target; the bomb has gone to the spot you designated.',
       caution: 'Fly away immediately to avoid the bomb’s fragments and enemy fire.', evidence: G + ' 627', panels: ['hud', 'left-mfd'], confirm: 'Clear of the target' },
+    ...emptyJet,
   ],
 };
 

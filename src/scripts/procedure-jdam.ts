@@ -41,6 +41,8 @@ export const flownReadings = (fl: Fl, target: Point) => readings(fl, 90, false, 
   'hud.slant-range': +(Math.hypot(ground(fl, target), fl.h) / NM).toFixed(1), 'hud.steerpoint-distance': Math.round(ground(fl) / NM), 'hud.ttg': Math.round(ground(fl, target) / fl.v),
 });
 const T_RANGE = 49, T_REL = 51;
+/** The first drop is committed to short of range: the button goes down 10 s before the target reaches the zone's edge. */
+export const JDAM_CUED = { hold: 37.2, rel: 47.2 };
 const RANGE_MS = { pre: 6000, vis: 12000 };
 
 /*
@@ -117,9 +119,13 @@ const draw = (carrier: string, cue: JdamCue): Pick<Frame, 'x' | 'artwork'> => ({
   x: { 'hud.harm-cues': carrier }, artwork: { 'hud.harm-cues': renderHudCue(hudFont, jdamCue({ ...cue, id: carrier, releaseCue: carrier === 'wcmd-run' })) },
 });
 /** The run-in at `t`, the box over the target while it is on the glass. */
-const frame = (path: (t: number) => Fl, target: Point, carrier: string, t: number): Frame => {
+const frame = (path: (t: number) => Fl, target: Point, carrier: string, t: number, ttr?: number): Frame => {
   const fl = path(t), td = onGlass(onHud(fl, fl.gam + fl.aoa, [target[0], target[1], 0]));
-  return { r: flownReadings(fl, target), ...draw(carrier, { id: carrier, ...cueAt(fl, target), td, ...(target === GUN ? { scene: gunScene(fl, burstClock(t)) } : {}) }) };
+  const r = flownReadings(fl, target);
+  return {
+    r: ttr === undefined ? r : { ...r, 'hud.ttg': Math.max(0, Math.round(ttr)) },
+    ...draw(carrier, { id: carrier, ...cueAt(fl, target), td, ttr, ...(target === GUN ? { scene: gunScene(fl, burstClock(t)) } : {}) }),
+  };
 };
 /** After the release: level, then a gentle turn away. */
 const away = (path: (t: number) => Fl, tRel: number, target: Point, carrier: string) => {
@@ -131,10 +137,14 @@ const away = (path: (t: number) => Fl, tRel: number, target: Point, carrier: str
   };
 };
 
-const runIn = (path: (t: number) => Fl, target: Point, carrier: string, rangeMs: number) => ({
-  rangeAt: T_RANGE, rangeMs, tRel: T_REL, frame: (t: number) => frame(path, target, carrier, t), away: away(path, T_REL, target, carrier),
+const runIn = (path: (t: number) => Fl, target: Point, carrier: string, rangeMs: number, rangeAt = T_RANGE, tRel = T_REL) => ({
+  rangeAt, rangeMs, tRel, frame: (t: number) => frame(path, target, carrier, t), away: away(path, tRel, target, carrier),
 });
-export const jdamPre = runIn(prePath, PRE, 'jdam-run', RANGE_MS.pre);
+export const jdamPre = {
+  ...runIn(prePath, PRE, 'jdam-run', RANGE_MS.pre, JDAM_CUED.hold, JDAM_CUED.rel),
+  /** The run with the button down: the solution cue is up, and falls over the last 10 s. */
+  held: (t: number) => frame(prePath, PRE, 'jdam-run', t, JDAM_CUED.rel - t),
+};
 export const jdamVis = runIn(visPath, GUN, 'jdam-vis', RANGE_MS.vis);
 /** The CBU-105 flies the same pre-planned run-in, with the dispenser's release cue on the HUD. */
 export const wcmdPre = runIn(prePath, PRE, 'wcmd-run', RANGE_MS.pre);
