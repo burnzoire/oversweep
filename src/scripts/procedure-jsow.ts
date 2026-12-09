@@ -35,7 +35,7 @@ function frame(fl: Fl, target: Point, { ttr, ttg }: Look = {}): Frame {
 }
 
 export const siteAt = (t: number) => frame(sitePath(t), SITE);
-export const siteHeld = (t: number, held: boolean) => frame(sitePath(t), SITE, held ? { ttr: JSOW_T.rel - t } : {});
+export const siteHeld = (t: number) => frame(sitePath(t), SITE, { ttr: JSOW_T.rel - t });
 export const siteAway = frame(sitePath(JSOW_T.rel), SITE, { ttg: GLIDE.site });
 
 export const depotAt = (t: number) => frame(depotPath(t), DEPOT);

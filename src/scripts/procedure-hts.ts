@@ -1104,7 +1104,7 @@ Object.assign(SCENARIOS, {
       power: { left: 'sms-js-align' },
       pairs: { left: 'sms-js-pairs' }, spacing: { left: 'sms-js-entry' },
       'master-arm': flown(siteAt(0), { left: 'sms-js-rdy', x: { 'hud.master-arm': 'arm' } }),
-      hold: flown(siteHeld(JSOW_T.hold, true)),
+      hold: flown(siteHeld(JSOW_T.hold)),
       release: flown(siteAway, { left: 'sms-js-pair-away' }),
       stpt5: flown(depotAt(0), { ded: 'cni-5', mfd: 'js-slave' }),
       'single-1': { left: 'sms-js-lat' }, single: { left: 'sms-js-single' },
@@ -1123,9 +1123,9 @@ Object.assign(SCENARIOS, {
       span('range', STEER_END, JSOW_T.hold, t => flown(siteAt(t)), { ms: 7000, caption: 'of playback', prompt: 'Hold the line and watch the range caret come down toward the bracket. Replay it or drag through it below.' }),
       {
         step: 'release', secs: [0, JSOW_T.rel - JSOW_T.hold], ms: 7000, caption: 'to release', prompt: 'Keep holding the release button and the marker on the line. Replay it or drag through it below.', ...HOLD_RELEASE,
-        sample: (s, held) => {
+        sample: s => {
           const t = JSOW_T.hold + s, gone = t >= JSOW_T.rel - 0.001;
-          return flown(gone ? siteAway : siteHeld(t, held('stick.weapon-release', 'in')), { left: gone ? 'sms-js-pair-away' : 'sms-js-rdy' });
+          return flown(gone ? siteAway : siteHeld(t), { left: gone ? 'sms-js-pair-away' : 'sms-js-rdy' });
         },
       },
       span('steer2', 0, STEER_END, t => flown(depotAt(t)), { ms: 6000, caption: 'of playback', prompt: 'Bank left onto the new line, then level the wings. Replay it or drag through it below.' }),
