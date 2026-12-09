@@ -1,10 +1,10 @@
 /**
- * The flown parts of the four unguided bomb procedures: for each, the jet's path (strike-flight.ts), what the HUD draws from it
+ * The flown parts of the four unguided bomb procedures and the rocket attack: for each, the jet's path (strike-flight.ts), what the HUD draws from it
  * (the CCIP pipper, the CCRP steering line and target box, the pop-up symbols) and the country behind it (strike-ground.ts).
  * Every frame comes from the same positions, so the cues, the ground, the bomb and the pull away agree. The paths and the
  * numbers on the HUD are illustrative.
  */
-import { ccipCue, ccrpCue, hudFont, popCue } from '../data/cockpit/f16c/hud';
+import { ccipCue, ccrpCue, hudFont, popCue, rocketCue } from '../data/cockpit/f16c/hud';
 import { FPM_AT, GROUND } from '../data/cockpit/f16c/hud-ground';
 import { renderHudCue } from '../data/cockpit/render';
 import { FPS_PER_KT, bomb, bombAt, fromRelease, ground, impact, makePath, solveStart, steeringError, type Fl, type Keys, type Plan } from '../data/cockpit/f16c/strike-flight';
@@ -41,10 +41,10 @@ const frame = (r: Record<string, number>, cue: { id: string } | undefined, carri
 });
 
 /** The pull away after a release: the jet levels out near `climb` degrees and rolls to `bank` right, the bomb falls and, if it lands, bursts. */
-const away = (path: (t: number) => Fl, tRel: number, drag: number, ref: number, ridge: boolean, climb: number, bank: number) => {
-  const f0 = path(tRel), after = fromRelease(path, tRel, [[0, f0.gam], [3, climb], [20, climb]], [[0, f0.roll], [2.5, bank], [20, bank]]), fall = bomb(f0, drag).t;
+const away = (path: (t: number) => Fl, tRel: number, drag: number, ref: number, ridge: boolean, climb: number, bank: number, boost = 0) => {
+  const f0 = path(tRel), store = { ...f0, v: f0.v + boost }, after = fromRelease(path, tRel, [[0, f0.gam], [3, climb], [20, climb]], [[0, f0.roll], [2.5, bank], [20, bank]]), fall = bomb(store, drag).t;
   return (s: number): Frame => {
-    const fl = after(s), b = bombAt(f0, drag, s);
+    const fl = after(s), b = bombAt(store, drag, s);
     return frame(readings(fl, ref, ridge, { 'sg.since': s - fall >= 0 ? s - fall : -1, ...(b ? { 'sg.bomb': 1, 'sg.bx': b[0], 'sg.by': b[1], 'sg.bz': b[2] } : {}) }), undefined, '');
   };
 };
@@ -87,6 +87,26 @@ export const ccip = {
   away: away(dive1, 5, SLICK, 90, false, 3, 30),
   away2: away(dive2, 12, SLICK, 90, false, 3, 30),
   start: () => readings(dive1(0), 90, false),
+};
+
+// ---- Rockets: a 20 degree dive, fired at about 7,000 ft slant range. ----
+const BOOST = 2000, ROCKET_REL = 7, IN_RANGE_FT = 8000;
+const boosted = (fl: Fl): Fl => ({ ...fl, v: fl.v + BOOST });
+const rocketPath = (() => {
+  const plan: Plan = { start: { x: 0, y: -11000, h: 2450 + 260 * ROCKET_REL, hdg: 0, gam: -20, roll: 0, v: 760 }, gam: [[0, -20]], roll: [[0, 0]] };
+  const beyond = impact(boosted(makePath(plan)(ROCKET_REL)), 1)[1];
+  return makePath({ ...plan, start: { ...plan.start, y: plan.start.y - beyond } });
+})();
+const rocketFrame = (t: number): Frame => {
+  const fl = rocketPath(t), p = onHud(fl, fl.gam + fl.aoa, [...impact(boosted(fl), 1), 0])!;
+  const inRange = Math.hypot(ground(fl), fl.h) < IN_RANGE_FT;
+  return frame(readings(fl, 90, false), rocketCue({ id: 'rocket-run', pip: B[1] + p[1] * DEG - FPM_AT[1], inRange }), 'rocket-run');
+};
+export const rocket = {
+  tRel: ROCKET_REL,
+  frame: rocketFrame,
+  away: away(rocketPath, ROCKET_REL, 1, 90, false, 10, 45, BOOST),
+  start: () => readings(rocketPath(0), 90, false),
 };
 
 // ---- CCRP: a level run at 3,000 ft, steered by bank onto the line, released 34 s after the start. ----
