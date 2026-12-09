@@ -29,7 +29,6 @@ const STATES: Record<string, [SmsRocket, string]> = {
   'sms-rk-pair': [{ count: 38, release: 'PAIR' }, '38 rockets, pair, master arm off'],
   'sms-rk-rdy': [{ count: 38, release: 'PAIR', rdy: true }, '38 rockets, pair, master arm on'],
   'sms-rk-away': [{ count: 36, release: 'PAIR', rdy: true }, 'one pair fired, 36 rockets left'],
-  'sms-rk-safe': [{ count: 36, release: 'PAIR' }, '36 rockets, master arm off'],
 };
 export const smsRocketPages: Page[] = Object.entries(STATES).map(([id, [s]]) => sms(id, s));
 export const smsRocketPageLabels: Record<string, string> = Object.fromEntries(Object.entries(STATES).map(([id, [, label]]) => [id, `SMS A-G rockets: ${label}`]));
