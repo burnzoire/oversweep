@@ -16,9 +16,9 @@ export const STEER_END = STEER.in + STEER.hold + STEER.out;
 type Point = [number, number];
 
 /** A level run starting with the target `off` degrees right of the nose (negative: left), banked onto it. */
-function run(target: Point, startY: number, off: number) {
+export function run(target: Point, startY: number, off: number, h = 8000, v = 760) {
   const plan = (bank: number): Plan => ({
-    start: { x: target[0], y: startY, h: 8000, hdg: -off, gam: 0, roll: 0, v: 760 }, gam: [[0, 0]],
+    start: { x: target[0], y: startY, h, hdg: -off, gam: 0, roll: 0, v }, gam: [[0, 0]],
     roll: [[0, 0], [STEER.in, bank], [STEER.in + STEER.hold, bank], [STEER_END, 0]],
   });
   const side = Math.sign(off);
@@ -31,13 +31,13 @@ const PRE: Point = [0, 0];
 const GUN: Point = [-3000, -7600];
 const prePath = run(PRE, -62000, 2.4), visPath = run(GUN, GUN[1] - 62000, -3);
 
-const onGlass = (p?: Point) => p && Math.abs(p[0]) < 10 && p[1] > -3 && p[1] < 13.5 ? p : undefined;
-const cueAt = (fl: Fl, target: Point) => ({
+export const onGlass = (p?: Point) => p && Math.abs(p[0]) < 10 && p[1] > -3 && p[1] < 13.5 ? p : undefined;
+export const cueAt = (fl: Fl, target: Point) => ({
   sl: Math.max(-9, Math.min(9, steeringError(fl, target))),
   nm: Math.hypot(ground(fl, target), fl.h) / NM,
   brg: (450 + Math.atan2(target[0] - fl.x, target[1] - fl.y) * 180 / Math.PI) % 360,
 });
-const flownReadings = (fl: Fl, target: Point) => readings(fl, 90, false, {
+export const flownReadings = (fl: Fl, target: Point) => readings(fl, 90, false, {
   'hud.slant-range': +(Math.hypot(ground(fl, target), fl.h) / NM).toFixed(1), 'hud.steerpoint-distance': Math.round(ground(fl) / NM), 'hud.ttg': Math.round(ground(fl, target) / fl.v),
 });
 const T_RANGE = 49, T_REL = 51;
