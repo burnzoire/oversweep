@@ -39,7 +39,7 @@ Both targets, 25,000 ft, the ranges and times, speeds shown (370 kt, Mach 0.89),
 - The release button cycles single, in trail, side by side: p. 647 lists the options without an order.
 - The HUD time changes from time to release to time to impact once the weapons are gone.
 - The two bomblet patterns overlap at 500 ft spacing: no pattern size is given.
-- The impact playback has the jet flying straight on for its last 10 s; flown straight for the whole glide it would pass the target, so the times are illustrative.
+- After the trim the jet rolls into a 30° turn away and stays in it to the hit, so it does not overfly the depot; the bank, the rate and the times are illustrative, and the pod's range and bearing follow the drawn path.
 - JIZ shows beside the range caret only while in range.
 - ECEA and ROB are shown as on the figure and not explained: the guide names neither.
 - The solution cue is the CCRP one, widened here so it can be seen over the heading scale.

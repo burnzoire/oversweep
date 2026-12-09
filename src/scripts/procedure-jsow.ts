@@ -5,7 +5,7 @@
  */
 import { hudFont, jdamCue, type JdamCue } from '../data/cockpit/f16c/hud';
 import { renderHudCue } from '../data/cockpit/render';
-import { fromRelease, ground, type Fl } from '../data/cockpit/f16c/strike-flight';
+import { fromRelease, ground, makePath, type Fl } from '../data/cockpit/f16c/strike-flight';
 import { onHud } from '../data/cockpit/f16c/strike-ground';
 import { STEER_END, cueAt, flownReadings, onGlass, run } from './procedure-jdam';
 import type { Frame } from './procedure-strike';
@@ -19,7 +19,8 @@ const sitePath = run(SITE, -40 * NM, 2.4, ALT, SPEED), depotPath = run(DEPOT, -1
 export const JSOW_T = { hold: 46.5, rel: 56.5 };
 /** Seconds of flight left to the weapon as it leaves. */
 const GLIDE = { site: 245, depot: 205 };
-export const IMPACT_SECS = 10;
+export const IMPACT_SECS = 10, ORBIT_SECS = 8;
+const ORBIT_BANK = 30;
 
 interface Look { ttr?: number; ttg?: number }
 function frame(fl: Fl, target: Point, { ttr, ttg }: Look = {}): Frame {
@@ -48,8 +49,15 @@ export const wingAt = (s: number) => frame(dropping(s), DEPOT, { ttg: GLIDE.depo
 const dropped = dropping(WING_SECS);
 const trimmed: Fl = { ...dropped, roll: 0 };
 export const trimmedFrame = frame(trimmed, DEPOT, { ttg: GLIDE.depot - 20 });
-/** The last seconds of the second weapon's flight, as the jet flies straight on: `s` runs up to 0 at the hit. */
-export const impactAt = (s: number) => {
-  const dt = s + IMPACT_SECS, a = (trimmed.hdg * Math.PI) / 180;
-  return frame({ ...trimmed, x: trimmed.x + Math.sin(a) * trimmed.v * dt, y: trimmed.y + Math.cos(a) * trimmed.v * dt }, DEPOT, { ttg: Math.max(0, -s) });
+/** After the trim the jet rolls into a gentle turn to keep its distance from the target while the weapon flies. */
+const turning = makePath({ start: trimmed, roll: [[0, 0], [4, ORBIT_BANK]] });
+/** Seconds of weapon flight left `sec` seconds into the turn. */
+export const orbitTtg = (sec: number) => GLIDE.depot - 20 - sec;
+export const orbitAt = (sec: number) => frame(turning(sec), DEPOT, { ttg: orbitTtg(sec) });
+/** The last seconds of the second weapon's flight, still turning: `s` runs up to 0 at the hit. */
+export const impactAt = (s: number) => frame(turning(ORBIT_SECS + IMPACT_SECS + s), DEPOT, { ttg: Math.max(0, -s) });
+/** What the pod sees `sec` seconds into the turn: slant range to the depot in NM, and the bearing the jet looks along. */
+export const podLook = (sec: number) => {
+  const f = turning(sec), dx = DEPOT[0] - f.x, dy = DEPOT[1] - f.y;
+  return { nm: Math.hypot(Math.hypot(dx, dy), ALT) / NM, bearing: (Math.atan2(dx, dy) * 180) / Math.PI };
 };

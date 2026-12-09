@@ -225,13 +225,13 @@ const gbT = (view: PodView, nm: number, range: string): Gb => ({ ...GB, view, so
  * narrow view throughout. Ranges are illustrative.
  */
 const JS_AGL = 25000;
-const jsView = (nm: number, aim: P3): PodView => ({ jet: jetAt(TARGET, nm, 90, JS_AGL), aim, fov: FOV.narrow });
+const jsView = (nm: number, aim: P3, bearing = 90): PodView => ({ jet: jetAt(TARGET, nm, bearing, JS_AGL), aim, fov: FOV.narrow });
 const JS_SLAVE = jsView(27, STEERPOINT);
 const JS: Gb = { view: JS_SLAVE, soi: false, laser: 'off', spi: 'stpt', range: 'E27.0', nm: 27, agl: JS_AGL };
-const jsTracked = (nm: number): Gb => ({ ...JS, view: jsView(nm, TARGET), soi: true, track: true, cz: true, spi: 'target', range: `T${nm.toFixed(1)}`, nm });
-/** The pod as the second JSOW arrives and the jet flies straight on: `s` is seconds from the hit. Speed matches procedure-jsow. */
-export function jsImpactPage(s: number): Page {
-  return gbTgpPage('js-impact', { ...jsTracked(25.3 - (900 / 6076.12) * (s + 10)), tti: Math.max(0, -s), scene: s < 0 ? undefined : s < 1.5 ? { aftermath: 'blast', since: s } : { aftermath: 'burning', since: s - 1.5 } });
+const jsTracked = (nm: number, bearing = 90): Gb => ({ ...JS, view: jsView(nm, TARGET, bearing), soi: true, track: true, cz: true, spi: 'target', range: `T${nm.toFixed(1)}`, nm });
+/** The pod as the second JSOW arrives: `s` is seconds from the hit, `nm` the range and `bearing` the way the jet looks. */
+export function jsImpactPage(s: number, nm = 25.3, bearing = 90): Page {
+  return gbTgpPage('js-impact', { ...jsTracked(nm, bearing), tti: Math.max(0, -s), scene: s < 0 ? undefined : s < 1.5 ? { aftermath: 'blast', since: s } : { aftermath: 'burning', since: s - 1.5 } });
 }
 export const TGP_SLEW_J = (() => {
   const target = podPoint(JS_SLAVE, TARGET);
