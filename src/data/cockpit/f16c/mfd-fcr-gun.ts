@@ -2,6 +2,7 @@ import type { MfdDisplay } from '../types';
 import { poly, w } from './mfd-had.ts';
 import { bugged, fcr, fcrBox, fromStpt, pad, scope, type FcrState } from './mfd-fcr.ts';
 import { GUN_RADAR } from './gun-scene.ts';
+import { AIR, AIR_ASPECT } from './helmet.ts';
 
 /**
  * The FCR for the gun shots, for the shared MFD (`mfd.ts`): a CRM search before the merge, then Air Combat Mode (ACM) as
@@ -36,7 +37,25 @@ function track(id: string, ft: number, closure: number, aspect: number): Page {
   };
 }
 const locked = Object.entries(GUN_RADAR).flatMap(([id, m]) => ('lock' in m ? [track(`gun-stt-${id}`, m.ft, m.lock.closure, m.lock.aspect)] : []));
-export const gunFcrPages: Page[] = [fcr('gun-crm', { ...BASE, soi: false, scale: 20, cursor: scope(0, 10, 20) }), acm('gun-norad', false), acm('gun-soi', true), ...locked];
+/** ACM BORE for the helmet-cued lock: the antenna fixed at the nose, then following the helmet, then the track (p. 428). */
+// `cued`: where the head rests when the radar is handed to it; unslewed, BORE looks 3° below the nose (p. 423).
+const HMCS = { nose: [0, -3], cued: [24, 2], az: AIR.target[0], el: AIR.target[1], ft: AIR.range, kcas: 380, closure: 520 };
+function bore(id: string, [ant, el]: number[]): Page {
+  const base = fcr(id, { ...BASE, scale: 20, ant, el });
+  return { ...base, words: base.words.map(x => (x.t === 'CRM' ? { ...x, t: 'ACM' } : x.t === 'RWS' ? { ...x, t: 'BORE' } : x.t === 'A' || x.t === '6' || x.t === '4' || x.t === 'B' || x.t === 'NONE' ? { ...x, t: '' } : x)) };
+}
+function helmetTrack(): Page {
+  const base = fcr('hmcs-stt', { ...BASE, ant: HMCS.az, el: HMCS.el }), at = scope(HMCS.az, nmOf(HMCS.ft), 10), b = bugged(at, false);
+  return { ...base, marks: (base.marks ?? '').replace(ARROWS, '') + b.marks, fills: (base.fills ?? '') + b.fills, words: [
+    ...base.words.map(x => (x.t === 'CRM' ? { ...x, t: 'ACM' } : x.t === 'RWS' ? { ...x, t: 'BORE' } : x.t === 'A' || x.t === '6' || x.t === '4' || x.t === 'B' || x.t === 'NONE' ? { ...x, t: '' } : x)),
+    w(`${Math.round(Math.abs(AIR_ASPECT) / 10)}${AIR_ASPECT < 0 ? 'L' : 'R'}`, 128, 136.5, 'start'), w(`${pad(AIR.heading + AIR.target[0] + AIR_ASPECT, 3)}°`, 186, 136.5, 'start'),
+    w(String(HMCS.kcas), 405, 136.5), w(`+${HMCS.closure}K`, 513.5, 136.5, 'end'), w('28', at[0], at[1] - 24),
+  ] };
+}
+export const HMCS_FCR_TRACK = (() => { const [x, y] = scope(HMCS.az, nmOf(HMCS.ft), 10); return 'left-mfd.display' + fcrBox(x - 18, y - 30, x + 18, y + 20); })();
+const hmcsPages = [bore('hmcs-bore', HMCS.nose), bore('hmcs-bore-cued', HMCS.cued), helmetTrack()];
+
+export const gunFcrPages: Page[] = [...hmcsPages, fcr('gun-crm', { ...BASE, soi: false, scale: 20, cursor: scope(0, 10, 20) }), acm('gun-norad', false), acm('gun-soi', true), ...locked];
 export const gunFcrPageLabels: Record<string, string> = Object.fromEntries(gunFcrPages.map(p => [p.id,
-  `FCR gun, ${p.id === 'gun-crm' ? 'CRM search before the merge' : p.id.startsWith('gun-stt') ? 'ACM single-target track' : 'ACM 30×20 not radiating'} (${p.id})`]));
+  `FCR ${p.id.startsWith('hmcs') ? 'helmet lock' : 'gun'}, ${p.id.startsWith('hmcs-bore') ? 'ACM BORE' : p.id === 'hmcs-stt' ? 'ACM single-target track' : p.id === 'gun-crm' ? 'CRM search before the merge' : p.id.startsWith('gun-stt') ? 'ACM single-target track' : 'ACM 30×20 not radiating'} (${p.id})`]));
 export const gunFcrTrack = (ft: number) => { const [x, y] = scope(TRACK_AZ, nmOf(ft), 10); return fcrBox(x - 18, y - 30, x + 18, y + 20); };
