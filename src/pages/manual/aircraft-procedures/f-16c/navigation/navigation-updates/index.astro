@@ -25,6 +25,8 @@ const node = groupPages().find(n => n.id === 'nav-updates')!;
     </ul>
     <p>A fix with the FCR or TGP is also how an in-flight alignment without GPS gets its position: the INS cannot find it by itself in the air. <a href="#source-1">[1, p. 178]</a></p>
 
+    <p>The same system accuracy is on the NAV STATUS page, 4 / STPT from the LIST page; it shows none with the GPS receiver off or no blended solution. SEQ there gives NAV COMMANDS, where the filter can be set from AUTO to INS ONLY, taking GPS out of the solution, and the GPS receiver reset. <a href="#source-1">[1, pp. 181–182]</a></p>
+
     <h2>The FIX page</h2>
     <p>Pressing 8 / FIX on the <Term>ICP</Term> with the <Term>CNI page</Term> showing brings up the FIX page on the <Term>DED</Term>, in the NAV master mode only. The top line is the sensor option, the way the steerpoint's true position will be measured; SEQ on the DCS switch steps through them, and an option that cannot be used just now is not highlighted. DELTA is how far the sensor puts the steerpoint from where the INS had it. ENTR, with the asterisks round the sensor option, applies that difference to the INS; RCL throws it away. <a href="#source-1">[1, pp. 192–193]</a></p>
     <ul>

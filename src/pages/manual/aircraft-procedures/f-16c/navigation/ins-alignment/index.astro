@@ -1,0 +1,62 @@
+---
+import GroupCards from '../../../../../../components/GroupCards.astro';
+import Term from '../../../../../../components/Term.astro';
+import SiteLayout from '../../../../../../layouts/SiteLayout.astro';
+import { sourceUrl } from '../../../../../../data/aircraft-procedures';
+import { groupPages } from '../../../../../../data/manual-menu';
+import { sitePath } from '../../../../../../lib/paths';
+
+// The INS alignment article: it replaces the generic group landing page for this node (`article: true` in the menu).
+const node = groupPages().find(n => n.id === 'nav-ins-alignment')!;
+const F16C = 'manual/aircraft-procedures/f-16c/';
+const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
+---
+<SiteLayout title="INS alignment modes" activeSection="manual" description="How the F-16C knows where it is: the inertial navigation system and GPS, the ways of aligning the INS and when to use each, what the alignment status means, and what to do when it drifts.">
+  <article class="prose">
+    <p class="lead">The F-16C navigates by its inertial navigation system (<Term>INS</Term>), which feels every acceleration and turn and works out from them where the jet is, how it is flying and which way is up. It has to be told where it starts, which is what an alignment does. GPS then keeps it honest. <a href="#source-1">[1, pp. 167–169]</a></p>
+    <p>The result feeds far more than the steering: sensor pointing, the positions sent over the datalink, weapon ballistics and the targets handed to guided weapons all come from it. <a href="#source-1">[1, p. 168]</a></p>
+
+    <h2>Procedures</h2>
+    <GroupCards node={node} />
+
+    <h2>Choosing an alignment</h2>
+    <table>
+      <thead><tr><th>Alignment</th><th>When</th><th>What it needs</th><th>Result</th></tr></thead>
+      <tbody>
+        <tr><td><a href={proc('ins-align-norm')}>Normal gyrocompass</a></td><td>On the ground with time to spare</td><td>The jet still for about 8 minutes; position and altitude from you</td><td>Full accuracy</td></tr>
+        <tr><td><a href={proc('before-taxi')}>Stored heading</a></td><td>On the ground in a hurry</td><td>A normal alignment done before shutdown and the jet not moved since; about 90 seconds</td><td>Quick; degraded or failed if the jet has moved</td></tr>
+        <tr><td><a href={proc('ins-align-inflight')}>In flight with GPS</a></td><td>In the air, or stationary, with a poor or no alignment</td><td>Steady, level flight, above all at the start; GPS on with a clear sky</td><td>Reliable with GPS</td></tr>
+        <tr><td><a href={proc('ins-align-nogps')}>In flight without GPS</a></td><td>The same, with no GPS</td><td>Your magnetic heading, and a radar or pod position fix on a landmark</td><td>Severely degraded</td></tr>
+      </tbody>
+    </table>
+    <p><a href="#source-1">[1, pp. 169, 174–178]</a></p>
+    <p>All of them are chosen with the INS knob on the AVIONICS POWER panel. A ground alignment needs the jet powered, the MMC and UFC switches on and, for a normal alignment, the altimeter set first. Nothing may move the jet, or load or remove stores, while a ground alignment runs. <a href="#source-1">[1, p. 169]</a></p>
+
+    <h2>Reading the alignment status</h2>
+    <p>The INS page on the <Term>DED</Term> shows minutes into the alignment, then a status that counts down. <a href="#source-1">[1, pp. 170–171, 177–178]</a></p>
+    <table>
+      <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>99</td><td>Not aligned</td></tr>
+        <tr><td>98–91</td><td>Levelling and finding true heading</td></tr>
+        <tr><td>90</td><td>Attitude is good; coarse alignment begins, typically within 30 seconds</td></tr>
+        <tr><td>79–63</td><td>Coarse alignment</td></tr>
+        <tr><td>62</td><td>Usable for navigation, much less accurate than a full alignment. On the ground, RDY on the INS page and ALIGN in the HUD</td></tr>
+        <tr><td>60–11</td><td>Fine alignment: the number is the position error as a multiple of a full one (40 is four times)</td></tr>
+        <tr><td>10</td><td>Fully aligned. On the ground RDY and ALIGN flash; in flight the HUD reads NAV</td></tr>
+      </tbody>
+    </table>
+    <p>The INS page is also reached by hand: 6 on the <Term>ICP</Term> from the LIST page. <a href="#source-1">[1, p. 170]</a></p>
+
+    <h2>Attitude mode</h2>
+    <p>With the knob at ATT the INS gives pitch, roll and heading, and nothing else: no position and no steering to steerpoints, only TACAN and ILS. The EHSI shows an ATT flag. Use it if you must take off before a coarse alignment (wait at least for status 90), or if the position has become useless but the attitude is still good. The flight path marker then stays frozen on the boresight cross. The INS also drops into this mode by itself if the jet moves, or the knob goes to NAV, before a ground alignment reaches coarse, and for the duration of an in-flight alignment. <a href="#source-1">[1, p. 179]</a></p>
+
+    <h2>Drift</h2>
+    <p>Left alone, the INS drifts as small errors add up, and a poorer alignment drifts sooner and further. GPS corrects it for you; without GPS, correct it over a known point with a <a href={sitePath(`${F16C}navigation/navigation-updates/`)}>navigation update</a>. <a href="#source-1">[1, pp. 168, 180, 190–191]</a></p>
+
+    <h2>In the sim</h2>
+    <p>In a DCS mission where you start the jet yourself, the ground crew has already aligned it, so a stored heading alignment is available if you have not moved. GPS exists only for mission dates from 28 March 1994, and is less precise unless the USA is in your coalition; the Unrestricted SATNAV option can lift both limits. <a href="#source-1">[1, pp. 169, 181]</a></p>
+
+    <section class="sources" aria-labelledby="ins-sources"><h2 id="ins-sources">Sources</h2><ol><li id="source-1"><a href={sourceUrl}>DCS F-16C Viper Early Access Guide (EN, 16 August 2026)</a> — Eagle Dynamics. Navigation and the INS pp. 167–179; navigation solutions and GPS limits pp. 180–181; navigation updates pp. 190–191. A sim manual: it describes the DCS F-16C, which models the real aircraft's avionics in simplified form.</li></ol></section>
+  </article>
+</SiteLayout>

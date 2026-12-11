@@ -1,7 +1,7 @@
 # Aircraft Procedures — F-16C INS alignment (issues #503, #439)
 
 ## Scope
-- **Article** *Navigation and INS* (Systems): the alignments and when to use each, status values, attitude mode, INS/GPS blending, NAV STATUS and NAV COMMANDS, drift and DCS GPS limits.
+- **Article** *INS alignment modes* (Navigation, the procedures' landing page): the alignments and when to use each, status values, attitude mode, drift and DCS GPS limits. NAV STATUS and NAV COMMANDS are in the *Navigation updates* article. It was first published as Systems → *Navigation and INS*; that address redirects here.
 - **Normal gyrocompass** (`ins-align-norm`): parked at Incirlik after a tow; ALIGN NORM, type latitude and longitude, confirm altitude, RDY at 62, flashing at 10, NAV.
 - **In flight with GPS** (`ins-align-inflight`): after a degraded stored heading alignment and takeoff; IN FLT ALIGN, STBY → ALIGN → NAV, INS page, NAV.
 - **In flight without GPS** (`ins-align-nogps`): the navigation update scene over Abu al-Duhur; IN FLT ALIGN, magnetic heading, MAN, status 75, FCR position fix, NAV.
