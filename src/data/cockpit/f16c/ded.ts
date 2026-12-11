@@ -137,6 +137,76 @@ const INS_PAGES: SPage[] = [
 ];
 
 /**
+ * INS and INS INFLT ALGN pages for the alignment procedures, laid out as the guide's figures show them (INS pp. 170,
+ * 174, 175, 177, 178; INFLT ALGN pp. 172, 178). The normal alignment is parked at Incirlik; the in-flight alignment
+ * with GPS starts after departure from it; the one without GPS is the position fix scene at Abu al-Duhur. Elapsed
+ * times, in-between statuses, positions and speeds are illustrative; the in-flight figures show the time standing
+ * still, and are followed.
+ */
+interface InsPage { status: string; rdy?: boolean; focus?: 'lat' | 'lon' | 'alt'; typed?: string; lat: string; lon: string; alt: string; thdg: string; gs?: number }
+const alignLines = (p: InsPage) => {
+  const field = (f: 'lat' | 'lon' | 'alt', value: string, width: number) => {
+    if (p.focus !== f) return ` ${value} `;
+    return p.typed === undefined ? `{*}${value}{*}` : `{*${p.typed.padEnd(width)}*}`;
+  };
+  return [
+    (`INS ${p.status}` + (p.rdy ? ' RDY' : '')).padEnd(21) + '  1',
+    'LAT ' + field('lat', p.lat, 10),
+    'LNG ' + field('lon', p.lon, 10),
+    'SALT' + field('alt', p.alt.padStart(8), 8),
+    `THDG ${p.thdg.padStart(6)}  G/S ${String(p.gs ?? 0).padStart(4)}`,
+  ];
+};
+const inflightLines = (heading: string, fixNeeded: boolean, typed = false) => [
+  '     INS INFLT ALGN    1',
+  '',
+  '  COMPASS HDG ' + (typed ? `{*${heading.padStart(4)}*}` : `{*}${heading.padStart(4)}{*}`),
+  fixNeeded ? '  FIX NECESSARY' : '',
+  '',
+];
+
+const NORM_MOVED = { lat: "N 37°00.4'", lon: "E035°24.9'" };
+const NORM_HERE = { lat: "N 37°00.1'", lon: "E035°25.6'" };
+const normPage = (status: string, o: Partial<InsPage> = {}) => alignLines({ status, alt: '191FT', thdg: '232.0°', focus: 'alt', ...NORM_HERE, ...o });
+const normTyping = (field: 'lat' | 'lon', status: string, hemi: string, digits: string, deg: number, before: Partial<InsPage>): SPage[] =>
+  Array.from({ length: digits.length + 1 }, (_, i) => ({
+    id: `align-norm-${field}-${i + 1}`,
+    label: `INS page: typing ${field === 'lat' ? 'latitude' : 'longitude'} (key ${i + 1} of ${digits.length + 2})`,
+    lines: normPage(status, { ...before, focus: field, typed: typedPosition(hemi, digits.slice(0, i), deg) }),
+  }));
+
+const gpsPage = (status: string, lat: string, lon: string, thdg: string, gs: number) => alignLines({ status, lat, lon, thdg, gs, alt: '15000FT', focus: 'lat' });
+const noGpsPage = (status: string) => alignLines({ status, lat: "N 35°44.6'", lon: "E037°10.6'", thdg: '267.0°', gs: 350, alt: '3705FT', focus: 'lat' });
+const ALIGN_PAGES: SPage[] = [
+  { id: 'align-norm-start', label: 'INS page: normal alignment started, last position shown', lines: normPage('00.0/99', { ...NORM_MOVED, thdg: '0.0°', focus: 'lat' }) },
+  ...normTyping('lat', '00.2/95', 'N', '37001', 2, { ...NORM_MOVED, thdg: '0.0°' }),
+  { id: 'align-norm-lat-done', label: 'INS page: latitude accepted', lines: normPage('00.3/94', { lon: NORM_MOVED.lon, thdg: '0.0°', focus: 'lat' }) },
+  { id: 'align-norm-lon', label: 'INS page: asterisks on LNG', lines: normPage('00.4/92', { lon: NORM_MOVED.lon, thdg: '0.0°', focus: 'lon' }) },
+  ...normTyping('lon', '00.5/90', 'E', '035256', 3, { lon: NORM_MOVED.lon }),
+  { id: 'align-norm-lon-done', label: 'INS page: longitude accepted', lines: normPage('00.6/84', { focus: 'lon' }) },
+  { id: 'align-norm-alt', label: 'INS page: asterisks on SALT', lines: normPage('00.7/79') },
+  { id: 'align-norm-alt-done', label: 'INS page: altitude confirmed', lines: normPage('00.8/76') },
+  { id: 'align-norm-70', label: 'INS page: coarse alignment (70)', lines: normPage('01.2/70') },
+  { id: 'align-norm-rdy', label: 'INS page: usable alignment, RDY (62)', lines: normPage('01.6/62', { rdy: true }) },
+  { id: 'align-norm-40', label: 'INS page: fine alignment (40)', lines: normPage('03.1/40', { rdy: true }) },
+  { id: 'align-norm-20', label: 'INS page: fine alignment (20)', lines: normPage('05.6/20', { rdy: true }) },
+  { id: 'align-norm-10', label: 'INS page: fully aligned, RDY (10)', lines: normPage('07.9/10', { rdy: true }) },
+  { id: 'align-norm-10-off', label: 'INS page: fully aligned, RDY blank (the flash)', lines: normPage('07.9/10') },
+  { id: 'align-norm-nav', label: 'INS page: INS knob in NAV after a normal alignment', lines: normPage('07.9/10') },
+  { id: 'align-gps-algn', label: 'INS INFLT ALGN page with GPS', lines: inflightLines('0°', false) },
+  { id: 'align-gps-99', label: 'INS page: in-flight alignment started', lines: gpsPage('00.0/99', "N 36°57.1'", "E035°18.4'", '0.0°', 0) },
+  { id: 'align-gps-97', label: 'INS page: true heading attained', lines: gpsPage('00.0/97', "N 36°55.2'", "E035°15.5'", '232.0°', 441) },
+  { id: 'align-gps-45', label: 'INS page: in-flight alignment (45)', lines: gpsPage('00.0/45', "N 36°50.9'", "E035°08.8'", '232.0°', 440) },
+  { id: 'align-gps-10', label: 'INS page: in-flight alignment complete (10)', lines: gpsPage('00.0/10', "N 36°46.6'", "E035°02.1'", '232.0°', 439) },
+  { id: 'align-nogps-algn', label: 'INS INFLT ALGN page without GPS: FIX NECESSARY', lines: inflightLines('0°', true) },
+  ...['2', '26', '267'].map((h, i) => ({ id: `align-nogps-hdg-${i + 1}`, label: `INS INFLT ALGN: typing heading (${h})`, lines: inflightLines(`${h}°`, true, true) })),
+  { id: 'align-nogps-hdg-done', label: 'INS INFLT ALGN: heading 267 accepted', lines: inflightLines('267°', true) },
+  { id: 'align-nogps-98', label: 'INS page: in-flight alignment without GPS (98)', lines: noGpsPage('00.5/98') },
+  { id: 'align-nogps-85', label: 'INS page: in-flight alignment without GPS (85)', lines: noGpsPage('00.5/85') },
+  { id: 'align-nogps-75', label: 'INS page: ready for the position fix (75)', lines: noGpsPage('00.5/75') },
+];
+
+/**
  * LIST, MISC and HTS (manual threat class) pages for the advanced HTS procedure, laid out on the 24-cell grid as
  * the guide's p. 121 figure (1207 x 786 JPEG, image 000: the LIST and MISC pages and the empty HTS MAN page; cells
  * fitted 10 px apart) and the p. 538 HTS figure (550 x 209 px, pitch 20.9 px, first cell centre x 33) show them.
@@ -542,6 +612,7 @@ export const ded: PanelSpec = {
         { id: 'sead', lines: ['   SEAD', ' LAT  N 36°26.2\'', ' LNG  E037°07.7\'', ' ELV  1442FT', ' TOT  00:05:34'] },
         ...STPT_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...INS_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...ALIGN_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...CMDS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...HTS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MAN_PAGES.map(({ id, lines }) => ({ id, lines })),
@@ -565,6 +636,7 @@ export const ded: PanelSpec = {
         { id: 'cni-aa', label: 'CNI page, air-to-air TACAN range 4.2 NM' }, { id: 'tils-aatr-1y', label: 'T-ILS: A/A TR, channel 1, band Y' }, { id: 'tils-rec-1y', label: 'T-ILS: REC, channel 1, band Y' },
         ...STPT_PAGES.map(({ id, label }) => ({ id, label })),
         ...INS_PAGES.map(({ id, label }) => ({ id, label })),
+        ...ALIGN_PAGES.map(({ id, label }) => ({ id, label })),
         ...CMDS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),
         ...MAN_PAGES.map(({ id, label }) => ({ id, label })),
