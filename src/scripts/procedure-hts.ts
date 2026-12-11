@@ -464,9 +464,11 @@ const timed = (step: string, frames: [number, Pages][], ms: number, prompt: stri
 /** The cue takes the maximum G readout's place. */
 const insCue = (cue: 'none' | 'align' | 'stby' | 'man' | 'nav', maxG: number): Pages => ({ x: { 'hud.align': cue }, r: { 'hud.max-g': cue === 'none' ? maxG : NaN } });
 const insFrame = (ded: string, cue: Parameters<typeof insCue>[0]): Pages => ({ ded, ...insCue(cue, NaN) });
-const insEhsi = (heading: number) => ({ 'ehsi.heading': heading, 'ehsi.heading-set': heading, 'ehsi.course': heading, 'ehsi.course-set': heading, 'ehsi.bearing': heading, 'ehsi.range': 24, 'ehsi.deviation': 0 });
+const insEhsi = (heading: number, range = 24, bearing = heading) => ({ 'ehsi.heading': heading, 'ehsi.heading-set': heading, 'ehsi.course': heading, 'ehsi.course-set': heading, 'ehsi.bearing': bearing, 'ehsi.range': range, 'ehsi.deviation': 0 });
+const ehsiToPoint = (to: [number, number]) => { const { brg, nm } = bearingRange(JET.start, to); return insEhsi(HSD_HEADING, +nm.toFixed(1), Math.round(brg)); };
 const INS_HUD = { 'hud.screen': 'on', 'hud.ground': 'none', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.align': 'none' };
-const ATT_FLAG = { 'ehsi.warning': 'att' };
+const ATT_ON = { 'ehsi.warning': 'att', 'ehsi.steering': 'hidden' };
+const ATT_OFF = { 'ehsi.warning': 'none', 'ehsi.steering': 'shown' };
 
 const insAlignNorm = (): Scenario => {
   const parked = { 'hud.velocity': 0, 'hud.altitude': 191, 'hud.heading': 232, 'hud.g': 1, 'hud.mach': 0, 'hud.pitch': 0, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.fpm-elevation': 0, 'hud.radar-alt': 0, 'hud.max-g': 1, 'hud.steerpoint': 1, 'hud.steerpoint-distance': 24, 'hud.slant-range': 24, 'hud.ttg': 0, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -3 };
@@ -485,13 +487,13 @@ const insAlignNorm = (): Scenario => {
   };
 };
 const insAlignInflight = (): Scenario => {
-  const cruise = { ...HUD_CAP, 'hud.altitude': 15000, 'hud.velocity': 350, 'hud.mach': 0.68, 'hud.heading': 232, 'hud.g': 1, 'hud.max-g': 2.1, 'hud.radar-alt': 15000, 'hud.steerpoint-elevation': -8 };
+  const cruise = { ...HUD_CAP, 'hud.altitude': 15000, 'hud.velocity': 350, 'hud.mach': 0.68, 'hud.heading': 232, 'hud.g': 1, 'hud.max-g': 2.1, 'hud.radar-alt': 15000, 'hud.steerpoint-elevation': -8, 'hud.steerpoint-distance': 24, 'hud.slant-range': 24, 'hud.ttg': 197 };
   return {
     initial: { ded: 'cni', x: { ...INS_HUD, ...EHSI_ON }, r: { ...cruise, ...insEhsi(232) } },
     after: {
-      knob: { ded: 'align-gps-algn', ...insCue('stby', 2.1), x: { 'hud.align': 'stby', ...ATT_FLAG } },
+      knob: { ded: 'align-gps-algn', ...insCue('stby', 2.1), x: { 'hud.align': 'stby', ...ATT_ON } },
       seq: { ded: 'align-gps-99' },
-      nav: { x: { 'hud.align': 'none', 'ehsi.warning': 'none' }, r: { 'hud.max-g': 2.1 } },
+      nav: { x: { 'hud.align': 'none', ...ATT_OFF }, r: { 'hud.max-g': 2.1 } },
     },
     scans: [
       timed('heading', [[0, insFrame('align-gps-99', 'stby')], [20, insFrame('align-gps-97', 'align')]], 4000, 'Watch STBY give way to ALIGN.'),
@@ -501,13 +503,13 @@ const insAlignInflight = (): Scenario => {
   };
 };
 const insAlignNoGps = (): Scenario => ({
-  initial: { left: 'gm-fix-not-soi', ded: 'cni-4', x: { ...HUD_NAV, ...EHSI_ON, 'hud.align': 'none' }, r: { ...HUD_MARK, ...hudDiamond(FCR_DRIFT, 4), ...insEhsi(HSD_HEADING) } },
+  initial: { left: 'gm-fix-not-soi', ded: 'cni-4', x: { ...HUD_NAV, ...EHSI_ON, 'hud.align': 'none' }, r: { ...HUD_MARK, ...hudDiamond(FCR_DRIFT, 4), ...ehsiToPoint(FCR_DRIFT) } },
   after: {
-    knob: { ded: 'align-nogps-algn', r: { 'hud.max-g': NaN }, x: { 'hud.align': 'stby', ...ATT_FLAG } },
+    knob: { ded: 'align-nogps-algn', r: { 'hud.max-g': NaN }, x: { 'hud.align': 'stby', ...ATT_ON } },
     seq: { ded: 'align-nogps-98' }, rtn: { ded: 'cni-4' }, fix: { ded: 'fix-hud' }, sensor: { ded: 'fix-fcr' }, soi: { left: 'gm-fix' },
     hold: { left: 'gm-fix-ftt', ded: 'fix-fcr-delta' },
-    enter: { left: 'gm-fix-done', ded: 'fix-fcr-done', r: FIXED_HUD },
-    nav: { x: { 'hud.align': 'none', 'ehsi.warning': 'none' }, r: { 'hud.max-g': 2.4 } },
+    enter: { left: 'gm-fix-done', ded: 'fix-fcr-done', r: { ...FIXED_HUD, ...ehsiToPoint(SPT.mark) } },
+    nav: { x: { 'hud.align': 'none', ...ATT_OFF }, r: { 'hud.max-g': 2.4 } },
   },
   scans: [
     timed('man', [[0, insCue('stby', NaN)], [20, insCue('man', NaN)]], 4000, 'Watch STBY give way to MAN.'),

@@ -169,7 +169,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       out.deviation = { kind: 'shift', per: p.hsi.course.dot, range: ind('deviation')?.range ?? [-2.5, 2.5, 0.1] };
       out.range = { kind: 'digits', digits: 3, tenths: true, range: ind('range')?.range ?? [0, 999.9, 0.1] };
       out['course-set'] = { kind: 'digits', digits: 3, range: ind('course-set')?.range ?? [0, 359, 1] };
-      for (const id of ['screen', 'mode', 'to-from', 'notice', 'warning']) page(id);
+      for (const id of ['screen', 'mode', 'to-from', 'notice', 'warning', 'steering']) page(id);
     }
     if (p.component === 'hud') {
       const h = p.hud, r = (id: string, d: [number, number, number]) => ind(id)?.range ?? d;
@@ -225,7 +225,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
 }
 
 /** Indicator ids the HSI picture draws (see `HsiDisplay`). */
-export const HSI_INDICATORS = ['screen', 'heading', 'heading-set', 'course', 'bearing', 'deviation', 'range', 'course-set', 'mode', 'to-from', 'notice', 'warning'] as const;
+export const HSI_INDICATORS = ['screen', 'heading', 'heading-set', 'course', 'bearing', 'deviation', 'range', 'course-set', 'mode', 'to-from', 'notice', 'warning', 'steering'] as const;
 
 /** Indicator ids every HUD picture draws (see `HudDisplay`); its data fields add their own. */
 export const HUD_INDICATORS = ['screen', 'fpm-azimuth', 'fpm-elevation', 'pitch', 'roll', 'steering-cue', 'steering', 'steerpoint-azimuth', 'steerpoint-elevation', 'velocity', 'altitude', 'heading', 'velocity-mode'] as const;
@@ -421,20 +421,22 @@ function hsi(spec: PanelSpec, h: HsiDisplay, value: (id: string) => number, page
   const tri = (dir: number) => `<path d="M0 ${n(-dir * course.toFrom - dir * course.arrow[1] * 0.5)}L${n(course.arrow[0] * 0.4)} ${n(-dir * course.toFrom + dir * course.arrow[1] * 0.3)}H${n(-course.arrow[0] * 0.4)}Z" fill="${INK}" stroke="none"/>`;
   const turned = (id: string, deg: number, body: string) =>
     `<g data-indicator="${id}"><g data-needle="${id}" transform="rotate(${n(deg)})">${body}</g></g>`;
+  const steering = (art: string) => pages('steering', pg => pg === 'shown' ? art : '');
   const crs = turned('course', value('course'), onGlass(SCREEN.ehsiCyan,
     hsiPointer(course.head, course.tail, course.arrow, course.width) + dots +
-    `<g data-indicator="deviation"><g data-shift="deviation" transform="translate(${n(value('deviation') * course.dot)} 0)"><path d="M0 ${n(-course.cdi)}V${n(course.cdi)}" stroke-width="${n(course.width)}" stroke-linecap="butt"/></g></g>` +
+    steering(`<g data-indicator="deviation"><g data-shift="deviation" transform="translate(${n(value('deviation') * course.dot)} 0)"><path d="M0 ${n(-course.cdi)}V${n(course.cdi)}" stroke-width="${n(course.width)}" stroke-linecap="butt"/></g></g>`) +
     `<g data-indicator="to-from">${pages('to-from', pg => pg === 'to' ? tri(1) : pg === 'from' ? tri(-1) : '')}</g>`));
   const cardGroup = turned('heading', -value('heading'),
     `<path d="${ticks}" stroke-width="${n(card.width)}" stroke-linecap="butt"/>` + labels +
     turned('heading-set', value('heading-set'), onGlass(SCREEN.ehsiYellow, markerArt)) +
-    turned('bearing', value('bearing'), onGlass(SCREEN.ehsiCyan, hsiPointer(bearing.head, bearing.tail, bearing.arrow, bearing.width))) + crs);
+    steering(turned('bearing', value('bearing'), onGlass(SCREEN.ehsiCyan, hsiPointer(bearing.head, bearing.tail, bearing.arrow, bearing.width)))) + crs);
   const rd = readoutDigits(value('range'), 3, true), cd = readoutDigits(value('course-set'), 3, false);
   const R = h.range, C = h.courseSet, tw = R.width / 3;
-  const readouts =
+  const rangeArt =
     `<g data-indicator="range"><g data-digits="range">${text(R.at[0], R.at[1], rd.whole, R.cap, R.width)}` +
     `<rect x="${n(R.at[0] + R.width / 2 + 0.2)}" y="${n(R.at[1] - R.cap * 0.7)}" width="${n(tw + 0.6)}" height="${n(R.cap * 1.4)}" fill="${INK}" stroke="none"/>` +
-    `<text x="${n(R.at[0] + R.width / 2 + 0.5 + tw / 2)}" y="${n(R.at[1] + R.cap / 2)}" font-size="${n(R.cap / 0.72)}" text-anchor="middle" fill="${PAPER}" stroke="none">${rd.tenth}</text></g></g>` +
+    `<text x="${n(R.at[0] + R.width / 2 + 0.5 + tw / 2)}" y="${n(R.at[1] + R.cap / 2)}" font-size="${n(R.cap / 0.72)}" text-anchor="middle" fill="${PAPER}" stroke="none">${rd.tenth}</text></g></g>`;
+  const readouts = steering(rangeArt) +
     `<g data-indicator="course-set"><g data-digits="course-set">${text(C.at[0], C.at[1], cd.whole, C.cap, C.width)}</g></g>`;
   // The PLS legends are longer than NAV and TCN: set smaller and moved left so they clear the CRS legend (not in the guide's image).
   const mode = `<g data-indicator="mode">${pages('mode', pg => {
@@ -445,14 +447,14 @@ function hsi(spec: PanelSpec, h: HsiDisplay, value: (id: string) => number, page
     const word = pg === 'none' ? '' : ind('notice')?.pages?.find(q => q.id === pg)?.label ?? '';
     return word ? text(h.notice.at[0], h.notice.at[1], word, h.notice.cap, h.notice.charWidth ? h.notice.charWidth * word.length : undefined) : '';
   })}</g>`;
-  // Warning flag: a red box with its word stacked one letter a line in paper colour (INU, ATT).
+  // Warning flag: a box with its word stacked one letter a line: red for INU, yellow for ATT.
   const W = h.warning;
   const warning = `<g data-indicator="warning">${pages('warning', pg => {
     const word = pg === 'none' ? '' : ind('warning')?.pages?.find(q => q.id === pg)?.label ?? '';
     if (!word) return '';
     const top = W.at[1] - W.size[1] / 2, first = W.at[1] - (word.length - 1) * W.pitch / 2;
-    return `<rect x="${n(W.at[0] - W.size[0] / 2)}" y="${n(top)}" width="${n(W.size[0])}" height="${n(W.size[1])}" fill="${PAINTS.red}" stroke="none"/>` +
-      [...word].map((ch, k) => `<text x="${n(W.at[0])}" y="${n(first + k * W.pitch + W.cap / 2)}" font-size="${n(W.cap / 0.72)}" text-anchor="middle" fill="${PAPER}" stroke="none">${esc(ch)}</text>`).join('');
+    return `<rect x="${n(W.at[0] - W.size[0] / 2)}" y="${n(top)}" width="${n(W.size[0])}" height="${n(W.size[1])}" fill="${pg === 'att' ? PAINTS.yellow : PAINTS.red}" stroke="none"/>` +
+      [...word].map((ch, k) => `<text x="${n(W.at[0])}" y="${n(first + k * W.pitch + W.cap / 2)}" font-size="${n(W.cap / 0.72)}" text-anchor="middle" fill="${pg === 'att' ? INK : PAPER}" stroke="none">${esc(ch)}</text>`).join('');
   })}</g>`;
   const on = `<path d="${lub}" stroke-width="${n(lubbers.width)}" stroke-linecap="butt"/>` + cardGroup +
     `<path d="${h.aircraft}" ${sw('heavy')}/>` + readouts + mode + notice + warning + h.legends.map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width)).join('');

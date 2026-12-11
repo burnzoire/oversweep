@@ -18,14 +18,15 @@ const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
       <tbody>
         <tr><td><a href={proc('ins-align-norm')}>Normal gyrocompass</a></td><td>On the ground with time to spare</td><td>The jet still for about 8 minutes; position and altitude from you</td><td>Full accuracy</td></tr>
         <tr><td><a href={proc('before-taxi')}>Stored heading</a></td><td>On the ground in a hurry</td><td>A normal alignment done before shutdown and the jet not moved since; about 90 seconds</td><td>Quick; useless if the jet has moved</td></tr>
-        <tr><td><a href={proc('ins-align-inflight')}>In flight with GPS</a></td><td>In the air, or stationary, with a poor or no alignment</td><td>Steady flight at the start; GPS on with a clear sky</td><td>Reliable with GPS</td></tr>
+        <tr><td><a href={proc('ins-align-inflight')}>In flight with GPS</a></td><td>In the air, or stationary, with a poor or no alignment</td><td>Steady, level flight, above all at the start; GPS on with a clear sky</td><td>Reliable with GPS</td></tr>
         <tr><td><a href={proc('ins-align-nogps')}>In flight without GPS</a></td><td>The same, with no GPS</td><td>Your magnetic heading, and a radar or pod position fix on a landmark</td><td>Severely degraded</td></tr>
       </tbody>
     </table>
+    <p><a href="#source-1">[1, pp. 169, 174–178]</a></p>
     <p>All of them are chosen with the INS knob on the AVIONICS POWER panel. A ground alignment needs the jet powered, the MMC and UFC switches on and, for a normal alignment, the altimeter set first. Nothing may move the jet, or load or remove stores, while a ground alignment runs. <a href="#source-1">[1, p. 169]</a></p>
 
     <h2>Reading the alignment status</h2>
-    <p>The INS page on the <Term>DED</Term> shows minutes into the alignment, then a status that counts down. <a href="#source-1">[1, pp. 170–171]</a></p>
+    <p>The INS page on the <Term>DED</Term> shows minutes into the alignment, then a status that counts down. <a href="#source-1">[1, pp. 170–171, 177–178]</a></p>
     <table>
       <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
       <tbody>
@@ -44,9 +45,9 @@ const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
     <p>With the knob at ATT the INS gives pitch, roll and heading, and nothing else: no position and no steering to steerpoints, only TACAN and ILS. The EHSI shows an ATT flag. Use it if you must take off before a coarse alignment (wait at least for status 90), or if the position has become useless but the attitude is still good. The flight path marker then stays frozen on the boresight cross. The INS also drops into this mode by itself if the jet moves, or the knob goes to NAV, before a ground alignment reaches coarse, and for the duration of an in-flight alignment. <a href="#source-1">[1, p. 179]</a></p>
 
     <h2>INS, GPS and drift</h2>
-    <p>The mission computer keeps three positions: the INS's alone, GPS's alone, and a blend of the two. It corrects the INS with GPS only once the two differ by more than 300 ft. Left alone, the INS drifts as small errors add up, and a poorer alignment drifts sooner and further. <a href="#source-1">[1, pp. 168, 180]</a></p>
+    <p>The mission computer keeps three positions: the INS's alone, GPS's alone, and a blend of the two. The blend takes a GPS correction only once the INS and GPS positions differ by more than 300 ft. Left alone, the INS drifts as small errors add up, and a poorer alignment drifts sooner and further. <a href="#source-1">[1, pp. 168, 180]</a></p>
     <ul>
-      <li><strong>How accurate am I?</strong> LIST then 4 / STPT shows NAV STATUS. System accuracy HIGH is better than 300 ft and needs GPS; MED is 300 to 6,000 ft; LOW is worse. <a href="#source-1">[1, p. 181]</a></li>
+      <li><strong>How accurate am I?</strong> LIST then 4 / STPT shows NAV STATUS. System accuracy HIGH is better than 300 ft and needs GPS; MED is 300 to 6,000 ft; LOW is worse. It shows no system accuracy with the GPS receiver off or no blended solution. <a href="#source-1">[1, p. 181]</a></li>
       <li><strong>Turning GPS out of the solution:</strong> SEQ from NAV STATUS gives NAV COMMANDS, where the filter can be set from AUTO to INS ONLY, and the GPS receiver reset. <a href="#source-1">[1, p. 182]</a></li>
       <li><strong>No GPS and drifting:</strong> correct it over a known point with a <a href={sitePath(`${F16C}navigation/navigation-updates/`)}>navigation update</a>: a position fix, or an altitude calibration. <a href="#source-1">[1, pp. 190–191]</a></li>
     </ul>

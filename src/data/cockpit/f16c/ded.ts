@@ -143,14 +143,14 @@ const INS_PAGES: SPage[] = [
  * times, in-between statuses, positions and speeds are illustrative; the in-flight figures show the time standing
  * still, and are followed.
  */
-interface InsPage { status: string; rdy?: boolean; focus?: 'lat' | 'lon' | 'alt'; typed?: string; lat: string; lon: string; alt: string; thdg: string; gs?: number }
+interface InsPage { status: string; rdy?: boolean; focus?: 'lat' | 'lon' | 'alt'; typed?: string; lat: string; lon: string; alt: string; thdg: string; gs?: number; stpt?: number }
 const alignLines = (p: InsPage) => {
   const field = (f: 'lat' | 'lon' | 'alt', value: string, width: number) => {
     if (p.focus !== f) return ` ${value} `;
     return p.typed === undefined ? `{*}${value}{*}` : `{*${p.typed.padEnd(width)}*}`;
   };
   return [
-    (`INS ${p.status}` + (p.rdy ? ' RDY' : '')).padEnd(21) + '  1',
+    (`INS ${p.status}` + (p.rdy ? ' RDY' : '')).padEnd(21) + `  ${p.stpt ?? 1}`,
     'LAT ' + field('lat', p.lat, 10),
     'LNG ' + field('lon', p.lon, 10),
     'SALT' + field('alt', p.alt.padStart(8), 8),
@@ -158,7 +158,7 @@ const alignLines = (p: InsPage) => {
   ];
 };
 const inflightLines = (heading: string, fixNeeded: boolean, typed = false) => [
-  '     INS INFLT ALGN    1',
+  `     INS INFLT ALGN    ${fixNeeded ? 4 : 1}`,
   '',
   '  COMPASS HDG ' + (typed ? `{*${heading.padStart(4)}*}` : `{*}${heading.padStart(4)}{*}`),
   fixNeeded ? '  FIX NECESSARY' : '',
@@ -176,7 +176,7 @@ const normTyping = (field: 'lat' | 'lon', status: string, hemi: string, digits: 
   }));
 
 const gpsPage = (status: string, lat: string, lon: string, thdg: string, gs: number) => alignLines({ status, lat, lon, thdg, gs, alt: '15000FT', focus: 'lat' });
-const noGpsPage = (status: string) => alignLines({ status, lat: "N 35°44.6'", lon: "E037°10.6'", thdg: '267.0°', gs: 350, alt: '3705FT', focus: 'lat' });
+const noGpsPage = (status: string) => alignLines({ status, lat: "N 35°44.6'", lon: "E037°10.6'", thdg: '267.0°', gs: 350, alt: '3705FT', focus: 'lat', stpt: 4 });
 const ALIGN_PAGES: SPage[] = [
   { id: 'align-norm-start', label: 'INS page: normal alignment started, last position shown', lines: normPage('00.0/99', { ...NORM_MOVED, thdg: '0.0°', focus: 'lat' }) },
   ...normTyping('lat', '00.2/95', 'N', '37001', 2, { ...NORM_MOVED, thdg: '0.0°' }),
