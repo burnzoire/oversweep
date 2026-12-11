@@ -45,7 +45,7 @@ True heading drawn equal to magnetic heading (no variation applied); elapsed tim
 ## Verification
 A fresh-context agent review of d5e30386 found no blocker in the scenario logic; its ten findings (steerpoint number on the no-GPS pages, EHSI contradicting the HUD and the text, flag colour, GPS switch against the FIX page, citations and wording, a result that auto-advanced) are resolved.
 
-Aviation SME review of a7e53b26 (2026-12-11): BLOCKED on two findings, the HUD keeping steerpoint symbols in an in-flight alignment and the steady-flight requirement being understated. Both and the smaller findings are changed after that head; 
+Aviation SME review of a7e53b26 (2026-12-11): BLOCKED on two findings, the HUD keeping steerpoint symbols in an in-flight alignment and the steady-flight requirement being understated. Both and the smaller findings are changed after that head.
 
 Aviation SME review of 0fc9a413 (2026-12-11): READY, no blockers. Its small findings are changed after that head. Left to see in the sim: the HUD steerpoint symbols returning at the no-GPS fix while MAN is still up.
 
