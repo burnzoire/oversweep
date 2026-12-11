@@ -88,7 +88,7 @@ const norm: AircraftProcedure = {
       evidence: G + ' 170 (item 1), 171, 175', hints: ['ded.display@0', 'hud.align'], panels: ['ded', 'hud'], confirm: 'Flashing at 10' },
     { id: 'nav', section: 'Go to NAV', title: 'Select NAV', control: 'INS knob',
       action: 'Turn the {{INS knob|0}} to NAV.',
-      expect: 'RDY and ALIGN go out, the maximum G readout returns to the {{HUD|1}} and the {{INU flag|2}} leaves the EHSI.',
+      expect: 'RDY and ALIGN go out, the maximum G readout returns to the {{HUD|1}} and the {{INU flag|2}} leaves the EHSI. Steering to the steerpoint appears on both.',
       evidence: G + ' 170–171, 175 (step 12), 233', hints: ['avionics-power.ins', 'hud.max-g', 'ehsi.warning'], panels: ['avionics-power', 'hud', 'ehsi'], do: { control: 'avionics-power.ins', to: 'nav' }, confirm: 'INS in NAV' },
   ],
 };
@@ -104,7 +104,7 @@ const inflight: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'ins-align-inflight',
-  intro: `Scenario: you scrambled from [Incirlik](record:incirlik) and had to move before the stored heading alignment finished, accepting a degraded one: a choice that works when GPS is there to realign with after takeoff. You are now level at 15,000 ft, heading 232°, with the GPS receiver on and a clear sky above. The INS knob is at NAV and the [DED](term:ded) shows the [CNI page](term:cni-page). ${NOT_LIVE}`,
+  intro: `Scenario: you scrambled from [Incirlik](record:incirlik) and had to move after the stored heading alignment showed RDY but before it finished, accepting a degraded one: a choice that works when GPS is there to realign with after takeoff. You are now level at 15,000 ft, heading 232°, with the GPS receiver on and a clear sky above. The INS knob is at NAV and the [DED](term:ded) shows the [CNI page](term:cni-page). ${NOT_LIVE}`,
   description: 'Illustrated DCS F-16C in-flight INS alignment with GPS: level flight, INS knob to IN FLT ALIGN, STBY then ALIGN then NAV in the HUD, the alignment status on the INS DED page, then INS knob to NAV.',
   complete: 'In-flight alignment complete: the INS is back in NAV',
   summary: [

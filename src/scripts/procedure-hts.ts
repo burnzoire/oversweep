@@ -474,10 +474,10 @@ const insAlignNorm = (): Scenario => {
   const parked = { 'hud.velocity': 0, 'hud.altitude': 191, 'hud.heading': 232, 'hud.g': 1, 'hud.mach': 0, 'hud.pitch': 0, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.fpm-elevation': 0, 'hud.radar-alt': 0, 'hud.max-g': 1, 'hud.steerpoint': 1, 'hud.steerpoint-distance': 24, 'hud.slant-range': 24, 'hud.ttg': 0, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -3 };
   const flashing = { ded: 'align-norm-10-off', x: { 'hud.align': 'none' } };
   return {
-    initial: { ded: 'cni', x: { ...INS_HUD, ...EHSI_ON, 'ehsi.warning': 'inu', 'altimeter.pneu': 'hidden' }, r: { ...parked, ...insEhsi(232), 'altimeter.altitude': 191, 'altimeter.baro': 29.97 } },
+    initial: { ded: 'cni', x: { ...INS_HUD, ...EHSI_ON, 'ehsi.warning': 'inu', 'ehsi.steering': 'hidden', 'hud.nav-data': 'hidden', 'altimeter.pneu': 'hidden' }, r: { ...parked, ...insEhsi(232), 'altimeter.altitude': 191, 'altimeter.baro': 29.97 } },
     after: {
       knob: { ded: 'align-norm-start' }, 'to-lng': { ded: 'align-norm-lon' }, 'to-alt': { ded: 'align-norm-alt' },
-      nav: { ded: 'align-norm-nav', blink: null, x: { 'hud.align': 'none', 'ehsi.warning': 'none' }, r: { 'hud.max-g': 1 } },
+      nav: { ded: 'align-norm-nav', blink: null, x: { 'hud.align': 'none', ...ATT_OFF }, r: { 'hud.max-g': 1 } },
     },
     scans: [
       timed('rdy', [[48, { ...insFrame('align-norm-alt-done', 'none'), r: { 'hud.max-g': 1 } }], [72, { ...insFrame('align-norm-70', 'none'), r: { 'hud.max-g': 1 } }], [96, insFrame('align-norm-rdy', 'align')]], 5000, 'Watch the status count down to 62.'),

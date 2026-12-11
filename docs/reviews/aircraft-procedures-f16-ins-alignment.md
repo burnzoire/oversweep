@@ -27,6 +27,8 @@ pages: 79; 83-84; 167-182; 192-195; 233; 437; 443-444
 ## Where the guide differs from itself
 p. 79 says IN FLT ALIGN holds the INS in attitude mode until a coarse alignment is complete; p. 179 lists the whole in-flight alignment. The pages follow p. 179: the ATT flag stays until the knob goes to NAV.
 
+pp. 170–171 give the position entry formats as DDMMMMM and DDDMMMMM; p. 174 gives DDMMM and DDDMMM, which matches the DD°MM.M′ display. The procedure follows p. 174.
+
 ## Illustrative, not sourced
 True heading drawn equal to magnetic heading (no variation applied); elapsed times and in-between statuses; the positions, ground speeds and the moved parking spot; the no-GPS fix's 0.67 NM delta (reused from the navigation updates). Playbacks are compressed.
 
@@ -35,13 +37,16 @@ True heading drawn equal to magnetic heading (no variation applied); elapsed tim
 - The in-flight time into alignment stands still, as the pp. 177–178 figures show.
 - With GPS the INFLT ALGN page shows only COMPASS HDG, at 0°, with no FIX NECESSARY.
 - The INS page stays up after the knob goes to NAV.
-- During an in-flight alignment the HUD drops the steerpoint diamond, steering cue and readouts (p. 179 gives no navigation data but does not describe the HUD). Without GPS they are drawn again once the fix is accepted. On the ground they stay drawn through the normal alignment. The EHSI drops its bearing pointer, deviation bar and range with the yellow ATT flag (p. 179).
+- During an in-flight alignment the HUD drops the steerpoint diamond, steering cue and readouts (p. 179 gives no navigation data but does not describe the HUD). Without GPS they are drawn again once the fix is accepted. In the normal ground alignment they, and the EHSI’s steering, are not drawn until the knob goes to NAV. The EHSI drops its bearing pointer, deviation bar and range with the yellow ATT flag (p. 179).
 - During the no-GPS fix the FIX page reads as in the navigation updates (SYS ACCUR MED).
 - MAN stays in the HUD after the fix until status 10.
+- The flight path marker moves normally in an in-flight alignment (p. 179 describes it frozen only for ATT before an early takeoff).
 
 ## Verification
 A fresh-context agent review of d5e30386 found no blocker in the scenario logic; its ten findings (steerpoint number on the no-GPS pages, EHSI contradicting the HUD and the text, flag colour, GPS switch against the FIX page, citations and wording, a result that auto-advanced) are resolved.
 
-Aviation SME review of a7e53b26 (2026-12-11): BLOCKED on two findings, the HUD keeping steerpoint symbols in an in-flight alignment and the steady-flight requirement being understated. Both and the smaller findings are changed after that head; that change has not had an SME review.
+Aviation SME review of a7e53b26 (2026-12-11): BLOCKED on two findings, the HUD keeping steerpoint symbols in an in-flight alignment and the steady-flight requirement being understated. Both and the smaller findings are changed after that head; 
+
+Aviation SME review of 0fc9a413 (2026-12-11): READY, no blockers. Its small findings are changed after that head. Left to see in the sim: the HUD steerpoint symbols returning at the no-GPS fix while MAN is still up.
 
 No DCS build was available: not checked in the sim. All 31 steps of the three procedures were walked in the built site with Playwright by mouse-clicking the panel controls (the cursor slew driven through the `cockpit:analog` event); each completes with no page errors.
