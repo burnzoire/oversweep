@@ -10,8 +10,8 @@ const MODELS = ['ins-align-norm', 'ins-align-inflight', 'ins-align-nogps'];
 
 test('the INS alignment procedures and article are in the menu and run on the HTS engine', async () => {
   const [menu, script, route] = await Promise.all([read('src/data/manual-menu.ts'), read('src/scripts/procedure-hts.ts'), read('src/pages/manual/aircraft-procedures/[airframe]/[procedure].astro')]);
-  assert.match(menu, /systems\/navigation-and-ins\//);
-  assert.match(menu, /group\('nav-ins-alignment'/);
+  assert.doesNotMatch(menu, /systems\/navigation-and-ins\//);
+  assert.match(menu, /group\('nav-ins-alignment'.*article: true/);
   for (const m of MODELS) {
     assert.ok(script.includes(`'${m}': insAlign`), m);
     assert.ok(route.includes(`'${m}'`), m);
