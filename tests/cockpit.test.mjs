@@ -139,3 +139,23 @@ test('HUD symbols each have a reading and print like the figure', { skip: !canIm
   assert.equal(formatReadout(19.5, { pad: 3, decimals: 1 }), '019.5');
   assert.equal(formatReadout(-1.04, { decimals: 1 }), '-1.0');
 });
+
+test('a lazy panel leaves only hidden screens empty, and the browser can draw each one as the build would', async () => {
+  const { f16cCockpit, builtPanels, renderPanel } = await load();
+  const { renderScreen } = await import('../src/data/cockpit/render.ts');
+  const plainIds = svg => svg.replace(/mfd-video-\d+/g, 'mfd-video');
+  let drawn = 0;
+  for (const { spec } of builtPanels(f16cCockpit)) {
+    const screens = spec.placements.filter(p => p.component === 'mfd-display' || p.component === 'text-display');
+    if (!screens.length) continue;
+    const full = plainIds(renderPanel(spec)), lazy = renderPanel(spec, { lazy: true });
+    for (const { indicator } of screens) for (const { id } of spec.indicators.find(i => i.id === indicator)?.pages ?? []) {
+      const group = new RegExp(`<g data-page-of="${indicator}" data-page="${id}"[^>]*>`).exec(lazy)[0];
+      if (!group.includes('display="none"')) continue;
+      assert.ok(lazy.includes(`${group}</g>`), `${spec.id} ${id} is sent with its artwork`);
+      assert.ok(full.includes(`${group.replace(' data-lazy', '')}${plainIds(renderScreen(spec, indicator, id))}</g>`), `${spec.id} ${id} differs`);
+      drawn++;
+    }
+  }
+  assert.ok(drawn > 500, `only ${drawn} screens checked`);
+});

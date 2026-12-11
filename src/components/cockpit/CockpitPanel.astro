@@ -33,14 +33,14 @@ const control = (id: string) => spec.controls.find(c => c.id === id)!;
 const pads = spec.pads ?? [];
 const padOf = new Map(pads.flatMap(p => padControls(p).map(c => [c, p] as const)));
 const zones = hitZones(spec);
-const art = renderPanel(spec, { label: `${cockpit.title} ${spec.title}` });
+const art = renderPanel(spec, { label: `${cockpit.title} ${spec.title}`, lazy: true });
 type Box = [x: number, y: number, w: number, h: number];
 /** Each pad's close-up: the drawing cropped to its controls' click areas, with a margin. */
 const padView = (p: (typeof pads)[number]) => {
   if (p.face) {
     const [fw, fh] = p.face.canvas;
     const hit = p.face.hit ?? [fw / 2 - 17, fh / 2 - 17, 34, 34];
-    return { svg: renderPanel({ ...spec, canvas: p.face.canvas, plate: [], engraving: [], placements: p.face.placements }, {}).replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true"'), ratio: fw / fh, frame: [0, 0, fw, fh] as Box, hit };
+    return { svg: renderPanel({ ...spec, canvas: p.face.canvas, plate: [], engraving: [], placements: p.face.placements }, { lazy: true }).replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true"'), ratio: fw / fh, frame: [0, 0, fw, fh] as Box, hit };
   }
   const bs = zones.filter(z => z.kind === 'control' && padControls(p).includes(z.id)).map(z => z.box);
   const x0 = Math.min(...bs.map(b => b[0])), y0 = Math.min(...bs.map(b => b[1]));
@@ -257,7 +257,8 @@ const dirLabels = (id: string) => {
 
 <script>
 import type { ControlDef, IndicatorDef } from '../../data/cockpit/types';
-import type { Reading } from '../../data/cockpit/render.ts';
+import { renderScreen, type Reading } from '../../data/cockpit/render.ts';
+import { builtPanels, cockpits } from '../../data/cockpit/f16c/index.ts';
 import { drumPositions, scaleAngle } from '../../data/cockpit/dial.ts';
 import { formatReadout } from '../../data/cockpit/readout.ts';
 import { watchWorlds } from '../../scripts/world-slots';
@@ -742,12 +743,17 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-cockpit-panel]'
   /** Show one page of a display (DED page, HSI mode legend, screen on or off). */
   const currentPages = new Map<string, string>();
   const pageArtwork = new WeakMap<Element, string>();
+  const spec = cockpits.flatMap(builtPanels).find(b => b.spec.id === def.panel)?.spec;
   const showPage = (id: string, page: string, art?: string) => {
     const changed = currentPages.get(id) !== page;
     if (!changed && art === undefined) return;
     const groups = svg.querySelectorAll<SVGGElement>(`[data-page-of="${id}"]${changed ? '' : ':not([display])[data-page-art]'}`);
     for (const g of groups) {
       if (g.dataset.page === page) {
+        if (g.hasAttribute('data-lazy') && spec) {
+          g.innerHTML = renderScreen(spec, id, page);
+          g.removeAttribute('data-lazy');
+        }
         if (changed) g.removeAttribute('display');
         if (art !== undefined && g.hasAttribute('data-page-art') && pageArtwork.get(g) !== art) {
           g.innerHTML = art;

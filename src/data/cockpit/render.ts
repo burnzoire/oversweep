@@ -298,30 +298,37 @@ function tapeWindow(t: TapeWindow, id: string, value: number, clip: string) {
     `<rect ${box} fill="none" ${sw('heavy')}/><g data-indicator="${id}"><rect class="lens" ${box} stroke="none"/></g>`;
 }
 
+/** One page of a display; a lazy one that is not showing is left empty, for the browser to draw (`renderScreen`). */
+function screenPage(id: string, page: string, current: string, lazy: boolean, draw: () => string, attrs = '') {
+  const hidden = page !== current;
+  return `<g data-page-of="${id}" data-page="${page}"${attrs}${hidden ? ' display="none"' : ''}${hidden && lazy ? ' data-lazy>' : `>${draw()}`}</g>`;
+}
+
 /** Character display: bezel, screen, and one group per page (only `current` shown). */
-function textDisplay(d: TextDisplay, ind: IndicatorDef | undefined, id: string, current: string) {
+function textDisplay(d: TextDisplay, ind: IndicatorDef | undefined, id: string, current: string, lazy: boolean) {
   const [bw, bh] = d.bezel, [sw_, sh] = d.screen;
   let s = cased(`<rect x="${n(-bw / 2)}" y="${n(-bh / 2)}" width="${n(bw)}" height="${n(bh)}" rx="1.6" fill="${PAPER}"/>`, 'heavy') +
     `<rect x="${n(-sw_ / 2)}" y="${n(-sh / 2)}" width="${n(sw_)}" height="${n(sh)}" rx="0.8" fill="${MFD_GLASS}" stroke="none"/>` +
     `<g data-indicator="${id}"><rect class="lens" x="${n(-sw_ / 2)}" y="${n(-sh / 2)}" width="${n(sw_)}" height="${n(sh)}" rx="0.8" ${sw('medium')}/></g>`;
-  const [dx, dy] = d.pitch, ch = d.cap * 1.45;
-  for (const pg of ind?.pages ?? []) {
-    const lines = d.pages.find(q => q.id === pg.id)?.lines ?? [];
-    let g = '';
-    lines.forEach((line, row) => {
-      let col = 0, inverse = false;
-      for (const c of line) {
-        if (c === '{') { inverse = true; continue; }
-        if (c === '}') { inverse = false; continue; }
-        const x = d.origin[0] + col * dx, y = d.origin[1] + row * dy;
-        if (inverse) g += `<rect x="${n(x - dx / 2)}" y="${n(y - ch / 2)}" width="${n(dx)}" height="${n(ch)}" fill="${INK}" stroke="none"/>`;
-        if (c !== ' ') g += displayChar(x, y, c, d.cap, d.width, inverse ? PAPER : INK);
-        col++;
-      }
-    });
-    s += `<g data-page-of="${id}" data-page="${pg.id}"${pg.id === current ? '' : ' display="none"'}>${onGlass(SCREEN[d.ink ?? 'ded'], g)}</g>`;
-  }
+  for (const pg of ind?.pages ?? []) s += screenPage(id, pg.id, current, lazy, () => textPage(d, pg.id));
   return s;
+}
+
+function textPage(d: TextDisplay, page: string) {
+  const [dx, dy] = d.pitch, ch = d.cap * 1.45;
+  let g = '';
+  (d.pages.find(q => q.id === page)?.lines ?? []).forEach((line, row) => {
+    let col = 0, inverse = false;
+    for (const c of line) {
+      if (c === '{') { inverse = true; continue; }
+      if (c === '}') { inverse = false; continue; }
+      const x = d.origin[0] + col * dx, y = d.origin[1] + row * dy;
+      if (inverse) g += `<rect x="${n(x - dx / 2)}" y="${n(y - ch / 2)}" width="${n(dx)}" height="${n(ch)}" fill="${INK}" stroke="none"/>`;
+      if (c !== ' ') g += displayChar(x, y, c, d.cap, d.width, inverse ? PAPER : INK);
+      col++;
+    }
+  });
+  return onGlass(SCREEN[d.ink ?? 'ded'], g);
 }
 
 /** Format display (MFD): the screen opening and glass, and one group per page of fixed-pitch words (only `current` shown). */
@@ -338,22 +345,19 @@ const onGlass = (ink: string, body: string, paper: string = MFD_GLASS) => `<g st
 const HUD_SKY = ['#3f5468', '#6f8293'] as const;
 /** Each video clip gets its own id: both MFDs carry the same pages, and a clip defined in a hidden page of the other display does not apply. */
 let videoClips = 0;
-function mfdDisplay(d: MfdDisplay, ind: IndicatorDef | undefined, id: string, current: string) {
+function mfdDisplay(d: MfdDisplay, ind: IndicatorDef | undefined, id: string, current: string, lazy: boolean) {
   const o = d.opening / 2, g = o - d.inset;
   let s = `<rect x="${n(-o)}" y="${n(-o)}" width="${n(2 * o)}" height="${n(2 * o)}" rx="${n(d.r)}" fill="${PAPER}" ${sw('heavy')}/>` +
     `<rect x="${n(-g)}" y="${n(-g)}" width="${n(2 * g)}" height="${n(2 * g)}" rx="${n(Math.max(0, d.r - d.inset))}" fill="${MFD_GLASS}" stroke="none"/>` +
     `<g data-indicator="${id}"><rect class="lens" x="${n(-g)}" y="${n(-g)}" width="${n(2 * g)}" height="${n(2 * g)}" rx="${n(Math.max(0, d.r - d.inset))}" ${sw('fine')}/></g>`;
-  for (const pg of ind?.pages ?? []) {
-    const page = d.pages.find(q => q.id === pg.id);
-    s += `<g data-page-of="${id}" data-page="${pg.id}" data-page-art${pg.id === current ? '' : ' display="none"'}>${renderMfdPage(d, id, page)}</g>`;
-  }
+  for (const pg of ind?.pages ?? []) s += screenPage(id, pg.id, current, lazy, () => renderMfdPage(d, id, d.pages.find(q => q.id === pg.id)), ' data-page-art');
   return s;
 }
 
 export function renderMfdPage(d: MfdDisplay, id: string, page?: MfdDisplay['pages'][number]) {
   if (!page) return '';
   const g = d.opening / 2 - d.inset, W = MFD_COLOURS.white;
-  const clip = page.video || page.scene ? `mfd-video-${++videoClips}` : '';
+  const clip = page.video || page.scene ? `mfd-video-${typeof document === 'undefined' ? '' : 'live-'}${++videoClips}` : '';
   // The video fills the glass, or is larger (`videoScale`) and slews under it: a panned picture moves opposite to the cursor.
   const vg = g * (page?.videoScale ?? 1), at = page?.pan && page.cursor ? page.cursor.at : [0, 0];
   const image = !page?.video ? ''
@@ -708,7 +712,7 @@ export function dialIndicators(p: Extract<Placement, { component: 'gauge' }>) {
   return [...new Set(ids)];
 }
 
-function placement(spec: PanelSpec, p: Placement, state: Record<string, string>): string {
+function placement(spec: PanelSpec, p: Placement, state: Record<string, string>, lazy: boolean): string {
   switch (p.component) {
     case 'gauge': {
       const value = (id: string) => state[id] !== undefined ? Number(state[id]) : spec.indicators.find(i => i.id === id)?.rest ?? p.dial.scale[0][0];
@@ -786,11 +790,11 @@ function placement(spec: PanelSpec, p: Placement, state: Record<string, string>)
     }
     case 'mfd-display': {
       const ind = spec.indicators.find(i => i.id === p.indicator);
-      return at(p.at, mfdDisplay(p.display, ind, p.indicator, state[p.indicator] ?? ind?.restPage ?? 'off'), ' data-art="mfd-display"');
+      return at(p.at, mfdDisplay(p.display, ind, p.indicator, state[p.indicator] ?? ind?.restPage ?? 'off', lazy), ' data-art="mfd-display"');
     }
     case 'text-display': {
       const ind = spec.indicators.find(i => i.id === p.indicator);
-      return at(p.at, textDisplay(p.display, ind, p.indicator, state[p.indicator] ?? ind?.restPage ?? 'off'), ' data-art="text-display"');
+      return at(p.at, textDisplay(p.display, ind, p.indicator, state[p.indicator] ?? ind?.restPage ?? 'off', lazy), ' data-art="text-display"');
     }
     case 'hsi': {
       const ind = (id: string) => spec.indicators.find(i => i.id === id);
@@ -949,12 +953,23 @@ export interface RenderOptions {
   guide?: boolean;
   /** Accessible name; omitted = decorative (aria-hidden). */
   label?: string;
+  /** Leave the pages that are not showing empty. */
+  lazy?: boolean;
+}
+
+/** The artwork of one MFD or character display page, as `renderPanel` draws it. */
+export function renderScreen(spec: PanelSpec, indicator: string, page: string) {
+  for (const p of spec.placements) {
+    if (p.component === 'mfd-display' && p.indicator === indicator) return renderMfdPage(p.display, indicator, p.display.pages.find(q => q.id === page));
+    if (p.component === 'text-display' && p.indicator === indicator) return textPage(p.display, page);
+  }
+  return '';
 }
 
 export function renderPanel(spec: PanelSpec, opts: RenderOptions = {}) {
-  const [w, h] = spec.canvas, state = opts.state ?? {};
+  const [w, h] = spec.canvas, state = opts.state ?? {}, lazy = !!opts.lazy;
   // Parts that come out from behind the housing (`under`) are drawn before the plate.
-  const under = spec.placements.filter(p => 'under' in p && p.under).map(p => placement(spec, p, state)).join('');
+  const under = spec.placements.filter(p => 'under' in p && p.under).map(p => placement(spec, p, state, lazy)).join('');
   const plate = spec.plate.map((p, i) =>
     (p.raised ? `<path d="${p.d}" transform="translate(0.45 0.45)" ${sw('medium')}/>` : '') +
     cased(`<path d="${p.d}" fill="${PAPER}" fill-rule="evenodd"/>`, i === 0 || p.raised ? 'heavy' : 'medium')).join('');
@@ -974,7 +989,7 @@ export function renderPanel(spec: PanelSpec, opts: RenderOptions = {}) {
     `<g fill="none" stroke="${INK}" stroke-linejoin="round" stroke-linecap="round" font-family="${FONT}" font-weight="600">` +
     (spec.plate.length || clips ? `<defs>${spec.plate.length ? `<clipPath id="plate-${spec.id}"><path d="${spec.plate[spec.plate.length - 1].d}"/></clipPath><clipPath id="base-${spec.id}"><path d="${spec.plate[0].d}"/></clipPath>` : ''}${clips}</defs>` : '') +
     (under ? `<g class="components under">${under}</g>` : '') + `<g class="plate">${plate}</g><g class="engraving">${engraving}</g>` +
-    `<g class="components">${spec.placements.filter(p => !('under' in p && p.under)).map(p => placement(spec, p, state)).join('')}</g></g>` +
+    `<g class="components">${spec.placements.filter(p => !('under' in p && p.under)).map(p => placement(spec, p, state, lazy)).join('')}</g></g>` +
     (opts.guide ? guideLayer(spec) : '') + '</svg>';
 }
 
