@@ -5,7 +5,7 @@
  * Units are feet about the eye: x right, y up, z aft.
  */
 import * as THREE from 'three';
-import { FOV_V, MARK_AGL, VIEW_H, VIEW_W, vector, type Dir, type HelmetScene } from '../data/cockpit/f16c/helmet';
+import { AIR_ASPECT, FOV_V, MARK_AGL, VIEW_H, VIEW_W, vector, type Dir, type HelmetScene } from '../data/cockpit/f16c/helmet';
 import { airframe, cockpit } from './three/f16c';
 import { airfieldWorld } from './three/hud-worlds';
 import { look } from './three/looks';
@@ -48,7 +48,7 @@ function outside(scene: HelmetScene) {
     turned.add(jet);
     turned.position.set(x, y, z).multiplyScalar(scene.range).applyAxisAngle(new THREE.Vector3(0, 1, 0), -scene.heading * RAD).add(eye);
     // Crossing from right to left, banked toward the jet.
-    turned.rotation.set(0, (90 - (scene.heading + scene.target[0] - 105)) * RAD, 0);
+    turned.rotation.set(0, (90 - (scene.heading + scene.target[0] + AIR_ASPECT)) * RAD, 0);
     jet.rotation.x = -0.7;
     jet.scale.setScalar(FT_PER_M);
     world.add(turned);

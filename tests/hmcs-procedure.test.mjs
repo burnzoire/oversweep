@@ -39,6 +39,10 @@ test('the visor blanks through the HUD and inside the cockpit, not on either tar
   assert.deepEqual(helmetPage(AIR, { ...on, head: [0, 0] }).words, []);
 });
 
+test('the steerpoint readout has three digits either side', () => {
+  assert.ok(words(helmetPage(GROUND_MARK, { ...on, head: GROUND_MARK.target, locked: false, steerpoint: 26 })).includes('003>026'));
+});
+
 test('a lock reads the range in hundreds of feet and boxes the target when it is in view', () => {
   const seen = words(helmetPage(AIR, { ...on, head: AIR.target }));
   assert.ok(seen.includes('F 030'));

@@ -27,7 +27,7 @@ const lock: AircraftProcedure = {
   complete: 'Locked, without turning the jet',
   summary: [
     'In ACM BORE, the first TMS forward starts the radar at the nose; the second cues it to the helmet’s aiming cross, with the bore ellipse round it.',
-    'The radar locks the first thing it detects in the ellipse. Be sure it is the aircraft you mean: ACM shows no friendly datalink tracks.',
+    'The radar locks the first thing it detects in the ellipse. Be sure it is the aircraft you mean: the radar format in ACM shows no friendly datalink tracks.',
     'After the lock, the target box and the locator line lead your eyes back to it. TMS aft rejects the track.',
   ],
   sources: SRC + '; air combat mode and BORE with HMCS cueing pp. 423–424, 428; radar antenna limits p. 381; A-A target box and locator line p. 406.',
@@ -52,7 +52,7 @@ const lock: AircraftProcedure = {
       hints: [HMCS_FCR_TRACK], panels: ['helmet', 'left-mfd'], confirm: 'Locked' },
     { id: 'ahead', section: 'Keep it', title: 'Look back toward the nose', control: 'Your head', action: 'Turn your head back toward the front: drag the view until you are looking just right of the HUD.',
       expect: 'The box leaves your view and a locator line runs from the aiming cross toward the target: follow it to find the aircraft again. Turn on to the HUD and the helmet symbols blank. The radar keeps tracking however you move your head.',
-      caution: 'Identify it before you shoot. ACM shows no datalink friendlies, so interrogate with IFF or confirm it by eye. TMS aft with the radar as SOI rejects the track.',
+      caution: 'Identify it before you shoot. the radar format in ACM shows no datalink friendlies, so interrogate with IFF or confirm it by eye. TMS aft with the radar as SOI rejects the track.',
       evidence: G + ' 406, 424, 552–553', panels: ['helmet', 'left-mfd'], confirm: 'Line points to it' },
   ],
 };
@@ -92,7 +92,7 @@ const mark: AircraftProcedure = {
       expect: 'Markpoint 26 is stored. The MARK page shows its {{latitude|1}}, {{longitude|2}} and {{elevation|3}}.',
       evidence: G + ' 205, 219–220, 222', hints: ['stick.tms-ud', 'ded.display@1', 'ded.display@2', 'ded.display@3'], panels: ['helmet', 'stick:tms', 'ded'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Markpoint 26 stored' },
     { id: 'select', section: 'Call it up', title: 'Make it the selected steerpoint', control: 'ICP 0 / M-SEL', action: 'With the asterisks round the sensor option, press 0 / M-SEL.',
-      expect: '{{STPT|0}} appears on the [DED](term:ded). On your visor the steerpoint diamond sits on the runway, with 3>26 below: steerpoint 26, about 3 NM. Look away and it waits at the edge of your view, crossed through, pointing the way back.',
+      expect: '{{STPT|0}} appears on the [DED](term:ded). On your visor the steerpoint diamond sits on the runway, with 003>026 below: steerpoint 26, about 3 NM. Look away and it waits at the edge of your view, crossed through, pointing the way back.',
       evidence: G + ' 219–220, 550–552', hints: ['ded.display@0'], panels: ['helmet', 'icp', 'ded'], do: { control: 'icp.key-0', to: 'in' }, confirm: 'Diamond on the runway' },
   ],
 };

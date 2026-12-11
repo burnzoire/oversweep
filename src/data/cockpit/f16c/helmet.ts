@@ -37,6 +37,8 @@ export interface HelmetScene {
 const NM_FT = 6076.12, MARK_NM = 2.5;
 export const MARK_AGL = 3000;
 const RAD = Math.PI / 180;
+/** The bandit's aspect, degrees from its tail, negative from its left. */
+export const AIR_ASPECT = -105;
 export const AIR: HelmetScene = { world: 'air', heading: 360, kcas: 370, altitude: 28000, target: [48, 6], range: 3000 };
 export const GROUND_MARK: HelmetScene = {
   world: 'ground', heading: 212, kcas: 350, altitude: 3820,
@@ -117,7 +119,8 @@ export function helmetPage(scene: HelmetScene, s: HelmetState): Page {
   if (s.cue === 'ground' && at && inShown(at)) paths.push(ring(at[0], at[1], 2.6), ring(at[0], at[1], 0.4));
   if (s.steerpoint) {
     const nm = scene.range / NM_FT;
-    words.push(word(`${Math.round(nm)}>${s.steerpoint}`, 24, 24, 'start'), word(`B ${nm.toFixed(1).padStart(5, '0')}`, 24, 18, 'start'));
+    const three = (n: number) => String(Math.round(n)).padStart(3, '0');
+    words.push(word(`${three(nm)}>${three(s.steerpoint)}`, 24, 24, 'start'), word(`B ${nm.toFixed(1).padStart(5, '0')}`, 24, 18, 'start'));
     const diamond = (x: number, y: number) => line([x, y - 4], [x + 4, y], [x, y + 4], [x - 4, y]) + 'Z';
     if (at && inShown(at)) paths.push(diamond(...at));
     else {

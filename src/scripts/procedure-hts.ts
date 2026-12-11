@@ -439,8 +439,10 @@ const hmcsLock: Scenario = {
   enter: { call: { helmet: { head: [38, 4] } }, hmcs: { helmet: { head: [24, 2] } } },
   slew: [],
 };
+// Steerpoint 3 from 2.5 NM east of the runway heading 212°: 32.5 NM out, 50° right, so past the edge of the HUD.
+const HMCS_MARK_STPT = { 'hud.steerpoint-azimuth': 15, 'hud.steering-cue': 10, 'hud.steering': 50, 'hud.steerpoint-distance': 33, 'hud.slant-range': 32.5, 'hud.ttg': 355 };
 const hmcsMark: Scenario = {
-  initial: { ded: 'cni-3', x: { ...HUD_NAV, 'hud.ground': 'none' }, r: { ...HUD_MARK, 'hud.heading': GROUND_MARK.heading } },
+  initial: { ded: 'cni-3', x: { ...HUD_NAV, 'hud.ground': 'none' }, r: { ...HUD_MARK, ...HMCS_MARK_STPT, 'hud.heading': GROUND_MARK.heading } },
   helmet: { scene: GROUND_MARK, start: { ...helmetStart, head: [24, 0] }, looks: [{ step: 'look', at: GROUND_MARK.target, reach: 2.2, done: 'The cross is on the runway.' }] },
   after: {
     hmcs: { helmet: { on: true } },
