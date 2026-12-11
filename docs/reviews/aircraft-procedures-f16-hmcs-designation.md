@@ -39,4 +39,6 @@ pages: 57; 84; 205; 219-222; 340; 381; 406; 423-424; 428; 549-553
 - The cockpit is drawn near black on purpose, so the helmet symbols and the outside carry the picture.
 
 ## Reviews
+- Fresh-context agent code review of aaea7036 (2026-12-11). Fixed afterwards: phone panels pinned over each other; look steps without WebGL; a look step not completing with the head already on target; the missing out-of-view steerpoint diamond (p. 551); arrow keys taking Alt+Left; head position not announced; the view and state parting after Previous.
+- Left as is: the visor does not show steerpoint 3's own readout and diamond before M-SEL. The view turns back to the runway as the cue is pinned, even if the head was moved since the look step.
 - Nothing was checked in DCS.

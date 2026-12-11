@@ -81,7 +81,7 @@ const mark: AircraftProcedure = {
     { id: 'soi', section: 'Set up the mark', title: 'Give the cue to the helmet', control: 'TMS forward (long)', action: 'Press the {{TMS forward|0}} and hold it for more than half a second.',
       expect: 'The HMCS is now the SOI, and the mark cue rides on your aiming cross.', caution: 'A short press here would pin the cue to the ground in front of you. TMS aft (short) cages it again.',
       evidence: G + ' 222, 340', hints: ['stick.tms-ud'], panels: ['helmet', 'stick:tms', 'hud'], do: { control: 'stick.tms-ud', to: 'fwd', hold: 600, early: 'That was a short press. Push TMS forward again and hold it.' }, confirm: 'Cue on the cross' },
-    { id: 'look', section: 'Designate', title: 'Cross onto the runway', control: 'Your head', action: 'Look right and a little down, past the canopy rail. Drag the view until the cross is on the middle of the runway.',
+    { id: 'look', section: 'Designate', title: 'Cross onto the runway', control: 'Your head', action: 'Look right and a little down, past the canopy rail. Drag the view, or use the arrow keys (Shift for small moves), until the cross is on the middle of the runway.',
       expect: 'The cue sits on the runway’s midpoint, 2.5 NM off to your right. Your heading scale shows where you are looking, not where the jet is going.',
       evidence: G + ' 222, 552', panels: ['helmet'], confirm: 'On the runway' },
     { id: 'pin', section: 'Designate', title: 'Pin the cue to the ground', control: 'TMS forward (short)', action: 'Press the {{TMS forward|0}}, briefly.',
@@ -92,7 +92,7 @@ const mark: AircraftProcedure = {
       expect: 'Markpoint 26 is stored. The MARK page shows its {{latitude|1}}, {{longitude|2}} and {{elevation|3}}.',
       evidence: G + ' 205, 219–220, 222', hints: ['stick.tms-ud', 'ded.display@1', 'ded.display@2', 'ded.display@3'], panels: ['helmet', 'stick:tms', 'ded'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Markpoint 26 stored' },
     { id: 'select', section: 'Call it up', title: 'Make it the selected steerpoint', control: 'ICP 0 / M-SEL', action: 'With the asterisks round the sensor option, press 0 / M-SEL.',
-      expect: '{{STPT|0}} appears on the [DED](term:ded). On your visor the steerpoint diamond sits on the runway, with 3>26 below: steerpoint 26, about 3 NM. Look away and back, and it is still there.',
+      expect: '{{STPT|0}} appears on the [DED](term:ded). On your visor the steerpoint diamond sits on the runway, with 3>26 below: steerpoint 26, about 3 NM. Look away and it waits at the edge of your view, crossed through, pointing the way back.',
       evidence: G + ' 219–220, 550–552', hints: ['ded.display@0'], panels: ['helmet', 'icp', 'ded'], do: { control: 'icp.key-0', to: 'in' }, confirm: 'Diamond on the runway' },
   ],
 };

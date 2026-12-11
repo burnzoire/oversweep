@@ -441,12 +441,12 @@ const hmcsLock: Scenario = {
 };
 const hmcsMark: Scenario = {
   initial: { ded: 'cni-3', x: { ...HUD_NAV, 'hud.ground': 'none' }, r: { ...HUD_MARK, 'hud.heading': GROUND_MARK.heading } },
-  helmet: { scene: GROUND_MARK, start: { ...helmetStart, head: [24, 0] }, looks: [{ step: 'look', at: GROUND_MARK.target, reach: 1.5, done: 'The cross is on the runway.' }] },
+  helmet: { scene: GROUND_MARK, start: { ...helmetStart, head: [24, 0] }, looks: [{ step: 'look', at: GROUND_MARK.target, reach: 2.2, done: 'The cross is on the runway.' }] },
   after: {
     hmcs: { helmet: { on: true } },
     mark: { ded: 'mark-hud', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on', 'hud.harm-cues': 'mark-caged' }, helmet: { mode: 'VIS' } },
     soi: { x: { 'hud.soi': 'off', 'hud.harm-cues': 'none' }, helmet: { cue: 'cross' } },
-    pin: { helmet: { cue: 'ground' } },
+    pin: { helmet: { cue: 'ground', head: GROUND_MARK.target } },
     store: { ded: 'mark-hud-26' },
     select: { ded: 'mark-hud-26-stpt', helmet: { steerpoint: 26, cue: 'none' } },
   },
@@ -1410,7 +1410,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const slewing = () => stepId() === sl().step && !finished && (sl().hud ? st.x['hud.harm-cues'] !== sl().done : (slewLeft() ? st.left : st.mfd) === sl().on);
   const moved = () => sl().noun ?? (!sl().cursor && (sl().display === 'left' || sl().on.startsWith('tgp')) ? 'crosshairs' : 'cursor');
   const lookNow = () => sc.helmet?.looks.find(l => l.step === stepId());
-  let looked = false;
+  let looked = false, blind = false;
   const looking = () => !!lookNow() && !looked && !finished;
   let helmetView: HelmetView | undefined;
   let blinkOff = false;
@@ -1577,6 +1577,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     step = to; made = new Set(); presses = {}; typed = 0; looked = false;
     enterStep();
     render();
+    checkLook();
     if (st.pod > 0) warmUp();
     if (scanOf()) playScans();
   }
@@ -1858,6 +1859,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     step = to; made = new Set(); presses = {}; typed = 0; scanning = false; looked = false;
     enterStep();
     render();
+    checkLook();
     if (scanOf()) playScans();
   });
   restart.addEventListener('click', () => {
@@ -1870,17 +1872,21 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   });
 
   const helmetEl = root.querySelector<HTMLElement>('[data-proc-panel="helmet"]');
-  if (sc.helmet && helmetEl) helmetView = startHelmetView(helmetEl, sc.helmet.scene, head => {
-    if (!st.helmet) return;
-    st.helmet = { ...st.helmet, head };
+  /** Complete a look step once the head is on its mark, however it got there. */
+  function checkLook() {
     const l = lookNow();
-    if (!l || !looking() || between(head, l.at) > l.reach) return;
+    if (!l || !st.helmet || !looking() || (!blind && between(st.helmet.head, l.at) > l.reach)) return;
     looked = true;
     st.helmet = { ...st.helmet, head: l.at };
     apply(l.then ?? {});
     indicate();
     done(l.done);
-  });
+  }
+  if (sc.helmet && helmetEl) helmetView = startHelmetView(helmetEl, sc.helmet.scene, head => {
+    if (!st.helmet) return;
+    st.helmet = { ...st.helmet, head };
+    checkLook();
+  }, () => { blind = true; checkLook(); });
 
   setPositions(pos);
   go(0);

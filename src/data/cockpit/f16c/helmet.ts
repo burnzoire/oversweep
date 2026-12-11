@@ -118,7 +118,14 @@ export function helmetPage(scene: HelmetScene, s: HelmetState): Page {
   if (s.steerpoint) {
     const nm = scene.range / NM_FT;
     words.push(word(`${Math.round(nm)}>${s.steerpoint}`, 24, 24, 'start'), word(`B ${nm.toFixed(1).padStart(5, '0')}`, 24, 18, 'start'));
-    if (at && inShown(at)) paths.push(line([at[0], at[1] - 4], [at[0] + 4, at[1]], [at[0], at[1] + 4], [at[0] - 4, at[1]]) + 'Z');
+    const diamond = (x: number, y: number) => line([x, y - 4], [x + 4, y], [x, y + 4], [x - 4, y]) + 'Z';
+    if (at && inShown(at)) paths.push(diamond(...at));
+    else {
+      // Out of view it waits at the edge toward the steerpoint, crossed through (p. 551).
+      const p = seen(scene.target, s.head), n = Math.hypot(p.right, p.up) || 1;
+      const x = (p.right / n) * 20, y = (-p.up / n) * 20;
+      paths.push(diamond(x, y), line([x - 2, y - 2], [x + 2, y + 2]), line([x - 2, y + 2], [x + 2, y - 2]));
+    }
   }
   if (s.locked) {
     words.push(word(`F ${String(Math.round(scene.range / 100)).padStart(3, '0')}`, 24, 18, 'start'));

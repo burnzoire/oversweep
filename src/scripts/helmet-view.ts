@@ -11,25 +11,31 @@ const TURN_MS = 700, KEY_DEG = 3, FINE_DEG = 1;
 
 export interface HelmetView { set(state: HelmetState): void }
 
-export function startHelmetView(el: HTMLElement, scene: HelmetScene, onLook: (head: Dir) => void): HelmetView {
+/** `onBlind`: the 3D view cannot be drawn, so nothing can be found by looking. */
+export function startHelmetView(el: HTMLElement, scene: HelmetScene, onLook: (head: Dir) => void, onBlind: () => void): HelmetView {
   const stage = el.querySelector<HTMLElement>('[data-helmet-stage]')!;
   const overlay = el.querySelector<SVGSVGElement>('[data-helmet-symbols]')!;
   const ahead = el.querySelector<HTMLButtonElement>('[data-helmet-ahead]')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   overlay.setAttribute('viewBox', `${-VIEW_W / 2} ${-VIEW_H / 2} ${VIEW_W} ${VIEW_H}`);
-  let state: HelmetState | undefined, head: Dir = [0, 0], three: HelmetThree | undefined, turning = 0;
+  const status = el.querySelector<HTMLElement>('[data-helmet-status]')!;
+  let state: HelmetState | undefined, head: Dir = [0, 0], aim: Dir = [0, 0], three: HelmetThree | undefined, turning = 0, note: HTMLElement | undefined;
+  let where = '';
 
   const draw = () => {
     if (!state) return;
     three?.draw(head);
     overlay.innerHTML = renderMfdPage(helmetDisplay, 'helmet', helmetPage(scene, { ...state, head }));
     const [az, el_] = head;
-    const where = `${Math.abs(Math.round(az))}° ${az < 0 ? 'left' : 'right'} of the nose, ${Math.abs(Math.round(el_))}° ${el_ < 0 ? 'down' : 'up'}`;
-    stage.setAttribute('aria-label', `Helmet view, head ${where}, heading ${headingSeen(scene, head)}. ${between(head, scene.target) < 25 ? `The ${scene.world === 'air' ? 'bandit' : 'runway'} is in view.` : ''} Arrow keys turn the head.`);
+    where = `${Math.abs(Math.round(az))}° ${az < 0 ? 'left' : 'right'} of the nose, ${Math.abs(Math.round(el_))}° ${el_ < 0 ? 'down' : 'up'}`;
+    const seen = `head ${where}, heading ${headingSeen(scene, head)}. ${between(head, scene.target) < 25 ? `The ${scene.world === 'air' ? 'bandit' : 'runway'} is in view.` : ''}`;
+    stage.setAttribute('aria-label', `Helmet view, ${seen} Arrow keys turn the head.`);
+    if (note) note.textContent = `The 3D view cannot be drawn here, so the looking is done for you: ${seen}`;
   };
   const stop = () => { cancelAnimationFrame(turning); turning = 0; };
   function turnTo(to: Dir) {
     stop();
+    aim = to;
     const from = head, start = performance.now();
     if (reduced.matches || between(from, to) < 1 || !stage.offsetParent) { head = to; draw(); return; }
     const tick = (now: number) => {
@@ -41,7 +47,7 @@ export function startHelmetView(el: HTMLElement, scene: HelmetScene, onLook: (he
     turning = requestAnimationFrame(tick);
   }
   /** The reader's own head movement. */
-  const look = (to: Dir) => { stop(); head = clampHead(to); draw(); onLook(head); };
+  const look = (to: Dir) => { stop(); head = aim = clampHead(to); draw(); onLook(head); };
 
   let grab: { id: number; x: number; y: number; head: Dir } | undefined;
   stage.addEventListener('pointerdown', e => {
@@ -63,11 +69,12 @@ export function startHelmetView(el: HTMLElement, scene: HelmetScene, onLook: (he
     const by = e.shiftKey ? FINE_DEG : KEY_DEG;
     const moves: Record<string, Dir> = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, by], ArrowDown: [0, -by] };
     const m = moves[e.key];
-    if (!m) return;
+    if (!m || e.altKey || e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     look([head[0] + m[0], head[1] + m[1]]);
+    status.textContent = `Head ${where}`;
   });
-  ahead.addEventListener('click', () => { head = [0, 0]; draw(); onLook(head); });
+  ahead.addEventListener('click', () => look([0, 0]));
 
   import('./helmet-3d').then(({ createHelmetThree }) => {
     three = createHelmetThree(scene);
@@ -77,15 +84,20 @@ export function startHelmetView(el: HTMLElement, scene: HelmetScene, onLook: (he
     draw();
   }).catch(error => {
     stage.classList.add('no-3d');
+    note = document.createElement('p');
+    note.className = 'helmet-note';
+    stage.append(note);
+    draw();
+    onBlind();
     console.warn('Helmet view not drawn', error);
   });
 
   return {
     set(next) {
-      const moved = !state || between(state.head, next.head) > 0.01;
       const first = !state;
+      const moved = between(aim, next.head) > 0.01;
       state = next;
-      if (first) { head = next.head; draw(); }
+      if (first) { head = aim = next.head; draw(); }
       else if (moved) turnTo(next.head);
       else draw();
     },
