@@ -16,7 +16,7 @@ const areas = Map.groupBy(builtPanels(cockpit), ({ area }) => area);
       <ul class="cockpit-cards">
         {panels.map(({ panel, spec }) => (
           <li><a href={sitePath(panelRoute(cockpit, panel.id))}>
-            <span class="cc-art"><Fragment set:html={renderPanel(spec)} /></span>
+            <span class="cc-art"><Fragment set:html={renderPanel(spec, { lazy: true })} /></span>
             <span class="cc-title">{panel.title}</span>
           </a></li>
         ))}
