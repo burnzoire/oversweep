@@ -169,7 +169,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       out.deviation = { kind: 'shift', per: p.hsi.course.dot, range: ind('deviation')?.range ?? [-2.5, 2.5, 0.1] };
       out.range = { kind: 'digits', digits: 3, tenths: true, range: ind('range')?.range ?? [0, 999.9, 0.1] };
       out['course-set'] = { kind: 'digits', digits: 3, range: ind('course-set')?.range ?? [0, 359, 1] };
-      for (const id of ['screen', 'mode', 'to-from', 'notice', 'warning']) page(id);
+      for (const id of ['screen', 'mode', 'to-from', 'notice', 'warning', 'steering']) page(id);
     }
     if (p.component === 'hud') {
       const h = p.hud, r = (id: string, d: [number, number, number]) => ind(id)?.range ?? d;
@@ -190,6 +190,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       for (const id of ['screen', 'velocity-mode']) page(id);
       if (h.ground) page(h.ground.id);
       if (h.declutter) page(h.declutter);
+      if (h.navData) page(h.navData);
       if (h.cues) { page(h.cues.id); shift('harm-asl', h.deg, 'x', [-10, 10, 0.1]); }
       for (const f of h.fields) {
         if (ind(f.indicator)?.pages) page(f.indicator);
@@ -225,7 +226,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
 }
 
 /** Indicator ids the HSI picture draws (see `HsiDisplay`). */
-export const HSI_INDICATORS = ['screen', 'heading', 'heading-set', 'course', 'bearing', 'deviation', 'range', 'course-set', 'mode', 'to-from', 'notice', 'warning'] as const;
+export const HSI_INDICATORS = ['screen', 'heading', 'heading-set', 'course', 'bearing', 'deviation', 'range', 'course-set', 'mode', 'to-from', 'notice', 'warning', 'steering'] as const;
 
 /** Indicator ids every HUD picture draws (see `HudDisplay`); its data fields add their own. */
 export const HUD_INDICATORS = ['screen', 'fpm-azimuth', 'fpm-elevation', 'pitch', 'roll', 'steering-cue', 'steering', 'steerpoint-azimuth', 'steerpoint-elevation', 'velocity', 'altitude', 'heading', 'velocity-mode'] as const;
@@ -242,7 +243,7 @@ export function placementIndicators(p: Placement): string[] {
     case 'tape-window': return [p.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
-    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
+    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.navData ? [p.hud.navData] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
     case 'attitude': return ['pitch', 'roll', ...(p.ball.flag ? ['off-flag'] : []), ...(p.ball.flags ?? []).map(f => f.indicator), ...(p.ball.slides ?? []).map(sl => sl.indicator)];
     default: return [];
   }
@@ -421,20 +422,22 @@ function hsi(spec: PanelSpec, h: HsiDisplay, value: (id: string) => number, page
   const tri = (dir: number) => `<path d="M0 ${n(-dir * course.toFrom - dir * course.arrow[1] * 0.5)}L${n(course.arrow[0] * 0.4)} ${n(-dir * course.toFrom + dir * course.arrow[1] * 0.3)}H${n(-course.arrow[0] * 0.4)}Z" fill="${INK}" stroke="none"/>`;
   const turned = (id: string, deg: number, body: string) =>
     `<g data-indicator="${id}"><g data-needle="${id}" transform="rotate(${n(deg)})">${body}</g></g>`;
+  const steering = (art: string) => pages('steering', pg => pg === 'shown' ? art : '');
   const crs = turned('course', value('course'), onGlass(SCREEN.ehsiCyan,
     hsiPointer(course.head, course.tail, course.arrow, course.width) + dots +
-    `<g data-indicator="deviation"><g data-shift="deviation" transform="translate(${n(value('deviation') * course.dot)} 0)"><path d="M0 ${n(-course.cdi)}V${n(course.cdi)}" stroke-width="${n(course.width)}" stroke-linecap="butt"/></g></g>` +
+    steering(`<g data-indicator="deviation"><g data-shift="deviation" transform="translate(${n(value('deviation') * course.dot)} 0)"><path d="M0 ${n(-course.cdi)}V${n(course.cdi)}" stroke-width="${n(course.width)}" stroke-linecap="butt"/></g></g>`) +
     `<g data-indicator="to-from">${pages('to-from', pg => pg === 'to' ? tri(1) : pg === 'from' ? tri(-1) : '')}</g>`));
   const cardGroup = turned('heading', -value('heading'),
     `<path d="${ticks}" stroke-width="${n(card.width)}" stroke-linecap="butt"/>` + labels +
     turned('heading-set', value('heading-set'), onGlass(SCREEN.ehsiYellow, markerArt)) +
-    turned('bearing', value('bearing'), onGlass(SCREEN.ehsiCyan, hsiPointer(bearing.head, bearing.tail, bearing.arrow, bearing.width))) + crs);
+    steering(turned('bearing', value('bearing'), onGlass(SCREEN.ehsiCyan, hsiPointer(bearing.head, bearing.tail, bearing.arrow, bearing.width)))) + crs);
   const rd = readoutDigits(value('range'), 3, true), cd = readoutDigits(value('course-set'), 3, false);
   const R = h.range, C = h.courseSet, tw = R.width / 3;
-  const readouts =
+  const rangeArt =
     `<g data-indicator="range"><g data-digits="range">${text(R.at[0], R.at[1], rd.whole, R.cap, R.width)}` +
     `<rect x="${n(R.at[0] + R.width / 2 + 0.2)}" y="${n(R.at[1] - R.cap * 0.7)}" width="${n(tw + 0.6)}" height="${n(R.cap * 1.4)}" fill="${INK}" stroke="none"/>` +
-    `<text x="${n(R.at[0] + R.width / 2 + 0.5 + tw / 2)}" y="${n(R.at[1] + R.cap / 2)}" font-size="${n(R.cap / 0.72)}" text-anchor="middle" fill="${PAPER}" stroke="none">${rd.tenth}</text></g></g>` +
+    `<text x="${n(R.at[0] + R.width / 2 + 0.5 + tw / 2)}" y="${n(R.at[1] + R.cap / 2)}" font-size="${n(R.cap / 0.72)}" text-anchor="middle" fill="${PAPER}" stroke="none">${rd.tenth}</text></g></g>`;
+  const readouts = steering(rangeArt) +
     `<g data-indicator="course-set"><g data-digits="course-set">${text(C.at[0], C.at[1], cd.whole, C.cap, C.width)}</g></g>`;
   // The PLS legends are longer than NAV and TCN: set smaller and moved left so they clear the CRS legend (not in the guide's image).
   const mode = `<g data-indicator="mode">${pages('mode', pg => {
@@ -445,14 +448,14 @@ function hsi(spec: PanelSpec, h: HsiDisplay, value: (id: string) => number, page
     const word = pg === 'none' ? '' : ind('notice')?.pages?.find(q => q.id === pg)?.label ?? '';
     return word ? text(h.notice.at[0], h.notice.at[1], word, h.notice.cap, h.notice.charWidth ? h.notice.charWidth * word.length : undefined) : '';
   })}</g>`;
-  // Warning flag: a red box with its word stacked one letter a line in paper colour (INU, ATT).
+  // Warning flag: a box with its word stacked one letter a line: red for INU, yellow for ATT.
   const W = h.warning;
   const warning = `<g data-indicator="warning">${pages('warning', pg => {
     const word = pg === 'none' ? '' : ind('warning')?.pages?.find(q => q.id === pg)?.label ?? '';
     if (!word) return '';
     const top = W.at[1] - W.size[1] / 2, first = W.at[1] - (word.length - 1) * W.pitch / 2;
-    return `<rect x="${n(W.at[0] - W.size[0] / 2)}" y="${n(top)}" width="${n(W.size[0])}" height="${n(W.size[1])}" fill="${PAINTS.red}" stroke="none"/>` +
-      [...word].map((ch, k) => `<text x="${n(W.at[0])}" y="${n(first + k * W.pitch + W.cap / 2)}" font-size="${n(W.cap / 0.72)}" text-anchor="middle" fill="${PAPER}" stroke="none">${esc(ch)}</text>`).join('');
+    return `<rect x="${n(W.at[0] - W.size[0] / 2)}" y="${n(top)}" width="${n(W.size[0])}" height="${n(W.size[1])}" fill="${pg === 'att' ? PAINTS.yellow : PAINTS.red}" stroke="none"/>` +
+      [...word].map((ch, k) => `<text x="${n(W.at[0])}" y="${n(first + k * W.pitch + W.cap / 2)}" font-size="${n(W.cap / 0.72)}" text-anchor="middle" fill="${pg === 'att' ? INK : PAPER}" stroke="none">${esc(ch)}</text>`).join('');
   })}</g>`;
   const on = `<path d="${lub}" stroke-width="${n(lubbers.width)}" stroke-linecap="butt"/>` + cardGroup +
     `<path d="${h.aircraft}" ${sw('heavy')}/>` + readouts + mode + notice + warning + h.legends.map(l => text(l.at[0], l.at[1], l.text, l.cap, l.width)).join('');
@@ -501,6 +504,8 @@ export function renderHudCue(font: HudDisplay['font'], cue: NonNullable<HudDispl
     (cue.flash ? `<path d="${cue.flash}" ${pen}><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.4s" repeatCount="indefinite"/></path>` : '');
 }
 
+/** The HUD readouts that need the INS's position. */
+const NAV_FIELDS = new Set(['slant-range-source', 'slant-range', 'ttg', 'steerpoint-distance', 'steerpoint']);
 /** The HUD fields still shown when the gun modes declutter it. */
 const GUN_FIELDS = new Set(['g', 'master-arm', 'master-mode']);
 
@@ -536,7 +541,9 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     bracket = gearDown(shift('aoa', 'y', -per, `<path data-hint-target="aoa-bracket" d="M${end} ${n(y)}H${x}V${n(y + b.height)}H${end}" ${pen}/>`));
   }
   const fpm = `<circle r="${n(h.fpm.r)}" ${pen}/><path d="M${n(-h.fpm.wing)} 0H${n(-h.fpm.r)}M${n(h.fpm.r)} 0H${n(h.fpm.wing)}M0 ${n(-h.fpm.r)}V${n(-h.fpm.tail)}" ${pen}/>`;
-  const cue = shift('steering-cue', 'x', D, `<circle r="${n(h.steering.r)}" ${pen}/>` + turned('steering', value('steering'), `<path d="M0 ${n(-h.steering.r)}V${n(-h.steering.line)}" ${pen}/>`));
+  const nav = (body: string) => h.navData
+    ? `<g data-indicator="${h.navData}">${pages(h.navData, pg => pg === 'shown' ? body : '')}</g>` : body;
+  const cue = nav(shift('steering-cue', 'x', D, `<circle r="${n(h.steering.r)}" ${pen}/>` + turned('steering', value('steering'), `<path d="M0 ${n(-h.steering.r)}V${n(-h.steering.line)}" ${pen}/>`)));
   const atFpm = (body: string) => shift('fpm-azimuth', 'x', D, shift('fpm-elevation', 'y', -D, body));
   const rollAtFpm = (body: string) => atFpm(turned('roll', -value('roll'), body));
   // Keep the ladder caged to the marker in azimuth and let pitch set its height before banking.
@@ -554,7 +561,7 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
   const ilsLegend = I ? `<g data-indicator="ils-cues">${pages('ils-cues', pg => pg === 'none' ? '' : hudText(I.legend[0], I.legend[1], 'ILS', F))}</g>` : '';
   const b = h.boresight.arm, dm = h.diamond;
   const fixed = `<path data-hint-target="boresight-cross" d="M${n(-b)} 0H${n(b)}M0 ${n(-b)}V${n(b)}" ${pen}/>` + ilsLegend;
-  const steerpoint = shift('steerpoint-azimuth', 'x', D, shift('steerpoint-elevation', 'y', -D, `<path d="M0 ${n(-dm)}L${n(dm)} 0L0 ${n(dm)}L${n(-dm)} 0Z" ${pen}/>`));
+  const steerpoint = nav(shift('steerpoint-azimuth', 'x', D, shift('steerpoint-elevation', 'y', -D, `<path d="M0 ${n(-dm)}L${n(dm)} 0L0 ${n(dm)}L${n(-dm)} 0Z" ${pen}/>`)));
   // Tapes: ticks and labels move inside windows fixed on the HUD; the index and readout box stay put. A HUD only adds light, so
   // the box is an outline and the symbol generator leaves the tape out of it: a mask cuts the box (and a pen's width round it) out.
   const tape = (id: string, t: HudTape, sfx = '') => {
@@ -583,7 +590,8 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     const pre = f.prefix ? hudText(f.prefix.at[0], f.prefix.at[1], f.prefix.text, F) : '';
     const body = ind(f.indicator)?.pages ? pages(f.indicator, pg => hudText(f.at[0], f.at[1], word(f.indicator, pg), F, f.anchor))
       : `<g data-number="${f.indicator}">${hudText(f.at[0], f.at[1], formatReadout(value(f.indicator), f.format), F, f.anchor)}</g>`;
-    return pre + `<g data-indicator="${f.indicator}">${body}</g>`;
+    const drawn = pre + `<g data-indicator="${f.indicator}">${body}</g>`;
+    return NAV_FIELDS.has(f.indicator) ? nav(drawn) : drawn;
   }).join('');
   const mode = `<g data-indicator="velocity-mode">${pages('velocity-mode', pg => hudText(h.velocityMode[0], h.velocityMode[1], word('velocity-mode', pg), F, 'middle'))}</g>`;
   const cues = h.cues ? `<g data-indicator="${h.cues.id}">${pages(h.cues.id, pg =>

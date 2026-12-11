@@ -41,8 +41,8 @@ interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string; /** A knob turned until the scenario's `knob` reading shows `to`, `per` units a click. */ turn?: { control: string; to: number; per: number } }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
 /** `pod`: ms of pod warm-up left (-1 off); `cur`: the HAD cursor while it is slewed by hand (page units); the rest name pages. */
-interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number] }
-type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet'>>;
+interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number]; /** Pages shown on every other half second, for a flashing indication. */ blink?: { ded?: string; x?: Record<string, string> } | null }
+type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet' | 'blink'>>;
 
 /**
  * What each procedure's steps do to the displays. `after`: the pages once a step's moves are made; `slew`: the step
@@ -456,7 +456,73 @@ const airSetup = (): Scenario => {
     slew: [],
   };
 };
+// INS alignment. A playback shows each frame from its second on; every frame names the same displays, so scrubbing back restores them.
+const timed = (step: string, frames: [number, Pages][], ms: number, prompt: string): Scan => ({
+  step, secs: [frames[0][0], frames[frames.length - 1][0]], ms, caption: 'of the alignment', prompt: `${prompt} Replay it or drag through it below.`,
+  sample: s => [...frames].reverse().find(([at]) => at <= s + 1e-6)![1],
+});
+/** The cue takes the maximum G readout's place. */
+const insCue = (cue: 'none' | 'align' | 'stby' | 'man' | 'nav', maxG: number): Pages => ({ x: { 'hud.align': cue }, r: { 'hud.max-g': cue === 'none' ? maxG : NaN } });
+const insFrame = (ded: string, cue: Parameters<typeof insCue>[0]): Pages => ({ ded, ...insCue(cue, NaN) });
+const insEhsi = (heading: number, range = 24, bearing = heading) => ({ 'ehsi.heading': heading, 'ehsi.heading-set': heading, 'ehsi.course': heading, 'ehsi.course-set': heading, 'ehsi.bearing': bearing, 'ehsi.range': range, 'ehsi.deviation': 0 });
+const ehsiToPoint = (to: [number, number]) => { const { brg, nm } = bearingRange(JET.start, to); return insEhsi(HSD_HEADING, +nm.toFixed(1), Math.round(brg)); };
+const INS_HUD = { 'hud.screen': 'on', 'hud.ground': 'none', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.align': 'none', 'hud.nav-data': 'shown' };
+const ATT_ON = { 'ehsi.warning': 'att', 'ehsi.steering': 'hidden', 'hud.nav-data': 'hidden' };
+const ATT_OFF = { 'ehsi.warning': 'none', 'ehsi.steering': 'shown', 'hud.nav-data': 'shown' };
+
+const insAlignNorm = (): Scenario => {
+  const parked = { 'hud.velocity': 0, 'hud.altitude': 191, 'hud.heading': 232, 'hud.g': 1, 'hud.mach': 0, 'hud.pitch': 0, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.fpm-elevation': 0, 'hud.radar-alt': 0, 'hud.max-g': 1, 'hud.steerpoint': 1, 'hud.steerpoint-distance': 24, 'hud.slant-range': 24, 'hud.ttg': 0, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -3 };
+  const flashing = { ded: 'align-norm-10-off', x: { 'hud.align': 'none' } };
+  return {
+    initial: { ded: 'cni', x: { ...INS_HUD, ...EHSI_ON, 'ehsi.warning': 'inu', 'ehsi.steering': 'hidden', 'hud.nav-data': 'hidden', 'altimeter.pneu': 'hidden' }, r: { ...parked, ...insEhsi(232), 'altimeter.altitude': 191, 'altimeter.baro': 29.97 } },
+    after: {
+      knob: { ded: 'align-norm-start' }, 'to-lng': { ded: 'align-norm-lon' }, 'to-alt': { ded: 'align-norm-alt' },
+      nav: { ded: 'align-norm-nav', blink: null, x: { 'hud.align': 'none', ...ATT_OFF }, r: { 'hud.max-g': 1 } },
+    },
+    scans: [
+      timed('rdy', [[48, { ...insFrame('align-norm-alt-done', 'none'), r: { 'hud.max-g': 1 } }], [72, { ...insFrame('align-norm-70', 'none'), r: { 'hud.max-g': 1 } }], [96, insFrame('align-norm-rdy', 'align')]], 5000, 'Watch the status count down to 62.'),
+      timed('fine', [[96, { ...insFrame('align-norm-rdy', 'align'), blink: null }], [186, { ...insFrame('align-norm-40', 'align'), blink: null }], [336, { ...insFrame('align-norm-20', 'align'), blink: null }], [474, { ...insFrame('align-norm-10', 'align'), blink: flashing }]], 7000, 'Watch the status count down to 10.'),
+    ],
+    slew: [],
+  };
+};
+const insAlignInflight = (): Scenario => {
+  const cruise = { ...HUD_CAP, 'hud.altitude': 15000, 'hud.velocity': 350, 'hud.mach': 0.68, 'hud.heading': 232, 'hud.g': 1, 'hud.max-g': 2.1, 'hud.radar-alt': 15000, 'hud.steerpoint-elevation': -8, 'hud.steerpoint-distance': 24, 'hud.slant-range': 24, 'hud.ttg': 197 };
+  return {
+    initial: { ded: 'cni', x: { ...INS_HUD, ...EHSI_ON }, r: { ...cruise, ...insEhsi(232) } },
+    after: {
+      knob: { ded: 'align-gps-algn', ...insCue('stby', 2.1), x: { 'hud.align': 'stby', ...ATT_ON } },
+      seq: { ded: 'align-gps-99' },
+      nav: { x: { 'hud.align': 'none', ...ATT_OFF }, r: { 'hud.max-g': 2.1 } },
+    },
+    scans: [
+      timed('heading', [[0, insFrame('align-gps-99', 'stby')], [20, insFrame('align-gps-97', 'align')]], 4000, 'Watch STBY give way to ALIGN.'),
+      timed('complete', [[20, insFrame('align-gps-97', 'align')], [80, insFrame('align-gps-45', 'align')], [140, insFrame('align-gps-10', 'nav')]], 6000, 'Watch the status count down.'),
+    ],
+    slew: [],
+  };
+};
+const insAlignNoGps = (): Scenario => ({
+  initial: { left: 'gm-fix-not-soi', ded: 'cni-4', x: { ...HUD_NAV, ...EHSI_ON, 'hud.align': 'none', 'hud.nav-data': 'shown' }, r: { ...HUD_MARK, ...hudDiamond(FCR_DRIFT, 4), ...ehsiToPoint(FCR_DRIFT) } },
+  after: {
+    knob: { ded: 'align-nogps-algn', r: { 'hud.max-g': NaN }, x: { 'hud.align': 'stby', ...ATT_ON } },
+    seq: { ded: 'align-nogps-98' }, rtn: { ded: 'cni-4' }, fix: { ded: 'fix-hud' }, sensor: { ded: 'fix-fcr' }, soi: { left: 'gm-fix' },
+    hold: { left: 'gm-fix-ftt', ded: 'fix-fcr-delta' },
+    enter: { left: 'gm-fix-done', ded: 'fix-fcr-done', x: { 'hud.nav-data': 'shown' }, r: { ...FIXED_HUD, ...ehsiToPoint(SPT.mark) } },
+    nav: { x: { 'hud.align': 'none', ...ATT_OFF }, r: { 'hud.max-g': 2.4 } },
+  },
+  scans: [
+    timed('man', [[0, insCue('stby', NaN)], [20, insCue('man', NaN)]], 4000, 'Watch STBY give way to MAN.'),
+    timed('wait', [[20, { ded: 'align-nogps-98' }], [40, { ded: 'align-nogps-85' }], [60, { ded: 'align-nogps-75' }]], 5000, 'Watch the status count down to 75.'),
+    timed('complete', [[90, { ded: 'fix-fcr-done', ...insCue('man', NaN) }], [140, { ded: 'fix-fcr-done', ...insCue('nav', NaN) }]], 4000, 'Watch MAN give way to NAV.'),
+  ],
+  slew: { step: 'slew', on: 'gm-fix', free: 'gm-fix-free', done: 'gm-fix-on', display: 'left', freeOnMove: true, what: 'runways’ midpoint', ...GM_FIX_SLEW },
+});
+
 const SCENARIOS: Record<string, Scenario> = {
+  'ins-align-norm': insAlignNorm(),
+  'ins-align-inflight': insAlignInflight(),
+  'ins-align-nogps': insAlignNoGps(),
   'air-setup': airSetup(),
   'gun-radar': gunRadar(),
   'gun-visual': gunVisual(),
@@ -1303,6 +1369,13 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const dialing = () => !!dialNow() && !finished;
   const slewing = () => stepId() === sl().step && !finished && (sl().hud ? st.x['hud.harm-cues'] !== sl().done : (slewLeft() ? st.left : st.mfd) === sl().on);
   const moved = () => sl().noun ?? (!sl().cursor && (sl().display === 'left' || sl().on.startsWith('tgp')) ? 'crosshairs' : 'cursor');
+  let blinkOff = false;
+  const blinking = setInterval(() => {
+    if (!st.blink || reduced.matches) { blinkOff = false; return; }
+    blinkOff = !blinkOff;
+    indicate();
+  }, 500);
+  addEventListener('pagehide', () => clearInterval(blinking));
   function indicate() {
     // `freeOnMove`: the `on` page stays until the cursor first leaves its start (e.g. the TGP's CZ appears only once slewed).
     const s = sl(), free = s.freeOnMove && st.cur[0] === s.start[0] && st.cur[1] === s.start[1] ? s.on : s.free;
@@ -1312,7 +1385,8 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     // The hand-slewed position goes only to a page of that slew; other pages carry their own.
     const shown = slewLeft() ? left : right;
     const cursors = [s.on, s.free, s.done].includes(shown) ? { [`${slewLeft() ? 'left' : 'right'}-mfd.display`]: st.cur } : {};
-    const pages: Record<string, string> = { 'right-mfd.display': right, 'left-mfd.display': left, 'ded.display': st.ded, ...st.x };
+    const off = blinkOff ? st.blink : undefined;
+    const pages: Record<string, string> = { 'right-mfd.display': right, 'left-mfd.display': left, 'ded.display': off?.ded ?? st.ded, ...st.x, ...off?.x };
     const readings = { ...st.r };
     const artwork = { ...st.artwork };
     if (sc.ground) artwork['hud.ground'] = cachedGround(sc.ground, readings);
