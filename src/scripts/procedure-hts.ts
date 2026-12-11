@@ -466,9 +466,9 @@ const insCue = (cue: 'none' | 'align' | 'stby' | 'man' | 'nav', maxG: number): P
 const insFrame = (ded: string, cue: Parameters<typeof insCue>[0]): Pages => ({ ded, ...insCue(cue, NaN) });
 const insEhsi = (heading: number, range = 24, bearing = heading) => ({ 'ehsi.heading': heading, 'ehsi.heading-set': heading, 'ehsi.course': heading, 'ehsi.course-set': heading, 'ehsi.bearing': bearing, 'ehsi.range': range, 'ehsi.deviation': 0 });
 const ehsiToPoint = (to: [number, number]) => { const { brg, nm } = bearingRange(JET.start, to); return insEhsi(HSD_HEADING, +nm.toFixed(1), Math.round(brg)); };
-const INS_HUD = { 'hud.screen': 'on', 'hud.ground': 'none', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.align': 'none' };
-const ATT_ON = { 'ehsi.warning': 'att', 'ehsi.steering': 'hidden' };
-const ATT_OFF = { 'ehsi.warning': 'none', 'ehsi.steering': 'shown' };
+const INS_HUD = { 'hud.screen': 'on', 'hud.ground': 'none', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.soi': 'off', 'hud.align': 'none', 'hud.nav-data': 'shown' };
+const ATT_ON = { 'ehsi.warning': 'att', 'ehsi.steering': 'hidden', 'hud.nav-data': 'hidden' };
+const ATT_OFF = { 'ehsi.warning': 'none', 'ehsi.steering': 'shown', 'hud.nav-data': 'shown' };
 
 const insAlignNorm = (): Scenario => {
   const parked = { 'hud.velocity': 0, 'hud.altitude': 191, 'hud.heading': 232, 'hud.g': 1, 'hud.mach': 0, 'hud.pitch': 0, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.fpm-elevation': 0, 'hud.radar-alt': 0, 'hud.max-g': 1, 'hud.steerpoint': 1, 'hud.steerpoint-distance': 24, 'hud.slant-range': 24, 'hud.ttg': 0, 'hud.steering-cue': 0, 'hud.steering': 0, 'hud.steerpoint-azimuth': 0, 'hud.steerpoint-elevation': -3 };
@@ -503,12 +503,12 @@ const insAlignInflight = (): Scenario => {
   };
 };
 const insAlignNoGps = (): Scenario => ({
-  initial: { left: 'gm-fix-not-soi', ded: 'cni-4', x: { ...HUD_NAV, ...EHSI_ON, 'hud.align': 'none' }, r: { ...HUD_MARK, ...hudDiamond(FCR_DRIFT, 4), ...ehsiToPoint(FCR_DRIFT) } },
+  initial: { left: 'gm-fix-not-soi', ded: 'cni-4', x: { ...HUD_NAV, ...EHSI_ON, 'hud.align': 'none', 'hud.nav-data': 'shown' }, r: { ...HUD_MARK, ...hudDiamond(FCR_DRIFT, 4), ...ehsiToPoint(FCR_DRIFT) } },
   after: {
     knob: { ded: 'align-nogps-algn', r: { 'hud.max-g': NaN }, x: { 'hud.align': 'stby', ...ATT_ON } },
     seq: { ded: 'align-nogps-98' }, rtn: { ded: 'cni-4' }, fix: { ded: 'fix-hud' }, sensor: { ded: 'fix-fcr' }, soi: { left: 'gm-fix' },
     hold: { left: 'gm-fix-ftt', ded: 'fix-fcr-delta' },
-    enter: { left: 'gm-fix-done', ded: 'fix-fcr-done', r: { ...FIXED_HUD, ...ehsiToPoint(SPT.mark) } },
+    enter: { left: 'gm-fix-done', ded: 'fix-fcr-done', x: { 'hud.nav-data': 'shown' }, r: { ...FIXED_HUD, ...ehsiToPoint(SPT.mark) } },
     nav: { x: { 'hud.align': 'none', ...ATT_OFF }, r: { 'hud.max-g': 2.4 } },
   },
   scans: [

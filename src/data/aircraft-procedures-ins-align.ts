@@ -11,7 +11,7 @@ const [GX, GY] = GM_TARGET;
 const RUNWAY = 'hud.harm-cues' + hudSpotRef(MIDPOINT[0] - 24, MIDPOINT[1] - 15, MIDPOINT[0] + 24, MIDPOINT[1] + 15);
 
 const APPLIES = 'DCS F-16C Block 50 (circa 2007). In-simulator verification pending.';
-const NOT_LIVE = 'The panels beside the steps are a teaching simulation, not connected to DCS: times, positions and speeds are illustrative, and the alignment is run much faster than the jet runs it.';
+const NOT_LIVE = 'The panels beside the steps are a teaching simulation, not connected to DCS: times, positions, speeds and true heading are illustrative, and the alignment is run much faster than the jet runs it.';
 const BASE_INITIAL = { 'avionics-power.mmc': 'on', 'avionics-power.st-sta': 'on', 'avionics-power.mfd': 'on', 'avionics-power.ufc': 'on', 'avionics-power.gps': 'on', 'avionics-power.mids': 'on', 'icp.sym': '3' };
 
 /** Keys typed on the ICP in order, with the DED page after each. */
@@ -37,7 +37,7 @@ const norm: AircraftProcedure = {
   simVersion: 'DCS build not yet verified',
   status: 'public-preview',
   model: 'ins-align-norm',
-  intro: `Scenario: the first sortie of a deliberate strike from [Incirlik](record:incirlik), in the Syria map, with time to spare. The jet has been towed to a new parking spot since its last alignment, so a [stored heading alignment](procedure:before-taxi) is no use: align it the full way. The engine is running, the avionics are powered, the altimeter has been set to ELEC and the field’s barometric setting, and the INS knob is at OFF. The jet must stay still, with nothing loaded or removed, until the alignment is done. ${NOT_LIVE}`,
+  intro: `Scenario: the first sortie of a deliberate strike from [Incirlik](record:incirlik), in the Syria map, with time to spare. The jet has been towed to a new parking spot since its last alignment, so a [stored heading alignment](procedure:before-taxi) is no use: align it the full way. The engine is running, the avionics are powered, the altimeter has been set to ELEC and the field’s barometric setting, and the INS knob has been at OFF for more than 10 seconds, the least it needs before an alignment. The jet must stay still, with nothing loaded or removed, until the alignment is done. ${NOT_LIVE}`,
   description: 'Illustrated DCS F-16C normal gyrocompass INS alignment at Incirlik: INS knob to ALIGN NORM, enter latitude and longitude and confirm altitude on the INS DED page, watch the status fall to 62 (RDY) and 10 (flashing), then go to NAV.',
   complete: 'Normal alignment complete: the INS is in NAV with its best accuracy',
   summary: [
@@ -47,13 +47,13 @@ const norm: AircraftProcedure = {
   ],
   next: 'ins-align-inflight',
   nextScenario: 'in the air, after a hurried departure',
-  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): INS alignment and its conditions p. 169, the INS knob pp. 169–170, the INS DED page and status values pp. 170–171, “Normal Gyrocompass Alignment” and AUTO-NAV, NARF and resuming it pp. 174–175, the EHSI warning flag p. 232.',
+  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): INS alignment and its conditions p. 169, the INS knob pp. 169–170, the INS DED page and status values pp. 170–171, “Normal Gyrocompass Alignment” and AUTO-NAV, NARF and resuming it pp. 174–175, the EHSI warning flag p. 233, the INS knob’s time at OFF p. 79.',
   initial: { ...BASE_INITIAL, 'avionics-power.ins': 'off' },
   steps: [
     { id: 'altimeter', section: 'Before you start', title: 'Check the altimeter', control: 'Altimeter',
       action: 'Read the {{altimeter|0}}.',
       expect: 'It reads 191 ft, the field elevation, with no PNEU flag. A normal alignment takes the INS’s starting altitude from the air data computer, so the altimeter is set before the alignment, not after. The {{EHSI|1}} shows the red INU flag: the INS gives it nothing yet.',
-      evidence: G + ' 169, 171 (note), 232', hints: ['altimeter.altitude', 'ehsi.warning'], panels: ['altimeter', 'ehsi'], confirm: 'Altimeter set' },
+      evidence: G + ' 169, 171 (note), 233', hints: ['altimeter.altitude', 'ehsi.warning'], panels: ['altimeter', 'ehsi'], confirm: 'Altimeter set' },
     { id: 'knob', section: 'Start the alignment', title: 'Start the alignment', control: 'INS knob',
       action: 'Turn the {{INS knob|0}} to ALIGN NORM.',
       expect: 'The [DED](term:ded) shows the INS page by itself. Line 1 reads {{time and status|1}}: minutes into the alignment, then 99, not aligned. The {{asterisks|2}} are round LAT, whose value is not where the jet is now parked.',
@@ -89,7 +89,7 @@ const norm: AircraftProcedure = {
     { id: 'nav', section: 'Go to NAV', title: 'Select NAV', control: 'INS knob',
       action: 'Turn the {{INS knob|0}} to NAV.',
       expect: 'RDY and ALIGN go out, the maximum G readout returns to the {{HUD|1}} and the {{INU flag|2}} leaves the EHSI.',
-      evidence: G + ' 170–171, 175 (step 12), 232', hints: ['avionics-power.ins', 'hud.max-g', 'ehsi.warning'], panels: ['avionics-power', 'hud', 'ehsi'], do: { control: 'avionics-power.ins', to: 'nav' }, confirm: 'INS in NAV' },
+      evidence: G + ' 170–171, 175 (step 12), 233', hints: ['avionics-power.ins', 'hud.max-g', 'ehsi.warning'], panels: ['avionics-power', 'hud', 'ehsi'], do: { control: 'avionics-power.ins', to: 'nav' }, confirm: 'INS in NAV' },
   ],
 };
 
@@ -108,7 +108,7 @@ const inflight: AircraftProcedure = {
   description: 'Illustrated DCS F-16C in-flight INS alignment with GPS: level flight, INS knob to IN FLT ALIGN, STBY then ALIGN then NAV in the HUD, the alignment status on the INS DED page, then INS knob to NAV.',
   complete: 'In-flight alignment complete: the INS is back in NAV',
   summary: [
-    'Fly straight, level and at a steady speed, at least until the HUD’s STBY gives way to ALIGN.',
+    'Fly straight, level and at a steady speed while it aligns. This matters most until the HUD’s STBY gives way to ALIGN.',
     'The HUD tells you where you are in it: STBY (levelling and finding heading), ALIGN (aligning on GPS), NAV (done).',
     'While it aligns the INS gives attitude only, and the EHSI flags ATT. GPS needs the receiver on and a clear view of the sky.',
   ],
@@ -124,7 +124,7 @@ const inflight: AircraftProcedure = {
       evidence: G + ' 177 (note and step 1)', hints: ['hud.altitude', 'hud.velocity', 'hud.heading'], panels: ['hud'], confirm: 'Steady' },
     { id: 'knob', section: 'Start the alignment', title: 'Select IN FLT ALIGN', control: 'INS knob',
       action: 'Turn the {{INS knob|0}} to IN FLT ALIGN.',
-      expect: 'The [DED](term:ded) shows the INFLT ALGN page by itself. {{STBY|1}} replaces the maximum G readout in the HUD. The EHSI shows the {{ATT flag|2}}: while it aligns, the INS gives attitude and heading only, with no steering to steerpoints.',
+      expect: 'The [DED](term:ded) shows the INFLT ALGN page by itself. {{STBY|1}} replaces the maximum G readout in the HUD. The EHSI shows the {{ATT flag|2}}: while it aligns, the INS gives attitude and heading only, with no steering to steerpoints: the steerpoint symbols leave the HUD too.',
       evidence: G + ' 172, 177 (step 2), 179', hints: ['avionics-power.ins', 'hud.align', 'ehsi.warning'], panels: ['avionics-power', 'hud', 'ded', 'ehsi'], do: { control: 'avionics-power.ins', to: 'in-flt-align', through: ['cal'] }, confirm: 'STBY in the HUD' },
     { id: 'seq', section: 'Monitor it', title: 'Show the INS page', control: 'ICP DCS switch, SEQ',
       action: 'Move the DCS switch right (SEQ).',
@@ -135,7 +135,7 @@ const inflight: AircraftProcedure = {
       expect: 'Typically within 20 seconds the INS has true heading: {{STBY becomes ALIGN|0}}, and the INS page shows {{THDG|1}} and the ground speed.',
       evidence: G + ' 170, 177', hints: ['hud.align', 'ded.display@4'], panels: ['hud', 'ded'], confirm: 'ALIGN' },
     { id: 'complete', section: 'Monitor it', title: 'Wait for NAV in the HUD', control: 'HUD, DED INS page',
-      action: 'Wait while the {{status|0}} counts down.',
+      action: 'Stay straight, level and at a steady speed while the {{status|0}} counts down.',
       expect: 'At status 10, {{ALIGN becomes NAV|1}} in the HUD: the alignment is complete.',
       evidence: G + ' 171, 177 (accepting)', hints: ['ded.display@0', 'hud.align'], panels: ['hud', 'ded'], confirm: 'NAV, status 10' },
     { id: 'nav', section: 'Go to NAV', title: 'Select NAV', control: 'INS knob',
@@ -217,7 +217,7 @@ const noGps: AircraftProcedure = {
       evidence: G + ' 195 (step 4), 437', hints: ['left-mfd.display' + gmSpot(FCR_DRIFT, 18), GB(GX - 16, GY - 42, GX + 16, GY + 42)], panels: ['throttle:cursor', 'left-mfd'], confirm: 'Crosshairs on the runways' },
     { id: 'hold', section: 'Take the fix', title: 'Hold the point', control: 'TMS forward (short)',
       action: 'Press the {{TMS forward|0}}, briefly.',
-      expect: 'The radar holds the point in [fixed target track](term:ftt) and the FIX page’s {{DELTA|1}} shows how far you have moved steerpoint 4.',
+      expect: 'The radar holds the point in [fixed target track](term:ftt) and the FIX page’s {{DELTA|1}} shows the difference between where the INS has steerpoint 4 and where the radar sees it.',
       evidence: G + ' 192 (item 3), 195 (step 5), 443', hints: ['stick.tms-ud', 'ded.display@2'], panels: ['stick:tms', 'left-mfd', 'ded'], do: { control: 'stick.tms-ud', to: 'fwd' }, confirm: 'Point held' },
     { id: 'enter', section: 'Take the fix', title: 'Accept the fix', control: 'ICP ENTR',
       action: 'Press ENTR on the [ICP](term:icp).',
@@ -230,7 +230,7 @@ const noGps: AircraftProcedure = {
     { id: 'nav', section: 'Go to NAV', title: 'Select NAV', control: 'INS knob',
       action: 'Turn the {{INS knob|0}} back to NAV.',
       expect: 'The cue leaves the HUD, the {{maximum G|1}} returns and the ATT flag leaves the EHSI.',
-      evidence: G + ' 171, 178 (step 8)', hints: ['avionics-power.ins', 'hud.max-g'], panels: ['avionics-power', 'hud', 'ehsi'], do: { control: 'avionics-power.ins', to: 'nav', through: ['cal'] }, confirm: 'INS in NAV' },
+      evidence: G + ' 171, 178 (step 8), 179', hints: ['avionics-power.ins', 'hud.max-g'], panels: ['avionics-power', 'hud', 'ehsi'], do: { control: 'avionics-power.ins', to: 'nav', through: ['cal'] }, confirm: 'INS in NAV' },
   ],
 };
 

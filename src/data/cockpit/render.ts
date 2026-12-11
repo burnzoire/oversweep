@@ -190,6 +190,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       for (const id of ['screen', 'velocity-mode']) page(id);
       if (h.ground) page(h.ground.id);
       if (h.declutter) page(h.declutter);
+      if (h.navData) page(h.navData);
       if (h.cues) { page(h.cues.id); shift('harm-asl', h.deg, 'x', [-10, 10, 0.1]); }
       for (const f of h.fields) {
         if (ind(f.indicator)?.pages) page(f.indicator);
@@ -242,7 +243,7 @@ export function placementIndicators(p: Placement): string[] {
     case 'tape-window': return [p.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
-    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
+    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.navData ? [p.hud.navData] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
     case 'attitude': return ['pitch', 'roll', ...(p.ball.flag ? ['off-flag'] : []), ...(p.ball.flags ?? []).map(f => f.indicator), ...(p.ball.slides ?? []).map(sl => sl.indicator)];
     default: return [];
   }
@@ -503,6 +504,8 @@ export function renderHudCue(font: HudDisplay['font'], cue: NonNullable<HudDispl
     (cue.flash ? `<path d="${cue.flash}" ${pen}><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.4s" repeatCount="indefinite"/></path>` : '');
 }
 
+/** The HUD readouts that need the INS's position. */
+const NAV_FIELDS = new Set(['slant-range-source', 'slant-range', 'ttg', 'steerpoint-distance', 'steerpoint']);
 /** The HUD fields still shown when the gun modes declutter it. */
 const GUN_FIELDS = new Set(['g', 'master-arm', 'master-mode']);
 
@@ -538,7 +541,9 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     bracket = gearDown(shift('aoa', 'y', -per, `<path data-hint-target="aoa-bracket" d="M${end} ${n(y)}H${x}V${n(y + b.height)}H${end}" ${pen}/>`));
   }
   const fpm = `<circle r="${n(h.fpm.r)}" ${pen}/><path d="M${n(-h.fpm.wing)} 0H${n(-h.fpm.r)}M${n(h.fpm.r)} 0H${n(h.fpm.wing)}M0 ${n(-h.fpm.r)}V${n(-h.fpm.tail)}" ${pen}/>`;
-  const cue = shift('steering-cue', 'x', D, `<circle r="${n(h.steering.r)}" ${pen}/>` + turned('steering', value('steering'), `<path d="M0 ${n(-h.steering.r)}V${n(-h.steering.line)}" ${pen}/>`));
+  const nav = (body: string) => h.navData
+    ? `<g data-indicator="${h.navData}">${pages(h.navData, pg => pg === 'shown' ? body : '')}</g>` : body;
+  const cue = nav(shift('steering-cue', 'x', D, `<circle r="${n(h.steering.r)}" ${pen}/>` + turned('steering', value('steering'), `<path d="M0 ${n(-h.steering.r)}V${n(-h.steering.line)}" ${pen}/>`)));
   const atFpm = (body: string) => shift('fpm-azimuth', 'x', D, shift('fpm-elevation', 'y', -D, body));
   const rollAtFpm = (body: string) => atFpm(turned('roll', -value('roll'), body));
   // Keep the ladder caged to the marker in azimuth and let pitch set its height before banking.
@@ -556,7 +561,7 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
   const ilsLegend = I ? `<g data-indicator="ils-cues">${pages('ils-cues', pg => pg === 'none' ? '' : hudText(I.legend[0], I.legend[1], 'ILS', F))}</g>` : '';
   const b = h.boresight.arm, dm = h.diamond;
   const fixed = `<path data-hint-target="boresight-cross" d="M${n(-b)} 0H${n(b)}M0 ${n(-b)}V${n(b)}" ${pen}/>` + ilsLegend;
-  const steerpoint = shift('steerpoint-azimuth', 'x', D, shift('steerpoint-elevation', 'y', -D, `<path d="M0 ${n(-dm)}L${n(dm)} 0L0 ${n(dm)}L${n(-dm)} 0Z" ${pen}/>`));
+  const steerpoint = nav(shift('steerpoint-azimuth', 'x', D, shift('steerpoint-elevation', 'y', -D, `<path d="M0 ${n(-dm)}L${n(dm)} 0L0 ${n(dm)}L${n(-dm)} 0Z" ${pen}/>`)));
   // Tapes: ticks and labels move inside windows fixed on the HUD; the index and readout box stay put. A HUD only adds light, so
   // the box is an outline and the symbol generator leaves the tape out of it: a mask cuts the box (and a pen's width round it) out.
   const tape = (id: string, t: HudTape, sfx = '') => {
@@ -585,7 +590,8 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     const pre = f.prefix ? hudText(f.prefix.at[0], f.prefix.at[1], f.prefix.text, F) : '';
     const body = ind(f.indicator)?.pages ? pages(f.indicator, pg => hudText(f.at[0], f.at[1], word(f.indicator, pg), F, f.anchor))
       : `<g data-number="${f.indicator}">${hudText(f.at[0], f.at[1], formatReadout(value(f.indicator), f.format), F, f.anchor)}</g>`;
-    return pre + `<g data-indicator="${f.indicator}">${body}</g>`;
+    const drawn = pre + `<g data-indicator="${f.indicator}">${body}</g>`;
+    return NAV_FIELDS.has(f.indicator) ? nav(drawn) : drawn;
   }).join('');
   const mode = `<g data-indicator="velocity-mode">${pages('velocity-mode', pg => hudText(h.velocityMode[0], h.velocityMode[1], word('velocity-mode', pg), F, 'middle'))}</g>`;
   const cues = h.cues ? `<g data-indicator="${h.cues.id}">${pages(h.cues.id, pg =>

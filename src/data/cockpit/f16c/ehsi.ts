@@ -64,7 +64,7 @@ export const ehsi: PanelSpec = {
       'The display is drawn lit on dark glass in the sim\'s colours: white card and legends, cyan course and bearing pointers, yellow heading marker (sampled off the p. 230 image).',
       'The to-from indicator is not shown in the guide image ("Not shown"); it is drawn as a small triangle on the course line, 60 px from the centre, which is a guess at its place and size.',
       'Mode legends: the image shows NAV; TCN is drawn the same way. The guide names the ILS modes NAV/PLS and TCN/PLS but does not show their legends, so they are set in the same lettering, centred where NAV is, and may be off in width or place.',
-      'The notice above the aircraft (BRT in the image) shows only for a moment after a mode change or a brightness adjustment; procedures pick it. Of the flags only the warning flag (INU/ATT, p. 232) is drawn; the range and CDI flags are not.',
+      'The notice above the aircraft (BRT in the image) shows only for a moment after a mode change or a brightness adjustment; procedures pick it. Of the flags only the warning flag (INU/ATT, p. 233) is drawn; the range and CDI flags are not.',
       'The HDG and CRS knobs are dials that turn without end. The guide documents a push for each (HDG in ATT mode: ADJ HDG; CRS: BRT); the pushes are not modelled on this page. Each click turns a knob one step; what a step does is up to the procedure.',
       'The small Phillips screws are drawn at the shared tiny-screw size (1.0 mm); the hex socket screws at 3.0 mm.',
       'The bearing and course arrowheads are measured from the image at about 16 px wide and 20 px long; the lines 5 px wide.',
@@ -96,7 +96,7 @@ export const ehsi: PanelSpec = {
       mode: { at: rel(359, 457.5), cap: mm(19) },
       // BRT notice above the aircraft symbol (blob 255–292 x 235–248).
       notice: { at: rel(273.5, 241.5), cap: mm(13), charWidth: mm(37 / 3) },
-      // INU warning flag, guide p. 232 item 18 (same render as p. 230): red box 77–101 x 128–199, letters I 131–148, N 156–170, U 180–198.
+      // INU warning flag, guide p. 233 item 18 (same render as p. 230): red box 77–101 x 128–199, letters I 131–148, N 156–170, U 180–198.
       warning: { at: rel(89, 163.5), size: [mm(24), mm(71)], cap: mm(17), pitch: mm(24.5) },
       legends: [
         { text: 'NM', at: rel(88.5, 110.5), cap: mm(17), width: mm(23) },

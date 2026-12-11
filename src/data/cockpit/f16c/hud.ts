@@ -798,6 +798,7 @@ export const hud: PanelSpec = {
         // Measured on the p. 248 figure, which is this HUD at about 1.16 times the p. 90 scale.
         ils: { bar: mm(39), r: mm(4.5), tick: mm(9), legend: r(456.7, 275.4) },
         declutter: 'declutter',
+        navData: 'nav-data',
         cues: harmCues,
         ground: { id: 'ground', pages: { none: '', strike: '', airfield: airfieldGround(), takeoff: takeoffGround({ u: TAKEOFF.start, eye: TAKEOFF.eye, pitch: TAKEOFF.pitchOnGround }) } },
       },
@@ -813,6 +814,7 @@ export const hud: PanelSpec = {
     num('ils-glideslope', 'Glideslope deviation bar', '°', 0, [-3, 3, 0.01], 'How far the level bar stands above or below the flight path marker on the glass: above it, the jet is below the glideslope.'),
     num('ils-steer-x', 'Command steering (left/right)', '°', 0, [-3, 3, 0.01], 'Bank toward the command steering circle until it sits on the flight path marker.'),
     num('ils-steer-y', 'Command steering (up/down)', '°', 0, [-3, 3, 0.01], 'Bring the flight path marker up or down to the command steering circle with the throttle.'),
+    word('nav-data', 'Steerpoint symbols', [{ id: 'shown', label: 'Shown' }, { id: 'hidden', label: 'Removed: no navigation data' }], 'shown', 'The steerpoint diamond, steering cue, distance, slant range and time to go. They are removed while the INS is aligning in flight, when it gives no navigation data.'),
     word('declutter', 'Gun declutter', [{ id: 'none', label: '(full symbology)' }, { id: 'gun', label: 'Dogfight / gun: decluttered' }], 'none', 'In the dogfight and gun modes the attitude bars, horizon line and roll indicator give way to the attitude awareness arc (p. 561). This view also drops the flight path marker, steerpoint, heading scale and lower-right fields, as the p. 561 pictures show.'),
     word('screen', 'HUD', [{ id: 'on', label: 'On' }, { id: 'off', label: 'Off' }], 'off', 'The HUD picture. Cold and dark it is blank.'),
     num('fpm-azimuth', 'Flight path marker (left/right)', '°', -0.35, [-10, 10, 0.1], 'Flight path marker: the aircraft\'s inertial velocity vector, a circle with wings at 3 and 9 o\'clock and a tail at 12. Its offset left or right of the boresight cross, in degrees (drift); the attitude bars slide sideways with it.'),

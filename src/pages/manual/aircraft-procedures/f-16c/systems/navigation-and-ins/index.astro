@@ -17,7 +17,7 @@ const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
       <thead><tr><th>Alignment</th><th>When</th><th>What it needs</th><th>Result</th></tr></thead>
       <tbody>
         <tr><td><a href={proc('ins-align-norm')}>Normal gyrocompass</a></td><td>On the ground with time to spare</td><td>The jet still for about 8 minutes; position and altitude from you</td><td>Full accuracy</td></tr>
-        <tr><td><a href={proc('before-taxi')}>Stored heading</a></td><td>On the ground in a hurry</td><td>A normal alignment done before shutdown and the jet not moved since; about 90 seconds</td><td>Quick; useless if the jet has moved</td></tr>
+        <tr><td><a href={proc('before-taxi')}>Stored heading</a></td><td>On the ground in a hurry</td><td>A normal alignment done before shutdown and the jet not moved since; about 90 seconds</td><td>Quick; degraded or failed if the jet has moved</td></tr>
         <tr><td><a href={proc('ins-align-inflight')}>In flight with GPS</a></td><td>In the air, or stationary, with a poor or no alignment</td><td>Steady, level flight, above all at the start; GPS on with a clear sky</td><td>Reliable with GPS</td></tr>
         <tr><td><a href={proc('ins-align-nogps')}>In flight without GPS</a></td><td>The same, with no GPS</td><td>Your magnetic heading, and a radar or pod position fix on a landmark</td><td>Severely degraded</td></tr>
       </tbody>

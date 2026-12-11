@@ -176,7 +176,7 @@ const normTyping = (field: 'lat' | 'lon', status: string, hemi: string, digits: 
   }));
 
 const gpsPage = (status: string, lat: string, lon: string, thdg: string, gs: number) => alignLines({ status, lat, lon, thdg, gs, alt: '15000FT', focus: 'lat' });
-const noGpsPage = (status: string) => alignLines({ status, lat: "N 35°44.6'", lon: "E037°10.6'", thdg: '267.0°', gs: 350, alt: '3705FT', focus: 'lat', stpt: 4 });
+const noGpsPage = (status: string) => alignLines({ status, lat: "N 35°44.6'", lon: "E037°10.6'", thdg: '267.0°', gs: 350, alt: '3820FT', focus: 'lat', stpt: 4 });
 const ALIGN_PAGES: SPage[] = [
   { id: 'align-norm-start', label: 'INS page: normal alignment started, last position shown', lines: normPage('00.0/99', { ...NORM_MOVED, thdg: '0.0°', focus: 'lat' }) },
   ...normTyping('lat', '00.2/95', 'N', '37001', 2, { ...NORM_MOVED, thdg: '0.0°' }),
