@@ -21,7 +21,10 @@ const nextGuide = guide.next ? visibleProcedures.find(p => p.airframe === guide.
 const cockpit = cockpits.find(c => c.airframe === guide.airframe)!;
 const built = new Map(builtPanels(cockpit).map(b => [b.panel.id, b]));
 // A step can show a whole panel (`stick`) or just some of its switch cards (`stick:tms+dms`).
-const used = [...new Set(steps.flatMap(s => s.panels))];
+// The helmet view is a 3D scene of its own, not a cockpit panel.
+const HELMET = 'helmet';
+const usesHelmet = steps.some(s => s.panels.includes(HELMET));
+const used = [...new Set(steps.flatMap(s => s.panels))].filter(id => id !== HELMET);
 const baseOf = (entry: string) => entry.split(':')[0];
 const cardsOf = (entry: string) => entry.includes(':') ? entry.split(':')[1].split('+') : undefined;
 const usedPanels = [...new Set(used.map(baseOf))];
@@ -110,7 +113,7 @@ const rich = (t:string) => esc(t)
           {s.caution && <p class="procedure-warning"><strong>Note</strong> · <Fragment set:html={rich(s.caution)} /></p>}
           {s.links && <p class="procedure-panels">Encyclopedia: {s.links.map((l, k) => <>{k > 0 && ', '}<a href={recordLink(l)}>{l.label}</a></>)}</p>}
           <p class="procedure-cite">Evidence: {s.evidence}</p>
-          {s.panels.length > 0 && <p class="procedure-panels">Panels: {[...new Set(s.panels.map(baseOf))].map((id, k) => <>{k > 0 && ', '}<a href={sitePath(panelRoute(cockpit, id))}>{genericOf(s).find(g => g[0] === id)?.[1] ?? built.get(id)!.panel.title}</a></>)}</p>}
+          {s.panels.some(id => id !== HELMET) && <p class="procedure-panels">Panels: {[...new Set(s.panels.map(baseOf))].filter(id => id !== HELMET).map((id, k) => <>{k > 0 && ', '}<a href={sitePath(panelRoute(cockpit, id))}>{genericOf(s).find(g => g[0] === id)?.[1] ?? built.get(id)!.panel.title}</a></>)}</p>}
           </div>
         </li>)}
       </ol>
@@ -138,6 +141,13 @@ const rich = (t:string) => esc(t)
             ? <div class="proc-fit"><CockpitPanel cockpit={cockpit} spec={built.get(baseOf(id))!.spec} scope={scope} only={cardsOf(id)} /></div>
             : <CockpitPanel cockpit={cockpit} spec={built.get(baseOf(id))!.spec} scope={scope} only={cardsOf(id)} />}
         </div>)}
+        {usesHelmet && <div class="proc-panel proc-outside" data-proc-panel={HELMET} style="--ratio:1.4" hidden>
+          <h3><span class="proc-title">Helmet view</span><small>Drag to look around</small></h3>
+          <div class="proc-fit"><div class="helmet-view">
+            <div class="helmet-stage" data-helmet-stage tabindex="0" role="application" aria-label="Helmet view"><svg data-helmet-symbols aria-hidden="true"></svg></div>
+            <button type="button" data-helmet-ahead>Look ahead</button>
+          </div></div>
+        </div>}
         {guide.model === 'air-refuelling' && <div class="proc-panel proc-outside" data-proc-panel="tanker" style="--ratio:1.6" hidden>
           <h3><span class="proc-title">KC-135 tanker</span><small>Seen from the cockpit</small></h3>
           <div class="proc-fit"><div class="outside-view" data-outside-view role="img" aria-label="KC-135 tanker"><div class="director-inset" data-director hidden></div></div></div>
@@ -176,7 +186,7 @@ if (root && configEl) {
     if (root.querySelector('[data-locator]')) (await import('../../../../scripts/cockpit-locator')).startLocator(root);
     if (config.model === 'tacan-navigation') (await import('../../../../scripts/procedure-tacan')).startTacanModel(root, config);
     else if (config.model === 'before-taxi' || config.model === 'before-takeoff') (await import('../../../../scripts/procedure-before-taxi')).startBeforeTaxiModel(root, config);
-    else if (config.model === 'autopilot' || config.model === 'attack-plan' || config.model === 'hsd-route' || config.model === 'hts' || config.model === 'hts-targeting' || config.model === 'harm-shot' || config.model === 'maverick-pre' || config.model === 'maverick-handoff' || config.model === 'gbu12-tgp' || config.model === 'jdam' || config.model === 'cbu87-ccip' || config.model === 'cbu105' || config.model === 'jsow' || config.model === 'rockets-ccip' || config.model === 'ordnance-jettison' || config.model === 'tgp' || config.model === 'markpoints' || config.model === 'markpoint-manual' || config.model === 'markpoint-hud' || config.model === 'markpoint-fcr' || config.model === 'markpoint-tgp' || ['fix-hud', 'fix-fcr', 'acal-ralt', 'fcr-gm', 'fcr-gmt', 'fcr-sea', 'ins-align-norm', 'ins-align-inflight', 'ins-align-nogps'].includes(config.model) || config.model === 'fcr-rws' || config.model === 'fcr-vsr' || config.model === 'fcr-bug' || config.model === 'fcr-tws' || config.model === 'fcr-two' || config.model === 'aim120' || config.model === 'aim120-bore' || config.model === 'air-setup' || config.model === 'gun-radar' || config.model === 'gun-visual' || config.model === 'aim9-fcr' || config.model === 'aim9-tgp' || config.model === 'aim9-helmet' || config.model === 'aim9-bore' || config.model === 'aim120-two' || config.model === 'aim120-tws' || config.model === 'fcr-vol' || config.model === 'takeoff' || ['straight-in', 'pattern-entry', 'ils-landing'].includes(config.model) || config.model.startsWith('unguided-')) (await import('../../../../scripts/procedure-hts')).startHtsModel(root, config);
+    else if (config.model === 'autopilot' || config.model === 'attack-plan' || config.model === 'hsd-route' || config.model === 'hts' || config.model === 'hts-targeting' || config.model === 'harm-shot' || config.model === 'maverick-pre' || config.model === 'maverick-handoff' || config.model === 'gbu12-tgp' || config.model === 'jdam' || config.model === 'cbu87-ccip' || config.model === 'cbu105' || config.model === 'jsow' || config.model === 'rockets-ccip' || config.model === 'ordnance-jettison' || config.model === 'tgp' || config.model === 'markpoints' || config.model === 'markpoint-manual' || config.model === 'markpoint-hud' || config.model === 'markpoint-fcr' || config.model === 'markpoint-tgp' || ['fix-hud', 'fix-fcr', 'acal-ralt', 'fcr-gm', 'fcr-gmt', 'fcr-sea', 'ins-align-norm', 'ins-align-inflight', 'ins-align-nogps'].includes(config.model) || config.model === 'fcr-rws' || config.model === 'fcr-vsr' || config.model === 'fcr-bug' || config.model === 'fcr-tws' || config.model === 'fcr-two' || config.model === 'aim120' || config.model === 'aim120-bore' || config.model === 'air-setup' || config.model === 'gun-radar' || config.model === 'gun-visual' || config.model === 'aim9-fcr' || config.model === 'aim9-tgp' || config.model === 'aim9-helmet' || config.model === 'aim9-bore' || config.model.startsWith('hmcs-') || config.model === 'aim120-two' || config.model === 'aim120-tws' || config.model === 'fcr-vol' || config.model === 'takeoff' || ['straight-in', 'pattern-entry', 'ils-landing'].includes(config.model) || config.model.startsWith('unguided-')) (await import('../../../../scripts/procedure-hts')).startHtsModel(root, config);
     else if (config.model === 'self-protection' || config.model === 'radio') (await import('../../../../scripts/procedure-states')).startStatesModel(root, config);
     else if (config.model === 'air-refuelling') (await import('../../../../scripts/procedure-refuel')).startRefuelModel(root, config);
     else if (config.model === 'steerpoint-entry') (await import('../../../../scripts/procedure-steerpoint')).startSteerpointModel(root, config);
@@ -405,6 +415,14 @@ if (root && configEl) {
 .outside-view :global(canvas){display:block;width:100%;height:100%}
 .outside-view.no-3d{display:grid;place-items:center;padding:1rem;text-align:center;color:var(--color-muted)}
 .outside-view.no-3d::before{content:attr(aria-label)}
+.helmet-view{position:relative;width:calc(var(--proc-h,40svh) * 1.4);max-width:100%}
+.anchored .helmet-view{width:100%;max-width:calc(min(36rem,56svh) * 1.4);margin-inline:auto}
+.helmet-stage{position:relative;aspect-ratio:1.4;overflow:hidden;background:#86a9c9;cursor:grab;touch-action:none;user-select:none}
+.helmet-stage:active{cursor:grabbing}
+.helmet-stage :global(canvas),.helmet-stage :global(svg){position:absolute;inset:0;display:block;width:100%;height:100%}
+.helmet-stage :global(svg){pointer-events:none;filter:drop-shadow(0 0 1px rgba(0,0,0,.85))}
+.helmet-stage:global(.no-3d){background:#10151a}
+.helmet-view button{position:absolute;right:.4rem;top:.4rem;font-size:.75rem;padding:.2rem .5rem}
 .director-inset{position:absolute;top:.5rem;right:.5rem;width:min(34%,9.5rem);pointer-events:none}
 .director-inset[hidden]{display:none}
 .director-inset :global(svg){display:block;width:100%;height:auto}
@@ -425,6 +443,7 @@ if (root && configEl) {
 .anchored > .proc-panel[hidden]{display:none}
 /* One colour: the panel highlighted on the locator (the step's panel unless another is chosen). */
 .anchored > .proc-panel[data-view]{border-top-color:var(--color-accent)}
+.cockpit-layout.anchored:has(> [data-proc-panel="helmet"]:not([hidden])){flex-wrap:wrap}
 .anchored .proc-fit{display:block;container-type:inline-size}
 /* HOTAS cards grow with their panel so the switch and its device drawing read clearly. */
 .anchored .proc-fit :global(.cp-device){height:clamp(14rem,44cqw,24rem);max-height:none}
@@ -432,6 +451,7 @@ if (root && configEl) {
 }
 @media(max-width:57.99rem){
 /* Phones: every panel of the step is shown, stacked, so a control (HOTAS switch, joystick pad) and the display it moves are on screen together. Several panels share the height. */
+.procedure-visual:has([data-proc-panel="helmet"]){min-width:0}
 .anchored > .proc-panel{--proc-s:46svh;width:100%}
 .anchored[data-count="2"] > .proc-panel{--proc-s:28svh}
 /* Control plus display: the display stays pinned at the top while the control scrolls beneath it, so you see the result as you drag. */

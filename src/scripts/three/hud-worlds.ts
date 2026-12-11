@@ -377,6 +377,8 @@ const base = once(() => {
   return { scene, camera };
 });
 
+export const airfieldWorld = () => base('').scene;
+
 function airfield(box: Box): Shot {
   const w = base('');
   attitude(w.camera, v3(JET[0] * FT_NM, JET[1] * FT_NM, GROUND.agl), GROUND.heading, GROUND.pitch);

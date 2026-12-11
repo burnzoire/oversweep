@@ -34,7 +34,14 @@ export function applySlots(layout: HTMLElement, panels: HTMLElement[], slots: Sl
     p.style.setProperty('--r', String(r));
     if (k >= 0) shown[k] = { el: p, r };
   }
-  const row = shown.filter(Boolean);
+  const all = shown.filter(Boolean);
+  // The helmet view is the picture the step is about, so it has a row to itself above the controls.
+  const view = all.find(p => p.el.dataset.procPanel === 'helmet');
+  if (view) {
+    view.el.style.order = '-1';
+    view.el.style.width = '100%';
+  }
+  const row = all.filter(p => p !== view);
   layout.dataset.count = String(row.length);
   if (!row.length) return;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
@@ -57,5 +64,5 @@ export function showStep(root: HTMLElement, panels: HTMLElement[], ids: string[]
     applySlots(layout, panels, slots);
     window.onresize = () => { clearTimeout(resizeTimer); resizeTimer = window.setTimeout(() => applySlots(layout, panels, slots), 80); };
   }
-  root.dispatchEvent(new CustomEvent('procedure:step', { detail: { panels: finished ? [] : ids } }));
+  root.dispatchEvent(new CustomEvent('procedure:step', { detail: { panels: finished ? [] : ids.filter(id => id !== 'helmet') } }));
 }

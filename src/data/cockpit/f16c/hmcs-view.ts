@@ -69,7 +69,7 @@ const VIEWS: [string, string, View][] = [
   ['away', 'after the launch', { ...ON, arm: true, seeker: AT_CROSS, bandit: [318, 222] }],
 ];
 
-const display: MfdDisplay = {
+export const helmetDisplay: MfdDisplay = {
   opening: mm(W), r: mm(60), inset: mm(2), cap: mm(17), width: mm(11), pitch: mm(15), pad: [mm(3), mm(3)],
   pages: VIEWS.map(([id, , v]) => view(`hv-${id}`, v)),
 };
@@ -95,7 +95,7 @@ export const hmcsView: PanelSpec = {
   },
   plate: [],
   engraving: [],
-  placements: [{ component: 'mfd-display', indicator: 'display', at: [mm(W / 2), mm(H / 2)], display }],
+  placements: [{ component: 'mfd-display', indicator: 'display', at: [mm(W / 2), mm(H / 2)], display: helmetDisplay }],
   controls: [],
   indicators: [{
     id: 'display', name: 'Visor view', type: 'display', restPage: 'hv-off', source: src,

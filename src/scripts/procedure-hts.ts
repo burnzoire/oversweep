@@ -10,6 +10,8 @@
  */
 import { showStep, type Slots } from './procedure-layout';
 import { scrubKeys } from './procedure-player';
+import { startHelmetView, type HelmetView } from './helmet-view';
+import { AIR, GROUND_MARK, between, type Dir, type HelmetScene, type HelmetState } from '../data/cockpit/f16c/helmet';
 
 import { HAD_SLEW, HADH, HADX } from '../data/cockpit/f16c/mfd-had';
 import { MAV_D_SLEW3, MAV_D_SLEW7, MAV_SLEW } from '../data/cockpit/f16c/mfd-maverick';
@@ -41,16 +43,20 @@ interface Typing { keys: string[]; pages: string[] }
 interface Step { id: string; panels: string[]; hints?: string[]; do?: StepDo; also?: StepDo[]; type?: Typing; confirm?: string; /** A knob turned until the scenario's `knob` reading shows `to`, `per` units a click. */ turn?: { control: string; to: number; per: number } }
 interface Config { slots?: Slots[];  aircraft: string; model: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; steps: Step[] }
 /** `pod`: ms of pod warm-up left (-1 off); `cur`: the HAD cursor while it is slewed by hand (page units); the rest name pages. */
-interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number]; /** Pages shown on every other half second, for a flashing indication. */ blink?: { ded?: string; x?: Record<string, string> } | null }
-type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet' | 'blink'>>;
+interface State { /** Lamps lit (`panel.lamp`). */ lit: string[]; pod: number; /** The running warm-up (index into the scenario's). */ wk: number; mfd: string; left: string; ded: string; cur: [number, number]; /** Pages of other panels' indicators (`hud.master-arm`), by indicator. */ x: Record<string, string>; /** Other panels' number readings (`hud.slant-range`), by indicator. */ r?: Record<string, number>; scene?: SceneFrame; artwork?: Record<string, string>; /** The jet on the pattern diagram: feet along and right of the runway, heading right of it. */ jet?: [number, number, number]; /** Pages shown on every other half second, for a flashing indication. */ blink?: { ded?: string; x?: Record<string, string> } | null; helmet?: HelmetState }
+type Pages = Partial<Pick<State, 'mfd' | 'left' | 'ded' | 'x' | 'r' | 'scene' | 'artwork' | 'lit' | 'jet' | 'blink'>> & { helmet?: Partial<HelmetState> };
 
 /**
  * What each procedure's steps do to the displays. `after`: the pages once a step's moves are made; `slew`: the step
  * whose cursor is steered by hand (from page `on`, drawn as `free`, ending on `done` once on `target`); `scans`: a
  * step that plays pages in turn, one per HTS scan, before its button is offered.
  */
+/** A step done by turning the head to within `reach` degrees of `at`. */
+interface HeadTurn { step: string; at: Dir; reach: number; done: string; then?: Pages }
 interface Scenario {
   initial: Pages; after: Record<string, Pages>;
+  /** The helmet view panel: its scene, its state as the procedure starts and the steps done by looking. */
+  helmet?: { scene: HelmetScene; start: HelmetState; looks: HeadTurn[] };
   /** The country behind the HUD, drawn from the full readings each time the displays are redrawn. */
   ground?: (readings: Record<string, number>) => string;
   /** `display`: the MFD the cursor is on (the right one unless named); `what`: the prompt's name for the thing steered onto. */
@@ -415,6 +421,38 @@ const aim9Helmet: Scenario = {
   enter: { look: { x: { 'hmcs-view.display': 'hv-look', 'hud.harm-cues': 'gun-empty' } }, aim: { x: { 'hmcs-view.display': 'hv-on' } } },
   slew: [],
 };
+const helmetStart: HelmetState = { head: [0, 0], on: false, mode: 'NAV', ellipse: false, locked: false, cue: 'none' };
+const hmcsLock: Scenario = {
+  initial: { left: 'gun-crm' },
+  helmet: {
+    scene: AIR, start: helmetStart,
+    looks: [
+      { step: 'look', at: AIR.target, reach: 4, done: 'Lock.', then: { left: 'hmcs-stt', helmet: { locked: true, ellipse: false } } },
+      { step: 'ahead', at: [17, 3], reach: 5, done: 'The line leads back to the target.' },
+    ],
+  },
+  after: {
+    hmcs: { helmet: { on: true } }, dgft: { left: 'gun-norad', helmet: { mode: 'DGFT' } }, soi: { left: 'gun-soi' },
+    bore: { left: 'hmcs-bore' }, cue: { left: 'hmcs-bore-cued', helmet: { ellipse: true } },
+  },
+  // The head turned far enough round to see the aircraft called, then back for the switches.
+  enter: { call: { helmet: { head: [38, 4] } }, hmcs: { helmet: { head: [24, 2] } } },
+  slew: [],
+};
+const hmcsMark: Scenario = {
+  initial: { ded: 'cni-3', x: { ...HUD_NAV, 'hud.ground': 'none' }, r: { ...HUD_MARK, 'hud.heading': GROUND_MARK.heading } },
+  helmet: { scene: GROUND_MARK, start: { ...helmetStart, head: [24, 0] }, looks: [{ step: 'look', at: GROUND_MARK.target, reach: 1.5, done: 'The cross is on the runway.' }] },
+  after: {
+    hmcs: { helmet: { on: true } },
+    mark: { ded: 'mark-hud', x: { 'hud.master-mode': 'vis', 'hud.soi': 'on', 'hud.harm-cues': 'mark-caged' }, helmet: { mode: 'VIS' } },
+    soi: { x: { 'hud.soi': 'off', 'hud.harm-cues': 'none' }, helmet: { cue: 'cross' } },
+    pin: { helmet: { cue: 'ground' } },
+    store: { ded: 'mark-hud-26' },
+    select: { ded: 'mark-hud-26-stpt', helmet: { steerpoint: 26, cue: 'none' } },
+  },
+  enter: { pin: { helmet: { head: GROUND_MARK.target } } },
+  slew: [],
+};
 const gunStart = (x: Record<string, string> = {}): Pages => ({
   left: 'gun-crm', mfd: 'menu-blank', ded: 'cni', ...srmStart(x),
   r: { ...HUD_CAP, ...levelHud(1), 'hud.altitude': 15000, 'hud.velocity': 420, 'hud.mach': 0.8, 'hud.heading': 90, 'hud.g': 1 },
@@ -529,6 +567,8 @@ const SCENARIOS: Record<string, Scenario> = {
   'aim9-fcr': aim9Fcr(),
   'aim9-tgp': aim9Tgp,
   'aim9-helmet': aim9Helmet,
+  'hmcs-lock': hmcsLock,
+  'hmcs-mark': hmcsMark,
   'aim9-bore': aim9Uncued(),
   'aim120-two': dtShot(),
   'aim120-tws': twsShot(),
@@ -1325,15 +1365,15 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const slews = ([] as Slew[]).concat(sc.slew);
   if (!slews.length) slews.push(NO_SLEW);
   const warms = ([] as Warm[]).concat(sc.warm ?? POD_WARM);
-  const initialState = (): State => ({ lit: [], pod: -1, wk: 0, mfd: 'off', left: 'off', ded: 'off', ...sc.initial, x: { ...sc.initial.x }, r: { ...sc.initial.r }, cur: [...slews[0].start] } as State);
-  const copy = (s: State): State => ({ ...s, cur: [...s.cur], x: { ...s.x }, r: { ...s.r } });
+  const initialState = (): State => ({ lit: [], pod: -1, wk: 0, mfd: 'off', left: 'off', ded: 'off', ...sc.initial, x: { ...sc.initial.x }, r: { ...sc.initial.r }, cur: [...slews[0].start], helmet: sc.helmet && { ...sc.helmet.start } } as State);
+  const copy = (s: State): State => ({ ...s, cur: [...s.cur], x: { ...s.x }, r: { ...s.r }, helmet: s.helmet && { ...s.helmet } });
   /** Apply a step's page changes; `x` adds to the other panels' pages rather than replacing them. */
   /** The dial's position as it was left (`{dial}` in later pages). */
   const dials = ([] as Dial[]).concat(sc.dial ?? []);
   const dialNow = () => dials.find(d => d.step === stepId());
   const dialAt = () => (dials[0] && pos[dials[0].control]) || 'center';
   const fill = (v: string) => v.replace('{dial}', dialAt());
-  const apply = (p: Pages) => { const { x, r, ...rest } = p; for (const k of ['mfd', 'left', 'ded'] as const) if (rest[k]) rest[k] = fill(rest[k]!); Object.assign(st, rest); if (x) st.x = { ...st.x, ...x }; if (r) st.r = { ...st.r, ...r }; };
+  const apply = (p: Pages) => { const { x, r, helmet, ...rest } = p; if (helmet && st.helmet) st.helmet = { ...st.helmet, ...helmet }; for (const k of ['mfd', 'left', 'ded'] as const) if (rest[k]) rest[k] = fill(rest[k]!); Object.assign(st, rest); if (x) st.x = { ...st.x, ...x }; if (r) st.r = { ...st.r, ...r }; };
   try { sessionStorage.removeItem(`oversweep:cockpit:${cfg.aircraft}`); } catch { /* storage unavailable */ }
   let pos: Record<string, string> = { ...cfg.initial };
   let st = initialState();
@@ -1369,6 +1409,10 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const dialing = () => !!dialNow() && !finished;
   const slewing = () => stepId() === sl().step && !finished && (sl().hud ? st.x['hud.harm-cues'] !== sl().done : (slewLeft() ? st.left : st.mfd) === sl().on);
   const moved = () => sl().noun ?? (!sl().cursor && (sl().display === 'left' || sl().on.startsWith('tgp')) ? 'crosshairs' : 'cursor');
+  const lookNow = () => sc.helmet?.looks.find(l => l.step === stepId());
+  let looked = false;
+  const looking = () => !!lookNow() && !looked && !finished;
+  let helmetView: HelmetView | undefined;
   let blinkOff = false;
   const blinking = setInterval(() => {
     if (!st.blink || reduced.matches) { blinkOff = false; return; }
@@ -1409,6 +1453,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       artwork['left-mfd.display'] = renderMfdPage(mfdDisplay, 'display', aimFcr(frame));
     }
     dispatchEvent(new CustomEvent('cockpit:indicate', { detail: { pages, readings, cursors, artwork, lit: st.lit } }));
+    if (st.helmet) helmetView?.set(st.helmet);
     if (st.jet) root.querySelector('[data-pattern-jet]')?.setAttribute('transform', `translate(${st.jet[0].toFixed(0)} ${st.jet[1].toFixed(0)}) rotate(${st.jet[2].toFixed(1)})`);
   }
   const keyText = (k: string) => name(k).replace(/ (key|button)$/, '').replace(/ \/.*$/, '');
@@ -1470,7 +1515,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     previous.disabled = step === 0 && !finished;
     one<HTMLElement>('[data-controls]').hidden = false;
     // The button names what the reader checks; it shows once the step's moves are made.
-    confirm.hidden = finished || !s.confirm || moves(s).length > 0 || !!s.type || slewing() || scanning || (dialing() && !dialNow()!.ok.includes(dialAt()));
+    confirm.hidden = finished || !s.confirm || moves(s).length > 0 || !!s.type || slewing() || looking() || scanning || (dialing() && !dialNow()!.ok.includes(dialAt()));
     restart.hidden = !finished;
     confirm.textContent = s.confirm ?? 'Confirm';
     confirm.disabled = false;
@@ -1486,6 +1531,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     else if (moves(s).length) say(`Make these moves, in any order: ${moves(s).map(instruction).join('; ')}.`);
     else if (s.type) say(`Press ${keyText(s.type.keys[0])} (key 1 of ${s.type.keys.length}).`);
     else if (s.turn) say(`Turn the ${name(s.turn.control)} to ${s.turn.to}°.`);
+    else if (looking()) say('Turn your head: drag the helmet view, or click it and use the arrow keys.');
     else if (slewing()) say(`Steer the ${moved()} onto the ${sl().what ?? 'radar'}: press and drag on the RDR CURSOR switch.`);
     else if (dialing()) say(dialNow()!.ok.includes(dialAt()) ? `${dialNow()!.done} Check the indications, then continue.` : dialNow()!.prompt);
     else if (scanning) say(scanOf()?.prompt ?? 'Watch the HAD: each scan refines the position. Replay it or drag through it below.');
@@ -1528,7 +1574,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     stopSlew(); stopPlayer();
     if (to >= cfg.steps.length) { finished = true; render(); complete.focus(); return; }
     history[to] = { pos: { ...pos }, st: copy(st) };
-    step = to; made = new Set(); presses = {}; typed = 0;
+    step = to; made = new Set(); presses = {}; typed = 0; looked = false;
     enterStep();
     render();
     if (st.pod > 0) warmUp();
@@ -1809,7 +1855,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     finished = false;
     const h = history[to];
     if (h) { pos = { ...h.pos }; st = copy(h.st); setPositions(pos); }
-    step = to; made = new Set(); presses = {}; typed = 0; scanning = false;
+    step = to; made = new Set(); presses = {}; typed = 0; scanning = false; looked = false;
     enterStep();
     render();
     if (scanOf()) playScans();
@@ -1821,6 +1867,19 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     setPositions(pos);
     go(0);
     stepEls[0]?.querySelector('h2')?.focus();
+  });
+
+  const helmetEl = root.querySelector<HTMLElement>('[data-proc-panel="helmet"]');
+  if (sc.helmet && helmetEl) helmetView = startHelmetView(helmetEl, sc.helmet.scene, head => {
+    if (!st.helmet) return;
+    st.helmet = { ...st.helmet, head };
+    const l = lookNow();
+    if (!l || !looking() || between(head, l.at) > l.reach) return;
+    looked = true;
+    st.helmet = { ...st.helmet, head: l.at };
+    apply(l.then ?? {});
+    indicate();
+    done(l.done);
   });
 
   setPositions(pos);
