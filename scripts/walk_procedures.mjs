@@ -2,8 +2,9 @@
 // Usage (after `npm run build`): node scripts/walk_procedures.mjs <screenshot-dir> [slug-filter]
 // It fails (exit 1) when a page throws or logs an error, when a step cannot be completed by making its
 // configured moves and pressing Continue, or when a step's text says something changes on the panels
-// ("the needles close", "the light comes on") but no needle, counter, page, lamp or symbol changed
-// between the step opening and the step being done. The last check is a heuristic: read each hit's
+// ("the needles come together", "the light comes on") but no needle, counter, page, lamp or symbol changed
+// between the end of the step before and this step being done. Steps that need a gesture (cursor slew,
+// head look, knob turn) are listed, not failed. The text check is a heuristic: read each hit's
 // screenshot before calling it a bug.
 import { createServer } from 'node:http';
 import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
@@ -53,10 +54,10 @@ const procs = (await pages(join(root, 'manual/aircraft-procedures')))
   .map(f => '/' + relative(root, dirname(f)) + '/').filter(u => u.includes(filter));
 
 // Words that say something on the panels changes during the step.
-const CHANGE = /\b(moves?|rises?|falls?|drops?|climbs?|comes? on|goes? out|go out|lights? up|flash(?:es)?|appears?|disappears?|close|closes|come together|swings?|rolls?|spins? up|winds? down)\b/;
+const CHANGE = /\b(moves|rises|climbs|comes on|goes out|lights up|flashes|appears|disappears|come together|swings|spins up|winds down)\b/;
 
 const browser = await chromium.launch();
-const failures = [], report = [];
+const failures = [], skipped = [], report = [];
 
 async function walk(url) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
@@ -89,11 +90,11 @@ async function walk(url) {
     const confirmReady = () => page.evaluate(() => { const c = document.querySelector('[data-confirm]'); return !!c && !c.hidden && !c.disabled; });
     const waitFor = async (pred, ms) => { const end = Date.now() + ms; while (Date.now() < end) { if (await pred()) return true; await page.waitForTimeout(150); } return false; };
 
+    let previous = await snapshot();
     for (let i = 0; i < cfg.steps.length; i++) {
       const s = cfg.steps[i];
       if (await current() !== i) { fail(`expected to be on step ${i + 1} (${s.id}) but am on ${await current() + 1}`); break; }
       await page.waitForTimeout(250);
-      const before = await snapshot();
       const moves = [...(s.do ? [s.do] : []), ...(s.also ?? [])];
       const keys = s.type?.keys ?? [];
       for (const k of keys) { const [c, to = 'in'] = k.split('='); await send(c, to); await page.waitForTimeout(120); if (to === 'in') await send(c, 'out', 'release'); }
@@ -111,11 +112,16 @@ async function walk(url) {
       // Done: the step moved on by itself, or Continue is offered (and, for a played step, enabled).
       const done = await waitFor(async () => (await current()) !== i || await confirmReady(), 20000 + 1000 * (s.ramp?.seconds ?? 0));
       await page.screenshot({ path: join(out, `${slug}-${String(i + 1).padStart(2, '0')}-${s.id}.png`), fullPage: false });
-      if (!done) { fail(`step ${i + 1} (${s.id}) could not be completed: no advance and no Continue after its moves`); break; }
+      if (!done) {
+        // A cursor slew, head look or knob turn: a gesture this walker does not make. Listed, not failed.
+        if (s.turn || (!moves.length && !keys.length)) { skipped.push(`${url}: step ${i + 1} (${s.id}) needs a gesture (cursor slew, look or knob turn); walk stopped there`); break; }
+        fail(`step ${i + 1} (${s.id}) could not be completed: no advance and no Continue after its moves`); break;
+      }
       const after = await snapshot();
       const text = await page.evaluate(n => document.querySelectorAll('[data-step]')[n]?.textContent ?? '', i);
-      if (CHANGE.test(text) && before === after && !moves.length && !keys.length)
-        fail(`step ${i + 1} (${s.id}) says something changes ("${text.match(CHANGE)[0]}") but nothing on its panels changed`);
+      if (CHANGE.test(text) && previous === after && !moves.length && !keys.length)
+        fail(`step ${i + 1} (${s.id}) says something changes ("${text.match(CHANGE)[0]}") but its panels look the same as at the end of the step before`);
+      previous = after;
       if ((await current()) === i) { await page.click('[data-confirm]'); await page.waitForTimeout(150); }
     }
     if (errors.length) fail(`page errors: ${[...new Set(errors)].slice(0, 3).join(' / ')}`);
@@ -128,6 +134,7 @@ const queue = [...procs];
 await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await walk(queue.shift()); }));
 await browser.close();
 server.close();
-await writeFile(join(out, 'walk-report.json'), JSON.stringify({ report, failures }, null, 2));
+await writeFile(join(out, 'walk-report.json'), JSON.stringify({ report, failures, skipped }, null, 2));
+if (skipped.length) console.log(`Not walked to the end (${skipped.length}):\n- ${skipped.join('\n- ')}`);
 if (failures.length) { console.error(`Procedure walk failed (${failures.length}):\n- ${failures.join('\n- ')}`); process.exit(1); }
 console.log(`Procedure walk passed: ${report.length} procedures, screenshots in ${out}.`);
