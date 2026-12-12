@@ -96,7 +96,21 @@ MS91528 titles and scopes (everyspec.com listings); Honeywell TL datasheet.
 ## 1. Reference: official sim manual only
 
 Use the official guide of the simulator variant (DCS: Eagle Dynamics guide;
-F-16C link in project memory). Never xFlight, Chuck's Guides or community art.
+F-16C link in project memory) as the only source for the drawing, the text and
+every citation.
+
+Before drawing or revising any panel or instrument, also always look it up on
+xflight.de (https://www.xflight.de/, e.g. the fuel quantity indicator is
+`pe_org_par_rxc_fuel.htm`) to understand how the real thing is built and behaves:
+what moves, what is hidden behind what, warning marks and flags (the F-16C fuel
+gauge's red imbalance mark under a white arc on FR came from it, Nathan
+2026-12-12). Reading it is for understanding only. Never cite or link it, never
+copy its images, wording or layout, and never present what it shows as sourced:
+anything the official guide does not show or state goes in the spec's
+`unresolved` list and the evidence doc as an assumption. Where the guide image
+disagrees with it, the guide's image is what you trace. If the host is blocked
+(`www.xflight.de` is not on the default allowlist), ask the owner to allow it.
+Never use Chuck's Guides or other community art or guides.
 This holds for procedures too: step `evidence`, page Sources and review docs cite
 only the official guide (or official/military publications). Never cite or link
 Chuck's Guides or other community guides, never take steps from them, and never
