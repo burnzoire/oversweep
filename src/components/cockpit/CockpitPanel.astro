@@ -719,12 +719,6 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-cockpit-panel]'
   def.controls.forEach(draw);
 
   /** Try a reading: move a needle or roll a counter (not saved; the jet stays cold and dark). */
-  const tank: Record<string, number> = {};
-  /** Red shows at the base of the fuel needles when AL and FR diverge (about 500 lb here; the guide gives no figure). */
-  const imbalance = () => {
-    const apart = tank.al !== undefined && tank.fr !== undefined && Math.abs(tank.al - tank.fr) > 500;
-    svg.querySelectorAll('[data-imbalance]').forEach(el => apart ? el.removeAttribute('display') : el.setAttribute('display', 'none'));
-  };
   const show = (id: string, v: number) => {
     const r = def.readings[id];
     if (!r) return;
@@ -737,7 +731,6 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-cockpit-panel]'
     if (r.kind === 'needle') {
       all(`[data-needle="${id}"]`, el => el.setAttribute('transform', `rotate(${+scaleAngle(r.scale, v, r.turn).toFixed(3)})`));
       if (r.counter) roll(r.counter);
-      if (id === 'al' || id === 'fr') { tank[id] = v; imbalance(); }
     }
     else if (r.kind === 'shift') move(r.axis, v * r.per);
     else if (r.kind === 'tape') { move(r.axis, v * r.per); print(formatReadout(v, r.format)); }

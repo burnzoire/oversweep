@@ -134,6 +134,14 @@ function gauge(spec: PanelSpec, dial: Dial, indicator: string | undefined, value
   for (const f of dial.flags ?? []) s += flag(f, page(f.indicator));
   if (indicator && dial.needle) s += `<g data-indicator="${indicator}">${dial.half ? `<path class="lens" d="${halfDisc(dial.face, dial.half)}" stroke="none"/>` : `<circle class="lens" r="${n(dial.face)}" stroke="none"/>`}` +
     `<g data-needle="${indicator}" transform="rotate(${n(dialAngle(dial, value(indicator)))})">${gapped(dial, `gap-${spec.id}-${indicator}`, dial.needleArt === 'wedge' ? wedgeNeedleArt(dial.needle, dial.needleBase) : dial.needleArt === 'blade' ? bladeNeedleArt(dial.needle) : dial.needleArt === 'line' ? lineNeedleArt(dial.needle) : dial.needleArt === 'step' ? stepNeedleArt(dial.needle) : dial.needleArt === 'bar' ? barNeedleArt(dial.needle) : needleArt(dial.needle))}</g></g>`;
+  if (dial.imbalance) {
+    const im = dial.imbalance, pt = (r: number, a: number) => `${n(r * Math.sin(a * Math.PI / 180))} ${n(-r * Math.cos(a * Math.PI / 180))}`;
+    const sector = (half: number, fill: string) => `<path d="M${pt(im.inner, -half)}L${pt(im.outer, -half)}A${n(im.outer)} ${n(im.outer)} 0 0 1 ${pt(im.outer, half)}L${pt(im.inner, half)}A${n(im.inner)} ${n(im.inner)} 0 0 0 ${pt(im.inner, -half)}Z" fill="${fill}" stroke="none"/>`;
+    for (const [id, art] of [[im.red, sector(im.mark, PAINTS.red)], [im.arc, sector(im.half, PAPER)]] as const) {
+      const p = dial.pointers?.find(q => q.indicator === id)!;
+      s += `<g data-needle="${id}" transform="rotate(${n(pointerAngle(dial, p, value(id)))})">${art}</g>`;
+    }
+  }
   for (const p of dial.pointers ?? []) s += `<g data-indicator="${p.indicator}"><g data-needle="${p.indicator}" transform="rotate(${n(pointerAngle(dial, p, value(p.indicator)))})">${p.art === 'hand' ? handArt(p.length, p.base, p.tip, p.tail, p.point, p.paint) : paddlePointerArt(p.legend)}</g></g>`;
   return s + gaugeHub(dial.hub);
 }

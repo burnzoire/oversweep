@@ -41,6 +41,8 @@ const dial: Dial = {
     { indicator: 'al', art: 'paddle', legend: ['A', 'L'] },
     { indicator: 'fr', art: 'paddle', legend: ['F', 'R'] },
   ],
+  // Assumed (the guide's p. 58 image does not show it): a white arc on FR hides a red mark at AL's base until the pointers part.
+  imbalance: { red: 'al', arc: 'fr', half: 36, mark: 20, inner: mm(20.5) - 0.3, outer: 16 },
   counter: {
     indicator: 'total', at: pt(2.2, 48.9), drums: 5, fixed: 2, unit: 100,
     pitch: mm(13.3), roll: mm(20.5), window: [mm(66.5), mm(25)], cap: mm(18.5), width: mm(8.4),
@@ -63,7 +65,7 @@ export const fuelQty: PanelSpec = {
     unresolved: [
       'Physical size: the guide gives no dimension; the scale assumes a 3-inch class dial.',
       'Cold-and-dark readings are not stated in the guide; the pointers and counter are drawn where the guide image shows them.',
-      'The red imbalance mark at a pointer\'s base (guide p. 58) is not visible in the guide image. It is drawn as a red band 12 mm up each pointer from the hub, shown when AL and FR differ by more than 500 lb: the mark\'s size, which pointer carries it and the threshold are all assumed.',
+      'The red imbalance mark at a pointer\'s base (guide p. 58) is not visible in the guide image. It is drawn as a red mark at AL\'s base hidden by a white arc that turns with FR, so it shows once the pointers part by more than about 16 to 56 degrees (roughly 270 to 940 lb): the mark\'s and the arc\'s sizes and which pointer carries the red are assumed.',
       'The pointers overlap near the hub. Both are drawn with the same paddle on the anticlockwise side, which matches the merged white shape in the image; the part of AL under FR cannot be seen.',
       'The L of FUEL and the 3 of 30 are under the pointers; their size follows the visible letters.',
       'The counter window has no visible edge in the image; its height is where the rolling digits are cut off. The last two drums show only zeros and roll with the hundreds drum, as in the image.',
