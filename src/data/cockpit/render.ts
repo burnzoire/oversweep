@@ -191,6 +191,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       if (h.ground) page(h.ground.id);
       if (h.declutter) page(h.declutter);
       if (h.navData) page(h.navData);
+      if (h.fuelStatus) page(h.fuelStatus.id);
       if (h.cues) { page(h.cues.id); shift('harm-asl', h.deg, 'x', [-10, 10, 0.1]); }
       for (const f of h.fields) {
         if (ind(f.indicator)?.pages) page(f.indicator);
@@ -243,7 +244,7 @@ export function placementIndicators(p: Placement): string[] {
     case 'tape-window': return [p.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
-    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.navData ? [p.hud.navData] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
+    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.navData ? [p.hud.navData] : []), ...(p.hud.fuelStatus ? [p.hud.fuelStatus.id] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
     case 'attitude': return ['pitch', 'roll', ...(p.ball.flag ? ['off-flag'] : []), ...(p.ball.flags ?? []).map(f => f.indicator), ...(p.ball.slides ?? []).map(sl => sl.indicator)];
     default: return [];
   }
@@ -512,6 +513,8 @@ export function renderHudCue(font: HudDisplay['font'], cue: NonNullable<HudDispl
 const NAV_FIELDS = new Set(['slant-range-source', 'slant-range', 'ttg', 'steerpoint-distance', 'steerpoint']);
 /** The HUD fields still shown when the gun modes declutter it. */
 const GUN_FIELDS = new Set(['g', 'master-arm', 'master-mode']);
+/** The HUD fields a fuel message takes the place of. */
+const BULLSEYE_FIELDS = new Set(['bullseye-bearing', 'bullseye-range']);
 
 function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, pageOf: (id: string) => string) {
   const ind = (id: string) => spec.indicators.find(i => i.id === id);
@@ -595,6 +598,7 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     const body = ind(f.indicator)?.pages ? pages(f.indicator, pg => hudText(f.at[0], f.at[1], word(f.indicator, pg), F, f.anchor))
       : `<g data-number="${f.indicator}">${hudText(f.at[0], f.at[1], formatReadout(value(f.indicator), f.format), F, f.anchor)}</g>`;
     const drawn = pre + `<g data-indicator="${f.indicator}">${body}</g>`;
+    if (BULLSEYE_FIELDS.has(f.indicator) && h.fuelStatus) return `<g data-indicator="${h.fuelStatus.id}">${pages(h.fuelStatus.id, pg => pg === 'none' ? drawn : '')}</g>`;
     return NAV_FIELDS.has(f.indicator) ? nav(drawn) : drawn;
   }).join('');
   const mode = `<g data-indicator="velocity-mode">${pages('velocity-mode', pg => hudText(h.velocityMode[0], h.velocityMode[1], word('velocity-mode', pg), F, 'middle'))}</g>`;
@@ -614,8 +618,9 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
   const full = (body: string) => h.declutter
     ? `<g data-indicator="${h.declutter}">${pages(h.declutter, pg => pg === 'none' ? body : '')}</g>` : body;
   const boxes = h.boxes.map(d => `<path d="${d}" ${pen}/>`).join('');
+  const fuelText = h.fuelStatus ? `<g data-indicator="${h.fuelStatus.id}">${pages(h.fuelStatus.id, pg => pg === 'none' ? '' : hudText(h.fuelStatus!.at[0], h.fuelStatus!.at[1], word(h.fuelStatus!.id, pg), F))}</g>` : '';
   const on = `<g clip-path="url(#${clip})">` + ground + fixed + full(steerpoint + attitude + rollArt) + cues +
-    tape('velocity', h.velocity) + tape('altitude', h.altitude) + full(heading + boxes + fields(f => !GUN_FIELDS.has(f))) + mode +
+    tape('velocity', h.velocity) + tape('altitude', h.altitude) + full(heading + boxes + fields(f => !GUN_FIELDS.has(f))) + fuelText + mode +
     fields(f => GUN_FIELDS.has(f)) + '</g>';
   return `<clipPath id="${clip}"><path d="${h.glass}"/></clipPath>` +
     `<g data-page-of="screen" data-page="on"${pageOf('screen') === 'on' ? '' : ' display="none"'}>${on}</g><g data-page-of="screen" data-page="off"${pageOf('screen') === 'off' ? '' : ' display="none"'}></g>`;

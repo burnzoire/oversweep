@@ -103,6 +103,7 @@ const fuelBalance: AircraftProcedure = {
     'Choose the position that draws down the fuller end, and put the knob back to NORM as soon as the needles are level.',
     'The fence check and the pre-combat checks both set ENG FEED to NORM, and the descent checks ask you to check the fuel quantity, transfer and balance.',
   ],
+  next: 'bingo-cruise',
   sources: `${GUIDE_TITLE}: the fuel quantity indicator and imbalance p. 58; FUEL QTY SEL panel p. 54; ENG FEED knob p. 67; the descent and before landing checks pp. 149, 716; the fence check p. 291; the pre-combat checks p. 737. The guide names AFT and FWD as the manual way to shift the centre of gravity; it does not give the size of an imbalance that needs it or how long it takes to clear.`,
   initial: { 'fuel-qty-sel.fuel-qty-sel': 'norm', 'fuel.eng-feed': 'norm' },
   steps: [
@@ -140,4 +141,146 @@ const fuelBalance: AircraftProcedure = {
   ],
 };
 
-export const fuelProcedures = [fuelCheck, fuelBalance];
+const DED = 'ded.display';
+const HUD_ON = { 'hud.screen': 'on' };
+
+const bingoCruise: AircraftProcedure = {
+  ...COMMON,
+  id: 'procedure.dcs-f16c.bingo-cruise',
+  slug: 'bingo-cruise',
+  title: 'F-16C — Bingo fuel and cruise planning',
+  objective: 'Set the bingo fuel on the BNGO page, read the CRUS pages for the fuel expected at a steerpoint, at the home point and at bingo, and acknowledge the FUEL warning when it comes.',
+  applicability: 'DCS F-16C Block 50 (circa 2007). In-simulator verification pending.',
+  intro: `Scenario: you are on a navigation leg with the DED on the CNI page, steerpoint 5 selected, steerpoint 12 set as the home point, and the bingo set to 2,500 lb. You want 3,500 lb over home. ${PANELS_NOTE} The figures on the DED pages are the guide's examples.`,
+  description: 'Illustrated DCS F-16C bingo fuel and cruise planning: setting the bingo on the BNGO page, the CRUS RNG, HOME and EDR pages, and the HUD FUEL warning.',
+  complete: 'Bingo set, the CRUS pages read and the FUEL warning acknowledged',
+  summary: [
+    'The BNGO page (LIST, then 2) holds the bingo fuel. The jet warns you with FUEL and a voice call when the total drops below it.',
+    'The CRUS pages (5 from the CNI page, then SEQ) estimate the fuel at the selected steerpoint (RNG), at the home point (HOME) and the time to bingo (EDR). Only one CRUS mode is enabled at a time. A fourth, TOS, is not covered here.',
+    'HOME also gives the optimum cruise altitude; EDR gives the Mach number for the longest endurance.',
+    'With the landing gear down the CRUS fields stop updating and hold their last value.',
+    'WARN RESET clears the flashing FUEL warning; the FUEL advisory stays at the bottom left until the fuel is above bingo again.',
+  ],
+  sources: `${GUIDE_TITLE}: BNGO page and the FUEL warning p. 118; CRUS RNG p. 110, CRUS HOME pp. 112–113 and CRUS EDR pp. 114–115; HUD fuel and home bingo status p. 92; the LIST page p. 121; bingo and endurance formulas p. 773. A bingo value being typed is drawn highlighted and right-aligned, which is assumed.`,
+  next: 'trapped-fuel',
+  initial: { 'fuel-qty-sel.fuel-qty-sel': 'norm' },
+  steps: [
+    {
+      id: 'list', section: 'Set the bingo', title: 'Call the LIST page', control: 'ICP LIST button', action: 'On the {{DED|0}}, which shows the CNI page, press the {{LIST button|1}}.',
+      expect: 'The DED shows the LIST page, with BNGO on the top row beside the 2 key.',
+      evidence: G + ' 118, 121', hints: ['ded.display', 'icp.list'], panels: ['icp', 'ded'], do: { control: 'icp.list', to: 'in' }, confirm: 'LIST page',
+      show: { [DED]: 'cni' }, after: { [DED]: 'list' },
+    },
+    {
+      id: 'bngo', section: 'Set the bingo', title: 'Open the BNGO page', control: 'ICP 2 / ALOW', action: 'Press {{2|0}} on the keypad.',
+      expect: 'The BNGO page shows the {{bingo setting|1}}, 2,500 lb here, with asterisks round it, and the {{total fuel|2}} in all tanks, 10,636 lb, with the external tanks.',
+      evidence: G + ' 118', hints: ['icp.key-2', 'ded.display@2', 'ded.display@3'], panels: ['icp', 'ded'], do: { control: 'icp.key-2', to: 'in' }, confirm: 'BNGO page',
+      after: { [DED]: 'bngo' },
+    },
+    {
+      id: 'type', section: 'Set the bingo', title: 'Enter 3,500 lb', control: 'ICP keypad', action: 'Type {{3500|0}} on the keypad, then press ENTR.',
+      expect: 'The new bingo shows highlighted while you type; ENTR accepts it and the highlight goes. RCL would reject it.',
+      caution: 'Set the bingo from the fuel you need to get home and land, with your reserve. The guide’s formula for the planning figure is time to fly home divided by 60, multiplied by the fuel flow in pounds per hour.',
+      evidence: G + ' 118, 773', hints: ['ded.display@2'], panels: ['icp', 'ded'],
+      type: { keys: ['icp.key-3', 'icp.key-5', 'icp.key-0', 'icp.key-0', 'icp.entr'], pages: ['bngo-t1', 'bngo-t2', 'bngo-t3', 'bngo-t4', 'bngo-done'] }, confirm: 'Bingo 3,500 lb',
+    },
+    {
+      id: 'rtn', section: 'Read the CRUS pages', title: 'Back to the CNI page', control: 'ICP DCS switch', action: 'Move the DCS switch to RTN.',
+      expect: 'The DED returns to the CNI page.',
+      evidence: G + ' 118', hints: ['icp.dcs-lr'], panels: ['icp', 'ded'], do: { control: 'icp.dcs-lr', to: 'rtn' }, confirm: 'CNI page',
+      after: { [DED]: 'cni-5' },
+    },
+    {
+      id: 'rng', section: 'Read the CRUS pages', title: 'Fuel at the steerpoint', control: 'ICP 5 / CRUS', action: 'Press {{5|0}}.',
+      expect: 'The CRUS RNG page shows the {{fuel remaining|1}} when you reach steerpoint 5: 1,709 lb, worked out from your ground speed, the range, the current fuel use and the wind. It is not a mode yet: CRUS RNG is enabled by putting the asterisks round RNG and pressing 0 / M-SEL.',
+      caution: 'Which CRUS page appears first when no mode is enabled is not stated in the guide; RNG is drawn here.',
+      evidence: G + ' 110', hints: ['icp.key-5', 'ded.display@2'], panels: ['icp', 'ded'], do: { control: 'icp.key-5', to: 'in' }, confirm: 'RNG page',
+      after: { [DED]: 'crus-rng' },
+    },
+    {
+      id: 'home', section: 'Read the CRUS pages', title: 'Fuel at home', control: 'ICP DCS switch', action: 'Move the DCS switch to SEQ.',
+      expect: 'The CRUS HOME page shows the home point, 12, and the {{fuel over it|0}}, 3,533 lb, if you fly straight there at the optimum speed and altitude, and the {{optimum cruise altitude|1}}, 38,968 ft. With HOME enabled the HUD also shows this fuel in hundreds of pounds and the profile to fly.',
+      evidence: G + ' 110, 112–113', hints: ['ded.display@2', 'ded.display@3'], panels: ['icp', 'ded'], do: { control: 'icp.dcs-lr', to: 'seq' }, confirm: 'HOME page',
+      after: { [DED]: 'crus-home' },
+    },
+    {
+      id: 'edr', section: 'Read the CRUS pages', title: 'Time to bingo', control: 'ICP DCS switch', action: 'Move the DCS switch to SEQ again.',
+      expect: 'The CRUS EDR page shows the {{time to bingo|0}}, 44 minutes 9 seconds at the current fuel use, and the {{optimum Mach|1}} for the longest endurance, 0.52 at this altitude.',
+      caution: 'Only one CRUS mode can be enabled at a time: enabling EDR disables any other.',
+      evidence: G + ' 114–115', hints: ['ded.display@2', 'ded.display@3'], panels: ['icp', 'ded'], do: { control: 'icp.dcs-lr', to: 'seq' }, confirm: 'EDR page',
+      after: { [DED]: 'crus-edr' },
+    },
+    {
+      id: 'warning', section: 'At bingo', title: 'The FUEL warning', control: 'HUD', action: 'Much later, the total falls below 3,500 lb. Look at the {{HUD|0}}.',
+      expect: 'A FUEL {{advisory|1}} shows at the bottom left, in place of the bullseye bearing and range, a {{FUEL warning|2}} flashes in the centre, and a “Bingo… bingo” voice call sounds.',
+      caution: 'The warning fires when either the fuselage fuel or the total is below the bingo. A bingo set above about 6,070 lb with the FUEL QTY SEL knob at NORM, or above 6,667 lb at any other position, fires at once.',
+      evidence: G + ' 92, 118', hints: ['hud.fuel-status', 'hud.fuel-warn'], panels: ['hud'], confirm: 'FUEL showing',
+      show: { ...HUD_ON, 'hud.fuel-status': 'fuel', 'hud.fuel-warn': 'on' },
+    },
+    {
+      id: 'reset', section: 'At bingo', title: 'Acknowledge it', control: 'ICP WARN RESET', action: 'Set the {{DRIFT C/O – WARN RESET switch|0}} on the ICP to WARN RESET for a moment.',
+      expect: 'The flashing FUEL in the centre goes out. The FUEL advisory stays at the bottom left: you are still below bingo.',
+      evidence: G + ' 118', hints: ['icp.drift-warn'], panels: ['icp', 'hud'], do: { control: 'icp.drift-warn', to: 'warn-reset' }, confirm: 'Warning acknowledged',
+      after: { 'hud.fuel-warn': 'none' },
+    },
+  ],
+};
+
+const trappedFuel: AircraftProcedure = {
+  ...COMMON,
+  id: 'procedure.dcs-f16c.trapped-fuel',
+  slug: 'trapped-fuel',
+  title: 'F-16C — Trapped fuel',
+  objective: 'Recognise the TRP FUEL message and work through the guide’s remedies for fuel that will not transfer from an external tank.',
+  applicability: 'DCS F-16C Block 50 (circa 2007), with two external wing tanks and an external centreline tank. In-simulator verification pending.',
+  intro: `Scenario: you are in cruise with two wing tanks and a centreline tank still holding fuel. TRP FUEL has appeared on the HUD. The FUEL QTY SEL knob is at NORM, AIR REFUEL is at CLOSE, ENG FEED at NORM and the EXT FUEL TRANS switch at NORM. ${PANELS_NOTE} The guide lists the remedies but does not say which one clears the message, so in this drawing it clears at the last.`,
+  description: 'Illustrated DCS F-16C trapped fuel: the TRP FUEL message and the remedies, in the guide’s order.',
+  complete: 'TRP FUEL gone: the external fuel is feeding again',
+  summary: [
+    'TRP FUEL means fuel is trapped in one or more external tanks and cannot move inside. The guide says it can be detected only with the FUEL QTY SEL knob at NORM.',
+    'The guide’s remedies, any of which may clear it: reduce fuel consumption (ease the throttle), check AIR REFUEL is at CLOSE and ENG FEED at NORM, select TANK INERTING, and set EXT FUEL TRANS to WING FIRST.',
+    'Check the external tanks are feeding before takeoff, with the before takeoff checks, and again in flight.',
+    'The guide does not say what to do if none of them clears it.',
+  ],
+  sources: `${GUIDE_TITLE}: TRP FUEL and its remedies, and its detection at NORM, p. 92; FUEL QTY SEL panel and EXT FUEL TRANS pp. 54, 139; FUEL panel p. 67; the before takeoff checks p. 715. Which remedy clears the message is not stated; the order here is the guide's.`,
+  initial: { 'fuel-qty-sel.fuel-qty-sel': 'norm', 'fuel-qty-sel.ext-fuel-trans': 'norm', 'fuel.air-refuel': 'close', 'fuel.eng-feed': 'norm', 'fuel.tank-inerting': 'off' },
+  steps: [
+    {
+      id: 'see', section: 'Recognise it', title: 'TRP FUEL', control: 'HUD', action: 'Look at the bottom left of the {{HUD|0}}.',
+      expect: '{{TRP FUEL|0}} has replaced the bullseye bearing and range: fuel is trapped in an external tank and cannot be transferred inside.',
+      evidence: G + ' 92', hints: ['hud.fuel-status'], panels: ['hud'], confirm: 'TRP FUEL showing',
+      show: { ...HUD_ON, 'hud.fuel-status': 'trp' },
+    },
+    {
+      id: 'norm', section: 'Check', title: 'Check the knob is at NORM', control: 'FUEL QTY SEL knob', action: 'Check that the {{FUEL QTY SEL knob|0}} is at NORM.',
+      expect: 'It is. A trapped fuel condition can be detected only at NORM, so the message would not show at another position even with fuel trapped.',
+      evidence: G + ' 54, 92', hints: ['fuel-qty-sel.fuel-qty-sel'], panels: ['fuel-qty-sel', 'fuel-qty'], confirm: 'Knob at NORM',
+      show: read(1900, 2300, 9400),
+    },
+    {
+      id: 'throttle', section: 'The remedies', title: 'Reduce fuel consumption', control: 'Throttle', action: 'Ease the throttle back.',
+      expect: 'The guide’s first remedy is to reduce fuel consumption by reducing the throttle position. {{TRP FUEL|0}} is still showing here.',
+      evidence: G + ' 92', hints: ['hud.fuel-status'], panels: ['hud'], confirm: 'Throttle eased',
+    },
+    {
+      id: 'checks', section: 'The remedies', title: 'AIR REFUEL and ENG FEED', control: 'FUEL panel', action: 'Check the {{AIR REFUEL switch|0}} is at CLOSE and the {{ENG FEED knob|1}} is at NORM.',
+      expect: 'Both are. With the door open or a pump off the tanks are not fed or pressurised as they should be. TRP FUEL is still showing.',
+      evidence: G + ' 67, 92', hints: ['fuel.air-refuel', 'fuel.eng-feed'], panels: ['fuel', 'hud'], confirm: 'Both as they should be',
+    },
+    {
+      id: 'inert', section: 'The remedies', title: 'Select TANK INERTING', control: 'TANK INERTING switch', action: 'On the FUEL panel, set the {{TANK INERTING switch|0}} to TANK INERTING.',
+      expect: 'Halon is pumped into the tanks. {{TRP FUEL|1}} is still showing here.',
+      caution: 'TANK INERTING is meant for the risk of fire, for example after battle damage; it is also the guide’s third remedy for trapped fuel. The pre-combat checks also set it.',
+      evidence: G + ' 67, 92, 737', hints: ['fuel.tank-inerting', 'hud.fuel-status'], panels: ['fuel', 'hud'], do: { control: 'fuel.tank-inerting', to: 'on' }, confirm: 'TANK INERTING on',
+    },
+    {
+      id: 'wing', section: 'The remedies', title: 'Empty the wing tanks first', control: 'EXT FUEL TRANS switch', action: 'On the FUEL QTY SEL panel, set the {{EXT FUEL TRANS switch|0}} to WING FIRST.',
+      expect: 'The external wing tanks now transfer before the centreline tank. In this drawing {{TRP FUEL|1}} goes out and the external fuel is feeding.',
+      caution: 'At NORM the centreline tank empties first and then the wing tanks. If the message stays, the guide gives nothing further.',
+      evidence: G + ' 54, 92', hints: ['fuel-qty-sel.ext-fuel-trans', 'hud.fuel-status'], panels: ['fuel-qty-sel', 'hud'], do: { control: 'fuel-qty-sel.ext-fuel-trans', to: 'wing-first' }, confirm: 'TRP FUEL gone',
+      after: { 'hud.fuel-status': 'none' },
+    },
+  ],
+};
+
+export const fuelProcedures = [fuelCheck, fuelBalance, bingoCruise, trappedFuel];

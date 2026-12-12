@@ -241,6 +241,27 @@ const CMDS_PAGES: SPage[] = [
   { id: 'cmds-bingo', label: 'CMDS BINGO page: chaff 20, flares 10, voice messages on', lines: ['     CMDS  BINGO     4^', ' CH {*}20{*}', ' FL  10    FDBK   ON', ' O1   0    REQCTR ON', ' O2   0    BINGO  ON'] },
   { id: 'cmds-chaff-1', label: 'CMDS CHAFF page, manual program 1', lines: ['   CMDS CHAFF  PROG  1^', '     BQ {*}4{*}', '     BI   0.500', '     SQ   2', '     SI    2.00'] },
 ];
+/**
+ * BNGO and CRUS pages (guide pp. 110-118), laid out on the 24-cell grid as the guide's DED figures show them: BNGO a
+ * title with the selected steerpoint, the SET line (asterisk cells round the value) and TOTAL; the CRUS pages four or five
+ * rows from column 9. The values are the guide's figures (bingo 3,500 lb, total 10,636 lb; RNG 1,709 lb; HOME 3,533 lb and
+ * 38,968 ft; EDR 44:09 and Mach 0.52). A bingo value being typed is drawn highlighted and right-aligned, which is assumed.
+ */
+const bngoLines = (set: string, mode: 'focus' | 'typing' | 'plain') => [
+  '        BINGO       2^',
+  '',
+  '     SET ' + (mode === 'typing' ? `{*${(set + 'LBS').padStart(8)}*}` : mode === 'focus' ? `{*}${set.padStart(5)}LBS{*}` : ` ${set.padStart(5)}LBS `),
+  '     TOTAL   10636LBS',
+  '',
+];
+const FUEL_PAGES: SPage[] = [
+  { id: 'bngo', label: 'BNGO page (LIST, 2): bingo 2,500 lb, total 10,636 lb', lines: bngoLines('2500', 'focus') },
+  ...['3', '35', '350', '3500'].map((t, i) => ({ id: `bngo-t${i + 1}`, label: `BNGO page: typing ${t}`, lines: bngoLines(t, 'typing') })),
+  { id: 'bngo-done', label: 'BNGO page: bingo 3,500 lb', lines: bngoLines('3500', 'focus') },
+  { id: 'crus-rng', label: 'CRUS RNG page: steerpoint 5, 1,709 lb over it', lines: ['         CRUS {*}RNG{*}', '         STPT  5^', '         FUEL    1709LBS', '', '         WIND 256°  9KTS'] },
+  { id: 'crus-home', label: 'CRUS HOME page: home point 12, 3,533 lb over it, optimum altitude 38,968 ft', lines: ['         CRUS {*}HOME{*}', '         HMPT 12^', '         FUEL   3533LBS', '      OPT ALT 38968FT', '         WIND 257°  9KTS'] },
+  { id: 'crus-edr', label: 'CRUS EDR page: 44 minutes to bingo, optimum Mach 0.52', lines: ['         CRUS {*}EDR{*}', '         STPT  5^', '      TO BNGO 00:44:09', '      OPT MACH 0.52', '         WIND 257°  9KTS'] },
+];
 const HTS_PAGES: SPage[] = [
   { id: 'list', label: 'LIST page', lines: LIST_LINES },
   { id: 'misc', label: 'MISC page (LIST, 0)', lines: MISC_LINES },
@@ -615,6 +636,7 @@ export const ded: PanelSpec = {
         ...ALIGN_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...CMDS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...HTS_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...FUEL_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MAN_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...LASR_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...POP_PAGES.map(({ id, lines }) => ({ id, lines })),
@@ -639,6 +661,7 @@ export const ded: PanelSpec = {
         ...ALIGN_PAGES.map(({ id, label }) => ({ id, label })),
         ...CMDS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),
+        ...FUEL_PAGES.map(({ id, label }) => ({ id, label })),
         ...MAN_PAGES.map(({ id, label }) => ({ id, label })),
         ...LASR_PAGES.map(({ id, label }) => ({ id, label })),
         ...POP_PAGES.map(({ id, label }) => ({ id, label })),
