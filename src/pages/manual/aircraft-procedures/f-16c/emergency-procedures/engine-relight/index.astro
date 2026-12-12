@@ -1,0 +1,42 @@
+---
+import Term from '../../../../../../components/Term.astro';
+import SiteLayout from '../../../../../../layouts/SiteLayout.astro';
+import { sourceUrl } from '../../../../../../data/aircraft-procedures';
+import { sitePath } from '../../../../../../lib/paths';
+
+const F16C = 'manual/aircraft-procedures/f-16c/';
+---
+<SiteLayout title="Engine relight" activeSection="manual" description="What the DCS F-16C guide says about an engine that has stopped in flight and starting it again: the ENGINE light, the EPU, the throttle and the jet fuel starter, and what the guide does not give.">
+  <article class="prose">
+    <p class="lead">An engine that stops in flight is started again with the jet fuel starter (<Term>JFS</Term>) and the throttle at IDLE, while the emergency power unit (<Term>EPU</Term>) keeps the hydraulics and electrics going. The DCS guide describes those parts, but it has no flameout or relight checklist. This page gives what it does say, and what it leaves out. <a href="#source-1">[1, pp. 63, 64, 86]</a></p>
+    <p>For the engine and the fuel system in general, see <a href={sitePath(`${F16C}systems/engine-and-fuel/`)}>Engine and fuel management</a>.</p>
+
+    <h2>Recognise it</h2>
+    <p>The ENGINE warning light on the right eyebrow comes on when RPM is below 60%, or FTIT is above 1,100 °C for 2 seconds or more. It covers a flameout, a stagnation and an over-temperature, and it goes out when the condition ends. <a href="#source-1">[1, p. 46]</a> The RPM and <Term>FTIT</Term> gauges show which it is. <a href="#source-1">[1, p. 50]</a></p>
+
+    <h2>What the EPU does meanwhile</h2>
+    <p>On an engine failure the EPU powers hydraulic system A and the electrical systems for about 10 to 15 minutes. With its switch at NORM it starts by itself if both generators are lost or both hydraulic systems have failed. It runs on engine bleed air (AIR light) and uses hydrazine (HYDRAZN light) when RPM drops below 82–90%, depending on altitude, or the engine stops. The EPU FUEL gauge shows the hydrazine left. <a href="#source-1">[1, pp. 61, 64]</a></p>
+
+    <h2>What the guide says about starting again</h2>
+    <table>
+      <thead><tr><th>Item</th><th>What the guide says</th></tr></thead>
+      <tbody>
+        <tr><td>Throttle</td><td>IDLE is the position for all ground starts and air starts. OFF stops ignition and fuel flow <a href="#source-1">[1, p. 86]</a></td></tr>
+        <tr><td>JFS switch</td><td>START 2, which uses both accumulators, is required to restart the engine below 20,000 ft, or when the air temperature is above 38 °C or below −7 °C. START 1 uses one accumulator <a href="#source-1">[1, p. 63]</a></td></tr>
+        <tr><td>JFS run light</td><td>The JET FUEL RUN light comes on within 30 seconds of starting the JFS, to show it is at governed speed <a href="#source-1">[1, p. 63]</a></td></tr>
+        <tr><td>Shutting the JFS down</td><td>On the ground it switches itself off at 55% RPM. In an in-flight restart it does not, and must be set to OFF by hand <a href="#source-1">[1, p. 63]</a></td></tr>
+        <tr><td>JFS and the fuel master</td><td>The JFS can be started even with the FUEL MASTER switch at OFF; MASTER, with the guard closed, is the normal position <a href="#source-1">[1, pp. 63, 67]</a></td></tr>
+        <tr><td>Engine control mode</td><td>PRI is normal. In SEC the engine has no afterburner, a fixed nozzle and reduced thrust, and the SEC light is on <a href="#source-1">[1, p. 63]</a></td></tr>
+        <tr><td>On the ground, for comparison</td><td>The throttle goes from OFF to IDLE at 20% RPM or more with the SEC light out; combustion follows within a few seconds, and RPM and FTIT rise <a href="#source-1">[1, p. 136]</a></td></tr>
+      </tbody>
+    </table>
+
+    <h2>Not in the guide</h2>
+    <p>The guide does not give the airspeed or altitude to try a relight, the order of the steps, how long to wait, when to stop trying, the signs of a failed restart, or when to leave the jet. This page does not give them either, because they cannot be sourced here. Follow the checklist for the aircraft you are flying and the DCS in-game checklist; check them against the real-world flight manual before relying on any of them.</p>
+
+    <h2>In the sim</h2>
+    <p>None of this has been checked in the sim.</p>
+
+    <section class="sources" aria-labelledby="relight-sources"><h2 id="relight-sources">Sources</h2><ol><li id="source-1"><a href={sourceUrl}>DCS F-16C Viper Early Access Guide (EN, 16 August 2026)</a> — Eagle Dynamics. Right eyebrow lights p. 46; engine instruments p. 50; EPU pp. 61, 64; ENG &amp; JET START panel p. 63; FUEL panel p. 67; throttle p. 86; engine start p. 136. A sim manual: it describes the DCS F-16C, which models the real aircraft in simplified form.</li></ol></section>
+  </article>
+</SiteLayout>
