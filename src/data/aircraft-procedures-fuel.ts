@@ -118,12 +118,13 @@ const fuelBalance: AircraftProcedure = {
       expect: 'Only the forward boost pump runs. The engine burns forward fuel and fuel moves from the forward tanks to the aft tanks, so FR falls, AL rises and the centre of gravity moves rearward.',
       caution: 'AFT does the reverse: the aft pump runs, fuel moves aft to forward and the centre of gravity moves forward. Use it if AL is the fuller end.',
       evidence: G + ' 58, 67', hints: ['fuel.eng-feed'], panels: ['fuel', ...GAUGE], do: { control: 'fuel.eng-feed', to: 'fwd', through: ['aft'] }, confirm: 'ENG FEED at FWD',
-      after: read(2300, 2900, 6180),
+      after: read(2200, 3000, 6200),
     },
     {
       id: 'watch', section: 'Correct it', title: 'Watch the needles close', control: 'Fuel quantity indicator', action: 'Keep flying and glance at {{AL|0}} and {{FR|1}} as the fuel moves.',
-      expect: 'The needles come together. This takes a while in the jet; the readings here have jumped ahead.',
+      expect: 'The needles come together over about ten seconds here; in the jet it takes much longer. Continue is available once they are level.',
       evidence: G + ' 58, 67', hints: [AL, FR], panels: GAUGE, confirm: 'Needles level',
+      ramp: { to: { [AL]: 2600, [FR]: 2600, [TOTAL]: 6160 }, seconds: 10 },
       after: read(2600, 2600, 6160),
     },
     {

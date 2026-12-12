@@ -7,7 +7,7 @@
 import { showStep, type Slots } from './procedure-layout';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release' }
-interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string>; type?: { keys: string[]; pages: string[] }; passing?: Record<string, Record<string, string>>; held?: Record<string, string> }
+interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string>; type?: { keys: string[]; pages: string[] }; passing?: Record<string, Record<string, string>>; held?: Record<string, string>; ramp?: { to: Record<string, number>; seconds: number } }
 interface Config { slots?: Slots[]; aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; lamps: string[]; steps: Step[] }
 
 export function startStatesModel(root: HTMLElement, cfg: Config) {
@@ -97,13 +97,37 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
     indicate();
   }
 
+  let frame = 0;
+  /** Play the step's gauge readings from where they are to their targets; Continue waits until they arrive. */
+  function ramp(s: Step) {
+    cancelAnimationFrame(frame);
+    if (!s.ramp) return;
+    const to = s.ramp.to, from = Object.fromEntries(Object.keys(to).map(id => [id, +(shown[id] ?? to[id])]));
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const at = step, t0 = performance.now(), ms = s.ramp.seconds * 1000;
+    confirm.disabled = !still;
+    const tick = (now: number) => {
+      if (step !== at || finished) return;
+      const k = still ? 1 : Math.min(1, (now - t0) / ms);
+      for (const id of Object.keys(to)) shown[id] = String(Math.round(from[id] + (to[id] - from[id]) * k));
+      indicate();
+      if (k < 1) frame = requestAnimationFrame(tick);
+      else { confirm.disabled = false; say('The needles are level. Continue.'); }
+    };
+    frame = requestAnimationFrame(tick);
+  }
+
   function enter(to: number) {
+    cancelAnimationFrame(frame);
+    confirm.disabled = false;
     step = to; made = new Set(); typed = 0; held = {};
     Object.assign(shown, cfg.steps[to].show);
     render();
+    ramp(cfg.steps[to]);
   }
   function go(to: number) {
     clearTimeout(timer);
+    cancelAnimationFrame(frame);
     if (to >= cfg.steps.length) { finished = true; render(); complete.focus(); return; }
     history[to] = { pos: { ...pos }, shown: { ...shown } };
     enter(to);

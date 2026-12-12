@@ -55,6 +55,8 @@ export interface ProcedureStep {
   passing?: Record<string, Record<string, string>>;
   /** Radios: indications only while the `do` button is held. */
   held?: Record<string, string>;
+  /** Fuel: gauge readings (indicator id to number) played from the current ones to these over `seconds`; Continue waits for them. */
+  ramp?: { to: Record<string, number>; seconds: number };
   /** Check steps: the confirm button's label. */
   confirm?: string;
   /** Turn a knob until the readout shows `to`, `per` degrees a click. */

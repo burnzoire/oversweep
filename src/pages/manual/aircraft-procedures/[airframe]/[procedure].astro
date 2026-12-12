@@ -59,7 +59,7 @@ const genericOf = (st: typeof steps[number]) => {
   return (locator?.eitherOf ?? []).flatMap(e => e.ids.filter(id => ids.includes(id) && !e.ids.every(i => ids.includes(i)) && !SIDE.test(text)).map(id => [id, e.title] as const));
 };
 const areaTitle = new Map(cockpit.areas.flatMap(a => a.panels.map(p => [p.id, a.title] as const)));
-const config = {slots: anchored ? anchoredSlots(steps, panelRank) : undefined, aircraft:`${cockpit.id}:${scope}`, initial, labels, names, orders, model: guide.model, lamps: usedPanels.flatMap(id => built.get(id)!.spec.indicators.filter(i => i.type === 'lamp').map(i => `${id}.${i.id}`)), steps: steps.map(s => ({id:s.id, panels:s.panels, do:s.do, also:s.also, type:s.type, confirm:s.confirm, turn:s.turn, hints:s.hints, show:s.show, after:s.after, passing:s.passing, held:s.held}))};
+const config = {slots: anchored ? anchoredSlots(steps, panelRank) : undefined, aircraft:`${cockpit.id}:${scope}`, initial, labels, names, orders, model: guide.model, lamps: usedPanels.flatMap(id => built.get(id)!.spec.indicators.filter(i => i.type === 'lamp').map(i => `${id}.${i.id}`)), steps: steps.map(s => ({id:s.id, panels:s.panels, do:s.do, also:s.also, type:s.type, confirm:s.confirm, turn:s.turn, hints:s.hints, show:s.show, after:s.after, passing:s.passing, held:s.held, ramp:s.ramp}))};
 const recordLink = (l:{slug:string;anchor?:string}) => { const r = includedRecords.find(x => x.slug === l.slug); if (!r) throw new Error(`${guide.id}: no Encyclopedia record ${l.slug}`); return sitePath(recordRoute(r)) + (l.anchor ? '#' + l.anchor : ''); };
 // `{{phrase|k}}` in a step's text becomes a button that rings hint k on the panels for a moment.
 const esc = (t:string) => t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
