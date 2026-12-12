@@ -836,24 +836,31 @@ export function bladeNeedleArt(length: number) {
 }
 
 /**
- * Broad tank pointer of the F-16C fuel quantity indicator (AL and FR share
- * it), in mm, pointing at 12 o'clock from the dial centre. Measured on the
- * guide's p. 58 image (2.7 px/mm) with each pointer turned upright: a parallel
- * shaft 4.4 mm wide to 26.7 mm, tapering to a point at 31.9 mm; a paddle on
- * its anticlockwise side out to 16.5 mm, whose outer edge leans in toward the
- * hub. The two tank letters are printed upright along the shaft, outer letter
- * first, with a bar between them.
+ * Tank pointer of the F-16C fuel quantity indicator (AL and FR share it), in
+ * mm, pointing at 12 o'clock from the dial centre. Measured on the guide's
+ * p. 58 image (2.7 px/mm) with each pointer turned upright: a parallel shaft
+ * 4.4 mm wide to 26.7 mm, tapering to a point at 31.9 mm. The two tank letters
+ * are printed upright along the shaft, outer letter first, with a bar between
+ * them. The broad white "paddle" the image shows by the hub is FR's white arc
+ * (the imbalance mark, `PaddleMark`), not part of the pointer.
  */
-export const PADDLE_POINTER = { half: 2.22, taper: 26.67, tip: 31.85, paddleTop: 16.48, paddleLeft: 6.0, paddleRoot: 2.85, outer: 24.8, inner: 19.7, bar: 22.0, cap: 3.5 } as const;
+export const PADDLE_POINTER = { half: 2.22, taper: 26.67, tip: 31.85, outer: 24.8, inner: 19.7, bar: 22.0, cap: 3.5 } as const;
 
-type PaddleMark = { arc: { r: [number, number]; from: number; to: number } } | { red: { r: [number, number]; left: number } };
+/**
+ * Imbalance mark: `arc`, a white sector (outlined) between radii `r`, from `from` degrees anticlockwise of the
+ * pointer (negative) to `to` clockwise, its anticlockwise edge straight from `heel` degrees at the inner radius to
+ * `from` at the outer; drawn under the pointer and over any pointer beneath. `red`, a red patch from `left` mm left
+ * of the axis (or [at the inner radius, at the outer]) to the pointer's right edge between radii `r`, drawn over the pointer.
+ */
+type PaddleMark = { arc: { r: [number, number]; from: number; to: number; heel?: number } } | { red: { r: [number, number]; left: number | [inner: number, outer: number] } };
 export function paddlePointerArt([outer, inner]: [string, string], mark?: PaddleMark) {
   const p = PADDLE_POINTER, h = p.half;
   const at = (r: number, deg: number) => `${n(r * Math.sin(deg * Math.PI / 180))} ${n(-r * Math.cos(deg * Math.PI / 180))}`;
-  const under = mark && 'arc' in mark ? (({ r: [r0, r1], from, to }) => `<path d="M${at(r0, from)}L${at(r1, from)}A${n(r1)} ${n(r1)} 0 0 1 ${at(r1, to)}L${at(r0, to)}A${n(r0)} ${n(r0)} 0 0 0 ${at(r0, from)}Z" fill="${PAPER}" ${sw('fine')}/>`)(mark.arc) : '';
-  const over = mark && 'red' in mark ? `<path d="M${n(-mark.red.left)} ${n(-mark.red.r[0])}H${n(h)}V${n(-mark.red.r[1])}H${n(-mark.red.left)}Z" fill="${PAINTS.red}" stroke="none"/>` : '';
+  const under = mark && 'arc' in mark ? (({ r: [r0, r1], from, to, heel = from }) => `<path d="M${at(r0, heel)}L${at(r1, from)}A${n(r1)} ${n(r1)} 0 0 1 ${at(r1, to)}L${at(r0, to)}A${n(r0)} ${n(r0)} 0 0 0 ${at(r0, heel)}Z" fill="${PAPER}" ${sw('fine')}/>`)(mark.arc) : '';
+  const over = mark && 'red' in mark ? (({ r: [r0, r1], left }) => { const [l0, l1] = typeof left === 'number' ? [left, left] : left;
+    return `<path d="M${n(-l0)} ${n(-r0)}H${n(h)}V${n(-r1)}H${n(-l1)}Z" fill="${PAINTS.red}" stroke="none"/>`; })(mark.red) : '';
   const letter = (y: number, t: string) => text(0, -y, t, p.cap).replace(`fill="${INK}"`, `fill="${PAPER}"`);
-  return under + `<path d="M${n(h)} 0V${n(-p.taper)}L0 ${n(-p.tip)}L${n(-h)} ${n(-p.taper)}V${n(-p.paddleTop)}H${n(-p.paddleLeft)}L${n(-p.paddleRoot)} 0Z" fill="${INK}" ${sw('fine')}/>` +
+  return under + `<path d="M${n(h)} 0V${n(-p.taper)}L0 ${n(-p.tip)}L${n(-h)} ${n(-p.taper)}V0Z" fill="${INK}" ${sw('fine')}/>` +
     letter(p.outer, outer) + letter(p.inner, inner) +
     `<path d="M${n(-h + 0.6)} ${n(-p.bar)}H${n(h - 0.6)}" stroke="${PAPER}" ${sw('fine')}/>` + over;
 }
