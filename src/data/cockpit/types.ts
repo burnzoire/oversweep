@@ -313,13 +313,9 @@ export interface Dial {
    * its own gauge indicator, drawn back to front, as the shared `art` with its
    * two tank letters printed along it (outer letter first).
    */
-  /**
-   * A red mark under the `red` pointer's base, covered by a white arc that turns with the `arc` pointer
-   * (the fuel quantity indicator's imbalance warning): the red shows once the pointers part by more than
-   * the arc's `half` angle less the mark's.
-   */
-  imbalance?: { red: string; arc: string; half: number; mark: number; inner: number; outer: number };
-  pointers?: ({ indicator: string; art: 'paddle'; legend: [outer: string, inner: string] }
+  pointers?: ({ indicator: string; art: 'paddle'; legend: [outer: string, inner: string];
+      /** The fuel quantity indicator's imbalance flag. `arc`: a white arc on the pointer, from `from` degrees (anticlockwise, negative) to `to` (clockwise) about it, between radii `r`, drawn under the pointer's art and over any pointer beneath. `red`: a red patch on the pointer between radii `r` and from `left` mm left of its axis to its right edge, drawn over its art. The arc hides the patch while the pointers are close. */
+      mark?: { arc: { r: [number, number]; from: number; to: number } } | { red: { r: [number, number]; left: number } } }
     /**
      * A tapered clock hand (F-16C clock): `base` and `tip` widths, `tail`
      * behind the centre; it reads on its own `scale` knots, a full turn

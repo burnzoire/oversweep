@@ -846,12 +846,16 @@ export function bladeNeedleArt(length: number) {
  */
 export const PADDLE_POINTER = { half: 2.22, taper: 26.67, tip: 31.85, paddleTop: 16.48, paddleLeft: 6.0, paddleRoot: 2.85, outer: 24.8, inner: 19.7, bar: 22.0, cap: 3.5 } as const;
 
-export function paddlePointerArt([outer, inner]: [string, string]) {
+type PaddleMark = { arc: { r: [number, number]; from: number; to: number } } | { red: { r: [number, number]; left: number } };
+export function paddlePointerArt([outer, inner]: [string, string], mark?: PaddleMark) {
   const p = PADDLE_POINTER, h = p.half;
+  const at = (r: number, deg: number) => `${n(r * Math.sin(deg * Math.PI / 180))} ${n(-r * Math.cos(deg * Math.PI / 180))}`;
+  const under = mark && 'arc' in mark ? (({ r: [r0, r1], from, to }) => `<path d="M${at(r0, from)}L${at(r1, from)}A${n(r1)} ${n(r1)} 0 0 1 ${at(r1, to)}L${at(r0, to)}A${n(r0)} ${n(r0)} 0 0 0 ${at(r0, from)}Z" fill="${PAPER}" ${sw('fine')}/>`)(mark.arc) : '';
+  const over = mark && 'red' in mark ? `<path d="M${n(-mark.red.left)} ${n(-mark.red.r[0])}H${n(h)}V${n(-mark.red.r[1])}H${n(-mark.red.left)}Z" fill="${PAINTS.red}" stroke="none"/>` : '';
   const letter = (y: number, t: string) => text(0, -y, t, p.cap).replace(`fill="${INK}"`, `fill="${PAPER}"`);
-  return `<path d="M${n(h)} 0V${n(-p.taper)}L0 ${n(-p.tip)}L${n(-h)} ${n(-p.taper)}V${n(-p.paddleTop)}H${n(-p.paddleLeft)}L${n(-p.paddleRoot)} 0Z" fill="${INK}" ${sw('fine')}/>` +
+  return under + `<path d="M${n(h)} 0V${n(-p.taper)}L0 ${n(-p.tip)}L${n(-h)} ${n(-p.taper)}V${n(-p.paddleTop)}H${n(-p.paddleLeft)}L${n(-p.paddleRoot)} 0Z" fill="${INK}" ${sw('fine')}/>` +
     letter(p.outer, outer) + letter(p.inner, inner) +
-    `<path d="M${n(-h + 0.6)} ${n(-p.bar)}H${n(h - 0.6)}" stroke="${PAPER}" ${sw('fine')}/>`;
+    `<path d="M${n(-h + 0.6)} ${n(-p.bar)}H${n(h - 0.6)}" stroke="${PAPER}" ${sw('fine')}/>` + over;
 }
 
 /**

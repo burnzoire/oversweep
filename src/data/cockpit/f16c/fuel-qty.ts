@@ -38,11 +38,12 @@ const dial: Dial = {
   ],
   // FR is drawn over AL: its paddle covers the gap between the two shafts in the guide image.
   pointers: [
-    { indicator: 'al', art: 'paddle', legend: ['A', 'L'] },
-    { indicator: 'fr', art: 'paddle', legend: ['F', 'R'] },
+    // Assumed sizes (the guide's image shows neither mark; the owner describes them from the real gauge): FR carries a white arc from halfway
+    // down its length, about 7.5 minor marks (44.7 degrees) anticlockwise of it, over AL; AL carries a red patch a little nearer the hub that
+    // reaches a few mm left of it. The arc hides the red while AL is within about 7 marks below FR; red shows when AL is above FR or well below.
+    { indicator: 'al', art: 'paddle', legend: ['A', 'L'], mark: { red: { r: [7.6, 16.3], left: 3.8 } } },
+    { indicator: 'fr', art: 'paddle', legend: ['F', 'R'], mark: { arc: { r: [5.5, 17.5], from: -45, to: 14 } } },
   ],
-  // Assumed (the guide's p. 58 image does not show it): a white arc on FR hides a red mark at AL's base until the pointers part.
-  imbalance: { red: 'al', arc: 'fr', half: 36, mark: 20, inner: mm(20.5) - 0.3, outer: 22 },
   counter: {
     indicator: 'total', at: pt(2.2, 48.9), drums: 5, fixed: 2, unit: 100,
     pitch: mm(13.3), roll: mm(20.5), window: [mm(66.5), mm(25)], cap: mm(18.5), width: mm(8.4),
@@ -65,7 +66,7 @@ export const fuelQty: PanelSpec = {
     unresolved: [
       'Physical size: the guide gives no dimension; the scale assumes a 3-inch class dial.',
       'Cold-and-dark readings are not stated in the guide; the pointers and counter are drawn where the guide image shows them.',
-      'The red imbalance mark at a pointer\'s base (guide p. 58) is not visible in the guide image. It is drawn as a red mark at AL\'s base hidden by a white arc that turns with FR, so it shows once the pointers part by more than about 16 to 56 degrees (roughly 270 to 940 lb): the mark\'s and the arc\'s sizes and which pointer carries the red are assumed.',
+      'The red imbalance mark (guide p. 58 says red shows at a needle\'s base when the needles diverge) is not visible in the guide image. It is drawn from the owner\'s description of the real gauge: a white arc on FR, about 7.5 minor marks anticlockwise of it, hides a red patch on AL while AL is close below FR; the red shows when AL is above FR or well below it. The sizes, radii and the arc\'s small extent past FR are assumed.',
       'The pointers overlap near the hub. Both are drawn with the same paddle on the anticlockwise side, which matches the merged white shape in the image; the part of AL under FR cannot be seen.',
       'The L of FUEL and the 3 of 30 are under the pointers; their size follows the visible letters.',
       'The counter window has no visible edge in the image; its height is where the rolling digits are cut off. The last two drums show only zeros and roll with the hundreds drum, as in the image.',

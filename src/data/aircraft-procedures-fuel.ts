@@ -109,7 +109,7 @@ const fuelBalance: AircraftProcedure = {
   steps: [
     {
       id: 'see', section: 'Spot it', title: 'Read the needles', control: 'Fuel quantity indicator', action: 'Look at {{AL|0}}, {{FR|1}} and the {{TOTAL counter|2}} with the knob at NORM.',
-      expect: 'AL reads about 2,200 lb and FR about 3,000 lb: the forward tanks hold much more than the aft. A white arc turning with FR covers a red mark at the base of the needles; once they part this far the red shows (the sizes here are assumed).',
+      expect: 'AL reads about 2,200 lb and FR about 3,000 lb: the forward tanks hold much more than the aft. The white arc on the FR needle no longer covers the red patch on AL, so red shows (the sizes of both are assumed).',
       evidence: G + ' 54, 58', hints: [AL, FR, TOTAL], panels: GAUGE, confirm: 'Needles apart',
       show: read(2200, 3000, 6200),
     },
