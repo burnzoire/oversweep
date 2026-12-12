@@ -15,6 +15,18 @@ code: if a panel needs something new, add a shared component or behaviour.
 Worked examples: F-16C `elec.ts` (toggle, pushbutton, lamp modules) and
 `fuel.ts` (guarded toggle, rotary, square-cap toggle).
 
+**Who runs this skill:** panel and instrument drawing is always delegated to the
+`panel-builder` agent (`.claude/agents/panel-builder.md`, Opus), the owner's
+standing instruction. The main session gives it the panel, the owner's
+description or photos and the scratchpad path, then commits what it returns.
+
+**Visible features are blockers.** Anything visible on the real panel or
+instrument (warning marks, flags, flashing, moving parts) is drawn, not left as
+an `unresolved` note. If the guide does not show it, draw it from the owner's
+description, a photo or xflight.de, and record its sizes as assumed in
+`unresolved` and the evidence doc. `unresolved` is for details that cannot be
+known, such as an exact dimension.
+
 ## Model
 
 - **Common drawing unit is mm.** Components own their fixed dimensions in
