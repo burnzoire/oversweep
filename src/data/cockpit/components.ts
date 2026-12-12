@@ -846,12 +846,15 @@ export function bladeNeedleArt(length: number) {
  */
 export const PADDLE_POINTER = { half: 2.22, taper: 26.67, tip: 31.85, paddleTop: 16.48, paddleLeft: 6.0, paddleRoot: 2.85, outer: 24.8, inner: 19.7, bar: 22.0, cap: 3.5 } as const;
 
+const IMBALANCE_MARK = 12;
 export function paddlePointerArt([outer, inner]: [string, string]) {
   const p = PADDLE_POINTER, h = p.half;
   const letter = (y: number, t: string) => text(0, -y, t, p.cap).replace(`fill="${INK}"`, `fill="${PAPER}"`);
   return `<path d="M${n(h)} 0V${n(-p.taper)}L0 ${n(-p.tip)}L${n(-h)} ${n(-p.taper)}V${n(-p.paddleTop)}H${n(-p.paddleLeft)}L${n(-p.paddleRoot)} 0Z" fill="${INK}" ${sw('fine')}/>` +
     letter(p.outer, outer) + letter(p.inner, inner) +
-    `<path d="M${n(-h + 0.6)} ${n(-p.bar)}H${n(h - 0.6)}" stroke="${PAPER}" ${sw('fine')}/>`;
+    `<path d="M${n(-h + 0.6)} ${n(-p.bar)}H${n(h - 0.6)}" stroke="${PAPER}" ${sw('fine')}/>` +
+    // The red imbalance mark at the pointer's base (shown by the panel script when the pointers diverge). Its length is assumed.
+    `<path data-imbalance d="M${n(h)} ${n(-3)}V${n(-IMBALANCE_MARK)}H${n(-h)}V${n(-3)}Z" fill="${PAINTS.red}" stroke="none" display="none"/>`;
 }
 
 /**

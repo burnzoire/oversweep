@@ -3,7 +3,7 @@
 ## Scope
 Systems → *Engine and fuel management* is a group of procedures (the generic landing page, no article). An earlier revision was a reference article; the owner asked for procedures, so the article was removed (it is in the branch history) and its sourced facts moved into the steps.
 - **Fuel quantity check** (`fuel-check`, new, 8 steps): FUEL QTY SEL through TEST, NORM, RSVR, INT WING, EXT WING, EXT CTR and back to NORM, against the guide's full-tank readings (p. 139) and the TEST result with the FWD and AFT FUEL LOW lights (pp. 54, 60). The totalizer at NORM (13,890 lb) is the sum of the guide's figures and is illustrative.
-- **Fuel balance** (`fuel-balance`, new, 5 steps): needles apart, ENG FEED to FWD, needles close, back to NORM, then the pre-landing check. The choice of FWD for a fuller forward end follows from p. 67 (FWD runs the forward pump and moves fuel forward to aft, shifting the centre of gravity rearward). The guide gives no size or time for an imbalance, so the readings and how fast the needles close are illustrative; the red mark at a needle base is not drawn (p. 58 image).
+- **Fuel balance** (`fuel-balance`, new, 5 steps): needles apart, ENG FEED to FWD, needles close, back to NORM, then the pre-landing check. The choice of FWD for a fuller forward end follows from p. 67 (FWD runs the forward pump and moves fuel forward to aft, shifting the centre of gravity rearward). The guide gives no size or time for an imbalance, so the readings and how fast the needles close are illustrative; the red mark at a needle base (p. 58 text) is drawn as an assumed 12 mm band on each pointer that shows when AL and FR differ by more than 500 lb.
 - **Air-to-air refuelling** (`air-refuelling`): moved here from the Enroute group, unchanged. The Enroute group and the planned *Fuel system* entry are removed.
 - **Engine relight** is a page under Emergency procedures (see below): what the guide states, not a checklist.
 - **Bingo fuel and cruise planning** (`bingo-cruise`, new, 9 steps): LIST, 2 for the BNGO page, typing a 3,500 lb bingo, RTN, then 5 for CRUS RNG, SEQ to HOME and EDR, the HUD FUEL advisory and warning at bingo, and WARN RESET. The DED figures are the guide's examples (pp. 110, 112, 114, 118). CRUS TOS is not covered.
@@ -25,6 +25,7 @@ pages: 41; 46; 50; 54; 58; 60-61; 63-64; 67; 86; 92; 110-115; 118; 134-140; 149;
 ```
 
 ## Assumptions to check in the sim
+- The red imbalance mark: the guide says red shows at a needle's base when the needles diverge too far, but its image shows no mark and gives no size, which needle carries it or the threshold. Drawn on both needles, 12 mm from the hub, at a 500 lb difference.
 - The BNGO page layout is traced from the p. 118 figure; a value being typed is drawn highlighted and right-aligned.
 - Which CRUS page the 5 key shows first with no mode enabled (RNG is drawn); the guide does not say.
 - The FUEL, FUEL 018 and TRP FUEL messages sit in the bullseye field's place (p. 92) and the centre warning flashes at the DED's rate, which is assumed, and is held steady under reduced motion; their exact HUD positions come from the p. 118 photograph.
