@@ -595,6 +595,8 @@ export interface HudDisplay {
   declutter?: string;
   /** A display indicator whose pages are `shown` or `hidden`: the steerpoint diamond, steering cue and steerpoint readouts. */
   navData?: string;
+  /** A display indicator whose pages are `none` (the bullseye bearing and range show) or a fuel message, drawn in the bullseye field's place at `at` (the page's label is the text). */
+  fuelStatus?: { id: string; at: Pt };
   cues?: { id: string; /** The heading tape shown in place of the usual one while a cue page other than `none` is up (HARM: it sits above the boresight, p. 663). */ heading?: HudTape; pages: { id: string; art: string; /** Keep the usual heading tape on this page (air-to-air cues). */ keepHeading?: boolean; /** Roll the heading tape with the attitude ladder on this page. */ bankHeading?: boolean; /** Art that slides sideways with the `harm-asl` reading (the azimuth steering line and its loft ticks). */ steer?: string; texts: { t: string; at: Pt; anchor?: 'start' | 'middle' | 'end' }[]; flash?: string; /** The outside world behind the glass (an aircraft silhouette, its contrail): SVG markup in the cues' units, drawn under the symbology. */ scene?: string; /** Unpainted boxes round named symbols, two corners each, for hint rings to follow as the symbols move. */ marks?: [string, Pt, Pt][] }[] };
 }
 

@@ -1,7 +1,7 @@
 # Aircraft Procedures — F-16C air-to-air refuelling (issue #447), CMDS control panel (issue #353)
 
 ## Scope
-One 22-step procedure under Enroute: the rendezvous radio call and starting fuel, the pre-refuelling checklist (arm switches, CMDS, FCR standby, ECM, TACAN, radar altimeter, AIR REFUEL door, HOT MIC), pre-contact and contact, the AR status lights through contact, transfer, disconnect and recycle, separation, and the post-refuelling checklist with the offload confirmed on the fuel quantity indicator and the CMDS mode set back. The flying itself is left to the sim and to the Air-to-Air Refuelling Procedures module; the flying steps show the tanker.
+One 22-step procedure under Systems → Engine and fuel management (it was first under Enroute; that group is gone): the rendezvous radio call and starting fuel, the pre-refuelling checklist (arm switches, CMDS, FCR standby, ECM, TACAN, radar altimeter, AIR REFUEL door, HOT MIC), pre-contact and contact, the AR status lights through contact, transfer, disconnect and recycle, separation, and the post-refuelling checklist with the offload confirmed on the fuel quantity indicator and the CMDS mode set back. The flying itself is left to the sim and to the Air-to-Air Refuelling Procedures module; the flying steps show the tanker.
 
 New cockpit panel: the CMDS control panel (left auxiliary console), traced from the p. 697 image with every control modelled and its status and quantity windows lit in the sim's green.
 
