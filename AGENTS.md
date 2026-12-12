@@ -31,6 +31,17 @@ phases; do not require separate tickets, agent assignments or intermediate sign-
 Use delegation for bounded research/planning/review when the runtime supports it;
 the delivery agent retains ownership. Do not stop at a plan for a feature task.
 
+Before building any new feature, write a short "what done looks like" statement
+in the issue or PR: what the reader will see and do, which existing page or
+procedure it should resemble, and every state the panels must show (normal,
+warning, flashing, moving). Check the finished work against it, by screenshot.
+
+Panel and instrument drawing (cockpit panel specs, gauges, pointers, marks,
+displays) is always delegated to the `panel-builder` agent
+(.claude/agents/panel-builder.md), which runs on Opus and follows the
+cockpit-panels skill. Everything else stays in the main session. This is the
+owner's standing instruction.
+
 Scope is determined by the assigned issue. Historical planning-only issues remain
 planning-only; a feature delivery issue explicitly authorises implementation. For
 Case III, the former issue #20 combined the previous split research/audit/planning
@@ -55,6 +66,12 @@ independent review. Re-review material changes after findings are addressed.
 
 Guided procedures have no quiz or multiple-choice questions: put the point in the
 step text and use a confirm button.
+
+A feature that is visible on the real instrument or panel (a warning mark, a flag,
+a flashing symbol, a moving needle) is a blocker, not an `unresolved` note: draw
+it, from the owner's description or a photo if the guide does not show it, and
+record its sizes as assumed. Only genuinely unknowable details stay as notes.
+Done means the screenshot shows it working, not only that the build passes.
 
 New and rewritten manual modules follow docs/reviews/content-audit-playbook.md
 (page structure, sim panel and review lessons) from the first draft.

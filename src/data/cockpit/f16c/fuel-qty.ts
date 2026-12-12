@@ -36,10 +36,19 @@ const dial: Dial = {
     lg('40', 59.8, 26.7, 13.1, 18.25),
     lg('FUEL', 3.5, -39.0, 11.7, 45), lg('SEL LBS x 100', -0.7, 30.3, 6.6, 72.5), lg('TOTAL', 4.0, 68.9, 10.8, 44.25), lg('LBS', 4.5, 81.8, 6.9, 17.1),
   ],
-  // FR is drawn over AL: its paddle covers the gap between the two shafts in the guide image.
+  // FR is drawn over AL. Imbalance mark (guide p. 58 text: red shows at the base of a needle when the needles diverge):
+  // - FR's white arc is the broad white sector the guide's image shows by the hub (AL lies under it there, 4.4 marks below FR):
+  //   out to 16.5 mm (halfway down the pointer), its anticlockwise edge straight from 49.8 degrees anticlockwise of FR at 7.7 mm
+  //   to 46.5 at 16.4 mm (about 7.8 minor marks; the owner gives about 7.5), its clockwise edge on FR's right edge.
+  //   Extended under the hub: 51.6 degrees at 6 mm.
+  // - AL's red patch is not in the guide's image; from the owner's description and photo of the real gauge (sizes assumed):
+  //   from under the hub to 15.5 mm, a little nearer the hub than the arc's edge, over AL to its right edge and reaching left
+  //   of its axis 2.9 mm at the hub (the most that stays hidden at the guide image's 4.4 marks) widening to 4.2 mm (2 mm past
+  //   the shaft) at its outer end. The arc hides it while AL is up to about 4.5 marks below FR; red shows once AL is above FR,
+  //   or further below.
   pointers: [
-    { indicator: 'al', art: 'paddle', legend: ['A', 'L'] },
-    { indicator: 'fr', art: 'paddle', legend: ['F', 'R'] },
+    { indicator: 'al', art: 'paddle', legend: ['A', 'L'], mark: { red: { r: [6.5, 15.5], left: [2.9, 4.2] } } },
+    { indicator: 'fr', art: 'paddle', legend: ['F', 'R'], mark: { arc: { r: [6, 16.5], from: -46.5, heel: -51.6, to: 8 } } },
   ],
   counter: {
     indicator: 'total', at: pt(2.2, 48.9), drums: 5, fixed: 2, unit: 100,
@@ -63,9 +72,8 @@ export const fuelQty: PanelSpec = {
     unresolved: [
       'Physical size: the guide gives no dimension; the scale assumes a 3-inch class dial.',
       'Cold-and-dark readings are not stated in the guide; the pointers and counter are drawn where the guide image shows them.',
-      'The red imbalance mark at a pointer\'s base is not visible in the guide image, so it is not drawn.',
-      'The pointers overlap near the hub. Both are drawn with the same paddle on the anticlockwise side, which matches the merged white shape in the image; the part of AL under FR cannot be seen.',
-      'The L of FUEL and the 3 of 30 are under the pointers; their size follows the visible letters.',
+      'Imbalance mark. The guide\'s p. 58 text says red shows at the base of a needle when the needles diverge; its image shows no red. The broad white sector by the hub in the image is taken as FR\'s white arc, which the owner describes on the real gauge (about 7.5 minor marks anticlockwise of FR, from halfway down it, on top of AL); its outline is traced from the image, and the pointers themselves are drawn as plain shafts (earlier drawings gave both a paddle there). AL\'s red patch is drawn from the owner\'s description and photo: its radii and its reach left of AL\'s axis (2.9 mm at the hub, 4.2 mm at its outer end) are assumed, the inner reach chosen so that it is hidden at the image\'s 4.4-mark split. The owner\'s photo shows the red about 1 mm further anticlockwise near the hub; that is not drawn, as it would show red in the guide image. With these sizes red shows as soon as AL is above FR and once AL is more than about 4.5 marks (450 lb) below FR; the real threshold is not stated.',
+      'The L of FUEL and the 3 of 30 are under the white arc and the pointers; their size follows the visible letters.',
       'The counter window has no visible edge in the image; its height is where the rolling digits are cut off. The last two drums show only zeros and roll with the hundreds drum, as in the image.',
       'Tick widths are read from a blurred image (full width at half brightness, less about 20 %).',
       'The instrument panel around the dial is outside the guide image, so no plate is drawn.',

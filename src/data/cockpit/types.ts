@@ -313,7 +313,9 @@ export interface Dial {
    * its own gauge indicator, drawn back to front, as the shared `art` with its
    * two tank letters printed along it (outer letter first).
    */
-  pointers?: ({ indicator: string; art: 'paddle'; legend: [outer: string, inner: string] }
+  pointers?: ({ indicator: string; art: 'paddle'; legend: [outer: string, inner: string];
+      /** The fuel quantity indicator's imbalance flag. `arc`: a white arc on the pointer, from `from` degrees (anticlockwise, negative) to `to` (clockwise) about it, between radii `r`, drawn under the pointer's art and over any pointer beneath; with `heel`, its anticlockwise edge runs straight from `heel` degrees at the inner radius to `from` at the outer. `red`: a red patch on the pointer between radii `r` and from `left` mm left of its axis (one value, or [at the inner radius, at the outer]) to its right edge, drawn over its art. The arc hides the patch while the pointers are close. */
+      mark?: { arc: { r: [number, number]; from: number; to: number; heel?: number } } | { red: { r: [number, number]; left: number | [inner: number, outer: number] } } }
     /**
      * A tapered clock hand (F-16C clock): `base` and `tip` widths, `tail`
      * behind the centre; it reads on its own `scale` knots, a full turn
@@ -539,7 +541,7 @@ export interface HudTape {
 }
 
 /** A data field on the HUD: a number readout or a word (pages), drawn left-aligned (`start`) or centred at `at` (relative to the boresight). */
-export interface HudField { indicator: string; at: Pt; anchor?: 'start' | 'middle' | 'end'; format?: ReadoutFormat; /** Fixed text drawn before the field (AL, R). */ prefix?: { text: string; at: Pt } }
+export interface HudField { indicator: string; at: Pt; anchor?: 'start' | 'middle' | 'end'; format?: ReadoutFormat; /** Fixed text drawn before the field (AL, R). */ prefix?: { text: string; at: Pt }; /** Flashes (about 1.25 times a second), held steady under reduced motion. */ blink?: boolean }
 
 /**
  * Head-up display symbology, square-on, in mm relative to the boresight cross
@@ -595,6 +597,8 @@ export interface HudDisplay {
   declutter?: string;
   /** A display indicator whose pages are `shown` or `hidden`: the steerpoint diamond, steering cue and steerpoint readouts. */
   navData?: string;
+  /** A display indicator whose pages are `none` (the bullseye bearing and range show) or a fuel message, drawn in the bullseye field's place at `at` (the page's label is the text). */
+  fuelStatus?: { id: string; at: Pt };
   cues?: { id: string; /** The heading tape shown in place of the usual one while a cue page other than `none` is up (HARM: it sits above the boresight, p. 663). */ heading?: HudTape; pages: { id: string; art: string; /** Keep the usual heading tape on this page (air-to-air cues). */ keepHeading?: boolean; /** Roll the heading tape with the attitude ladder on this page. */ bankHeading?: boolean; /** Art that slides sideways with the `harm-asl` reading (the azimuth steering line and its loft ticks). */ steer?: string; texts: { t: string; at: Pt; anchor?: 'start' | 'middle' | 'end' }[]; flash?: string; /** The outside world behind the glass (an aircraft silhouette, its contrail): SVG markup in the cues' units, drawn under the symbology. */ scene?: string; /** Unpainted boxes round named symbols, two corners each, for hint rings to follow as the symbols move. */ marks?: [string, Pt, Pt][] }[] };
 }
 

@@ -35,6 +35,16 @@ Make the page easy to read the first time, not a reorganised NATOPS or joint pub
 - **Invented examples get checked for internal consistency.** For example, a routing block and an egress block that differ need a reason, or should match.
 - **The SME packet cannot fetch some sources.** irp.fas.org and PDF downloads behind a landing page are among them, so those claims come back "unverified" (not blocking). Record exact excerpts in the evidence file, and prefer hosts the packet can read where one exists.
 
+## Review lessons (guided procedures, PR #659)
+
+The owner caught each of these after every check had passed. Check for them before calling a procedure done:
+
+- **Hints are indexed from the first `{{}}`.** `{{phrase|k}}` rings `hints[k]`, counting from 0. A step whose text names three things needs three hints in the same order; one missing hint shifts every ring onto the wrong element. `scripts/check_procedures.mjs` fails the build on an index outside the list.
+- **Warnings flash.** A warning that flashes on the real display flashes on the panel (held steady under reduced motion).
+- **Observation steps animate and gate Continue.** A step that says something changes ("the needles close") plays the change, and its Continue button stays disabled until it is done.
+- **Check the screenshot, not only the build.** Look at every step's screenshot against its text: does the ring circle what the text names, and is everything the text says is happening drawn? A green `npm run check` proves neither.
+- **Visible features are blockers.** A feature of the real instrument that the drawing leaves out (the fuel gauge's red imbalance mark) is fixed, not listed as unresolved.
+
 ## Measuring
 
 Serve the built `dist/` and use Playwright on `main`:
