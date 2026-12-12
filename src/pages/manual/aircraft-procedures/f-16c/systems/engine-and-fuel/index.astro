@@ -36,7 +36,7 @@ const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
     <p>The DEC can put the engine into SEC by itself after a fault, or you can select it. It is checked once on the ground after start: select SEC, see the SEC light and a stable RPM (it may fall up to 10% before it settles), snap the throttle to MIL and back to IDLE once RPM reaches 85%, and expect the nozzle at 10% or less within 30 seconds. Then back to PRI, with the light out and the nozzle above 94%. The checklist leaves the switch at PRI for takeoff. <a href="#source-1">[1, pp. 63, 138, 715]</a></p>
 
     <h2>Engine instruments and lights</h2>
-    <p>Four round gauges sit in a column on the instrument panel, with the fuel flow indicator beside them. <a href="#source-1">[1, p. 50]</a></p>
+    <p>The engine has four gauges and a separate fuel flow indicator. <a href="#source-1">[1, p. 50]</a></p>
     <table>
       <thead><tr><th>Instrument</th><th>Shows</th><th>Normal</th></tr></thead>
       <tbody>
@@ -48,7 +48,7 @@ const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
       </tbody>
     </table>
     <p><a href="#source-1">[1, pp. 50, 136, 716]</a></p>
-    <p>On battery power alone, before the standby generator comes online, only RPM and FTIT work. <a href="#source-1">[1, p. 136]</a> Four lights report engine trouble. <a href="#source-1">[1, pp. 46, 60, 63]</a></p>
+    <p>On battery power alone, before the standby generator comes online, only RPM and FTIT work. <a href="#source-1">[1, p. 136]</a> These lights report engine trouble. <a href="#source-1">[1, pp. 46, 60, 63]</a></p>
     <table>
       <thead><tr><th>Light</th><th>Comes on when</th></tr></thead>
       <tbody>
@@ -63,8 +63,8 @@ const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
     <p>If the engine fails, the <Term>EPU</Term> supplies hydraulic system A and the electrical busses for about 10 to 15 minutes. With the EPU switch at NORM it starts by itself if both generators are lost or both hydraulic systems fail. It runs on engine bleed air (AIR light) and goes to hydrazine (HYDRAZN light) when RPM falls below 82–90%, depending on altitude, or the engine stops. <a href="#source-1">[1, pp. 61, 64]</a></p>
 
     <h2>The fuel system</h2>
-    <p>Fuel is carried in tanks in the fuselage, in two reservoirs, in the wings, and in external tanks on stations 4, 5 and 6: a 370-gallon tank under each wing, about 2,500 lb each, and a 300-gallon tank on the centreline, about 2,000 lb. The engine is fed from the forward and aft tanks. <a href="#source-1">[1, pp. 41, 54, 67]</a></p>
-    <p>Three panels run the system. The first is the FUEL panel on the left console.</p>
+    <p>Fuel is carried in the fuselage tanks, two reservoirs, the internal wing tanks and external tanks on stations 4, 5 and 6: a 370-gallon tank under each wing, about 2,500 lb each, and a 300-gallon tank on the centreline, about 2,000 lb. The engine is fed from the forward and aft tanks. <a href="#source-1">[1, pp. 41, 54, 67]</a></p>
+    <p>Three panels run the system. The first is the FUEL panel.</p>
     <table>
       <thead><tr><th>Control</th><th>Position</th><th>What it does</th></tr></thead>
       <tbody>
@@ -97,7 +97,7 @@ const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
     <p><a href="#source-1">[1, pp. 54, 139]</a> The checklists leave the knob at NORM. At NORM the jet works out bingo from the total fuselage fuel, and a trapped fuel condition can be detected only there. <a href="#source-1">[1, pp. 54, 92]</a></p>
 
     <h2>Balance</h2>
-    <p>If the needles drift apart, the fuel is out of balance, and red shows at the base of the needle. The guide’s remedy is the ENG FEED knob: AFT or FWD runs one pump to shift the centre of gravity by hand, and NORM goes back to automatic balancing. <a href="#source-1">[1, pp. 58, 67]</a> The fence check and the pre-combat checks both end with the knob at NORM. <a href="#source-1">[1, pp. 291, 737]</a></p>
+    <p>If the needles drift apart, the fuel is out of balance, and red shows at the base of the needle. The guide’s remedy is the ENG FEED knob: AFT or FWD runs one pump to shift the centre of gravity by hand, and NORM goes back to automatic balancing. <a href="#source-1">[1, pp. 58, 67]</a> The fence check and the pre-combat checks both set the knob to NORM. <a href="#source-1">[1, pp. 291, 737]</a></p>
 
     <h2>Fuel warnings</h2>
     <table>
@@ -106,7 +106,7 @@ const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
         <tr><td>FWD FUEL LOW</td><td>Caution lights</td><td>Fuel in the forward reservoir is below 400 lb</td></tr>
         <tr><td>AFT FUEL LOW</td><td>Caution lights</td><td>Fuel in the aft reservoir is below 250 lb</td></tr>
         <tr><td>FUEL</td><td>HUD, lower left; FUEL flashes in the centre with a voice call “Bingo… bingo”</td><td>Total fuel is below the bingo setting. Acknowledge the flashing message with the WARN RESET position of the drift cut-out switch</td></tr>
-        <tr><td>FUEL 018</td><td>HUD, lower left</td><td>The jet estimates that flying directly to the home point will leave less than 800 lb. The number is the fuel expected over home, in hundreds of pounds, rounded down: 018 is 1,800–1,899 lb</td></tr>
+        <tr><td>FUEL 018</td><td>HUD, lower left</td><td>The estimate for flying directly to the home point has crossed a 800 lb limit. The number after FUEL is the fuel expected over home, in hundreds of pounds, rounded down: the guide’s example reads 018 for 1,890 lb. The guide words the limit as fuel “required” below 800 lb, which does not fit that example, so what exactly triggers it is not settled</td></tr>
         <tr><td>TRP FUEL</td><td>HUD, bottom left</td><td>Fuel is trapped in an external tank and cannot be moved inside</td></tr>
       </tbody>
     </table>
@@ -144,7 +144,7 @@ const proc = (slug: string) => sitePath(`${F16C}${slug}/`);
         <tr><td>After engine start</td><td>FUEL QTY SEL knob through TEST, NORM, RSVR, INT WING, EXT WING and EXT CTR, against the readings above; EPU fuel quantity 95–102%</td></tr>
         <tr><td>Before takeoff</td><td>External tanks verified feeding; FUEL QTY SEL at NORM; ENG CONT at PRI; engine oil pressure 15–65 PSI</td></tr>
         <tr><td>Before combat</td><td>Total fuel, balance between tanks (FUEL QTY SEL), ENG FEED to NORM, TANK INERTING switch to TANK INERTING</td></tr>
-        <tr><td>After leaving the combat area (fence out)</td><td>Total fuel, balance between tanks, ENG FEED to NORM</td></tr>
+        <tr><td>After leaving the combat area (fence out)</td><td>Total fuel, balance between tanks, ENG FEED to NORM, TANK INERTING switch to TANK INERTING</td></tr>
         <tr><td>Descent, before landing</td><td>Fuel quantity, transfer and balance</td></tr>
         <tr><td>Hot refuelling on the ground</td><td>AIR REFUEL to OPEN before taxiing in, RDY light verified, and to CLOSE after, with all the AR status lights out</td></tr>
       </tbody>
