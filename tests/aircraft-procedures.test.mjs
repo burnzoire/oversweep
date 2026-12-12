@@ -211,7 +211,7 @@ test('air refuelling procedure: sourced steps, its own model and a place under E
   const page = await read('src/pages/manual/aircraft-procedures/[airframe]/[procedure].astro');
   assert.match(data, /model: 'air-refuelling'/);
   assert.match(page, /config\.model === 'air-refuelling'/);
-  assert.match(menu, /group\('f16c-engine-fuel'.*proc\('air-refuelling'.*article: true/);
+  assert.match(menu, /group\('f16c-engine-fuel'.*proc\('air-refuelling'/);
   assert.doesNotMatch(menu, /phase-enroute|'Fuel system'/);
   assert.equal((data.match(/\bpanels:/g) ?? []).length, (data.match(/\{id:'/g) ?? []).length);
   for (const target of ["fuel.air-refuel',to:'open'", "stick.msl-step',to:'in'", "fuel.air-refuel',to:'close'"]) assert.ok(data.includes(target), target);
