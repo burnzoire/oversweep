@@ -21,7 +21,7 @@ Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), read fr
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 41; 46; 50; 54; 58; 60-61; 63-64; 67; 86; 92; 110-115; 118; 134-140; 149; 291; 715-719; 737; 773
+pages: 41; 46; 50; 54; 58; 60-61; 63-64; 67; 86; 92; 105; 110-115; 117-118; 134-140; 149; 291; 715-719; 737; 773
 ```
 
 ## Assumptions to check in the sim
@@ -47,4 +47,5 @@ Engine failure or flameout actions, relight airspeeds, fuel-leak or feed-failure
 - Every claim was checked against the extracted guide text after drafting; the sentences that went beyond a page were rewritten.
 - The SME review below was of the earlier article revision. The four procedures are new and have had no independent review.
 - Aviation SME review of that article (fresh `aviation-sme-reviewer` agent, owner-approved, 2026-12-12) of 1d71c40: READY, no blockers, read against the guide PDF (hash matches). Its findings are changed after that head: the FUEL 018 wording now says the guide's 800 lb limit and its example do not agree (N1); fence-out and pre-combat rows now include TANK INERTING and no longer say they end with NORM (N2); the lights lead-in, unsourced panel and tank placement wording, and the JFS and FUEL MASTER context on the relight page (N3, N4, N7). The reviewed rows need a re-check at the new head. No PR existed, so no `sme-passed` label was added.
+- Aviation SME review (fresh `aviation-sme-reviewer` agent, owner-approved, 2026-12-12) of c551465, covering the four procedures, the relight page, the BNGO/CRUS DED pages, the HUD fuel labels and the gauge notes: READY, no blockers, no contradicted claims. Fixed after it: the bingo scenario no longer reads as fuel over home (N1); the LIST page is cited as pp. 105, 117 (N2); five sentences the cited pages do not make were removed or reworded to the guide's words (N3); the relight lead says what the guide describes (N4); the EXT CTR step says the red imbalance mark shows there and why, checked on screen (N5); the CRUS step says its figures are separate guide examples (N6). The fixed head needs a fresh review for the label.
 - No DCS build was available: nothing here is checked in the sim.

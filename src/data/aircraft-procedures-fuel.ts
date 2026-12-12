@@ -54,7 +54,7 @@ const fuelCheck: AircraftProcedure = {
     },
     {
       id: 'rsvr', section: 'Tank by tank', title: 'RSVR', control: 'FUEL QTY SEL knob', action: 'Turn the knob to RSVR.',
-      expect: '{{AL|0}} shows the aft reservoir and {{FR|1}} the forward reservoir. Each reads about 480 lb. The reservoirs feed the engine, which is why the caution lights watch them: FWD FUEL LOW comes on below 400 lb, AFT FUEL LOW below 250 lb.',
+      expect: '{{AL|0}} shows the aft reservoir and {{FR|1}} the forward reservoir. Each reads about 480 lb. The FWD FUEL LOW caution comes on below 400 lb in the forward reservoir and AFT FUEL LOW below 250 lb in the aft.',
       evidence: G + ' 54, 60, 139', hints: [AL, FR], panels: GAUGE, do: { control: 'fuel-qty-sel.fuel-qty-sel', to: 'rsvr' }, confirm: 'About 480 lb each',
       after: read(480, 480, 13890),
     },
@@ -72,7 +72,7 @@ const fuelCheck: AircraftProcedure = {
     },
     {
       id: 'ext-ctr', section: 'External tanks', title: 'EXT CTR', control: 'FUEL QTY SEL knob', action: 'Turn the knob to EXT CTR.',
-      expect: '{{FR|0}} shows the centreline tank, about 1,890 lb when full. {{AL|1}} reads 0 because there is nothing for it to show.',
+      expect: '{{FR|0}} shows the centreline tank, about 1,890 lb when full. {{AL|1}} reads 0 because there is nothing for it to show. With the needles this far apart the red imbalance mark shows; that is expected here, since they are not reading the same tanks.',
       caution: 'The EXT FUEL TRANS switch beside the knob sets which external tanks empty first: NORM takes the centreline tank first and then the wing tanks, WING FIRST the other way round.',
       evidence: G + ' 54, 139', hints: [FR, AL], panels: GAUGE, do: { control: 'fuel-qty-sel.fuel-qty-sel', to: 'ext-ctr' }, confirm: 'About 1,890 lb',
       after: read(0, 1890, 13890),
@@ -152,7 +152,7 @@ const bingoCruise: AircraftProcedure = {
   title: 'F-16C — Bingo fuel and cruise planning',
   objective: 'Set the bingo fuel on the BNGO page, read the CRUS pages for the fuel expected at a steerpoint, at the home point and at bingo, and acknowledge the FUEL warning when it comes.',
   applicability: 'DCS F-16C Block 50 (circa 2007). In-simulator verification pending.',
-  intro: `Scenario: you are on a navigation leg with the DED on the CNI page, steerpoint 5 selected, steerpoint 12 set as the home point, and the bingo set to 2,500 lb. You want 3,500 lb over home. ${PANELS_NOTE} The figures on the DED pages are the guide's examples.`,
+  intro: `Scenario: you are on a navigation leg with the DED on the CNI page, steerpoint 5 selected, steerpoint 12 set as the home point, and the bingo set to 2,500 lb. Your plan gives a bingo of 3,500 lb: the fuel to fly home from the furthest point, plus your reserve. ${PANELS_NOTE} The figures on the DED pages are the guide's examples.`,
   description: 'Illustrated DCS F-16C bingo fuel and cruise planning: setting the bingo on the BNGO page, the CRUS RNG, HOME and EDR pages, and the HUD FUEL warning.',
   complete: 'Bingo set, the CRUS pages read and the FUEL warning acknowledged',
   summary: [
@@ -160,16 +160,16 @@ const bingoCruise: AircraftProcedure = {
     'The CRUS pages (5 from the CNI page, then SEQ) estimate the fuel at the selected steerpoint (RNG), at the home point (HOME) and the time to bingo (EDR). Only one CRUS mode is enabled at a time. A fourth, TOS, is not covered here.',
     'HOME also gives the optimum cruise altitude; EDR gives the Mach number for the longest endurance.',
     'With the landing gear down the CRUS fields stop updating and hold their last value.',
-    'WARN RESET clears the flashing FUEL warning; the FUEL advisory stays at the bottom left until the fuel is above bingo again.',
+    'WARN RESET clears the flashing FUEL warning; the FUEL advisory at the bottom left stays.',
   ],
-  sources: `${GUIDE_TITLE}: BNGO page and the FUEL warning p. 118; CRUS RNG p. 110, CRUS HOME pp. 112–113 and CRUS EDR pp. 114–115; HUD fuel and home bingo status p. 92; the LIST page p. 121; bingo and endurance formulas p. 773. A bingo value being typed is drawn highlighted and right-aligned, which is assumed.`,
+  sources: `${GUIDE_TITLE}: BNGO page and the FUEL warning p. 118; CRUS RNG p. 110, CRUS HOME pp. 112–113 and CRUS EDR pp. 114–115; HUD fuel and home bingo status p. 92; the LIST page pp. 105, 117; bingo and endurance formulas p. 773. A bingo value being typed is drawn highlighted and right-aligned, which is assumed.`,
   next: 'trapped-fuel',
   initial: { 'fuel-qty-sel.fuel-qty-sel': 'norm' },
   steps: [
     {
       id: 'list', section: 'Set the bingo', title: 'Call the LIST page', control: 'ICP LIST button', action: 'On the {{DED|0}}, which shows the CNI page, press the {{LIST button|1}}.',
       expect: 'The DED shows the LIST page, with BNGO on the top row beside the 2 key.',
-      evidence: G + ' 118, 121', hints: ['ded.display', 'icp.list'], panels: ['icp', 'ded'], do: { control: 'icp.list', to: 'in' }, confirm: 'LIST page',
+      evidence: G + ' 105, 117, 118', hints: ['ded.display', 'icp.list'], panels: ['icp', 'ded'], do: { control: 'icp.list', to: 'in' }, confirm: 'LIST page',
       show: { [DED]: 'cni' }, after: { [DED]: 'list' },
     },
     {
@@ -193,7 +193,7 @@ const bingoCruise: AircraftProcedure = {
     },
     {
       id: 'rng', section: 'Read the CRUS pages', title: 'Fuel at the steerpoint', control: 'ICP 5 / CRUS', action: 'Press {{5|0}}.',
-      expect: 'The CRUS RNG page shows the {{fuel remaining|1}} when you reach steerpoint 5: 1,709 lb, worked out from your ground speed, the range, the current fuel use and the wind. It is not a mode yet: CRUS RNG is enabled by putting the asterisks round RNG and pressing 0 / M-SEL.',
+      expect: 'The CRUS RNG page shows the {{fuel remaining|1}} when you reach steerpoint 5: 1,709 lb, worked out from your ground speed, the range, the current fuel use and the wind. The figures on these pages are separate examples from the guide, not one consistent flight. It is not a mode yet: CRUS RNG is enabled by putting the asterisks round RNG and pressing 0 / M-SEL.',
       caution: 'Which CRUS page appears first when no mode is enabled is not stated in the guide; RNG is drawn here.',
       evidence: G + ' 110', hints: ['icp.key-5', 'ded.display@2'], panels: ['icp', 'ded'], do: { control: 'icp.key-5', to: 'in' }, confirm: 'RNG page',
       after: { [DED]: 'crus-rng' },
@@ -240,7 +240,7 @@ const trappedFuel: AircraftProcedure = {
   summary: [
     'TRP FUEL means fuel is trapped in one or more external tanks and cannot move inside. The guide says it can be detected only with the FUEL QTY SEL knob at NORM.',
     'The guide’s remedies, any of which may clear it: reduce fuel consumption (ease the throttle), check AIR REFUEL is at CLOSE and ENG FEED at NORM, select TANK INERTING, and set EXT FUEL TRANS to WING FIRST.',
-    'Check the external tanks are feeding before takeoff, with the before takeoff checks, and again in flight.',
+    'Check the external tanks are feeding before takeoff, with the before takeoff checks.',
     'The guide does not say what to do if none of them clears it.',
   ],
   sources: `${GUIDE_TITLE}: TRP FUEL and its remedies, and its detection at NORM, p. 92; FUEL QTY SEL panel and EXT FUEL TRANS pp. 54, 139; FUEL panel p. 67; the before takeoff checks p. 715. Which remedy clears the message is not stated; the order here is the guide's.`,
@@ -265,7 +265,7 @@ const trappedFuel: AircraftProcedure = {
     },
     {
       id: 'checks', section: 'The remedies', title: 'AIR REFUEL and ENG FEED', control: 'FUEL panel', action: 'Check the {{AIR REFUEL switch|0}} is at CLOSE and the {{ENG FEED knob|1}} is at NORM.',
-      expect: 'Both are. With the door open or a pump off the tanks are not fed or pressurised as they should be. TRP FUEL is still showing.',
+      expect: 'Both are. At OPEN, AIR REFUEL reduces internal tank pressurisation and depressurises the external tanks. TRP FUEL is still showing.',
       evidence: G + ' 67, 92', hints: ['fuel.air-refuel', 'fuel.eng-feed'], panels: ['fuel', 'hud'], confirm: 'Both as they should be',
     },
     {
