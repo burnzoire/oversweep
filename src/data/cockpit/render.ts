@@ -595,7 +595,8 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     turned('roll', -value('roll'), `<path d="M0 ${n(ca)}L${n(cw / 2)} ${n(cb)}H${n(-cw / 2)}Z" ${pen}/>`) + '</g>';
   const fields = (keep: (indicator: string) => boolean) => h.fields.filter(f => keep(f.indicator)).map(f => {
     const pre = f.prefix ? hudText(f.prefix.at[0], f.prefix.at[1], f.prefix.text, F) : '';
-    const body = ind(f.indicator)?.pages ? pages(f.indicator, pg => hudText(f.at[0], f.at[1], word(f.indicator, pg), F, f.anchor))
+    const flash = (t: string) => f.blink && t ? `<g><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.8s" repeatCount="indefinite"/>${t}</g>` : t;
+    const body = ind(f.indicator)?.pages ? pages(f.indicator, pg => flash(hudText(f.at[0], f.at[1], word(f.indicator, pg), F, f.anchor)))
       : `<g data-number="${f.indicator}">${hudText(f.at[0], f.at[1], formatReadout(value(f.indicator), f.format), F, f.anchor)}</g>`;
     const drawn = pre + `<g data-indicator="${f.indicator}">${body}</g>`;
     if (BULLSEYE_FIELDS.has(f.indicator) && h.fuelStatus) return `<g data-indicator="${h.fuelStatus.id}">${pages(h.fuelStatus.id, pg => pg === 'none' ? drawn : '')}</g>`;

@@ -27,7 +27,7 @@ pages: 41; 46; 50; 54; 58; 60-61; 63-64; 67; 86; 92; 110-115; 118; 134-140; 149;
 ## Assumptions to check in the sim
 - The BNGO page layout is traced from the p. 118 figure; a value being typed is drawn highlighted and right-aligned.
 - Which CRUS page the 5 key shows first with no mode enabled (RNG is drawn); the guide does not say.
-- The FUEL, FUEL 018 and TRP FUEL messages sit in the bullseye field's place (p. 92) and the centre warning is drawn steady, not flashing; their exact HUD positions come from the p. 118 photograph.
+- The FUEL, FUEL 018 and TRP FUEL messages sit in the bullseye field's place (p. 92) and the centre warning flashes at the DED's rate, which is assumed, and is held steady under reduced motion; their exact HUD positions come from the p. 118 photograph.
 - The FUEL 018 trigger: p. 92 words it as fuel required below 800 lb, but its example shows fuel remaining over home.
 
 ## Where the guide differs from itself, or is unclear

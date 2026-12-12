@@ -422,6 +422,8 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-cockpit-panel]'
   /** Where an animated move is heading, so a release that arrives mid-move can finish it first. */
   const heading = new Map<string, number>();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Blinking symbols (SMIL) are held at their lit phase for people who ask for less motion.
+  if (reduced) (svg as unknown as SVGSVGElement).pauseAnimations();
   const moveTo = (c: ControlDef, to: number, done?: () => void, phase: 'press' | 'release' = 'press') => {
     cancelAnimationFrame(running.get(c.id) ?? 0); heading.delete(c.id);
     const from = at(c);

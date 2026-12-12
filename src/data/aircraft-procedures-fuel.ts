@@ -214,7 +214,7 @@ const bingoCruise: AircraftProcedure = {
       id: 'warning', section: 'At bingo', title: 'The FUEL warning', control: 'HUD', action: 'Much later, the total falls below 3,500 lb. Look at the {{HUD|0}}.',
       expect: 'A FUEL {{advisory|1}} shows at the bottom left, in place of the bullseye bearing and range, a {{FUEL warning|2}} flashes in the centre, and a “Bingo… bingo” voice call sounds.',
       caution: 'The warning fires when either the fuselage fuel or the total is below the bingo. A bingo set above about 6,070 lb with the FUEL QTY SEL knob at NORM, or above 6,667 lb at any other position, fires at once.',
-      evidence: G + ' 92, 118', hints: ['hud.fuel-status', 'hud.fuel-warn'], panels: ['hud'], confirm: 'FUEL showing',
+      evidence: G + ' 92, 118', hints: ['hud.screen', 'hud.fuel-status', 'hud.fuel-warn'], panels: ['hud'], confirm: 'FUEL showing',
       show: { ...HUD_ON, 'hud.fuel-status': 'fuel', 'hud.fuel-warn': 'on' },
     },
     {

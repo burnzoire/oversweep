@@ -539,7 +539,7 @@ export interface HudTape {
 }
 
 /** A data field on the HUD: a number readout or a word (pages), drawn left-aligned (`start`) or centred at `at` (relative to the boresight). */
-export interface HudField { indicator: string; at: Pt; anchor?: 'start' | 'middle' | 'end'; format?: ReadoutFormat; /** Fixed text drawn before the field (AL, R). */ prefix?: { text: string; at: Pt } }
+export interface HudField { indicator: string; at: Pt; anchor?: 'start' | 'middle' | 'end'; format?: ReadoutFormat; /** Fixed text drawn before the field (AL, R). */ prefix?: { text: string; at: Pt }; /** Flashes (about 1.25 times a second), held steady under reduced motion. */ blink?: boolean }
 
 /**
  * Head-up display symbology, square-on, in mm relative to the boresight cross
