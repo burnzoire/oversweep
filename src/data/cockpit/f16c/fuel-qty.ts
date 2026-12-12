@@ -42,7 +42,7 @@ const dial: Dial = {
     { indicator: 'fr', art: 'paddle', legend: ['F', 'R'] },
   ],
   // Assumed (the guide's p. 58 image does not show it): a white arc on FR hides a red mark at AL's base until the pointers part.
-  imbalance: { red: 'al', arc: 'fr', half: 36, mark: 20, inner: mm(20.5) - 0.3, outer: 16 },
+  imbalance: { red: 'al', arc: 'fr', half: 36, mark: 20, inner: mm(20.5) - 0.3, outer: 22 },
   counter: {
     indicator: 'total', at: pt(2.2, 48.9), drums: 5, fixed: 2, unit: 100,
     pitch: mm(13.3), roll: mm(20.5), window: [mm(66.5), mm(25)], cap: mm(18.5), width: mm(8.4),
