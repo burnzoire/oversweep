@@ -57,9 +57,9 @@ export type Bars = 4 | 3 | 2 | 1;
 export const FT_NM = 6076.1;
 const tan = (d: number) => Math.tan((d * Math.PI) / 180);
 /** The search volume's altitude limits (thousands of ft) at a range, for the antenna `el` degrees up and a bar count. */
-export const limits = (nm: number, el = 0, bars: Bars = 4) => {
+export const limits = (nm: number, el = 0, bars: Bars = 4, own = OWN_ALT) => {
   const r = nm * FT_NM, h = HALF[bars];
-  return [Math.round((OWN_ALT + r * tan(el + h)) / 1000), Math.round((OWN_ALT + r * tan(el - h)) / 1000)] as const;
+  return [Math.round((own + r * tan(el + h)) / 1000), Math.round((own + r * tan(el - h)) / 1000)] as const;
 };
 /** ANT ELEV knob travel to antenna elevation: full travel (100 %) taken as the antenna's ±60° limit (Falcon BMS TO 1F-16CMAM-34-1-1 p. 184; DCS gives no range). */
 export const ANT_DEG_PER_PCT = 0.6;
@@ -233,6 +233,8 @@ export interface FcrState {
   moved?: Partial<Record<ContactId, { az: number; nm: number }>>;
   /** AIM-120 symbology (p. 598): the status word, and with a bugged target the missile scale, ASEC and ASC. */
   mrm?: MrmView;
+  /** Ownship altitude (ft) for the cursor's altitude limits, where the picture is not the radar scene's CAP. */
+  ownAlt?: number;
 }
 /** A point's azimuth off the nose on a heading (the scene is laid out on 360°). */
 const off = (az: number, hdg = 360) => ((az + 360 - hdg + 540) % 360) - 180;
@@ -351,7 +353,7 @@ export function fcr(id: string, s: FcrState): Page {
     cursor = { d: CURSOR_BARS, at: at ? [f(mm(at[0] - SC[0])), f(mm(at[1] - SC[1]))] : [0, 0] };
     if (at) {
       const { az, nm } = unscope(at, s.scale);
-      const [hi, lo] = limits(nm, s.el ?? 0, s.spot ? 4 : s.bars ?? 4);
+      const [hi, lo] = limits(nm, s.el ?? 0, s.spot ? 4 : s.bars ?? 4, s.ownAlt);
       words.push(c(w(pad(hi, 2), at[0] + 18, at[1] - 12.5, 'start'), hi < 0 ? 'red' : 'cyan'), c(w(pad(lo, 2), at[0] + 18, at[1] + 13.5, 'start'), lo < 0 ? 'red' : 'white'));
       const b = fromStpt(az, nm, s.hdg);
       words.push(w(pad(b.brg, 3), 112.5, 440, 'start'), w(pad(b.nm, 2), 151, 440, 'start'));

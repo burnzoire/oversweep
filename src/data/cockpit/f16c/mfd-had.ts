@@ -195,6 +195,8 @@ interface HadState {
    * the weapon engagement zone about the jet; `handoff`: the designated radar has been handed to the missile (red box).
    */
   harm?: { handoff: boolean; wez: boolean; mode?: 'EOM' };
+  /** The flight's PPLI in place of the p. 539 wingmen: member number, where it is (scene px), altitude (thousands of ft). */
+  members?: [string, P, string][];
 }
 /**
  * Range scales (p. 531 item 6): DEP 15/30/60/120/240 NM, CEN 10/20/40/80/160 NM. Depressed keeps the ownship where
@@ -296,12 +298,14 @@ function had(id: string, s: HadState): Page {
   const [ox, oy] = tf(v, s.pos ?? OWN);
   if (inside([ox, oy])) cyan(poly([[ox, oy - 5], [ox, oy + 22]]) + poly([[ox - 12, oy], [ox + 11, oy]]) + poly([[ox - 4.5, oy + 18], [ox + 4.5, oy + 18]]));
   const fly = (q: P): P => (s.pos ? [q[0] + s.pos[0] - OWN[0], q[1] + s.pos[1] - OWN[1]] : q);
-  for (const [n, at0, alt0] of MEMBERS) {
-    const at = fly(at0), alt = fly(alt0);
-    const [x, y] = tf(v, at);
+  // The altitude sits where p. 539 prints it under each wingman; the datalink flight's 25 px under the circle.
+  const flight = s.members?.map(([n, at, alt]) => ({ n, at, alt, off: [0, 25] as P }))
+    ?? MEMBERS.map(([n, at, alt]) => ({ n, at, alt: '20', off: [alt[0] - at[0], alt[1] - at[1]] as P }));
+  for (const m of flight) {
+    const [x, y] = tf(v, fly(m.at));
     if (!inside([x, y])) continue;
     cyan(clipCircle([x, y], 10) + poly([[x, y - 10], [x, y - 22]]));
-    words.push(c(w(n, x, y), 'cyan'), c(w('20', x + alt[0] - at[0], y + alt[1] - at[1]), 'cyan'));
+    words.push(c(w(m.n, x, y), 'cyan'), c(w(m.alt, x + m.off[0], y + m.off[1]), 'cyan'));
   }
   // Pre-planned threat rings (p. 531 item 11): yellow, red once the jet is inside one. Shown unless PRE is off (p. 535).
   for (const t of s.ppt ?? []) {
@@ -456,6 +460,21 @@ export const HADX = {
   slew: { ...HAD_SLEW, target: local(hadAt('DEP60', 0, SA11)) },
 };
 
+/**
+ * The datalink procedures' flight (`datalink-scene.ts`: the reader is number 2) over the same p. 539 picture: members
+ * 1, 3 and 4 near their NM offsets from the jet on the 30 NM depressed scale (9.22 px a NM), with their altitudes; 1
+ * and 4 are moved a few NM (1 west, 4 east) off the route lines that pass under them at this scale.
+ */
+const DL_NM = RINGS[2] / 30;
+const dlAt = ([e, n]: P): P => [OWN[0] + e * DL_NM, OWN[1] - n * DL_NM];
+const DL_FLIGHT: [string, P, string][] = [['1', dlAt([-9, 12]), '23'], ['3', dlAt([9, 3]), '21'], ['4', dlAt([6.5, -6]), '24']];
+const DL_HAD: Page[] = [
+  had('had-dl-not-soi', { soi: false, fov: 'NORM', members: DL_FLIGHT }),
+  had('had-dl-free', { soi: true, fov: 'NORM', free: true, members: DL_FLIGHT }),
+  had('had-dl-hover', { soi: true, fov: 'NORM', cursor: SA6, data: DATA, members: DL_FLIGHT }),
+  had('had-dl-designated', { soi: true, fov: 'NORM', cursor: SA6, data: DATA, designated: '6', members: DL_FLIGHT }),
+];
+
 /** Every HAD page, in the order the procedure meets them. Cursor positions are on the p. 539 picture. */
 export const hadPages: Page[] = [
   had('had-not-soi', { soi: false, fov: 'NORM' }),
@@ -467,6 +486,7 @@ export const hadPages: Page[] = [
   had('had-exp2', { soi: true, fov: 'EXP2', cursor: SA6, data: DATA }),
   thrt,
   ...hadx,
+  ...DL_HAD,
 ];
 export const hadPageLabels: Record<string, string> = {
   'had-not-soi': 'HAD format, not SOI',
@@ -477,6 +497,10 @@ export const hadPageLabels: Record<string, string> = {
   'had-exp1': 'HAD: EXP1 field of view (2:1)',
   'had-exp2': 'HAD: EXP2 field of view (4:1)',
   'had-thrt': 'HAD Threat (THRT) page',
+  'had-dl-not-soi': 'HAD format, not SOI, flight members 1, 3 and 4 (datalink scene)',
+  'had-dl-free': 'HAD (datalink scene): cursor being slewed',
+  'had-dl-hover': 'HAD (datalink scene): cursor on the SA-6, expanded data shown',
+  'had-dl-designated': 'HAD (datalink scene): SA-6 designated as the SEAD target',
   hadx: 'HAD (advanced): SOI, the SA-6 searching',
   'had-thrt-c1': 'THRT page: class 1 off',
   'had-thrt-man': 'THRT page: only the manual class in the scan',

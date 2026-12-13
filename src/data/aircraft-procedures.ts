@@ -32,6 +32,7 @@ import { selfProtectionProcedures } from './aircraft-procedures-self-protection'
 import { autopilotProcedure } from './aircraft-procedures-autopilot';
 import { insAlignProcedures } from './aircraft-procedures-ins-align';
 import { radioProcedures } from './aircraft-procedures-radio';
+import { datalinkProcedures } from './aircraft-procedures-datalink';
 
 export interface ProcedureStep {
   id: string;
@@ -63,7 +64,9 @@ export interface ProcedureStep {
   /** Turn a knob until the readout shows `to`, `per` degrees a click. */
   turn?: { control: string; to: number; per: number };
   /** Keys typed in order (control ids, `icp.key-N` or `icp.entr`), each pressed in turn, with the DED page after each. Radios also take `control=position`. */
-  type?: { keys: string[]; pages: string[] };
+  type?: { keys: string[]; pages: string[]; /** The display the pages show on; the DED when left out. */ display?: string };
+  /** Indications that arrive by themselves, `seconds` apart; Continue waits for the last. */
+  play?: { frames: Record<string, string>[]; seconds: number; done?: string };
   /** Rings the step text can show: `{{phrase|k}}` in `action`/`expect` shows hint k. A hint is comma-separated targets `panel.indicator`, `panel.control` or `panel.indicator@row` (a DED row, 0–4). */
   hints?: string[];
   /** Encyclopedia records this step sends the reader to (slugs, shown as links). */
@@ -80,7 +83,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'radio' | 'self-protection' | 'fuel' | 'engine' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'hmcs-lock' | 'hmcs-mark' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'jsow' | 'rockets-ccip' | 'ordnance-jettison' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot' | 'ins-align-norm' | 'ins-align-inflight' | 'ins-align-nogps';
+  model: 'datalink' | 'radio' | 'self-protection' | 'fuel' | 'engine' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'hmcs-lock' | 'hmcs-mark' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'jsow' | 'rockets-ccip' | 'ordnance-jettison' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot' | 'ins-align-norm' | 'ins-align-inflight' | 'ins-align-nogps';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -1167,6 +1170,7 @@ procedures.push(...selfProtectionProcedures);
 procedures.push(autopilotProcedure);
 procedures.push(...insAlignProcedures);
 procedures.push(...radioProcedures);
+procedures.push(...datalinkProcedures);
 export const visibleProcedures = procedures.filter(p => p.status === 'public-preview' || reviewTrainers);
 export const procedureRoute = (p: AircraftProcedure) => `manual/aircraft-procedures/${p.airframe}/${p.slug}/`;
 export const airframes = [{slug:'f-16c',title:'F-16C Viper'}];

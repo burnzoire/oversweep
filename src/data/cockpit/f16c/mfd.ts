@@ -4,6 +4,8 @@ import { hadBottom, hadPageLabels, hadPages } from './mfd-had.ts';
 import { tgpPageLabels, tgpPages } from './mfd-tgp.ts';
 import { harmPageLabels, harmPages } from './mfd-harm.ts';
 import { hsdPageLabels, hsdPages } from './mfd-hsd.ts';
+import { hsdDlPageLabels, hsdDlPages } from './mfd-hsd-dl.ts';
+import { fcrDlPageLabels, fcrDlPages } from './mfd-fcr-dl.ts';
 import { aimFcrLabels, fcrPageLabels, fcrPages } from './mfd-fcr.ts';
 import { twoPageLabels, twoPages } from './mfd-fcr-two.ts';
 import { shotPageLabels, shotPages } from './mfd-fcr-shots.ts';
@@ -114,6 +116,8 @@ export const mfdDisplay: MfdDisplay = {
     ...maverickPages,
     ...maverickDPages,
     ...hsdPages,
+    ...hsdDlPages,
+    ...fcrDlPages,
     ...fcrPages,
     ...twoPages,
     ...shotPages,
@@ -211,6 +215,7 @@ function build(side: 'left' | 'right'): PanelSpec {
         'The DTC file name (SEADSTRIKE) and the TNDL INIT REQD advisory are the guide\'s example; they change with the mission.',
         'HAD pages (HTS): the screen is one tactical picture, traced from the p. 539 image (30 NM depressed, the SA-6 designated) and drawn in the states a procedure steps through. The HAD cursor is drawn as the two short bars seen in the p. 537 expanded images; the guide does not show it in the normal field of view. The expanded fields of view are worked out from the guide\'s description (2:1 and 4:1 about the cursor, rings, DEP, the range scale and the bullseye removed, as the p. 537 images show), not traced.',
         'The empty format slot is labelled BLANK, after the BLANK format at OSB 1 on MENU; the guide does not picture an empty slot.',
+        'Datalink (TNDL) pages on the HSD and FCR (pp. 457, 474-478, 481, 483): the scene (positions, courses, altitudes) is illustrative. Symbol sizes are measured off the guide\'s figures on the same pixel grid: flight member PPLI circle r 10 px, donor and friendly circles r 8, hostile triangle 13 x 14 px, unknown square 12 px, PDLT octagon 22 px across, markpoint X 10 px; vector lines about 10 px. Flight members are drawn cyan (the guide calls them blue). The lock line is drawn dashed, as the p. 474, 481 and 483 images show it, though the p. 474 text calls a primary-target lock line solid. The AIM-120 shot line (p. 474: flashing) is drawn as the lock line, flashing at the display\'s usual rate; the guide does not picture it, so its style is assumed. The HSD SOI frame\'s breaks are placed round its labels, not traced one by one; the HSD cursor\'s home is assumed to be the middle of the format. A received markpoint or SEAD target made the selected steerpoint keeps its symbol, the steering goes toward it and steerpoint 4 goes hollow (assumed; not pictured). On the FCR the radar has no returns of its own in this picture.',
         'The two screws along the bottom sit 82 px in from each side. The screw covers in the bottom corners are drawn as plain rings, 28 px across, in cut-outs in the raised corners.',
         'The OSB caps\' raised squares and the rockers\' arrows are traced from the guide; how far each rocker rocks is not shown.',
       ],
@@ -257,6 +262,8 @@ function build(side: 'left' | 'right'): PanelSpec {
           ...Object.entries(maverickPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(maverickDPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(hsdPageLabels).map(([id, label]) => ({ id, label })),
+          ...Object.entries(hsdDlPageLabels).map(([id, label]) => ({ id, label })),
+          ...Object.entries(fcrDlPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(fcrPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(twoPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(shotPageLabels).map(([id, label]) => ({ id, label })),
