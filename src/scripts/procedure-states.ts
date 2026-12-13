@@ -6,8 +6,8 @@
  */
 import { showStep, type Slots } from './procedure-layout';
 
-interface StepDo { control: string; to: string; on?: 'press' | 'release' }
-interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string>; type?: { keys: string[]; pages: string[] }; passing?: Record<string, Record<string, string>>; held?: Record<string, string>; ramp?: { to: Record<string, number>; seconds: number } }
+interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms the control must be held before the move counts. */ hold?: number; early?: string }
+interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string>; type?: { keys: string[]; pages: string[] }; passing?: Record<string, Record<string, string>>; held?: Record<string, string>; ramp?: { to: Record<string, number>; seconds: number; done?: string } }
 interface Config { slots?: Slots[]; aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; lamps: string[]; steps: Step[] }
 
 export function startStatesModel(root: HTMLElement, cfg: Config) {
@@ -34,12 +34,14 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
   let held: Record<string, string> = {};
   const history: { pos: Record<string, string>; shown: Record<string, string> }[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let holding: StepDo | undefined, holdTimer: ReturnType<typeof setTimeout> | undefined;
+  const dropHold = () => { clearTimeout(holdTimer); holding = undefined; };
 
   const setPositions = (p: Record<string, string>) => dispatchEvent(new CustomEvent('cockpit:set', { detail: { positions: p } }));
   const say = (t: string, retry = false) => { feedback.textContent = t; feedback.classList.toggle('retry', retry); };
   const name = (control: string) => cfg.names[control] ?? control;
   const instruction = (w: StepDo) => w.on === 'release' ? `hold ${name(w.control)}${(cfg.orders[w.control] ?? []).join() === 'out,in' ? '' : ` at ${cfg.labels[`${w.control}.${w.to}`]?.split(' to ').pop()}`}, then let go` : (cfg.orders[w.control] ?? []).join() === 'out,in' && w.to === 'in'
-    ? `press ${name(w.control)}`
+    ? `press ${w.hold ? 'and hold ' : ''}${name(w.control)}`
     : `set the ${cfg.labels[`${w.control}.${w.to}`] ?? `${name(w.control)} to ${w.to}`}`;
   const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
   const moves = (s: Step) => [...(s.do ? [s.do] : []), ...(s.also ?? [])];
@@ -112,13 +114,18 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
       for (const id of Object.keys(to)) shown[id] = String(Math.round(from[id] + (to[id] - from[id]) * k));
       indicate();
       if (k < 1) frame = requestAnimationFrame(tick);
-      else { confirm.disabled = false; say('The needles are level. Continue.'); }
+      else {
+        // With no move to make, the lamps that follow from the new readings change as they arrive.
+        if (!moves(s).length) { Object.assign(shown, s.after); indicate(); }
+        confirm.disabled = false; say(s.ramp!.done ?? 'The readings have settled. Continue.');
+      }
     };
     frame = requestAnimationFrame(tick);
   }
 
   function enter(to: number) {
     cancelAnimationFrame(frame);
+    dropHold();
     confirm.disabled = false;
     step = to; made = new Set(); typed = 0; held = {};
     Object.assign(shown, cfg.steps[to].show);
@@ -128,6 +135,7 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
   function go(to: number) {
     clearTimeout(timer);
     cancelAnimationFrame(frame);
+    dropHold();
     if (to >= cfg.steps.length) { finished = true; render(); complete.focus(); return; }
     history[to] = { pos: { ...pos }, shown: { ...shown } };
     enter(to);
@@ -150,6 +158,8 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
   }
 
   function finish(s: Step) {
+    cancelAnimationFrame(frame);
+    confirm.disabled = false;
     Object.assign(shown, s.after);
     showPad();
     indicate();
@@ -168,6 +178,10 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
     const s = cfg.steps[step];
     if (d.phase === 'release') {
       held = {};
+      if (holding?.control === key) {
+        say(holding.early ?? `Try again: ${instruction(holding)} a little longer.`, true);
+        dropHold(); indicate(); return;
+      }
       // A release reports the position the control springs back to; the move names the one let go from.
       const released = pending(s).find(w => w.on === 'release' && w.control === key && before === w.to);
       if (released) acted(released);
@@ -194,7 +208,13 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
     const target = pending(s).find(w => w.control === key);
     if (target?.to === d.position) {
       Object.assign(shown, s.passing?.[d.position]);
-      if (target.on === 'release') { held = s.held ?? {}; indicate(); } else acted(target);
+      if (target.on === 'release') { held = s.held ?? {}; indicate(); }
+      else if (target.hold) {
+        holding = target;
+        holdTimer = setTimeout(() => { holding = undefined; acted(target); }, target.hold);
+        say('Keep holding…');
+        indicate();
+      } else acted(target);
       return;
     }
     // A rotary on its way to its position (CMDS MODE passes STBY).

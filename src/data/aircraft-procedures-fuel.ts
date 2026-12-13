@@ -124,7 +124,7 @@ const fuelBalance: AircraftProcedure = {
       id: 'watch', section: 'Correct it', title: 'Watch the needles close', control: 'Fuel quantity indicator', action: 'Keep flying and glance at {{AL|0}} and {{FR|1}} as the fuel moves.',
       expect: 'The needles come together over about ten seconds here; in the jet it takes much longer. Continue is available once they are level. The guide sets no target: level is used here for illustration.',
       evidence: G + ' 58, 67', hints: [AL, FR], panels: GAUGE, confirm: 'Needles level',
-      ramp: { to: { [AL]: 2580, [FR]: 2580, [TOTAL]: 5360 }, seconds: 10 },
+      ramp: { to: { [AL]: 2580, [FR]: 2580, [TOTAL]: 5360 }, seconds: 10, done: 'The needles are level. Continue.' },
       after: read(2580, 2580, 5360),
     },
     {
