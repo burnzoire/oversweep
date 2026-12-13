@@ -476,6 +476,47 @@ export const TGP_CUES = [
 harmCues.pages.push(...TGP_CUES);
 harmCues.pages.push(...MARK_CUES);
 harmCues.pages.push(...FIX_CUES);
+/**
+ * Datalink (TNDL) cues (guide pp. 477, 481, 483), in the datalink procedures' scene (`datalink-scene.ts`): the lead
+ * hostile, designated PDLT on the HSD, 45 NM out at 25,000 ft, 12° left of the nose: 0.6° above the horizon seen from
+ * 22,000 ft, so 3.1° under the boresight at the HUD's resting 3.74° pitch. Outside the glass the PDLT shows as a dashed target locator line from the
+ * boresight cross toward it and the locator angle at its end, prefixed D (p. 477: dashes 10.7 on, 5.3 off; the line
+ * is drawn 90 px, as the FCR one). Inside, the octagon (p. 477 HUD image, at 1.2 image px per reference px: 37 px
+ * across, so 19 px to a corner) with its altitude below it. Turned toward it, the octagon sits 2.5° left. Received data
+ * shows MKPT and the steerpoint number over DATA, centred under the boresight, 147 and 161 px below it (pp. 481, 483).
+ */
+const PDLT_OUT: [number, number] = [-12, 3.1], PDLT_IN: [number, number] = [-2.5, 3.1];
+const octagonAt = ([x, y]: [number, number], rad = 19) => rel(Array.from({ length: 8 }, (_, i): [number, number] => [x + rad * Math.sin(((22.5 + 45 * i) * Math.PI) / 180), y - rad * Math.cos(((22.5 + 45 * i) * Math.PI) / 180)]));
+const dashed = (a: [number, number], b: [number, number], on = 10.7, off = 5.3) => {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+  let d = '';
+  for (let s0 = 0; s0 < len; s0 += on + off) {
+    const s1 = Math.min(len, s0 + on);
+    d += rel([[a[0] + u[0] * s0, a[1] + u[1] * s0], [a[0] + u[0] * s1, a[1] + u[1] * s1]], false);
+  }
+  return d;
+};
+const TLL_END: [number, number] = (() => { const a = Math.atan2(PDLT_OUT[1], PDLT_OUT[0]); return [B[0] + 90 * Math.cos(a), B[1] + 90 * Math.sin(a)]; })();
+const PDLT_IN_AT: [number, number] = [B[0] + PDLT_IN[0] * DEG, B[1] + PDLT_IN[1] * DEG];
+const dlData = (n: number) => [
+  { t: `MKPT${String(n).padStart(3)}`, at: r(B[0], B[1] + 147), anchor: 'middle' as const },
+  { t: 'DATA', at: r(B[0], B[1] + 161), anchor: 'middle' as const },
+];
+export const DL_CUES = [
+  { id: 'hud-dl-nav', art: '', texts: [], keepHeading: true },
+  { id: 'hud-dl-pdlt', art: dashed(B, TLL_END), texts: [{ t: `D${Math.round(Math.hypot(...PDLT_OUT))}`, at: r(TLL_END[0] - 6, TLL_END[1]), anchor: 'end' as const }], keepHeading: true },
+  { id: 'hud-dl-pdlt-in', art: octagonAt(PDLT_IN_AT), texts: [{ t: '25', at: r(PDLT_IN_AT[0], PDLT_IN_AT[1] + 27), anchor: 'middle' as const }], keepHeading: true },
+  { id: 'hud-dl-mkpt', art: '', texts: dlData(26), keepHeading: true },
+  { id: 'hud-dl-sead', art: '', texts: dlData(107), keepHeading: true },
+];
+harmCues.pages.push(...DL_CUES);
+/** Hint boxes on the datalink cues. */
+export const HUD_DL_SPOTS = {
+  hudOctagon: hudSpotRef(PDLT_IN_AT[0] - 24, PDLT_IN_AT[1] - 24, PDLT_IN_AT[0] + 24, PDLT_IN_AT[1] + 36),
+  // The line from the boresight to its end, and the D angle printed right-aligned 6 px short of it.
+  hudTll: hudSpotRef(TLL_END[0] - 6 - 3 * 7.9 - 6, Math.min(B[1], TLL_END[1]) - 14, B[0] + 14, Math.max(B[1], TLL_END[1]) + 12),
+  hudMkpt: hudSpotRef(B[0] - 40, B[1] + 138, B[0] + 40, B[1] + 170),
+};
 harmCues.pages.push(...MRM_CUES);
 /**
  * EEGS gun symbology (pp. 561-564), measured off the p. 562 level figures (about 1.83 image px to a reference px) and
@@ -738,6 +779,7 @@ export const hud: PanelSpec = {
       'radar-alt': '7040', alow: '1500', 'slant-range-source': 'b', 'slant-range': '19.5', ttg: '175', 'steerpoint-distance': '19', steerpoint: '4',
     },
     unresolved: [
+      'Datalink cues (pp. 477, 481, 483): the PDLT octagon, the dashed locator line and its D angle are drawn in the datalink procedures\' scene; the line\'s length (90 px) is not given and is drawn as the FCR one. The MKPT/DATA notice is placed as the pp. 481 and 483 HUD images show it (centred, 147 and 161 px under the boresight); a two-digit steerpoint number is right-aligned in the three-character field (assumed).',
       'The FUEL, FUEL 018 and TRP FUEL messages are placed from the description on pp. 92 and 118 and the p. 118 photograph, not traced: the status text takes the bullseye field’s place and the warning is placed in the middle of the glass; its flash rate is assumed (the same as the DED’s).',
       'The symbology is drawn green over a desaturated blue sky, standing in for the outside view through the combiner.',
       'The gear-down AoA bracket and 2.5° line are measured off the p. 152 figure. The guide labels the bracket\'s ends 11° and 15° AoA; the bracket is drawn shorter than 4° of the attitude scale, as the figure shows it, and moves about the flight path marker in proportion.',
@@ -842,7 +884,7 @@ export const hud: PanelSpec = {
     num('mach', 'Mach', 'M', 0.61, [0, 2.2, 0.01], 'Mach number to the hundredth.'),
     num('max-g', 'Maximum G', 'g', 5.7, [-9.9, 9.9, 0.1], 'Highest load factor of the flight; WARN RESET on the ICP resets it to 1.0.'),
     word('align', 'INS alignment cue', [{ id: 'none', label: '(blank)' }, { id: 'align', label: 'ALIGN' }, { id: 'stby', label: 'STBY' }, { id: 'man', label: 'MAN' }, { id: 'nav', label: 'NAV' }], 'none', 'In the place of the maximum G readout while the INS aligns, and gone once the INS knob is in NAV. On the ground: ALIGN, steady once the alignment is usable and flashing once it is complete. In flight: STBY until true heading is attained, then ALIGN with GPS or MAN without it, and NAV when the alignment is complete (pp. 171, 177, 178). While a cue shows, the maximum G is not drawn.'),
-    word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })), ...GUN_CUES.map(c => ({ id: c.id, label: `EEGS gun: ${c.id.slice(4)} (funnel, attitude awareness arc${c.id.startsWith('gun-r-') ? ', radar symbols' : ''})` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...TGP_CUES.map(c => ({ id: c.id, label: ({ mask: 'TGP mask warning: MASK TGP', tisl: 'TGP laser spot track: TISL box on the detected spot', 'ptr-fire': 'TGP IR pointer firing: flashing P' } as Record<string, string>)[c.id] })), ...ROCKET_CUES.map(c => ({ id: c.id, label: 'Rockets CCIP: pipper and in-range cue' })), ...CCIP_CUES.map(c => ({ id: c.id, label: `CCIP: ${c.id.slice(5)} (bomb fall line, pipper, pull-up anticipation cue)` })), ...POP_CUES.map(c => ({ id: c.id, label: `Pop-up: ${c.id.slice(4)} (pull-up point circle, offset aimpoint triangle, target designator box)` })), ...JDAM_CUES.map(c => ({ id: c.id, label: `JDAM: ${c.id.slice(5)} (steering line, launch zone scale, bearing and distance, target designator box)` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` })), { id: 'fix-on', label: 'Position fix: steerpoint diamond slewed onto the landmark (no cue)' }], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (pp. 405-406). AGM-88: the POS launch cues (pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
+    word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })), ...GUN_CUES.map(c => ({ id: c.id, label: `EEGS gun: ${c.id.slice(4)} (funnel, attitude awareness arc${c.id.startsWith('gun-r-') ? ', radar symbols' : ''})` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...TGP_CUES.map(c => ({ id: c.id, label: ({ mask: 'TGP mask warning: MASK TGP', tisl: 'TGP laser spot track: TISL box on the detected spot', 'ptr-fire': 'TGP IR pointer firing: flashing P' } as Record<string, string>)[c.id] })), ...ROCKET_CUES.map(c => ({ id: c.id, label: 'Rockets CCIP: pipper and in-range cue' })), ...CCIP_CUES.map(c => ({ id: c.id, label: `CCIP: ${c.id.slice(5)} (bomb fall line, pipper, pull-up anticipation cue)` })), ...POP_CUES.map(c => ({ id: c.id, label: `Pop-up: ${c.id.slice(4)} (pull-up point circle, offset aimpoint triangle, target designator box)` })), ...JDAM_CUES.map(c => ({ id: c.id, label: `JDAM: ${c.id.slice(5)} (steering line, launch zone scale, bearing and distance, target designator box)` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` })), { id: 'fix-on', label: 'Position fix: steerpoint diamond slewed onto the landmark (no cue)' }, ...DL_CUES.map(c => ({ id: c.id, label: ({ 'hud-dl-nav': 'Datalink: no PDLT', 'hud-dl-pdlt': 'Datalink: PDLT outside the HUD, dashed target locator line and D angle', 'hud-dl-pdlt-in': 'Datalink: PDLT octagon over the track, its altitude below', 'hud-dl-mkpt': 'Datalink: MKPT 26 DATA (markpoint received)', 'hud-dl-sead': 'Datalink: MKPT107 DATA (SEAD target received)' } as Record<string, string>)[c.id] }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (pp. 405-406). Datalink (pp. 477, 481, 483): the octagon over the primary datalink track (PDLT) designated on the HSD, with its altitude; outside the HUD a dashed locator line toward it and its angle off the nose, prefixed D; MKPT and the steerpoint number over DATA when a markpoint or SEAD target is received. AGM-88: the POS launch cues (pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
     word('master-mode', 'Master mode', [...P(...MODES), { id: 'mrm4', label: '4 MRM' }, { id: 'mrm3', label: '3 MRM' }, { id: 'mrm2', label: '2 MRM' }, { id: 'mrm1', label: '1 MRM' }, { id: 'srm2', label: '2 SRM' }, { id: 'srm1', label: '1 SRM' }], 'nav', 'Master mode, air-to-air missile type or air-to-ground submode.'),
     num('bullseye-bearing', 'Bullseye bearing', '°', 324, [0, 359, 1], 'Ownship bearing from the bullseye, when bullseye is on and no fuel message shows.'),
     num('bullseye-range', 'Bullseye range', 'NM', 53, [0, 999, 1], 'Ownship range from the bullseye, nautical miles.'),

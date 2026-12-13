@@ -55,7 +55,7 @@ export const bearingRange = (from: P, to: P) => {
   return { brg: ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360, nm: Math.hypot(dx, dy) };
 };
 
-interface HsdState {
+export interface HsdState {
   jet: P;
   /** Selected steerpoint: 3 or the markpoint (26). */
   sel: 3 | 26;
@@ -71,6 +71,10 @@ interface HsdState {
   nav?: { heading: number; route: { p: P; selected?: boolean; type?: 'ip' | 'tgt' }[]; /** Route 1 switched off on the Control page: only the selected steerpoint stays drawn. */ hidden?: boolean };
   /** The HSD Control page, page 1 (p. 362), with route 1's option lit or not. */
   cntl?: { nav1: boolean };
+  /** The datalink selected at XMT (OSB 6, p. 479): TNDL unless set. */
+  xmt?: 'TNDL' | 'SMDL';
+  /** A point the steering is toward in place of the selected route point (a received markpoint or SEAD target made the steerpoint). */
+  steerTo?: P;
 }
 
 /** Where a map point is drawn: heading up about the ownship, at the range scale's px per NM. */
@@ -87,11 +91,11 @@ const at = (s: HsdState, p: P): P => {
 const polar = (cx: P, deg: number, r: number): P => [cx[0] + r * Math.sin((deg * Math.PI) / 180), cx[1] - r * Math.cos((deg * Math.PI) / 180)];
 
 /** Fixed labels (p. 230): top row, range scale with its arrows, the right column, and the format-select row (HSD current). */
-function labels(scale: number, cen = false) {
+function labels(scale: number, cen = false, xmt = 'TNDL') {
   return [
     w(cen ? 'CEN' : 'DEP', 186, 117.5), w('DCPL', 259.5, 117.5), w('NORM', 332.5, 117.5), w('MSG', 405, 117.5), w('CNTL', 477.5, 117.5),
     w(String(scale), 128.5, 223),
-    w('XMT', 551.5, 178, 'end'), w('TNDL', 551.5, 195, 'end'), w('FZ', 551.5, 258, 'end'), w('FR', 551.5, 392, 'end'), w('ON', 551.5, 408.5, 'end'),
+    w('XMT', 551.5, 178, 'end'), w(xmt, 551.5, 195, 'end'), w('FZ', 551.5, 258, 'end'), w('FR', 551.5, 392, 'end'), w('ON', 551.5, 408.5, 'end'),
     w('SWAP', 186, 538.5), w('SMS', 259, 538.5), w('HSD', 332, 538.5, undefined, true), w('TGP', 405, 538.5), w('DCLT', 477.5, 538.5),
   ];
 }
@@ -142,8 +146,8 @@ function reference(rel: number) {
   return wm + poly([[x, 503], [x, 540]]);
 }
 
-function hsd(id: string, s: HsdState): Page {
-  const words = s.cntl ? cntlLabels(s.cntl.nav1, !s.noRings) : labels(s.scale, s.cen);
+export function hsd(id: string, s: HsdState): Page {
+  const words = s.cntl ? cntlLabels(s.cntl.nav1, !s.noRings) : labels(s.scale, s.cen, s.xmt);
   const OWN = ownOf(s), rings = ringsOf(s);
   let marks = s.cntl ? '' : s.scale === 15 || s.scale === 10 ? RANGE_UP : RANGE_ARROWS, fills = '';
   const paths: NonNullable<Page['paths']> = [];
@@ -171,7 +175,7 @@ function hsd(id: string, s: HsdState): Page {
   // Ownship (cyan).
   const [ox, oy] = OWN;
   paths.push({ d: poly([[ox, oy - 5], [ox, oy + 22]]) + poly([[ox - 12, oy], [ox + 11, oy]]) + poly([[ox - 4.5, oy + 18], [ox + 4.5, oy + 18]]), c: 'cyan' });
-  const target = s.nav ? s.nav.route.find(q => q.selected)!.p : s.sel === 26 && s.mark ? s.mark : SPT[3];
+  const target = s.steerTo ?? (s.nav ? s.nav.route.find(q => q.selected)!.p : s.sel === 26 && s.mark ? s.mark : SPT[3]);
   const rel = ((bearingRange(s.jet, target).brg - heading + 540) % 360) - 180;
   paths.push({ d: reference(rel), c: 'cyan' });
   return { id, words, marks, fills, paths };

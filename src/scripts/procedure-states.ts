@@ -7,7 +7,7 @@
 import { showStep, type Slots } from './procedure-layout';
 
 interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms the control must be held before the move counts. */ hold?: number; early?: string }
-interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string>; type?: { keys: string[]; pages: string[] }; passing?: Record<string, Record<string, string>>; held?: Record<string, string>; ramp?: { to: Record<string, number>; seconds: number; done?: string } }
+interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string>; type?: { keys: string[]; pages: string[]; display?: string }; play?: { frames: Record<string, string>[]; seconds: number; done?: string }; passing?: Record<string, Record<string, string>>; held?: Record<string, string>; ramp?: { to: Record<string, number>; seconds: number; done?: string } }
 interface Config { slots?: Slots[]; aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; lamps: string[]; steps: Step[] }
 
 export function startStatesModel(root: HTMLElement, cfg: Config) {
@@ -123,7 +123,28 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
     frame = requestAnimationFrame(tick);
   }
 
+  let playTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Show the step's frames one at a time, `seconds` apart; Continue waits for the last. */
+  function play(s: Step) {
+    clearTimeout(playTimer);
+    if (!s.play) return;
+    const { frames, seconds, done } = s.play;
+    const at = step;
+    let i = 0;
+    confirm.disabled = true;
+    say('Watch the display.');
+    const tick = () => {
+      if (step !== at || finished) return;
+      Object.assign(shown, frames[i++]);
+      indicate();
+      if (i < frames.length) playTimer = setTimeout(tick, seconds * 1000);
+      else { confirm.disabled = false; say(done ?? 'Check the indications, then continue.'); }
+    };
+    playTimer = setTimeout(tick, seconds * 1000);
+  }
+
   function enter(to: number) {
+    clearTimeout(playTimer);
     cancelAnimationFrame(frame);
     dropHold();
     confirm.disabled = false;
@@ -131,6 +152,7 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
     Object.assign(shown, cfg.steps[to].show);
     render();
     ramp(cfg.steps[to]);
+    play(cfg.steps[to]);
   }
   function go(to: number) {
     clearTimeout(timer);
@@ -191,7 +213,7 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
     if (typing(s)) {
       const want = keyMove(s.type!.keys[typed]);
       if (want.control === key && want.to === d.position) {
-        shown['ded.display'] = s.type!.pages[typed++];
+        shown[s.type!.display ?? 'ded.display'] = s.type!.pages[typed++];
         if (!typing(s)) { finish(s); return; }
         say(keyPrompt(s));
         showPad();

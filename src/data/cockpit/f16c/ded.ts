@@ -76,7 +76,7 @@ const stptField = (value: string, width: number, focus: boolean, typed: boolean,
   typed ? `{*${pad}${value.padEnd(width)}*}` : focus ? `{*}${pad}${value}{*}` : ` ${pad}${value} `;
 const stptLines = (d: SData, focus?: SField, typed?: string) => {
   const on = (f: SField) => focus === f, ed = (f: SField) => focus === f && typed !== undefined;
-  const num = ed('num') ? ` ${typed!.padStart(2)}` : ` ${String(d.n).padStart(2)}`;
+  const num = ed('num') ? typed!.padStart(3) : String(d.n).padStart(3);
   return [
     '      STPT ' + (ed('num') ? `{*${num}*}` : on('num') ? `{*}${num}{*}` : ` ${num} `) + '^ MAN',
     '    LAT' + stptField(ed('lat') ? typed! : d.lat, 12, on('lat'), ed('lat')),
@@ -557,6 +557,86 @@ const src = 'DCS F-16C guide p. 101';
 const C: [number, number] = [141, 59];
 const rel = (x: number, y: number): [number, number] => [mm(x - C[0]), mm(y - C[1])];
 
+/**
+ * DLNK pages for the datalink (TNDL) procedures, on the columns of the guide's figures (NET STATUS p. 459 and p. 462,
+ * TNDL p. 460 and pp. 463-464, TNDL STN p. 461 and p. 465; 550 x 211 px crops, grid fitted to pitch 21 px, first cell
+ * centre x 30). The scene: Viper 1-2 (callsign VR12, number 2 of four), fighter channel 11, mission channel 22,
+ * steerpoint 4 selected. NET STATUS: GPS TIME ON (asterisks on it as the page opens), TIME blank with GPS as the time
+ * source, NTR OFF, SYNC from blank to FINE. TNDL: FC, MC and SC down the left (three digits), the callsign letters
+ * (cols 11-12, asterisks 10 and 13, the up/down symbol at 14) and number (cols 16-17, asterisks 15 and 18), FL (field
+ * 16-18) and XMT (field 16-19); the letter being set is inverse inside the asterisks (p. 463). TNDL STN: members 1-4
+ * and 5-8, each with its TDOA T cell and STN (member 1: asterisks 1 and 3 round T, 3 and 9 round the STN), OWN # at the
+ * right (asterisks 21 and 23). As the STN page opens the asterisks are on member 1's T field (p. 461). An STN being
+ * typed is drawn highlighted with its asterisks, digits right-aligned (the guide shows only the full entry).
+ */
+const dlStpt = (n: number) => `${String(n).padStart(3)}^`;
+const netLines = (sync: string) => [
+  `     NET STATUS     ${dlStpt(4)}`,
+  'GPS TIME{*}ON {*}',
+  '    TIME',
+  '     NTR OFF',
+  `    SYNC ${sync}`.padEnd(21) + 'P1>',
+];
+type TndlField = 'fc' | 'mc' | 'vnum' | 'let1' | 'let2' | 'fl' | 'xmt';
+const tndlLines = (on: TndlField, xmt: string) => {
+  const box = (f: TndlField | 'sc', v: string) => (on === f ? `{*}${v}{*}` : ` ${v} `);
+  const letters = on === 'let1' ? '{*}{V}R{*}^' : on === 'let2' ? '{*}V{R}{*}^' : ' VR  ';
+  return [
+    `         TNDL       ${dlStpt(4)}`,
+    `   FC${box('fc', '011')}${letters}${box('vnum', '12')}`,
+    `   MC${box('mc', '022')}  FL ${box('fl', 'NO ')}`,
+    `   SC${box('sc', '001')} XMT ${box('xmt', xmt.padEnd(4))}`,
+    '                     P2>',
+  ];
+};
+type Stn = [string, string, string, string];
+const stnLines = (stn: Stn, on?: number | 'T1' | 'own', typed?: string) => {
+  const stnField = (k: number) => {
+    const v = stn[k - 1];
+    if (on === k) return typed !== undefined ? `{*${typed.padStart(5)}*}` : `{*}${v}{*}`;
+    return on === 'T1' && k === 1 ? `{*}${v} ` : ` ${v} `;
+  };
+  const row = (k: number) => `${k}${on === 'T1' && k === 1 ? '{*} ' : '  '}${stnField(k)}${k + 4}   00000 `;
+  return [
+    `       TNDL   STN   ${dlStpt(4)}`,
+    row(1) + 'OWN',
+    row(2) + (on === 'own' ? '#{*}2{*}' : '# 2'),
+    row(3),
+    row(4) + ' P3>',
+  ];
+};
+const STN_OLD: Stn = ['01111', '01112', '01113', '01140'];
+const STN_NEW: Stn = ['01111', '01112', '01113', '01114'];
+const DL_MKPT_DATA: SData = { n: 26, lat: "N 36°13.920'", lon: "E037°17.360'", elev: '1290FT', tos: '00:00:00' };
+const DL_SEAD_DATA: SData = { n: 107, lat: "N 36°25.814'", lon: "E037°23.506'", elev: '1460FT', tos: '00:00:00' };
+const DL_PAGES: SPage[] = [
+  { id: 'dl-cni-4', label: 'CNI page, steerpoint 4 selected', lines: cniLines('T 21X', 4) },
+  { id: 'dl-cni-26', label: 'CNI page, steerpoint 26 (the received markpoint) selected', lines: cniLines('T 21X', 26) },
+  { id: 'dl-cni-107', label: 'CNI page, steerpoint 107 (the received SEAD target) selected', lines: cniLines('T 21X', 107) },
+  { id: 'dl-stpt-open', label: 'STPT page: steerpoint 26, asterisks on the number', lines: stptLines(DL_MKPT_DATA, 'num') },
+  ...['1', '10', '107'].map((t, i) => ({ id: `dl-stpt-t${i + 1}`, label: `STPT page: typing ${t}`, lines: stptLines(DL_MKPT_DATA, 'num', t) })),
+  { id: 'dl-stpt-107', label: 'STPT page: steerpoint 107, the SEAD target\'s position', lines: stptLines(DL_SEAD_DATA, 'num') },
+  { id: 'dl-net-blank', label: 'NET STATUS page: GPS TIME ON, SYNC blank', lines: netLines('') },
+  { id: 'dl-net-inprog', label: 'NET STATUS page: SYNC INPROG', lines: netLines('INPROG') },
+  { id: 'dl-net-coarse', label: 'NET STATUS page: SYNC COARSE', lines: netLines('COARSE') },
+  { id: 'dl-net-fine', label: 'NET STATUS page: SYNC FINE', lines: netLines('FINE') },
+  { id: 'dl-tndl-fc', label: 'TNDL page: asterisks on FC (fighter channel 11)', lines: tndlLines('fc', 'NONE') },
+  { id: 'dl-tndl-mc', label: 'TNDL page: asterisks on MC (mission channel 22)', lines: tndlLines('mc', 'NONE') },
+  { id: 'dl-tndl-vnum', label: 'TNDL page: asterisks on the callsign number (12)', lines: tndlLines('vnum', 'NONE') },
+  { id: 'dl-tndl-let1', label: 'TNDL page: callsign letters, first letter (V) selected', lines: tndlLines('let1', 'NONE') },
+  { id: 'dl-tndl-let2', label: 'TNDL page: callsign letters, second letter (R) selected', lines: tndlLines('let2', 'NONE') },
+  { id: 'dl-tndl-fl', label: 'TNDL page: asterisks on FL (NO)', lines: tndlLines('fl', 'NONE') },
+  { id: 'dl-tndl-xmt', label: 'TNDL page: asterisks on XMT (NONE)', lines: tndlLines('xmt', 'NONE') },
+  { id: 'dl-tndl-xmt-hi', label: 'TNDL page: XMT HI', lines: tndlLines('xmt', 'HI') },
+  { id: 'dl-tndl-xmt-med', label: 'TNDL page: XMT MED', lines: tndlLines('xmt', 'MED') },
+  { id: 'dl-tndl-xmt-lo', label: 'TNDL page: XMT LO', lines: tndlLines('xmt', 'LO') },
+  { id: 'dl-stn', label: 'TNDL STN page as opened: asterisks on member 1\'s T field, member 4 at 01140', lines: stnLines(STN_OLD, 'T1') },
+  ...[1, 2, 3, 4].map(k => ({ id: `dl-stn-${k}`, label: `TNDL STN page: asterisks on member ${k}'s STN`, lines: stnLines(STN_OLD, k) })),
+  ...[1, 2, 3, 4, 5].map(n => ({ id: `dl-stn-4-t${n}`, label: `TNDL STN page: typing member 4's STN (${'01114'.slice(0, n)})`, lines: stnLines(STN_OLD, 4, '01114'.slice(0, n)) })),
+  { id: 'dl-stn-4-done', label: 'TNDL STN page: member 4\'s STN 01114 accepted', lines: stnLines(STN_NEW, 4) },
+  { id: 'dl-stn-own', label: 'TNDL STN page: asterisks on OWN # (2)', lines: stnLines(STN_NEW, 'own') },
+];
+
 export const ded: PanelSpec = {
   id: 'ded',
   title: 'Data entry display (DED)',
@@ -576,6 +656,7 @@ export const ded: PanelSpec = {
       'The asterisks that bracket the selected field show in the guide as lit boxes with a dark asterisk; they are drawn inverse. The left box on the T-ILS page spills into the next cell in the guide; it is drawn in its own cell.',
       'The TACAN states (T-ILS pages and the two extra CNI pages) follow the guide\'s tuning figures on p. 237. How the display shows a digit as it is typed (here right-aligned and highlighted, as the figure shows 21) and the first asterisk position after the page opens are read from that figure. The ILS side is the figure\'s own (ON, CMD STRG, 108.10, course 0°) and is not part of the TACAN procedure.',
       'The STPT page states (steerpoint 5, empty and as entered) follow the guide\'s STPT figure (p. 207) and DEST DIR entry figures (pp. 212–213): column places from the figures. The guide does not show a field part-typed, so the characters typed so far are drawn left to right, with the ° . and \' marks added as they are reached, and the elevation as typed digits before FT; that, and whether the asterisks stay on a field after ENTR, are assumed. TOS is left at 00:00:00.',
+      'DLNK pages (pp. 459-465): column places from the figures. The callsign, channels, FL and STNs are the datalink scene\'s. How an STN shows part-typed (digits right-aligned, highlighted with its asterisks) is assumed, as is which fields the DCS switch stops on between FC and the callsign number and between the STNs (the guide\'s steps move from FC to the callsign number, and from one member\'s STN to the next, in one move each).',
       'Cold and dark, the DED is blank; the CNI page is shown when the reader picks it.',
       'The instrument panel around the bezel is not in the figure.',
     ],
@@ -643,6 +724,7 @@ export const ded: PanelSpec = {
         ...MARK_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...NAV_UPDATE_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...RADIO_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...DL_PAGES.map(({ id, lines }) => ({ id, lines })),
       ],
     } },
   ],
@@ -667,7 +749,8 @@ export const ded: PanelSpec = {
         ...POP_PAGES.map(({ id, label }) => ({ id, label })),
         ...MARK_PAGES.map(({ id, label }) => ({ id, label })),
         ...NAV_UPDATE_PAGES.map(({ id, label }) => ({ id, label })),
-        ...RADIO_PAGES.map(({ id, label }) => ({ id, label }))],
+        ...RADIO_PAGES.map(({ id, label }) => ({ id, label })),
+        ...DL_PAGES.map(({ id, label }) => ({ id, label }))],
       restNote: 'blank',
       description: 'Five lines of 24 characters. The CNI page (communications, navigation, IFF) is the home page: UHF and VHF frequencies or channels, the selected steerpoint number, the wind direction (magnetic) and speed, the system time (Zulu), the hack time when one is set, the IFF/transponder modes and Mode 3 code (not implemented in DCS), and the TACAN channel and band. The ICP override buttons and, from the CNI page, the priority function keys call up other pages; DCS RTN returns to CNI. The STPT page (key 4) shows the selected steerpoint\'s position, elevation and time over steerpoint, and edits them. The T-ILS page (key 1) sets the TACAN mode, channel and band and the ILS frequency and course. Asterisks mark the field that new data goes into.',
       source: src,
