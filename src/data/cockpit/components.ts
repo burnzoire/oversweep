@@ -841,13 +841,13 @@ export function bladeNeedleArt(length: number) {
  * p. 58 image (2.7 px/mm) with each pointer turned upright: a parallel shaft
  * 4.4 mm wide to 26.7 mm, tapering to a point at 31.9 mm. The two tank letters
  * are printed upright along the shaft, outer letter first, with a bar between
- * them. The broad white "paddle" the image shows by the hub is FR's white arc
- * (the imbalance mark, `PaddleMark`), not part of the pointer.
+ * them. The broad "paddle" the image shows by the hub, in the pointers' tone, is
+ * FR's arc (the imbalance mark, `PaddleMark`), not part of the pointer.
  */
 export const PADDLE_POINTER = { half: 2.22, taper: 26.67, tip: 31.85, outer: 24.8, inner: 19.7, bar: 22.0, cap: 3.5 } as const;
 
 /**
- * Imbalance mark: `arc`, a white sector (outlined) between radii `r`, from `from` degrees anticlockwise of the
+ * Imbalance mark: `arc`, a sector in the pointer's colour (ink, so it follows the needles in every theme) between radii `r`, from `from` degrees anticlockwise of the
  * pointer (negative) to `to` clockwise, its anticlockwise edge straight from `heel` degrees at the inner radius to
  * `from` at the outer; drawn under the pointer and over any pointer beneath. `red`, a red patch from `left` mm left
  * of the axis (or [at the inner radius, at the outer]) to the pointer's right edge between radii `r`, drawn over the pointer.
@@ -856,7 +856,7 @@ type PaddleMark = { arc: { r: [number, number]; from: number; to: number; heel?:
 export function paddlePointerArt([outer, inner]: [string, string], mark?: PaddleMark) {
   const p = PADDLE_POINTER, h = p.half;
   const at = (r: number, deg: number) => `${n(r * Math.sin(deg * Math.PI / 180))} ${n(-r * Math.cos(deg * Math.PI / 180))}`;
-  const under = mark && 'arc' in mark ? (({ r: [r0, r1], from, to, heel = from }) => `<path d="M${at(r0, heel)}L${at(r1, from)}A${n(r1)} ${n(r1)} 0 0 1 ${at(r1, to)}L${at(r0, to)}A${n(r0)} ${n(r0)} 0 0 0 ${at(r0, heel)}Z" fill="${PAPER}" ${sw('fine')}/>`)(mark.arc) : '';
+  const under = mark && 'arc' in mark ? (({ r: [r0, r1], from, to, heel = from }) => `<path d="M${at(r0, heel)}L${at(r1, from)}A${n(r1)} ${n(r1)} 0 0 1 ${at(r1, to)}L${at(r0, to)}A${n(r0)} ${n(r0)} 0 0 0 ${at(r0, heel)}Z" fill="${INK}" ${sw('fine')}/>`)(mark.arc) : '';
   const over = mark && 'red' in mark ? (({ r: [r0, r1], left }) => { const [l0, l1] = typeof left === 'number' ? [left, left] : left;
     return `<path d="M${n(-l0)} ${n(-r0)}H${n(h)}V${n(-r1)}H${n(-l1)}Z" fill="${PAINTS.red}" stroke="none"/>`; })(mark.red) : '';
   const letter = (y: number, t: string) => text(0, -y, t, p.cap).replace(`fill="${INK}"`, `fill="${PAPER}"`);
