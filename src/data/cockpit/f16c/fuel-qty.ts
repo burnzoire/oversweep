@@ -37,7 +37,8 @@ const dial: Dial = {
     lg('FUEL', 3.5, -39.0, 11.7, 45), lg('SEL LBS x 100', -0.7, 30.3, 6.6, 72.5), lg('TOTAL', 4.0, 68.9, 10.8, 44.25), lg('LBS', 4.5, 81.8, 6.9, 17.1),
   ],
   // FR is drawn over AL. Imbalance mark (guide p. 58 text: red shows at the base of a needle when the needles diverge):
-  // - FR's white arc is the broad white sector the guide's image shows by the hub (AL lies under it there, 4.4 marks below FR):
+  // - FR's arc is the broad sector the guide's image shows by the hub, light on its dark face like the needles (AL lies under
+  //   it there, 4.4 marks below FR); it is drawn in the needles' ink in every theme:
   //   out to 16.5 mm (halfway down the pointer), its anticlockwise edge straight from 49.8 degrees anticlockwise of FR at 7.7 mm
   //   to 46.5 at 16.4 mm (about 7.8 minor marks; the owner gives about 7.5), its clockwise edge on FR's right edge.
   //   Extended under the hub: 51.6 degrees at 6 mm.
@@ -72,8 +73,8 @@ export const fuelQty: PanelSpec = {
     unresolved: [
       'Physical size: the guide gives no dimension; the scale assumes a 3-inch class dial.',
       'Cold-and-dark readings are not stated in the guide; the pointers and counter are drawn where the guide image shows them.',
-      'Imbalance mark. The guide\'s p. 58 text says red shows at the base of a needle when the needles diverge; its image shows no red. The broad white sector by the hub in the image is taken as FR\'s white arc, which the owner describes on the real gauge (about 7.5 minor marks anticlockwise of FR, from halfway down it, on top of AL); its outline is traced from the image, and the pointers themselves are drawn as plain shafts (earlier drawings gave both a paddle there). AL\'s red patch is drawn from the owner\'s description and photo: its radii and its reach left of AL\'s axis (2.9 mm at the hub, 4.2 mm at its outer end) are assumed, the inner reach chosen so that it is hidden at the image\'s 4.4-mark split. The owner\'s photo shows the red about 1 mm further anticlockwise near the hub; that is not drawn, as it would show red in the guide image. With these sizes red shows as soon as AL is above FR and once AL is more than about 4.5 marks (450 lb) below FR; the real threshold is not stated.',
-      'The L of FUEL and the 3 of 30 are under the white arc and the pointers; their size follows the visible letters.',
+      'Imbalance mark. The guide\'s p. 58 text says red shows at the base of a needle when the needles diverge; its image shows no red. The broad sector by the hub in the image, light on its dark face in the same tone as the needles, is taken as FR\'s arc, which the owner describes on the real gauge (about 7.5 minor marks anticlockwise of FR, from halfway down it, on top of AL, the same colour as the needles); its outline is traced from the image and it is drawn in the needles\' colour, and the pointers themselves are drawn as plain shafts (earlier drawings gave both a paddle there). AL\'s red patch is drawn from the owner\'s description and photo: its radii and its reach left of AL\'s axis (2.9 mm at the hub, 4.2 mm at its outer end) are assumed, the inner reach chosen so that it is hidden at the image\'s 4.4-mark split. The owner\'s photo shows the red about 1 mm further anticlockwise near the hub; that is not drawn, as it would show red in the guide image. With these sizes red shows as soon as AL is above FR and once AL is more than about 4.5 marks (450 lb) below FR; the real threshold is not stated.',
+      'The L of FUEL and the 3 of 30 are under FR\'s arc and the pointers; their size follows the visible letters.',
       'The counter window has no visible edge in the image; its height is where the rolling digits are cut off. The last two drums show only zeros and roll with the hundreds drum, as in the image.',
       'Tick widths are read from a blurred image (full width at half brightness, less about 20 %).',
       'The instrument panel around the dial is outside the guide image, so no plate is drawn.',

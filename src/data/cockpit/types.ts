@@ -314,7 +314,7 @@ export interface Dial {
    * two tank letters printed along it (outer letter first).
    */
   pointers?: ({ indicator: string; art: 'paddle'; legend: [outer: string, inner: string];
-      /** The fuel quantity indicator's imbalance flag. `arc`: a white arc on the pointer, from `from` degrees (anticlockwise, negative) to `to` (clockwise) about it, between radii `r`, drawn under the pointer's art and over any pointer beneath; with `heel`, its anticlockwise edge runs straight from `heel` degrees at the inner radius to `from` at the outer. `red`: a red patch on the pointer between radii `r` and from `left` mm left of its axis (one value, or [at the inner radius, at the outer]) to its right edge, drawn over its art. The arc hides the patch while the pointers are close. */
+      /** The fuel quantity indicator's imbalance flag. `arc`: an arc on the pointer in the pointer's colour, from `from` degrees (anticlockwise, negative) to `to` (clockwise) about it, between radii `r`, drawn under the pointer's art and over any pointer beneath; with `heel`, its anticlockwise edge runs straight from `heel` degrees at the inner radius to `from` at the outer. `red`: a red patch on the pointer between radii `r` and from `left` mm left of its axis (one value, or [at the inner radius, at the outer]) to its right edge, drawn over its art. The arc hides the patch while the pointers are close. */
       mark?: { arc: { r: [number, number]; from: number; to: number; heel?: number } } | { red: { r: [number, number]; left: number | [inner: number, outer: number] } } }
     /**
      * A tapered clock hand (F-16C clock): `base` and `tip` widths, `tail`
