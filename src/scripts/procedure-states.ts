@@ -207,6 +207,8 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
     if (s.held && made.has(key) && s.do?.to === d.position) { held = s.held; indicate(); return; }
     const target = pending(s).find(w => w.control === key);
     if (target?.to === d.position) {
+      // A move timed off a reading (throttle back at 85% RPM) waits for the reading to get there.
+      if (s.ramp && confirm.disabled) { pos[key] = before; setPositions({ [key]: before }); say('Wait: the reading has not got there yet.', true); return; }
       Object.assign(shown, s.passing?.[d.position]);
       if (target.on === 'release') { held = s.held ?? {}; indicate(); }
       else if (target.hold) {
