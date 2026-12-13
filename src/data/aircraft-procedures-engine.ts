@@ -223,8 +223,7 @@ const failure: AircraftProcedure = {
     {
       id: 'zoom', section: 'Buy time', title: 'Zoom', control: 'Stick', action: 'Pull up into a climb, turning toward a place to land, and let the airspeed wash off into height.',
       expect: 'You gain altitude and time. In one accident the climb topped out about 5,800 feet above the ground at 220 knots.',
-      caution: 'Point the jet away from built-up ground as you turn.',
-      evidence: R1991 + '; ' + R1998 + '; ' + R2017, panels: [], confirm: 'Climbing toward the field',
+      evidence: R1991 + '; ' + R1998 + '; for the turn, ' + R2017, panels: [], confirm: 'Climbing toward the field',
     },
     {
       id: 'jettison', section: 'Buy time', title: 'Jettison the stores', control: 'EMER STORES JETTISON button', action: 'Press and hold the {{EMER STORES JETTISON button|0}} for one second.',
@@ -240,7 +239,7 @@ const failure: AircraftProcedure = {
     },
     {
       id: 'epu-fuel', section: 'Check the backup power', title: 'Watch the hydrazine', control: 'EPU FUEL indicator', action: 'Read the {{EPU FUEL gauge|0}}.',
-      expect: 'It is falling from 100%, which is about 10 to 15 minutes of running. That is the longest you have to get the engine back or get on the ground.',
+      expect: 'It is falling from 100%, which is about 10 to 15 minutes of running. That is the longest you have to get the engine back or get on the ground. The gauge falls much faster here than in the jet.',
       evidence: G + ' 61, 64', hints: [EPU_FUEL], panels: ['epu-fuel', 'epu'], confirm: 'Time noted',
       show: { [EPU_FUEL]: '100' },
       ramp: { to: { [EPU_FUEL]: 90 }, seconds: 5, done: 'The hydrazine is running down. Continue.' },
@@ -268,7 +267,7 @@ const relight: AircraftProcedure = {
   summary: [
     'Throttle OFF, then airspeed as required, JFS START 2 and throttle IDLE.',
     'START 2 uses both brake/JFS accumulators and is required below 20,000 feet. The RUN light comes on within 30 seconds.',
-    'A good start shows RPM and FTIT climbing and the ENGINE warning going out above 60%. A hung start shows RPM stuck well below idle: go back to OFF and try again while you have the height. Abandon a start the same way if FTIT runs past its limits.',
+    'A good start shows RPM and FTIT climbing and the ENGINE warning going out above 60%. A hung start shows RPM stuck well below idle. This page then goes back to OFF and tries again while there is height, and abandons a start the same way if FTIT runs past its limits; no checklist has been used for either.',
     'This page does not cover what to do with the EPU after the engine relights.',
     'In flight the JFS does not switch itself off: set it to OFF.',
     'If it will not start and you cannot reach a runway, eject while you still have the height.',
@@ -297,7 +296,7 @@ const relight: AircraftProcedure = {
     },
     {
       id: 'idle', section: 'First attempt', title: 'Throttle IDLE', control: 'Throttle', action: 'Move the {{throttle|0}} to IDLE.',
-      expect: 'IDLE is the throttle position for every air start. Fuel and ignition return.',
+      expect: 'The DCS guide gives IDLE as the throttle position for an air start. Fuel and ignition return.',
       evidence: G + ' 86; ' + R1991, hints: [THROTTLE], panels: ['sidewall-controls', 'engine-instruments'], do: { control: THROTTLE, to: 'idle', through: ['rolled'] }, confirm: 'Throttle at IDLE',
     },
     {
@@ -382,10 +381,10 @@ const fire: AircraftProcedure = {
       show: { [ENG_FIRE]: 'on' },
     },
     {
-      id: 'confirm', section: 'The fire', title: 'Confirm it', control: 'Engine instruments', action: 'Check {{FTIT|0}} and {{RPM|1}}.',
-      expect: 'FTIT climbs far past its normal range and RPM falls further. With the wingman seeing flame, the fire is real.',
-      evidence: R2017, hints: [FTIT, RPM], panels: ['engine-instruments', 'right-eyebrow'], confirm: 'Fire confirmed',
-      ramp: { to: { [FTIT]: 1200, [RPM]: 55 }, seconds: 5, done: 'FTIT is at the top of the scale. Continue.' },
+      id: 'confirm', section: 'The fire', title: 'Confirm it', control: 'Engine instruments', action: 'Check {{FTIT|0}}.',
+      expect: 'FTIT climbs far past its normal range. With the wingman seeing flame, the fire is real.',
+      evidence: R2017, hints: [FTIT], panels: ['engine-instruments', 'right-eyebrow'], confirm: 'Fire confirmed',
+      ramp: { to: { [FTIT]: 1200 }, seconds: 5, done: 'FTIT is at the top of the scale. Continue.' },
       after: { [ENGINE]: 'on' },
     },
     {
