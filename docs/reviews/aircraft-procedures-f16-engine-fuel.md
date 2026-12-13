@@ -1,17 +1,16 @@
 # F-16C Fuel management
 
 ## Scope
-Systems → *Fuel management* is a group of procedures (the generic landing page, no article). It was named Engine and fuel management until it held only fuel procedures; Engine management is a separate planned entry (#507). An earlier revision was a reference article; the owner asked for procedures, so the article was removed (it is in the branch history) and its sourced facts moved into the steps.
+Systems → *Fuel management* is a group of procedures (the generic landing page, no article). It was named Engine and fuel management until it held only fuel procedures; Engine management is a separate group, recorded in [its own file](aircraft-procedures-f16-engine-management.md). An earlier revision was a reference article; the owner asked for procedures, so the article was removed (it is in the branch history) and its sourced facts moved into the steps.
 - **Fuel quantity check** (`fuel-check`, new, 8 steps): FUEL QTY SEL through TEST, NORM, RSVR, INT WING, EXT WING, EXT CTR and back to NORM, against the guide's full-tank readings (p. 139) and the TEST result with the FWD and AFT FUEL LOW lights (pp. 54, 60). The totalizer at NORM (13,890 lb) is the sum of the guide's figures and is illustrative.
 - **Fuel balance** (`fuel-balance`, new, 5 steps): needles apart, ENG FEED to FWD, needles close, back to NORM, then the pre-landing check. The choice of FWD for a fuller forward end follows from p. 67 (FWD runs the forward pump and moves fuel forward to aft, shifting the centre of gravity rearward). The guide gives no size or time for an imbalance, so the readings and how fast the needles close are illustrative; the red mark at a needle base (p. 58 text) is drawn as an assumed red patch on AL covered by an arc on FR in the needles' colour (the broad sector by the hub in the p. 58 image, light on its dark face like the needles).
 - **Air-to-air refuelling** (`air-refuelling`): moved here from the Enroute group, unchanged. The Enroute group and the planned *Fuel system* entry are removed.
-- **Engine relight** is a page under Emergency procedures (see below): what the guide states, not a checklist.
+- **Engine relight** was a text page here; it is now a guided procedure, recorded with Engine management.
 - **Bingo fuel and cruise planning** (`bingo-cruise`, new, 9 steps): LIST, 2 for the BNGO page, typing a 3,500 lb bingo, RTN, then 5 for CRUS RNG, SEQ to HOME and EDR, the HUD FUEL advisory and warning at bingo, and WARN RESET. The DED figures are the guide's examples (pp. 110, 112, 114, 118). CRUS TOS is not covered.
 - **Trapped fuel** (`trapped-fuel`, new, 6 steps): TRP FUEL on the HUD; the knob must be at NORM; ease the throttle; AIR REFUEL CLOSE and ENG FEED NORM; TANK INERTING; EXT FUEL TRANS to WING FIRST (the guide's order, p. 92). Which remedy clears the message is not stated; the drawing clears it at the last.
 - **Not in the guide:** a flameout or relight checklist.
 
 New cockpit states: DED pages `bngo`, `bngo-t1`–`t4`, `bngo-done`, `crus-rng`, `crus-home`, `crus-edr` (`ded.ts`); HUD indicators `fuel-status` (FUEL, FUEL 018, TRP FUEL in the bullseye field's place) and `fuel-warn` (`hud.ts`, `render.ts`, `types.ts`).
-- **Engine relight** page: ENGINE light, EPU, throttle IDLE, JFS START 2 below 20,000 ft, JFS not auto-off in flight, 30 s RUN light; and a list of what the guide lacks.
 
 The fuel procedure steps run on the shared states player (`procedure-states.ts`), which now plays back numeric values as gauge and counter readings.
 
