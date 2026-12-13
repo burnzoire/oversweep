@@ -24,7 +24,7 @@ export const DL = {
   unknown: { at: polarNm(40, 30), alt: 8, course: 270 },
   friendly: { at: [-18, 28], alt: 12, course: 90 },
 } satisfies Record<string, Track>;
-/** Steerpoint 4, the CAP point; the received markpoint (26) and SEAD target (107). */
+/** Steerpoint 4, the CAP point; the received markpoint (501) and SEAD target (107). */
 export const DL_STPT: P = [0, 10];
 export const DL_MKPT: P = [15, 28];
 export const DL_SEAD: P = [8, 40];

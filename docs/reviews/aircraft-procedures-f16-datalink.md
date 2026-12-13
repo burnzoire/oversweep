@@ -4,13 +4,13 @@ Issues #528, #529 and #530. Three procedures: `datalink-setup`, `datalink-tracks
 
 ## Source
 
-Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), pp. 451–483. Page
+Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), pp. 205-206 and 451–483. Page
 citations are on each step.
 
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 451-483
+pages: 205-206, 451-483
 ```
 
 ## Not checked in DCS

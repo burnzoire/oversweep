@@ -8,8 +8,8 @@ const GUIDE_TITLE = 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 
 const HSD = 'right-mfd.display', FCR = 'left-mfd.display', TGP = 'left-mfd.display', DED = 'ded.display', HUD = 'hud.harm-cues', HUD_ON = 'hud.screen';
 const hsd = (spot: string) => HSD + spot, fcr = (spot: string) => FCR + spot, hud = (spot: string) => HUD + spot;
 const CRUISE = { 'hud.altitude': '22000', 'hud.radar-alt': '21000', 'hud.heading': '0', 'hud.velocity': '350', 'hud.steerpoint': '4', 'hud.steerpoint-distance': '10', 'hud.slant-range': '11', 'hud.ttg': '65' };
-// Steerpoint 26, the received markpoint: 32 NM from the jet.
-const TO_26 = { 'hud.steerpoint': '26', 'hud.steerpoint-distance': '32', 'hud.slant-range': '32', 'hud.ttg': '208' };
+// Steerpoint 501, the received markpoint (datalink markpoints are stored from 500, p. 206): 32 NM from the jet.
+const TO_501 = { 'hud.steerpoint': '501', 'hud.steerpoint-distance': '32', 'hud.slant-range': '32', 'hud.ttg': '208' };
 const down = (pages: string[]) => ({ keys: pages.map(() => 'icp.dcs-ud=down'), pages });
 const common = (slug: string): Pick<AircraftProcedure, 'id' | 'slug' | 'airframe' | 'addedAt' | 'applicability' | 'simVersion' | 'status' | 'model'> => ({
   id: `procedure.dcs-f16c.${slug}`,
@@ -121,8 +121,8 @@ const setup: AircraftProcedure = {
     {
       id: 'flight', section: 'Check it works', title: 'Airborne: find your flight', control: 'Right MFD (HSD)', action: 'Later, airborne with the flight spread out, read the [HSD](term:hsd) on the right [MFD](term:mfd).',
       expect: 'Cyan circles numbered {{1|0}}, {{3|1}} and {{4|2}} are your flight, each with its altitude in thousands of feet. A circle that is green with a dot in it is {{a donor|3}}: a jet outside your flight whose number was loaded with the mission.',
-      caution: 'No circle for a wingman means their terminal is off, their number is wrong, or they are beyond the edge of the screen.',
-      evidence: G + ' 457, 468', hints: [hsd(S.hsdM1), hsd(S.hsdM3), hsd(S.hsdM4), hsd(S.hsdDonor)], panels: ['right-mfd'], show: { [HSD]: 'hsd-dl-ppli' }, confirm: 'Flight in sight',
+      caution: 'A wingman whose number is wrong shows as a plain green circle with no number. No circle at all can mean their terminal is off or they are beyond the edge of the screen.',
+      evidence: G + ' 453, 457, 468', hints: [hsd(S.hsdM1), hsd(S.hsdM3), hsd(S.hsdM4), hsd(S.hsdDonor)], panels: ['right-mfd'], show: { [HSD]: 'hsd-dl-ppli' }, confirm: 'Flight in sight',
     },
   ],
 };
@@ -135,8 +135,8 @@ const tracks: AircraftProcedure = {
   description: 'Illustrated DCS F-16C datalink tracks: flight member, donor and AWACS symbols on the HSD and FCR, the datalink declutter settings and the primary datalink track.',
   complete: 'Tracks read, and the lead bandit marked and released',
   summary: [
-    'Cyan is your flight, green is other friendlies, red triangles are hostile, white squares unknown.',
-    'On the HSD a line joins a flight member to the track they have bugged, and flashes once they have fired; on the radar a number, a callsign or M above the track says who has it.',
+    'Cyan is your flight, green is other friendlies, red triangles are hostile, yellow suspect, white squares unknown.',
+    'On the HSD a line joins a flight member to the track they have bugged, and flashes once they have fired an AIM-120; on the radar a number, a callsign or M above the track says who has it.',
     'Throttle IFF IN, short press, steps the radar through ALL, FTR+ and TGTS; IFF OUT switches datalink tracks off and back. The HSD is not affected.',
     'TMS forward over a track on the HSD makes it the PDLT: an octagon on the MFDs and in the HUD, even with no radar track. TMS aft drops it.',
     'Next: [send and receive points](procedure:datalink-share).',
@@ -202,7 +202,7 @@ const tracks: AircraftProcedure = {
     {
       id: 'soi', section: 'Primary datalink track', title: 'Take the HSD', control: 'Stick DMS', action: 'Press {{DMS aft|0}}.',
       expect: 'The HSD becomes the [sensor of interest](term:soi): a box frames it and its {{cursor|1}} can be slewed.',
-      evidence: G + ' 476', hints: ['stick.dms-ud', hsd(S.hsdCursor)], panels: ['stick', 'right-mfd'], do: { control: 'stick.dms-ud', to: 'aft' }, after: { [HSD]: 'hsd-dl-soi' },
+      evidence: G + ' 476', hints: ['stick.dms-ud', hsd(S.hsdCursor)], panels: ['stick', 'right-mfd'], do: { control: 'stick.dms-ud', to: 'aft' }, after: { [HSD]: 'hsd-dl-soi', [FCR]: 'fcr-dl-all-off' },
       confirm: 'HSD is SOI',
     },
     {
@@ -215,7 +215,7 @@ const tracks: AircraftProcedure = {
     {
       id: 'pdlt', section: 'Primary datalink track', title: 'Designate it', control: 'Stick TMS', action: 'Press {{TMS forward|0}}.',
       expect: 'An octagon surrounds {{the track|1}} on the HSD and {{the radar|2}}: it is your primary datalink track. In the [HUD](term:hud) a {{dashed locator line|3}} and an angle point to it while it is outside the field of view, and the octagon sits over it once you turn that way.',
-      caution: 'Designating a track does not lock the radar to it, and nothing is transmitted by your own radar.',
+      caution: 'Designating a track does not lock the radar to it.',
       evidence: G + ' 476–477', hints: ['stick.tms-ud', hsd(S.hsdHostile), fcr(S.fcrLead), hud(S.hudTll)], panels: ['stick', 'right-mfd', 'left-mfd', 'hud'],
       do: { control: 'stick.tms-ud', to: 'fwd' }, after: { [HSD]: 'hsd-dl-pdlt', [FCR]: 'fcr-dl-pdlt', [HUD]: 'hud-dl-pdlt' },
       confirm: 'PDLT set',
@@ -224,14 +224,14 @@ const tracks: AircraftProcedure = {
       id: 'turn', section: 'Primary datalink track', title: 'Turn toward it', control: 'HUD', action: 'Turn left toward the line, watching the heading.',
       expect: 'The heading comes round to the left and the {{octagon|0}} comes into the HUD over where the bandit is, well before you could see it.',
       evidence: G + ' 477', hints: [hud(S.hudOctagon)], panels: ['hud'], confirm: 'Octagon in the HUD',
-      play: { frames: [{ 'hud.heading': '355' }, { 'hud.heading': '351' }, { 'hud.heading': '348', [HUD]: 'hud-dl-pdlt-in' }], seconds: 0.8 },
+      play: { frames: [{ 'hud.heading': '355', [HUD]: 'hud-dl-pdlt-turn' }, { 'hud.heading': '350', [HUD]: 'hud-dl-pdlt-in' }], seconds: 1.2 },
     },
     {
       id: 'drop', section: 'Primary datalink track', title: 'Drop it', control: 'Stick TMS', action: 'Back on heading 360, press {{TMS aft|0}} with the HSD still the sensor of interest.',
       expect: 'The octagons are gone from the HSD, the radar and the HUD.',
       caution: 'It drops by itself if the track stops being received, or if you bug the same aircraft with your radar.',
       evidence: G + ' 476', hints: ['stick.tms-ud'], panels: ['stick', 'right-mfd', 'left-mfd', 'hud'], show: { 'hud.heading': '0', [HUD]: 'hud-dl-pdlt' },
-      do: { control: 'stick.tms-ud', to: 'aft' }, after: { [HSD]: 'hsd-dl-cursor', [FCR]: 'fcr-dl-all', [HUD]: 'hud-dl-nav' },
+      do: { control: 'stick.tms-ud', to: 'aft' }, after: { [HSD]: 'hsd-dl-cursor', [FCR]: 'fcr-dl-all-off', [HUD]: 'hud-dl-nav' },
       confirm: 'PDLT dropped',
     },
   ],
@@ -304,8 +304,8 @@ const share: AircraftProcedure = {
     },
     {
       id: 'rx-mark', section: 'Receive a markpoint', title: 'Lead sends a point', control: 'HUD and HSD', action: 'Wait for lead’s markpoint.',
-      expect: 'You hear "Data", the [HUD](term:hud) shows {{MKPT 26 DATA|0}}, and a {{white X|1}} appears on the HSD with a {{dashed line|2}} back to lead. It is stored as steerpoint 26.',
-      evidence: G + ' 457, 479, 481', hints: [hud(S.hudMkpt), hsd(S.hsdMkpt), hsd(S.hsdMkptLine)], panels: ['hud', 'right-mfd'], confirm: 'Point received',
+      expect: 'You hear "Data", the [HUD](term:hud) shows {{MKPT501 DATA|0}}, and a {{white X|1}} appears on the HSD. It is stored as steerpoint 501: received markpoints go from 500 up. Lead sent it with a sensor locked on the point, so a {{dashed line|2}} runs back to lead for 30 seconds.',
+      evidence: G + ' 206, 457, 479, 481', hints: [hud(S.hudMkpt), hsd(S.hsdMkpt), hsd(S.hsdMkptLine)], panels: ['hud', 'right-mfd'], confirm: 'Point received',
       play: { frames: [{ [HUD]: 'hud-dl-mkpt', [HSD]: 'hsd-dl-mkpt' }], seconds: 2, done: 'Markpoint received. Continue.' },
     },
     {
@@ -329,9 +329,9 @@ const share: AircraftProcedure = {
     },
     {
       id: 'mark-select', section: 'Receive a markpoint', title: 'Steer to it', control: 'Stick TMS', action: 'Press {{TMS forward|0}}.',
-      expect: 'The markpoint is the selected steerpoint: the [CNI page](term:cni-page) reads {{STPT 26|1}}.',
-      evidence: G + ' 481', hints: ['stick.tms-ud', `${DED}@0`], panels: ['stick', 'right-mfd', 'ded'], do: { control: 'stick.tms-ud', to: 'fwd' }, after: { [HSD]: 'hsd-dl-mkpt-sel', [DED]: 'dl-cni-26', ...TO_26 },
-      confirm: 'STPT 26',
+      expect: 'The markpoint is the selected steerpoint: the [CNI page](term:cni-page) reads {{STPT 501|1}}.',
+      evidence: G + ' 481', hints: ['stick.tms-ud', `${DED}@0`], panels: ['stick', 'right-mfd', 'ded'], do: { control: 'stick.tms-ud', to: 'fwd' }, after: { [HSD]: 'hsd-dl-mkpt-sel', [DED]: 'dl-cni-501', ...TO_501 },
+      confirm: 'STPT 501',
     },
     {
       id: 'rx-sead', section: 'Receive a SEAD target', title: 'A radar site arrives', control: 'HUD and HSD', action: 'Wait for number one’s SEAD target.',
@@ -347,7 +347,7 @@ const share: AircraftProcedure = {
     },
     {
       id: 'stpt-page', section: 'Receive a SEAD target', title: 'Open the STPT page', control: 'ICP keypad, 4', action: 'This time select by number: press {{4 (STPT)|0}}.',
-      expect: 'The STPT page shows the selected steerpoint, 26.',
+      expect: 'The STPT page shows the selected steerpoint, 501.',
       evidence: G + ' 483', hints: ['icp.key-4', `${DED}@0`], panels: ['icp', 'ded'], do: { control: 'icp.key-4', to: 'in' }, after: { [DED]: 'dl-stpt-open' },
       confirm: 'STPT page',
     },

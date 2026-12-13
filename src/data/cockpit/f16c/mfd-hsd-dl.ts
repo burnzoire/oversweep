@@ -109,7 +109,7 @@ function dlPage(id: string, s: DlState): Page {
 
 const ALL: DlState = { ppli: true, surv: true, lock: true };
 const MKPT: DlState = { ppli: true, mkpt: true, mkptLine: true };
-const SEAD: DlState = { ppli: true, mkpt: true, sead: true, sel: 'mkpt' };
+const SEAD: DlState = { ppli: true, mkpt: true, sead: true, sel: 'mkpt', soi: true, cursor: hsdDl(DL_MKPT) };
 export const HSD_DL_STATES: Record<string, [DlState, string]> = {
   'hsd-dl-smdl': [{ xmt: 'SMDL' }, 'HSD (60 NM, depressed): XMT SMDL, no datalink tracks'],
   'hsd-dl-tndl': [{}, 'HSD: XMT TNDL, no datalink tracks yet'],

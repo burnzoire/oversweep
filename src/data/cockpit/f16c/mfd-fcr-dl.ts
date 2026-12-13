@@ -17,8 +17,8 @@ export const fcrDl = (t: Track): P => { const { az, nm } = azRange(t.at); return
 /** The declutter setting's word, where the FCR pages print NONE (p. 478: bottom left, above SWAP). */
 const LABEL: P = [180, 518];
 
-function dlFcr(id: string, d: Declutter, pdlt = false): Page {
-  const base = fcr(id, { soi: true, scale: 80, sub: 'RWS', az: 'A6', cursor: HOME, ant: 0, scene: 'none', ownAlt: DL_OWN_ALT });
+function dlFcr(id: string, d: Declutter, pdlt = false, soi = true): Page {
+  const base = fcr(id, { soi, scale: 80, sub: 'RWS', az: 'A6', cursor: HOME, ant: 0, scene: 'none', ownAlt: DL_OWN_ALT });
   const ink: Ink = { paths: [], words: [] };
   // Per p. 478: PPLI in ALL and FTR+; Air Target tracks (the hostiles, bugged by the flight) in all but NONE; surveillance-only tracks in ALL.
   if (d === 'ALL' || d === 'FTR+') { member(ink, fcrDl(DL.m1), 1, DL.m1); donor(ink, fcrDl(DL.donor), DL.donor); }
@@ -30,13 +30,14 @@ function dlFcr(id: string, d: Declutter, pdlt = false): Page {
 }
 
 export const fcrDlPages: Page[] = [
-  dlFcr('fcr-dl-all', 'ALL'), dlFcr('fcr-dl-ftr', 'FTR+'), dlFcr('fcr-dl-tgts', 'TGTS'), dlFcr('fcr-dl-none', 'NONE'), dlFcr('fcr-dl-pdlt', 'ALL', true),
+  dlFcr('fcr-dl-all', 'ALL'), dlFcr('fcr-dl-ftr', 'FTR+'), dlFcr('fcr-dl-tgts', 'TGTS'), dlFcr('fcr-dl-none', 'NONE'), dlFcr('fcr-dl-pdlt', 'ALL', true, false), dlFcr('fcr-dl-all-off', 'ALL', false, false),
 ];
 export const fcrDlPageLabels: Record<string, string> = {
   'fcr-dl-all': 'FCR (RWS, 80 NM), datalink declutter ALL: PPLI, Air Target and surveillance tracks',
   'fcr-dl-ftr': 'FCR, declutter FTR+: Air Target and PPLI tracks, surveillance removed',
   'fcr-dl-tgts': 'FCR, declutter TGTS: Air Target tracks only',
   'fcr-dl-none': 'FCR, declutter NONE: no datalink tracks',
+  'fcr-dl-all-off': 'FCR, declutter ALL, the HSD being the sensor of interest',
   'fcr-dl-pdlt': 'FCR, declutter ALL: lead hostile designated PDLT (octagon)',
 };
 

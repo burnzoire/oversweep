@@ -607,13 +607,13 @@ const stnLines = (stn: Stn, on?: number | 'T1' | 'own', typed?: string) => {
 };
 const STN_OLD: Stn = ['01111', '01112', '01113', '01140'];
 const STN_NEW: Stn = ['01111', '01112', '01113', '01114'];
-const DL_MKPT_DATA: SData = { n: 26, lat: "N 36°13.920'", lon: "E037°17.360'", elev: '1290FT', tos: '00:00:00' };
-const DL_SEAD_DATA: SData = { n: 107, lat: "N 36°25.814'", lon: "E037°23.506'", elev: '1460FT', tos: '00:00:00' };
+const DL_MKPT_DATA: SData = { n: 501, lat: "N 36°13.920'", lon: "E037°17.360'", elev: '1290FT', tos: '00:00:00' };
+const DL_SEAD_DATA: SData = { n: 107, lat: "N 36°25.814'", lon: "E037°08.700'", elev: '1460FT', tos: '00:00:00' };
 const DL_PAGES: SPage[] = [
   { id: 'dl-cni-4', label: 'CNI page, steerpoint 4 selected', lines: cniLines('T 21X', 4) },
-  { id: 'dl-cni-26', label: 'CNI page, steerpoint 26 (the received markpoint) selected', lines: cniLines('T 21X', 26) },
+  { id: 'dl-cni-501', label: 'CNI page, steerpoint 501 (the received markpoint) selected', lines: cniLines('T 21X', 501) },
   { id: 'dl-cni-107', label: 'CNI page, steerpoint 107 (the received SEAD target) selected', lines: cniLines('T 21X', 107) },
-  { id: 'dl-stpt-open', label: 'STPT page: steerpoint 26, asterisks on the number', lines: stptLines(DL_MKPT_DATA, 'num') },
+  { id: 'dl-stpt-open', label: 'STPT page: steerpoint 501, asterisks on the number', lines: stptLines(DL_MKPT_DATA, 'num') },
   ...['1', '10', '107'].map((t, i) => ({ id: `dl-stpt-t${i + 1}`, label: `STPT page: typing ${t}`, lines: stptLines(DL_MKPT_DATA, 'num', t) })),
   { id: 'dl-stpt-107', label: 'STPT page: steerpoint 107, the SEAD target\'s position', lines: stptLines(DL_SEAD_DATA, 'num') },
   { id: 'dl-net-blank', label: 'NET STATUS page: GPS TIME ON, SYNC blank', lines: netLines('') },
