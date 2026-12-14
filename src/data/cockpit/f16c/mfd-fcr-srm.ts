@@ -1,6 +1,6 @@
 import type { MfdDisplay } from '../types';
 import { poly, w } from './mfd-had.ts';
-import { HOME, bugged, cata, fcr, fcrBox, fromStpt, local, pad, rect, scope, searchTarget, type FcrState, type Scale } from './mfd-fcr.ts';
+import { HOME, bugged, cata, fcr, fcrBox, fromStpt, local, pad, rect, scope, searchTarget, stptReadout, type FcrState, type Scale } from './mfd-fcr.ts';
 import { FCR_SHOT, NP_SHOT, type SrmMoment, type SrmView } from './aim9-scene.ts';
 
 /**
@@ -44,12 +44,12 @@ function srmPage(id: string, s: Spec): Page {
   const words = [...base.words];
   let marks = base.marks ?? '', fills = base.fills ?? '';
   if (shot) {
-    const b = bugged(at, s.bandit.hot);
+    const b = bugged(at, parseInt(shot.trk, 10) - shot.hdg);
     marks += b.marks; fills += b.fills + (stt ? '' : cata(scope(s.bandit.az, s.bandit.nm, s.scale)));
     words.push(w(pad(ALT, 2), at[0], at[1] + 28), w(shot.aspect, 128, 136.5, 'start'), w(shot.trk, 186, 136.5, 'start'), w(shot.kcas, 405, 136.5), w(`+${shot.view.closure}K`, 513.5, 136.5, 'end'));
     if (stt) {
       const p = fromStpt(s.bandit.az, s.bandit.nm, s.hdg);
-      words.push(w(pad(p.brg, 3), 112.5, 440, 'start'), w(pad(p.nm, 2), 151, 440, 'start'));
+      words.push(...stptReadout(pad(p.brg, 3), pad(p.nm, 2)));
     }
   } else {
     fills += searchTarget(at, s.bandit.hot);
