@@ -8,7 +8,7 @@ const GUIDE_TITLE = 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 
 const FCR = 'left-mfd.display';
 const fcr = (spot: string) => FCR + spot;
 const PANELS_NOTE = 'The panels beside the steps are a teaching simulation, not connected to DCS; positions are made up.';
-const LOS = { control: 'stick.tms-lr', to: 'left', hold: 600, early: 'That was a short press, which scans ±60° about the nose instead. Press and hold.' };
+const LOS = { control: 'stick.tms-lr', to: 'left', hold: 500, early: 'That was a short press, which scans ±60° about the nose instead. Press and hold.' };
 const SCAN = { control: 'stick.tms-lr', to: 'left', short: 500, early: 'That was held long enough to be a line-of-sight interrogation. Press briefly.' };
 const common = (slug: string): Pick<AircraftProcedure, 'id' | 'slug' | 'airframe' | 'addedAt' | 'applicability' | 'simVersion' | 'status' | 'model'> => ({
   id: `procedure.dcs-f16c.${slug}`,
@@ -29,10 +29,10 @@ const interrogate: AircraftProcedure = {
   description: 'Illustrated DCS F-16C IFF: check the IFF panel and RF switch, send SCAN and LOS Mode 4 interrogations from the stick, and read the replies on the radar.',
   complete: 'The friendlies have answered; one contact has not',
   summary: [
-    'MASTER in NORM, C & I in UFC, and the radar showing M4 means you can interrogate.',
+    'MASTER in NORM, C & I in UFC, the radar showing M4 and the radar as sensor of interest: you can interrogate.',
     'TMS left short is a SCAN, ±60° about the nose. Held longer than half a second it is a LOS interrogation, ±15° about the radar cursor.',
     'A green circle with a 4 is a friend. It shows for two seconds, and can appear where the radar has nothing.',
-    'No reply does not make a contact hostile: it can be neutral or civilian.',
+    'No reply does not make a contact hostile: it can be neutral, civilian, or a friend whose transponder is not answering.',
     'Next: [identify a bugged target](procedure:radar-identify).',
   ],
   next: 'radar-identify',
@@ -41,6 +41,7 @@ const interrogate: AircraftProcedure = {
     {
       id: 'master', section: 'Is it ready', title: 'Check the MASTER knob', control: 'IFF panel, MASTER knob', action: 'On the IFF panel, check the {{MASTER knob|0}} is at NORM.',
       expect: 'The interrogator and the transponder, which answers other people’s interrogations, are both on. STBY would leave you able to ask but not answer, and OFF does neither.',
+      caution: 'DCS may not model this knob: check it, but do not expect moving it to change anything.',
       evidence: G + ' 67, 433–434', hints: ['iff.master'], panels: ['iff'], confirm: 'MASTER at NORM',
       show: { [FCR]: 'fcr-iff-ready' },
     },
@@ -90,7 +91,7 @@ const interrogate: AircraftProcedure = {
     {
       id: 'no-reply', section: 'One contact', title: 'Nothing comes back', control: 'Left MFD, FCR format', action: 'Watch {{the contact|0}}.',
       expect: 'No circle. It has twice failed to give a correct Mode 4 reply.',
-      caution: 'That does not make it hostile. It can be a neutral or a civilian aircraft. A missing reply is one piece of evidence, to weigh with its type, its speed and height, where it came from, AWACS and the datalink, under your [rules of engagement](term:roe).',
+      caution: 'That does not make it hostile. It can be a neutral or a civilian aircraft, or a friendly whose transponder is off, quiet or not giving the right code. A missing reply is one piece of evidence, to weigh with its type, its speed and height, where it came from, AWACS and the datalink, under your [rules of engagement](term:roe).',
       evidence: G + ' 435', hints: [fcr(S.unknown)], panels: ['left-mfd'], confirm: 'Still unknown',
       play: { frames: [{ [FCR]: 'fcr-iff-los-reply' }], seconds: 1.5, done: 'No reply. Continue.' },
     },
@@ -101,7 +102,7 @@ const identify: AircraftProcedure = {
   ...common('radar-identify'),
   title: 'F-16C — Radar: identify a bugged target (NCTR)',
   objective: 'Use non-cooperative target recognition to find the aircraft type of a bugged target, meet its range and aspect limits, and interrogate it at the same time.',
-  intro: `Scenario: you are on a combat air patrol at 28,000 ft. You have bugged a contact ahead in [SAM](term:situation-awareness-mode), with the radar cursor on it, and your [rules of engagement](term:roe) need it identified before you shoot. ${PANELS_NOTE}`,
+  intro: `Scenario: you are on a combat air patrol at 28,000 ft. The radar is the [SOI](term:soi). You have bugged a contact ahead in [SAM](term:situation-awareness-mode), with the radar cursor on it, and your [rules of engagement](term:roe) need it identified before you shoot. ${PANELS_NOTE}`,
   description: 'Illustrated DCS F-16C non-cooperative target recognition: check the aspect and range limits, run NCTR with a held TMS left, and read an invalid result and then an aircraft type.',
   complete: 'The bugged target is a MiG-29',
   summary: [

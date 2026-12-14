@@ -62,7 +62,7 @@ function iffPage(id: string, o: { onUnknown?: boolean; status?: Status; replies?
 /* ------------------------------------------------------------------- NCTR */
 
 /**
- * The bugged hostile, hot at 26,000 ft: a MiG-29 flying 160° at 530 KTAS (364 KCAS), the jet holding 360° at 550 KTAS.
+ * The bugged hostile, hot at 26,000 ft: a MiG-29 flying 160° at 530 KTAS (369 KCAS), the jet holding 360° at 550 KTAS.
  * It closes at about 1,050 kt, 32 NM to 23 NM in 31 s, drifting from 2.8° left onto the nose; the jet stays 17° to 20°
  * right of its nose, so the aspect reads 16R throughout. Closure is the two speeds along the line of sight. The CATA
  * lies where the jet's speed across the line of sight matches the target's. 23 NM rather than 22 keeps the cursor's
@@ -74,7 +74,7 @@ const NCTR = {
   close2: { az: -1.15, nm: 26, closure: 1051, cata: 17 },
   near: { az: 0, nm: 23, closure: 1048, cata: 19.25 },
 };
-const BANDIT = { alt: 26, aspect: '16R', trk: 160, track: '160°', kcas: '364' };
+const BANDIT = { alt: 26, aspect: '16R', trk: 160, track: '160°', kcas: '369' };
 /** The symbol's turn on the B-scope: the ground track less the jet's heading. */
 const TH = BANDIT.trk - 360;
 type Range = keyof typeof NCTR;

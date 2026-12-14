@@ -15,12 +15,12 @@ Issue #464. Two procedures: `iff-interrogate` and `radar-identify` (the planned 
 ## Source
 
 Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026), pp. 48, 67–68, 88,
-404–405 and 431–435. Page citations are on each step.
+105, 404–405, 417–418 and 431–435. Page citations are on each step.
 
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 48, 67-68, 88, 404-405, 431-435
+pages: 48, 67-68, 88, 105, 404-405, 417-418, 431-435
 ```
 
 ## Not checked in DCS
