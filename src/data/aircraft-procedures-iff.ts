@@ -9,6 +9,7 @@ const FCR = 'left-mfd.display';
 const fcr = (spot: string) => FCR + spot;
 const PANELS_NOTE = 'The panels beside the steps are a teaching simulation, not connected to DCS; positions are made up.';
 const LOS = { control: 'stick.tms-lr', to: 'left', hold: 600, early: 'That was a short press, which scans ±60° about the nose instead. Press and hold.' };
+const SCAN = { control: 'stick.tms-lr', to: 'left', short: 500, early: 'That was held long enough to be a line-of-sight interrogation. Press briefly.' };
 const common = (slug: string): Pick<AircraftProcedure, 'id' | 'slug' | 'airframe' | 'addedAt' | 'applicability' | 'simVersion' | 'status' | 'model'> => ({
   id: `procedure.dcs-f16c.${slug}`,
   slug,
@@ -63,12 +64,12 @@ const interrogate: AircraftProcedure = {
       id: 'scan', section: 'Scan', title: 'Interrogate the sky ahead', control: 'TMS left (short)', action: 'Press the {{TMS left|0}}, briefly.',
       expect: '{{SCAN|1}} shows under M4 while the antennas on the nose sweep ±60° either side and ±60° up and down.',
       caution: 'The radar must be the sensor of interest for TMS left to interrogate.',
-      evidence: G + ' 88, 434', hints: ['stick.tms-lr', fcr(S.status)], panels: ['stick:tms', 'left-mfd'], do: { control: 'stick.tms-lr', to: 'left' }, after: { [FCR]: 'fcr-iff-scan' },
+      evidence: G + ' 88, 434', hints: ['stick.tms-lr', fcr(S.status)], panels: ['stick:tms', 'left-mfd'], do: SCAN, after: { [FCR]: 'fcr-iff-scan' },
       confirm: 'SCAN showing',
     },
     {
       id: 'replies', section: 'Scan', title: 'Read the replies', control: 'Left MFD, FCR format', action: 'Watch for green circles.',
-      expect: 'Two green circles, each with a 4: two correct Mode 4 replies, so two friends. {{One sits by a radar return|0}}. {{The other has no return|1}}: the radar has not detected that aircraft, but it answered. {{The contact on the right|2}} has not answered.',
+      expect: 'Two green circles, each with a 4: two correct Mode 4 replies, so two friends. {{One sits by a radar return|0}}. {{The other has no return|1}}: the radar has not detected that aircraft, but it answered. {{The radar return right of centre|2}} has not answered.',
       caution: 'The replies show for two seconds, a snapshot, and are less precise than the radar: a circle can sit a little off its return. Interrogate again if you missed them. They stay up here so you can read them.',
       evidence: G + ' 434–435', hints: [fcr(S.friend), fcr(S.ghost), fcr(S.unknown)], panels: ['left-mfd'], confirm: 'Two friends',
       play: { frames: [{ [FCR]: 'fcr-iff-replies' }], seconds: 1, done: 'Two replies are showing. Continue.' },
@@ -107,8 +108,8 @@ const identify: AircraftProcedure = {
     'With a target bugged, TMS left held runs NCTR on it and a LOS interrogation along the cursor together.',
     'NCTR needs the target within 25 NM, and nose-on or tail-on: aspect 3L to 3R, or 15L to 15R.',
     'INVL: outside those limits. UKN: inside them, but no match. A code such as MG29: the type.',
-    'The symbol takes the shape and colour of that type’s side. Datalink tracks can change it.',
-    'A type is not a side: check who flies it in this fight.',
+    'The symbol takes the shape and colour the jet holds for that type: hostile, suspect, friendly or unknown. Datalink tracks can change it.',
+    'That is a preset for the type, not proof of its side: check who flies it in this fight.',
   ],
   sources: `${GUIDE_TITLE}: the stick switches with the radar as SOI p. 88; the bugged target and its data pp. 404–405; NCTR, its limits, symbols and type codes pp. 431–432; the AIFF pp. 433–435.`,
   steps: [
@@ -135,7 +136,7 @@ const identify: AircraftProcedure = {
       expect: 'It is now about 23 NM out, still nearly nose-on.',
       caution: 'You are closing on an aircraft you have not identified. Keep your own weapon limits, and its likely ones, in mind.',
       evidence: G + ' 431', hints: [fcr(S.near)], panels: ['left-mfd'], confirm: 'Inside 25 NM',
-      play: { frames: [{ [FCR]: 'fcr-nctr-near' }], seconds: 3, done: 'Inside 25 NM. Continue.' },
+      play: { frames: [{ [FCR]: 'fcr-nctr-close-1' }, { [FCR]: 'fcr-nctr-close-2' }, { [FCR]: 'fcr-nctr-near' }], seconds: 1.5, done: 'Inside 25 NM. Continue.' },
     },
     {
       id: 'again', section: 'In range', title: 'Run it again', control: 'TMS left (held)', action: 'Press and hold the {{TMS left|0}} again.',
@@ -145,14 +146,14 @@ const identify: AircraftProcedure = {
     },
     {
       id: 'type', section: 'In range', title: 'Read the type', control: 'Left MFD, FCR format', action: 'Read the {{aircraft type field|0}}, then look at {{the symbol|1}}.',
-      expect: 'MG29: a MiG-29. The symbol is now a red triangle, the hostile shape for that type, and there is still no Mode 4 reply.',
+      expect: 'MG29: a MiG-29. The symbol is now a red triangle: the jet holds that type as hostile, and there is still no Mode 4 reply.',
       caution: 'The other shapes are a green circle for friendly, a yellow square for suspect and a white square for unknown. Datalink information can change what is shown.',
       evidence: G + ' 431–432', hints: [fcr(S.type), fcr(S.nearSymbol)], panels: ['left-mfd'], confirm: 'MiG-29',
       play: { frames: [{ [FCR]: 'fcr-nctr-id' }], seconds: 1.5, done: 'MG29. Continue.' },
     },
     {
       id: 'decide', section: 'Decide', title: 'Put it together', control: 'Left MFD, FCR format', action: 'Weigh what you now have.',
-      expect: 'A MiG-29, hot, with no friendly reply. Whether that is enough depends on your [rules of engagement](term:roe) and on who flies MiG-29s in this fight: a type is not a side. AWACS or a datalink track can add to it. UKN in place of a type would mean NCTR ran within its limits and matched nothing it holds.',
+      expect: 'A MiG-29, hot, with no friendly reply. Whether that is enough depends on your [rules of engagement](term:roe) and on who flies MiG-29s in this fight: the red triangle goes by the type alone, not by who is flying it. AWACS or a datalink track can add to it. UKN in place of a type would mean NCTR ran within its limits and matched nothing it holds.',
       evidence: G + ' 431–432, 435', hints: [], panels: ['left-mfd'], confirm: 'Done',
     },
   ],

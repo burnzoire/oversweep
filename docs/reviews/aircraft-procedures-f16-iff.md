@@ -36,6 +36,7 @@ Nothing here has been flown in the simulator. No DCS build is claimed.
   figure shows it magenta and turned, so colour and orientation are assumed.
 - LOS stays up while the NCTR result shows, as in the p. 431 figure; how long it stays is not given.
 - INVL is shown for a target outside the range limit; how long NCTR takes to answer is not given.
+- A TMS press of half a second or more does not count as a SCAN.
 - The scenario's contacts, positions, speeds and altitudes are made up.
 
 Other drawing assumptions are in the MFD panel spec's `unresolved` list.

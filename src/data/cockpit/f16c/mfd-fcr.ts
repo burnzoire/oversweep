@@ -71,6 +71,12 @@ export const fromStpt = (az: number, nm: number, hdg = 360) => {
   return { brg, nm: Math.round(Math.hypot(x, y)) };
 };
 export const pad = (v: number, n: number) => String(Math.abs(v)).padStart(n, '0');
+/**
+ * Bearing and range from the steerpoint (left column, y 440): narrower than the format's other words, so the two read
+ * apart (pp. 405, 434: "359" over x 114-141, "09" from x 151, about 0.83 of the character height).
+ */
+export const stptReadout = (brg: string, nm: string): Page['words'] =>
+  [{ ...w(brg, 114, 440, 'start'), s: 0.83 }, { ...w(nm, 151, 440, 'start'), s: 0.83 }];
 
 /* ------------------------------------------------------------------ contacts */
 
@@ -111,15 +117,30 @@ export const ring = ([x, y]: P, r: number, n = 36) => poly(Array.from({ length: 
 /** Search target (p. 394, p. 404): a filled square, 16 x 12 px, its hot line (4 x 9 px) below it when hot, above when cold. */
 export const searchTarget = ([x, y]: P, hot: boolean | null) =>
   rect(x - 8, y - 6, x + 8, y + 6) + (hot === null ? '' : hot ? rect(x - 2, y + 6, x + 2, y + 15) : rect(x - 2, y - 15, x + 2, y - 6));
-/** Bugged target (p. 417): a ring (r 12.5) round a filled disc (r 8.5), the heading line (toward the jet when hot) leaving the ring. */
-export const bugged = ([x, y]: P, hot: boolean) => ({
-  marks: ring([x, y], 12.5) + poly(hot ? [[x, y + 12.5], [x, y + 18]] : [[x, y - 12.5], [x, y - 18]]),
-  fills: ring([x, y], 8.5, 24),
-});
+const rad = (d: number) => (d * Math.PI) / 180;
+const rot = ([x, y]: P, [cx, cy]: P, th: number): P => [cx + x * Math.cos(rad(th)) - y * Math.sin(rad(th)), cy + x * Math.sin(rad(th)) + y * Math.cos(rad(th))];
+/**
+ * Track target (p. 404 key): a 16 px square turned to the ground track, its stem (4 x 10 px) off the nose side. `th` is
+ * the ground track less the jet's heading (° clockwise from up on the B-scope).
+ */
+export const trackShape = (p: P, th: number) =>
+  poly([[-8, -8], [8, -8], [8, 8], [-8, 8]].map(q => rot(q as P, p, th)), true) + poly([[-2, -8], [2, -8], [2, -18], [-2, -18]].map(q => rot(q as P, p, th)), true);
+/** Bugged target (pp. 405, 417): the track square turned to the ground track (`th` as `trackShape`) in a ring (r 12.5), its stem leaving the ring. */
+export const bugged = (p: P, th: number) => ({ marks: ring(p, 12.5), fills: trackShape(p, th) });
+/** `th` for a contact known only as hot (flying at the jet) or cold. */
+export const hotTh = (hot: boolean) => (hot ? 180 : 0);
 /** Collision antenna train angle (p. 405, p. 417): a filled cross pattée, 16 px across, at the target's range. */
 export const cata = ([x, y]: P) => {
   const a = 8, b = 2.2, t = 5;
   return poly([[x - b, y - b], [x - t, y - a], [x + t, y - a], [x + b, y - b], [x + a, y - t], [x + a, y + t], [x + b, y + b], [x + t, y + a], [x - t, y + a], [x - b, y + b], [x - a, y + t], [x - a, y - t]], true);
+};
+/**
+ * SAM track indicators (p. 418) for a target `el`° up and `az`° off the nose: on the elevation scale a cross 26 x 14 px
+ * centred at x 144.5 (pp. 417-418), on the azimuth scale a 12 x 16 px cross.
+ */
+export const samCrosses = (el: number, az: number) => {
+  const ey = 327.5 - el * 3.65, tx = AZ0 + az * PX_DEG;
+  return poly([[131.5, ey], [157.5, ey]]) + poly([[144.5, ey - 7], [144.5, ey + 7]]) + poly([[tx - 6, 528], [tx + 6, 528]]) + poly([[tx, 520], [tx, 536]]);
 };
 /** Steerpoint "wedding cake" (p. 394): a 24 x 8 px base, a 12 x 12 tier and a 4 px cap. */
 const cake = ([x, y]: P) => rect(x - 12, y - 4, x + 12, y + 4) + rect(x - 6, y - 16, x + 6, y - 4) + rect(x - 2, y - 20, x + 2, y - 16);
@@ -184,9 +205,9 @@ export function mrmMarks(m: MrmView, scale: Scale) {
  * px, on the far side of the ring from the heading line, from the key's proportions), flashing once the missile is
  * active; a red X (26 px) over it for the last 8 s, flashing for 5 s after.
  */
-export function mrmTarget([x, y]: P, hot: boolean, m: MrmView, out: { fills: string; flashFill: string; red: string; redFlash: string }) {
+export function mrmTarget([x, y]: P, th: number, m: MrmView, out: { fills: string; flashFill: string; red: string; redFlash: string }) {
   if (m.tail) {
-    const t = hot ? rect(x - 5, y - 19, x + 5, y - 13) : rect(x - 5, y + 13, x + 5, y + 19);
+    const t = poly([[-5, 13], [5, 13], [5, 19], [-5, 19]].map(q => rot(q as P, [x, y], th)), true);
     if (m.tail === 'flash') out.flashFill += t; else out.fills += t;
   }
   if (m.x) {
@@ -225,6 +246,8 @@ export interface FcrState {
   noStpt?: boolean;
   /** Antenna elevation set with ANT ELEV (° up); 0 by default. */
   el?: number;
+  /** SAM track indicators are drawn: the elevation caret gives way to the elevation cross (pp. 417-418 show the cross alone). */
+  samCross?: boolean;
   /** Elevation bars (4 by default). */
   bars?: Bars;
   /** Spotlight scan (TMS forward held): A1 4B about the cursor while held (p. 383). */
@@ -257,9 +280,9 @@ const cos = (d: number) => Math.cos((d * Math.PI) / 180);
  * The far contact (VSR) flies 188°, straight at the jet (aspect 18, nose-on, its CATA on top of it), at 400 KCAS (about
  * 628 KTAS, Mach 1.08, at 33,000 ft): closure 550 cos 8° + 628 = 1173 kt. Its track shows to the nearest 10°.
  */
-const TOI: Partial<Record<ContactId, { aspect: string; track: string; kcas: string; closure: (hdg: number) => number; cata: number }>> = {
-  lead: { aspect: '17R', track: '150°', kcas: '280', closure: hdg => Math.round(550 * cos(340 - hdg) + 404 * cos(10)), cata: CATA_HDG },
-  far: { aspect: '18', track: '190°', kcas: '400', closure: hdg => Math.round(550 * cos(8 - (hdg - 360)) + 628), cata: 368 },
+const TOI: Partial<Record<ContactId, { aspect: string; trk: number; track: string; kcas: string; closure: (hdg: number) => number; cata: number }>> = {
+  lead: { aspect: '17R', trk: 150, track: '150°', kcas: '280', closure: hdg => Math.round(550 * cos(340 - hdg) + 404 * cos(10)), cata: CATA_HDG },
+  far: { aspect: '18', trk: 188, track: '190°', kcas: '400', closure: hdg => Math.round(550 * cos(8 - (hdg - 360)) + 628), cata: 368 },
 };
 const toiData = (k: ContactId, hdg = 360, mrm?: MrmView) => {
   const t = TOI[k]!;
@@ -288,7 +311,8 @@ export function fcr(id: string, s: FcrState): Page {
   for (const k of [-3, -2, -1, 1, 2, 3]) cyan.push(poly([[149, 327.5 - k * 36.5], [163, 327.5 - k * 36.5]]));
   // The caret (a sideways T) moves 3.65 px a degree with the antenna (p. 397 item 20: ±60° over the scale).
   const ey = 327.5 - (s.el ?? 0) * 3.65;
-  cyan.push(poly([[149, 327.5], [167, 327.5]]), poly([[136, ey], [147, ey]]) + poly([[147.5, ey - 5.5], [147.5, ey + 5.5]]));
+  cyan.push(poly([[149, 327.5], [167, 327.5]]));
+  if (!s.samCross && !(s.sub === 'SAM' && s.bug)) cyan.push(poly([[136, ey], [147, ey]]) + poly([[147.5, ey - 5.5], [147.5, ey + 5.5]]));
   // Horizon line (level flight), cyan.
   cyan.push(poly([[220, 334], [220, 327.5], [312, 327.5]]) + poly([[351, 327.5], [442, 327.5], [442, 334]]));
   // Azimuth scale: white ticks every 10° from -30° to +30°, the 0° tick taller; the antenna caret (cyan T) on the format row.
@@ -327,10 +351,11 @@ export function fcr(id: string, s: FcrState): Page {
     const p = scope(off(t.az, s.hdg), t.nm, s.scale);
     if (p[1] < 112) continue;
     if (k === s.bug) {
-      const b = bugged(p, t.hot);
+      const th = TOI[k]!.trk - (s.hdg ?? 360);
+      const b = bugged(p, th);
       marks += b.marks; fills += b.fills + cata(scope(off(TOI[k]!.cata - 360, s.hdg), t.nm, s.scale));
       words.push(w(pad(t.alt, 2), p[0], p[1] + 28));
-      if (s.mrm) mrmTarget(p, t.hot, s.mrm, tgt);
+      if (s.mrm) mrmTarget(p, th, s.mrm, tgt);
     } else {
       fills += searchTarget(p, s.sub === 'VSR' ? null : t.hot);
       if (k === s.over) words.push(w(pad(t.alt, 2), p[0], p[1] + 28));
@@ -341,8 +366,7 @@ export function fcr(id: string, s: FcrState): Page {
     // SAM track indicators (p. 418): crosses on the elevation and azimuth scales at the primary target's elevation and azimuth.
     if (s.sub === 'SAM') {
       const t = { ...CONTACTS[s.bug], ...s.moved?.[s.bug] }, el = (Math.atan2((t.alt * 1000 - OWN_ALT) / FT_NM, t.nm) * 180) / Math.PI;
-      const ey = 327.5 - el * 3.65, tx = AZ0 + off(t.az, s.hdg) * PX_DEG;
-      cyan.push(poly([[139, ey], [151, ey]]) + poly([[145, ey - 6], [145, ey + 6]]) + poly([[tx - 6, 528], [tx + 6, 528]]) + poly([[tx, 520], [tx, 536]]));
+      cyan.push(samCrosses(el, off(t.az, s.hdg)));
     }
   }
   // Cursor: its altitude limits and the bearing and range from the steerpoint (left column); none while slewed or in STT.
@@ -356,13 +380,13 @@ export function fcr(id: string, s: FcrState): Page {
       const [hi, lo] = limits(nm, s.el ?? 0, s.spot ? 4 : s.bars ?? 4, s.ownAlt);
       words.push(c(w(pad(hi, 2), at[0] + 18, at[1] - 12.5, 'start'), hi < 0 ? 'red' : 'cyan'), c(w(pad(lo, 2), at[0] + 18, at[1] + 13.5, 'start'), lo < 0 ? 'red' : 'white'));
       const b = fromStpt(az, nm, s.hdg);
-      words.push(w(pad(b.brg, 3), 112.5, 440, 'start'), w(pad(b.nm, 2), 151, 440, 'start'));
+      words.push(...stptReadout(pad(b.brg, 3), pad(b.nm, 2)));
     }
   }
   // In STT there is no cursor: the field gives the bearing and range from the steerpoint to the bugged target (p. 421).
   if (s.sub === 'STT' && s.bug) {
     const t = { ...CONTACTS[s.bug], ...s.moved?.[s.bug] }, b = fromStpt(off(t.az, s.hdg), t.nm, s.hdg);
-    words.push(w(pad(b.brg, 3), 112.5, 440, 'start'), w(pad(b.nm, 2), 151, 440, 'start'));
+    words.push(...stptReadout(pad(b.brg, 3), pad(b.nm, 2)));
   }
   paths.push({ d: cyan.join(''), c: 'cyan' });
   if (s.mrm) {

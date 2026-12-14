@@ -6,7 +6,7 @@
  */
 import { showStep, type Slots } from './procedure-layout';
 
-interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms the control must be held before the move counts. */ hold?: number; early?: string }
+interface StepDo { control: string; to: string; on?: 'press' | 'release'; /** ms the control must be held before the move counts. */ hold?: number; /** The move counts on release, and only if let go within this many ms. */ short?: number; early?: string }
 interface Step { id: string; panels: string[]; do?: StepDo; also?: StepDo[]; confirm?: string; show?: Record<string, string>; after?: Record<string, string>; type?: { keys: string[]; pages: string[]; display?: string }; play?: { frames: Record<string, string>[]; seconds: number; done?: string }; passing?: Record<string, Record<string, string>>; held?: Record<string, string>; ramp?: { to: Record<string, number>; seconds: number; done?: string } }
 interface Config { slots?: Slots[]; aircraft: string; initial: Record<string, string>; labels: Record<string, string>; names: Record<string, string>; orders: Record<string, string[]>; lamps: string[]; steps: Step[] }
 
@@ -35,7 +35,8 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
   const history: { pos: Record<string, string>; shown: Record<string, string> }[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let holding: StepDo | undefined, holdTimer: ReturnType<typeof setTimeout> | undefined;
-  const dropHold = () => { clearTimeout(holdTimer); holding = undefined; };
+  let tapped: { move: StepDo; at: number } | undefined;
+  const dropHold = () => { clearTimeout(holdTimer); holding = undefined; tapped = undefined; };
 
   const setPositions = (p: Record<string, string>) => dispatchEvent(new CustomEvent('cockpit:set', { detail: { positions: p } }));
   const say = (t: string, retry = false) => { feedback.textContent = t; feedback.classList.toggle('retry', retry); };
@@ -204,6 +205,13 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
         say(holding.early ?? `Try again: ${instruction(holding)} a little longer.`, true);
         dropHold(); indicate(); return;
       }
+      if (tapped?.move.control === key) {
+        const { move, at } = tapped;
+        tapped = undefined;
+        if (performance.now() - at < move.short!) acted(move);
+        else { say(move.early ?? `Try again: ${instruction(move)}, briefly.`, true); indicate(); }
+        return;
+      }
       // A release reports the position the control springs back to; the move names the one let go from.
       const released = pending(s).find(w => w.on === 'release' && w.control === key && before === w.to);
       if (released) acted(released);
@@ -238,7 +246,8 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
         holdTimer = setTimeout(() => { holding = undefined; acted(target); }, target.hold);
         say('Keep holding…');
         indicate();
-      } else acted(target);
+      } else if (target.short) tapped = { move: target, at: performance.now() };
+      else acted(target);
       return;
     }
     // A rotary on its way to its position (CMDS MODE passes STBY).

@@ -3,7 +3,7 @@ import { tracer } from '../trace.ts';
 import { f, poly, w, c } from './mfd-had.ts';
 import {
   AZ0, CURSOR_BARS, FT_NM, HOME, OWN_ALT, PX_DEG, R0, RH, SC, bugged, cata, fcr, fcrBox, limits, local, pad, scope, searchTarget,
-  mrmMarks, mrmTarget, type Bars, type Scale,
+  mrmMarks, mrmTarget, samCrosses, stptReadout, trackShape, type Bars, type Scale,
 } from './mfd-fcr.ts';
 import type { MrmView } from './mrm.ts';
 
@@ -75,10 +75,6 @@ export function geo(k: Key, t = 0, h = 360, at?: P) {
 
 /* ------------------------------------------------------------------ symbols */
 
-const rot = ([x, y]: P, [cx, cy]: P, th: number): P => [cx + x * Math.cos(rad(th)) - y * Math.sin(rad(th)), cy + x * Math.sin(rad(th)) + y * Math.cos(rad(th))];
-/** Track target (p. 404 key): a 16 px square turned to the ground track, its stem (4 x 10 px) off the nose side. */
-const trackShape = (p: P, th: number) =>
-  poly([[-8, -8], [8, -8], [8, 8], [-8, 8]].map(q => rot(q as P, p, th)), true) + poly([[-2, -8], [2, -8], [2, -18], [-2, -18]].map(q => rot(q as P, p, th)), true);
 
 /* -------------------------------------------------------------------- pages */
 
@@ -113,7 +109,7 @@ const LIM = { A6: 60, A3: 30, A2: 25 } as const;
 
 export function two(id: string, s: Spec): Page {
   const h = s.hdg ?? 360, t = s.t ?? 0;
-  const base = fcr(id, { soi: s.soi ?? true, scale: s.scale, sub: s.sub === 'VSR' ? 'VSR' : 'RWS', az: s.az, bars: s.bars as Bars, cursor: null, ant: s.ant, hdg: h, scene: 'none', noStpt: t > 0 });
+  const base = fcr(id, { soi: s.soi ?? true, scale: s.scale, sub: s.sub === 'VSR' ? 'VSR' : 'RWS', az: s.az, bars: s.bars as Bars, cursor: null, ant: s.ant, hdg: h, scene: 'none', noStpt: t > 0, samCross: !!s.sam?.length });
   const words = base.words.map(x => (s.sub === 'TWS' && x.t === 'RWS' ? { ...x, t: 'TWS' } : x));
   let marks = base.marks ?? '', fills = base.fills ?? '';
   const paths = [...(base.paths ?? [])];
@@ -146,13 +142,13 @@ export function two(id: string, s: Spec): Page {
       if (Math.abs(g.cataAz) <= 60) fills += cata(scope(g.cataAz, g.nm, s.scale));
       words.push(alt); toi = k;
     } else {
-      // Bugged search target (SAM primary, STT): the ring round a disc (p. 417).
-      const b = bugged(p, g.hot);
+      // Bugged search target (SAM primary, STT): the track square in the ring (p. 417).
+      const b = bugged(p, th);
       marks += b.marks; fills += b.fills + (Math.abs(g.cataAz) <= 60 ? cata(scope(g.cataAz, g.nm, s.scale)) : '');
       words.push(alt); toi = k;
     }
     const m = s.shot?.marks?.[k];
-    if (m) mrmTarget(p, g.hot, { rdy: '', ...m }, tgt);
+    if (m) mrmTarget(p, th, { rdy: '', ...m }, tgt);
   }
   if (yellow.length) paths.push({ d: yellow.join(''), c: 'yellow', fill: true });
   // The bugged target's data along the top (p. 405 items 1-4) and, in STT, the bearing and range from the steerpoint to it.
@@ -162,8 +158,8 @@ export function two(id: string, s: Spec): Page {
   }
   // SAM track indicators (p. 418): crosses on the elevation and azimuth scales at each tracked contact's elevation and azimuth.
   for (const k of s.sam ?? []) {
-    const g = see(k), ey = 327.5 - g.el * 3.65, tx = AZ0 + g.az * PX_DEG;
-    cyan.push(poly([[139, ey], [151, ey]]) + poly([[145, ey - 6], [145, ey + 6]]) + poly([[tx - 6, 528], [tx + 6, 528]]) + poly([[tx, 520], [tx, 536]]));
+    const g = see(k);
+    cyan.push(samCrosses(g.el, g.az));
   }
   // Scan limit lines about a contact (the scan is centred on it) or, via `cursorX` below, about the cursor.
   if (s.lim && s.lim !== 'cursor') {
@@ -183,11 +179,11 @@ export function two(id: string, s: Spec): Page {
     words.push(c(w(pad(hi, 2), cursorP[0] + 18, cursorP[1] - 12.5, 'start'), 'cyan'), w(pad(lo, 2), cursorP[0] + 18, cursorP[1] + 13.5, 'start'));
     const gg = see('lead');
     const cx = gg.jx + nm * Math.sin(rad(h + az)), cy = gg.jy + nm * Math.cos(rad(h + az));
-    words.push(w(pad(Math.round((deg(Math.atan2(cx, cy - 10)) + 360) % 360) || 360, 3), 112.5, 440, 'start'), w(pad(Math.round(Math.hypot(cx, cy - 10)), 2), 151, 440, 'start'));
+    words.push(...stptReadout(pad(Math.round((deg(Math.atan2(cx, cy - 10)) + 360) % 360) || 360, 3), pad(Math.round(Math.hypot(cx, cy - 10)), 2)));
   }
   if (s.stt && toi) {
     const g = see(toi), cx = g.jx + g.nm * Math.sin(rad(h + g.az)), cy = g.jy + g.nm * Math.cos(rad(h + g.az));
-    words.push(w(pad(Math.round((deg(Math.atan2(cx, cy - 10)) + 360) % 360) || 360, 3), 112.5, 440, 'start'), w(pad(Math.round(Math.hypot(cx, cy - 10)), 2), 151, 440, 'start'));
+    words.push(...stptReadout(pad(Math.round((deg(Math.atan2(cx, cy - 10)) + 360) % 360) || 360, 3), pad(Math.round(Math.hypot(cx, cy - 10)), 2)));
   }
   paths.push({ d: cyan.join(''), c: 'cyan' });
   if (s.shot) {
