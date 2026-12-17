@@ -35,13 +35,13 @@ const indications: AircraftProcedure = {
   complete: 'Gauges and lights understood',
   summary: [
     'Both hydraulic systems read 2,850–3,250 psi. Each one can move the flight controls and leading-edge flaps.',
-    'System B also powers the landing gear, nosewheel steering, wheel brakes, jet fuel starter and air refuelling system.',
+    'System B also powers the landing gear, nosewheel steering, wheel brakes, jet fuel starter, air refuelling system and gun.',
     'MAIN GEN and STBY GEN report the two generators. The EPU starts by itself when both are lost or both hydraulic systems fail.',
-    'The EPU supplies hydraulic system A and the electrics, for about 10 to 15 minutes on a full tank of hydrazine.',
+    'The EPU supplies hydraulic system A and the emergency buses, for about 10 to 15 minutes on a full tank of hydrazine.',
     'Next: [an electrical failure](procedure:electrical-failure), [a hydraulic failure](procedure:hydraulic-failure) and [the EPU running](procedure:epu-activation). The ground check of the EPU is in [before takeoff](procedure:before-takeoff).',
   ],
   next: 'electrical-failure',
-  sources: `${GUIDE_TITLE}: HYD/OIL PRESS p. 46; caution lights pp. 59–60; HYD PRESS and EPU fuel p. 61; EPU and ELEC panels pp. 64–65; fuel flow proportioner p. 67. What each hydraulic system powers is from ${R2020} (${URL_2020}), about a Block 50 sister aircraft of an unstated engine fit.`,
+  sources: `${GUIDE_TITLE}: HYD/OIL PRESS p. 46; caution lights pp. 59–60; HYD PRESS and EPU fuel p. 61; EPU and ELEC panels pp. 64–65; fuel flow proportioner p. 67. What each hydraulic system powers is from ${R2020} (${URL_2020}), about an F-16CM whose block the report text does not give.`,
   initial: { 'elec.main-pwr': 'main-pwr', [EPU]: 'norm' },
   steps: [
     {
@@ -52,7 +52,7 @@ const indications: AircraftProcedure = {
     },
     {
       id: 'users', section: 'Hydraulics', title: 'What each one powers', control: 'HYD PRESS indicators', action: 'Look at the {{A|0}} and {{B|1}} indicators again and note what depends on each.',
-      expect: 'Either system can move the flight controls and leading-edge flaps. System B also powers the landing gear, nosewheel steering, wheel brakes, jet fuel starter and air refuelling system. System A also drives the fuel flow proportioner.',
+      expect: 'Either system can move the flight controls and leading-edge flaps. System B also powers the landing gear, nosewheel steering, wheel brakes, jet fuel starter, air refuelling system and gun. System A also drives the fuel flow proportioner.',
       evidence: R2020 + '; ' + G + ' 67', hints: [HYD_A, HYD_B], panels: ['hyd-pressure'], confirm: 'Understood',
     },
     {
@@ -108,7 +108,7 @@ const electrical: AircraftProcedure = {
     'If STBY GEN lights too, see [EPU activation](procedure:epu-activation).',
   ],
   next: 'epu-activation',
-  sources: `${GUIDE_TITLE}: caution lights p. 59; EPU and ELEC panels pp. 64–65; standby generator and emergency buses p. 136. No Block 50 emergency checklist has been used: the single reset and the decision to recover are this page’s own scenario.`,
+  sources: `${GUIDE_TITLE}: caution lights p. 59; EPU and ELEC panels pp. 64–65; standby generator and emergency buses p. 136. No Block 50 emergency checklist has been used: the single reset, leaving MAIN PWR alone and the decision to recover are this page’s own scenario.`,
   initial: { 'elec.main-pwr': 'main-pwr', [EPU]: 'norm' },
   steps: [
     {
@@ -161,12 +161,12 @@ const hydraulic: AircraftProcedure = {
   summary: [
     'HYD/OIL PRESS means low oil pressure or a hydraulic system below 1,000 psi. Read both gauges to tell which.',
     'With system A good the flight controls still work.',
-    'Losing system B takes the normal gear extension, nosewheel steering and wheel brake power, and the jet fuel starter’s supply.',
+    'Losing system B takes the normal gear extension, nosewheel steering, wheel brake and gun power, and the jet fuel starter’s supply.',
     'The ALT GEAR handle releases the landing gear. Confirm three green lights.',
     'With no nosewheel steering and limited braking, this page lowers the hook to stop on a cable.',
     'If both systems fail, the EPU should start: see [EPU activation](procedure:epu-activation).',
   ],
-  sources: `${GUIDE_TITLE}: HYD/OIL PRESS p. 46; HYD PRESS indicators p. 61; landing gear panel p. 56; ALT GEAR handle p. 57; brake/JFS accumulators p. 63. What system B powers is from ${R2020} (${URL_2020}). No Block 50 emergency checklist has been used: lowering the handle before pulling ALT GEAR, and using the hook for this failure, are this page’s own scenario.`,
+  sources: `${GUIDE_TITLE}: gear extension below 300 knots p. 26; HYD/OIL PRESS p. 46; HYD PRESS indicators p. 61; landing gear panel p. 56; ALT GEAR handle p. 57; brake/JFS accumulators p. 63. What system B powers is from ${R2020} (${URL_2020}). No Block 50 emergency checklist has been used: lowering the handle before pulling ALT GEAR, and using the hook for this failure, are this page’s own scenario.`,
   initial: { [LG]: 'up', [ALT_GEAR]: 'stowed', [HOOK]: 'up', [EPU]: 'norm', 'landing-gear.speed-brake': 'closed' },
   steps: [
     {
@@ -185,13 +185,13 @@ const hydraulic: AircraftProcedure = {
     },
     {
       id: 'lost', section: 'Plan', title: 'What has gone', control: 'HYD PRESS indicators', action: 'Before turning for home, list what system {{B|0}} powered.',
-      expect: 'Normal gear extension, nosewheel steering, wheel brakes, the jet fuel starter and air refuelling. The flight controls run on system A. Tell your flight lead and head for a runway with a cable.',
+      expect: 'Normal gear extension, nosewheel steering, wheel brakes, the jet fuel starter, air refuelling and the gun. The flight controls run on system A. Tell your flight lead and head for a runway with a cable.',
       evidence: R2020, hints: [HYD_B], panels: ['hyd-pressure'], confirm: 'Understood',
     },
     {
       id: 'handle', section: 'Gear', title: 'Gear handle down', control: 'LG handle', action: 'Below 300 knots, set the {{LG handle|0}} to DN.',
       expect: 'The handle’s {{red light|1}} comes on and stays on, and no green WHEELS light appears: there is no pressure to move the gear.',
-      evidence: G + ' 56; ' + R2020, hints: [LG, LG_LIGHT], panels: ['landing-gear', 'hyd-pressure'], do: { control: LG, to: 'dn' }, confirm: 'Gear not down',
+      evidence: G + ' 26, 56; ' + R2020, hints: [LG, LG_LIGHT], panels: ['landing-gear', 'hyd-pressure'], do: { control: LG, to: 'dn' }, confirm: 'Gear not down',
       after: { [LG_LIGHT]: 'on' },
     },
     {
@@ -218,12 +218,12 @@ const epuActivation: AircraftProcedure = {
   objective: 'Recognise the loss of both generators, command the EPU on when it has not started, stretch its hydrazine and land while it lasts.',
   intro: `Scenario: both generators fail in flight, the engine keeps running and the EPU does not start by itself. ${PANELS_NOTE}`,
   description: 'Illustrated DCS F-16C EPU activation: both generator lights, the EPU guard and ON switch, the run and HYDRAZN lights, saving hydrazine with engine bleed air and landing.',
-  complete: 'EPU running on bleed air: land now',
+  complete: 'EPU on bleed air alone: land now',
   summary: [
     'MAIN GEN and STBY GEN both on: the EPU should start by itself at NORM.',
     'If the run light stays dark, open the guard and set the EPU switch to ON.',
-    'HYDRAZN means it is burning hydrazine, about 10 to 15 minutes of it. Raising engine RPM lets it run on bleed air (AIR).',
-    'The EPU supplies hydraulic system A and the electrics. Land as soon as you can, and be ready to eject: in a 1991 accident the EPU did not respond.',
+    'HYDRAZN means it is burning hydrazine, about 10 to 15 minutes of it. AIR means it is using engine bleed air; raising engine RPM lets bleed air do the work alone.',
+    'The EPU supplies hydraulic system A and the emergency buses. Land as soon as you can, and be ready to eject: in a 1991 accident the EPU did not respond.',
   ],
   sources: `${GUIDE_TITLE}: EPU fuel gauge p. 61; EPU and ELEC panels pp. 64–65. A pilot switching the EPU ON when it was not running is from ${R1991} (${URL_1991}): a Block 40-era jet that had also lost hydraulic pressure and did not recover.`,
   initial: { 'elec.main-pwr': 'main-pwr', [GUARD]: 'closed', [EPU]: 'norm' },
@@ -246,9 +246,9 @@ const epuActivation: AircraftProcedure = {
     },
     {
       id: 'on', section: 'Command it on', title: 'EPU switch ON', control: 'EPU switch', action: 'Set the {{EPU switch|0}} to ON.',
-      expect: 'The {{run light|1}} comes on, with {{HYDRAZN|2}}: it is running and supplying hydraulic system A and the electrics.',
-      evidence: G + ' 64; ' + R1991, hints: [EPU, EPU_RUN, HYDRAZN], panels: ['epu', 'elec'], do: { control: EPU, to: 'on' }, confirm: 'EPU running',
-      after: { [EPU_RUN]: 'on', [HYDRAZN]: 'on' },
+      expect: 'The {{run light|1}} comes on, with {{HYDRAZN|2}} and {{AIR|3}}: it is running on hydrazine and engine bleed air, supplying hydraulic system A and the emergency buses. {{EPU GEN and EPU PMG|4}} stay off.',
+      evidence: G + ' 64; ' + R1991, hints: [EPU, EPU_RUN, HYDRAZN, AIR, 'elec.epu-gen,elec.epu-pmg'], panels: ['epu', 'elec'], do: { control: EPU, to: 'on' }, confirm: 'EPU running',
+      after: { [EPU_RUN]: 'on', [HYDRAZN]: 'on', [AIR]: 'on' },
     },
     {
       id: 'fuel', section: 'Stretch it', title: 'Watch the hydrazine', control: 'EPU FUEL indicator', action: 'Read the {{EPU FUEL gauge|0}}.',
@@ -259,15 +259,15 @@ const epuActivation: AircraftProcedure = {
     },
     {
       id: 'bleed', section: 'Stretch it', title: 'Raise the RPM', control: 'Throttle and EPU panel', action: 'Advance the throttle, using the speed brakes to hold your speed, and watch {{RPM|0}} climb past 90%.',
-      expect: 'With enough bleed air, {{HYDRAZN|1}} goes out and {{AIR|2}} comes on. Hydrazine is usually needed below about 82 to 90% RPM, depending on height.',
-      evidence: G + ' 64', hints: [RPM, HYDRAZN, AIR], panels: ['engine-instruments', 'epu', 'epu-fuel'], confirm: 'Running on air',
+      expect: 'With enough bleed air, {{HYDRAZN|1}} goes out and {{AIR|2}} stays on. Hydrazine is usually needed below about 82 to 90% RPM, depending on height.',
+      evidence: G + ' 64', hints: [RPM, HYDRAZN, AIR], panels: ['engine-instruments', 'epu', 'epu-fuel'], confirm: 'Bleed air alone',
       show: { ...CRUISE, [RPM]: '78' },
       ramp: { to: { [RPM]: 92, [FTIT]: 800 }, seconds: 4, done: 'The EPU is on bleed air. Continue.' },
-      after: { [HYDRAZN]: 'off', [AIR]: 'on' },
+      after: { [HYDRAZN]: 'off' },
     },
     {
       id: 'land', section: 'Recover', title: 'Land now', control: 'EPU panel', action: 'Declare the emergency, turn for the nearest suitable runway and keep checking the {{run light|0}}.',
-      expect: 'Pulling the throttle back for the approach brings HYDRAZN back, so the remaining hydrazine is your reserve for the landing. If the EPU stops, control may go with it: eject.',
+      expect: 'Pulling the throttle back for the approach brings HYDRAZN back, so the remaining hydrazine is your reserve for the landing. If you lose control of the jet, eject.',
       evidence: G + ' 64; ' + R1991, hints: [EPU_RUN], panels: ['epu', 'epu-fuel'], confirm: 'Recovering',
     },
   ],
