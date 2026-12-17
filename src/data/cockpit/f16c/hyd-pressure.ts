@@ -13,9 +13,18 @@ import { tracer } from '../trace.ts';
  * its centre. Values are rectified reference pixels (relative to the dial
  * centre inside a dial), converted to mm by `tracer`.
  *
- * Scale: 0 to 4,000 psi, a tick every 500 psi, numerals 0, 1, 2 and 4 (×1000).
- * The spacing is not quite even (36–43° per 500 psi), so the scale is a knot
- * per tick, each the mean of the two dials.
+ * Scale: 0 to 4,000 psi, a tick every 500 psi, numerals 0 to 4 (×1000). Each
+ * knot is a tick's angle, measured at radii 39, 42.5 and 45.5 (the same to
+ * 0.5°, so the ticks are radial about the fitted centres) and averaged over the
+ * two dials; spacing runs 39.5–40.5° per 500 psi.
+ *
+ * Needle: a straight wedge closing towards a point about 44.5 px out, measured
+ * across the needle at radii 24 to 42 (half-brightness widths 9.5, 7, 3 and
+ * 2 px); its blunt tip ends at 43 px, short of the ticks' outer ends at 47.5,
+ * so the 3,000 tick shows past it. The needle stands off the face and the
+ * camera shifts it about 2 px right of the centre, which is why the image shows
+ * the left edge of the 3 beside a needle reading about 3,030 psi; square-on, a
+ * needle at 3,000 covers the 3.
  */
 const PX = 2.94;
 const { pt, mm, path } = tracer(PX);
@@ -24,17 +33,18 @@ const lg = (text: string, x: number, y: number, cap: number, w?: number) => ({ t
 
 const dial: Dial = {
   bezel: mm(55), face: mm(50.5), hub: mm(17.5),
-  scale: [[0, 115.74], [500, 153.67], [1000, 189.36], [1500, 229.18], [2000, 267.0], [2500, 304.37], [3000, 345.0], [3500, 386.9], [4000, 430.09]],
+  scale: [[0, 108.65], [500, 149.1], [1000, 189.35], [1500, 229.3], [2000, 269.35], [2500, 308.9], [3000, 348.35], [3500, 387.9], [4000, 428.05]],
   ticks: [
     { from: 0, to: 4000, step: 1000, r: [mm(37.5), mm(47.5)], width: mm(2.4) },
     { from: 500, to: 3500, step: 1000, r: [mm(38.5), mm(47.5)], width: mm(1.5) },
   ],
   legends: [
-    lg('0', 30.8, 11.8, 8.5, 5.1), lg('1', -5.5, 30.3, 7.4, 1.6), lg('2', -32.0, 0.1, 8.5, 5.1), lg('4', 29.4, -13.4, 8.1, 5.5),
+    lg('0', 30.8, 11.8, 8.5, 5.1), lg('1', -5.5, 30.3, 7.4, 1.6), lg('2', -32.0, 0.1, 8.5, 5.1), lg('3', -6.2, -31.0, 8.5, 5.1), lg('4', 29.4, -13.4, 8.1, 5.5),
     lg('HYD', -1.5, -19.5, 9.5, 24), lg('X1000', 2.5, 18.5, 6.2, 31),
   ],
-  needle: mm(47.5),
+  needle: mm(43),
   needleArt: 'wedge',
+  needleBase: mm(19.5),
 };
 
 export const hydPressure: PanelSpec = {
@@ -51,7 +61,8 @@ export const hydPressure: PanelSpec = {
     scale: 'The placard\'s hold-down screw (20 px across) is the shared `screw` (6.8 mm), giving 2.94 px/mm; the dials are then 37 mm across.',
     shown: { 'hyd-a': '3000', 'hyd-b': '3000' },
     unresolved: [
-      'The needle covers the top of the scale on both dials, so whether a 3 is printed at 3,000 psi cannot be seen; none is drawn.',
+      'The 3 at 3,000 psi is mostly under the needle on both dials: only its left edge shows (x = −8.7 px, terminals at y = −34 and −27.5 px). It is drawn the size of the 0 and the 2 (cap 8.5 px, 5.1 px wide), its centre at (−6.2, −31.0) px, on the 3,000 tick like the other numerals: assumed.',
+      'Needle widths are half-brightness widths off a 220 px image; the tip shape (drawn 0.5 mm square) is too small to resolve.',
       'The image is cropped on every side; the console edges and a fastener cut off at the right edge are not drawn.',
       'Physical size rests on the screw: the guide gives no dimension.',
       'Cold-and-dark needle position (0 psi) is not stated in the guide.',

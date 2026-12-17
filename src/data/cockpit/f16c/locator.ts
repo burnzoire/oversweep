@@ -8,7 +8,10 @@ import type { CockpitLocator } from '../locator';
  * shared edges; the outlines here are those cells. Right eyebrow and caution
  * outlines come with the reviewed drawings; the others follow the drawn panel
  * edges. The throttle is a landmark, so the sidewall controls (throttle travel
- * and canopy handle) are located by it.
+ * and canopy handle) are located by it. The ALT GEAR handle's recess is on the
+ * sidewall, which the left auxiliary drawing leaves blank: its outline is the
+ * recess from the p. 55 overview, mapped by the THREAT WARNING AUX panel's
+ * corners and kept inside the drawing (a few px right of the mapping).
  */
 const dir = '/images/cockpit/f16c/locator';
 
@@ -61,6 +64,7 @@ export const f16cLocator: CockpitLocator = {
     'threat-warning-prime': { region: 'instrument-panel', outline: [[80, 140], [101, 140], [102, 173], [76, 173]] },
     'threat-warning-azimuth': { region: 'instrument-panel', outline: [[101, 140], [131, 139], [135, 173], [102, 173]] },
     'threat-warning-aux': { region: 'left-aux-console', outline: [[70, 179], [111, 199], [92, 249], [80, 285], [38, 260]] },
+    'alt-gear': { region: 'left-aux-console', where: 'Left auxiliary console, left of the THREAT WARNING AUX panel', outline: [[17, 193], [40, 212], [36, 254], [19, 253], [2, 235], [4, 200]] },
     'cmds': { region: 'left-aux-console', outline: [[125, 165], [267, 215], [222, 316], [91, 250], [110, 197]] },
     'snsr-pwr': { region: 'right-console', outline: [[192, 77], [179, 77], [173, 96], [159, 97], [151, 178], [156, 187], [176, 186]] },
     'hud-control': { region: 'right-console', outline: [[194, 78], [177, 187], [233, 189], [250, 78]] },
