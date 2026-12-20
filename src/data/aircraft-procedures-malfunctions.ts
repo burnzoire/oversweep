@@ -40,7 +40,7 @@ const flcs: AircraftProcedure = {
     'For a loss of electrical power to the flight controls, see [electrical failure](procedure:electrical-failure) and [EPU activation](procedure:epu-activation).',
   ],
   next: 'electrical-failure',
-  sources: `${GUIDE_TITLE}: FLCS and DBU ON warning lights p. 46; PFLD, F-ACK and caution lights pp. 58–59; FLT CONTROL panel p. 71. The guide has no FLCS failure checklist and its only fault list example is a failed ground BIT, drawn here as the example. One reset, then digital backup, and landing as soon as practical are this page’s own scenario.`,
+  sources: `${GUIDE_TITLE}: FLCS and DBU ON warning lights p. 46; PFLD, F-ACK and caution lights p. 59; fuel quantity indicator p. 58; FLT CONTROL panel p. 71. The guide has no FLCS failure checklist and its only fault list example is a failed ground BIT, drawn here as the example. One reset, then digital backup, and landing as soon as practical are this page’s own scenario.`,
   initial: { [DBU_SW]: 'off', [FLCS_RESET]: 'off' },
   steps: [
     {
@@ -58,8 +58,8 @@ const flcs: AircraftProcedure = {
     },
     {
       id: 'ack', section: 'Recognise it', title: 'Acknowledge it', control: 'F-ACK button', action: 'Press the {{F-ACK button|0}}.',
-      expect: 'The fault is acknowledged. The {{FLCS warning|1}} stays lit: the fault is still there.',
-      evidence: G + ' 58–59', hints: [FACK, FLCS_WARN], panels: FLCS_PANELS, do: { control: FACK, to: 'in' }, confirm: 'Warning still lit',
+      expect: 'F-ACK acknowledges the entry on the list. The {{FLCS warning|1}} stays lit: the fault itself is still there.',
+      evidence: G + ' 59', hints: [FACK, FLCS_WARN], panels: FLCS_PANELS, do: { control: FACK, to: 'in' }, confirm: 'Warning still lit',
     },
     {
       id: 'reset', section: 'Try a reset', title: 'FLCS RESET', control: 'FLCS RESET switch', action: 'On the FLT CONTROL panel, hold the {{FLCS RESET switch|0}} at RESET, then let go.',
@@ -111,7 +111,7 @@ const fuelFeed: AircraftProcedure = {
     },
     {
       id: 'needles', section: 'Recognise it', title: 'Read the needles', control: 'Fuel quantity indicator', action: 'Look at {{AL|0}}, {{FR|1}} and the {{TOTAL counter|2}}.',
-      expect: 'AL is far below FR and TOTAL shows the sum: the jet has plenty of fuel but it is in the wrong end. The aft tanks are empty and the forward tanks are full.',
+      expect: 'AL is far below FR and TOTAL shows the sum: the jet has plenty of fuel but it is in the wrong end. The aft tanks are low and the forward tanks are full.',
       evidence: G + ' 58', hints: [AL, FR, TOTAL], panels: GAUGE, confirm: 'Aft end low',
     },
     {
@@ -160,12 +160,12 @@ const gearMalfunction: AircraftProcedure = {
   summary: [
     'Three green WHEELS lights mean all three legs are down and locked. A dark light is a leg that is not.',
     'The gear handle light stays on while the gear is in transit or has failed to lock where it was commanded.',
-    'TO/LDG CONFIG and the gear horn mean the gear is not down below 10,000 feet and 190 knots while descending.',
+    'TO/LDG CONFIG and the gear horn mean the gear is not down (or the trailing-edge flaps are not fully down) below 10,000 feet and 190 knots while descending.',
     'The ALT GEAR handle releases the gear in a hydraulic failure or when the gear handle cannot lower it.',
     'With three green, carry on with the [straight-in approach](procedure:straight-in-approach). A hydraulic failure is in [hydraulic failure](procedure:hydraulic-failure).',
   ],
   next: 'straight-in-approach',
-  sources: `${GUIDE_TITLE}: gear extension below 300 knots p. 26; LG handle light, WHEELS lights and horn silencer p. 56; ALT GEAR handle p. 57; TO/LDG CONFIG p. 46; landing p. 153. The guide has no gear malfunction checklist and does not model a single leg failing to lock: the nose gear failing, one cycle of the handle and then ALT GEAR are this page’s own scenario.`,
+  sources: `${GUIDE_TITLE}: gear extension below 300 knots p. 26; LG handle light and WHEELS lights p. 56; horn silencer p. 57; ALT GEAR handle p. 57; TO/LDG CONFIG p. 46; landing p. 153. The guide has no gear malfunction checklist and does not model a single leg failing to lock: the nose gear failing, one cycle of the handle and then ALT GEAR are this page’s own scenario.`,
   initial: { [LG]: 'up', [ALT_GEAR]: 'stowed', ...wheels('off') },
   steps: [
     {
@@ -182,7 +182,7 @@ const gearMalfunction: AircraftProcedure = {
     {
       id: 'config', section: 'Recognise it', title: 'TO/LDG CONFIG', control: 'Right eyebrow and horn silencer', action: 'Look at {{TO/LDG CONFIG|0}} and press the {{HORN SILENCER button|1}}.',
       expect: 'TO/LDG CONFIG is lit and the gear horn has been sounding: below 10,000 feet and 190 knots, descending, with the gear not down. The silencer silences the horn.',
-      evidence: G + ' 46, 56', hints: [TO_LDG, 'landing-gear.horn-silencer'], panels: ['right-eyebrow', 'landing-gear'], do: { control: 'landing-gear.horn-silencer', to: 'in' }, confirm: 'Horn silenced',
+      evidence: G + ' 46, 56–57', hints: [TO_LDG, 'landing-gear.horn-silencer'], panels: ['right-eyebrow', 'landing-gear'], do: { control: 'landing-gear.horn-silencer', to: 'in' }, confirm: 'Horn silenced',
       show: { [TO_LDG]: 'on' },
     },
     {
@@ -206,7 +206,7 @@ const gearMalfunction: AircraftProcedure = {
     },
     {
       id: 'land', section: 'Land', title: 'Confirm three green and land', control: 'WHEELS lights', action: 'Check for {{three green|0}} lights again before you commit to the approach.',
-      expect: 'Three green: all three legs are down and locked. The normal landing follows.',
+      expect: 'Three green: all three legs are down and locked. The normal landing follows. The gear stays down.',
       evidence: G + ' 57, 153', hints: [ALL_WHEELS.join()], panels: ['landing-gear'], confirm: 'Landing',
     },
   ],
