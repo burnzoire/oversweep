@@ -33,13 +33,13 @@ const taxi: AircraftProcedure = {
     'Lined up, hold the brakes and advance the throttle to no more than 90% RPM for a last scan of the engine instruments, then release the brakes and go to MIL or AB.',
   ],
   next: 'takeoff',
-  sources: `${GUIDE_TITLE}: “Taxi” p. 141; “Takeoff” p. 143; the AR/NWS indicator p. 45; the side stick’s Missile Step / NWS button p. 83; the throttle p. 86; engine instruments p. 50. The 90% RPM figures are those of the [engine instruments](procedure:engine-instruments) procedure (p. 716). Taxi speeds are not given in the guide.`,
+  sources: `${GUIDE_TITLE}: “Taxi” p. 141; “Takeoff” p. 143; the AR/NWS indicator p. 45; the side stick’s Missile Step / NWS button p. 83; the throttle p. 86; engine instruments p. 50. The 90% RPM figures are those of the engine instruments procedure (p. 716). Taxi speeds are not given in the guide.`,
   initial: { [THROTTLE]: 'idle' },
   steps: [
     {
       id: 'nws', section: 'Roll', title: 'Engage nosewheel steering', control: 'Stick Missile Step / NWS button', action: 'With the engine at idle, press the Missile Step button, the {{NWS button|0}} on the stick, and look at the {{AR NWS light|1}} on top of the instrument panel, right of the HUD.',
       expect: 'The AR NWS light comes on: nosewheel steering is engaged, and the rudder pedals now steer the nosewheel. A mission that starts from parking has it disengaged, so a taxi starts here.',
-      evidence: G + ' 45, 83, 141', hints: [NWS_BTN, NWS_LIGHT], panels: ['stick:msl-step', 'ar-nws-indicator'], do: { control: NWS_BTN, to: 'in' },
+      evidence: G + ' 45, 83, 141', hints: [NWS_BTN, NWS_LIGHT], panels: ['stick:msl-step', 'ar-nws-indicator'], do: { control: NWS_BTN, to: 'in' }, confirm: 'AR NWS light on',
       show: { [NWS_LIGHT]: 'off' }, after: { [NWS_LIGHT]: 'on' },
     },
     {
@@ -127,13 +127,13 @@ const afterLanding: AircraftProcedure = {
     {
       id: 'speedbrakes', section: 'After Landing', title: 'Close the speedbrakes', control: 'SPD BRK switch (throttle)', action: 'Move the {{SPD BRK switch|0}} forward to close the speedbrakes, and check the {{SPEED BRAKE indicator|1}}.',
       expect: 'The indicator reads CLOSED. They were opened for the landing; closing them is part of making the jet safe for ground personnel.',
-      evidence: G + ' 57, 87, 156, step 3', hints: [SPD_BRK, SPEED_BRAKE], panels: ['throttle:spd-brk', 'landing-gear'], do: { control: SPD_BRK, to: 'fwd' },
+      evidence: G + ' 57, 87, 156, step 3', hints: [SPD_BRK, SPEED_BRAKE], panels: ['throttle:spd-brk', 'landing-gear'], do: { control: SPD_BRK, to: 'fwd' }, confirm: 'CLOSED',
       show: { [SPEED_BRAKE]: 'open' }, after: { [SPEED_BRAKE]: 'closed' },
     },
     {
       id: 'seat', section: 'After Landing', title: 'Safe the ejection seat', control: 'Ejection seat arming lever', action: 'Rotate the {{arming lever|0}} up, away from the seat, to safe the ejection seat.',
       expect: 'The seat is safe and the {{SEAT NOT ARMED caution|1}} comes on. It is safed after landing so it cannot fire by accident; on the ground a ground egress is usually preferable to ejection.',
-      evidence: G + ' 81, 156, step 4', hints: [SEAT, SEAT_LIGHT], panels: ['seat-arming-lever', 'caution'], do: { control: SEAT, to: 'disarmed' },
+      evidence: G + ' 81, 156, step 4', hints: [SEAT, SEAT_LIGHT], panels: ['seat-arming-lever', 'caution'], do: { control: SEAT, to: 'disarmed' }, confirm: 'SEAT NOT ARMED lit',
       show: { [SEAT_LIGHT]: 'off' }, after: { [SEAT_LIGHT]: 'on' },
     },
     {
