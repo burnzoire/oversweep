@@ -33,7 +33,7 @@ const taxi: AircraftProcedure = {
     'Lined up, hold the brakes and advance the throttle to no more than 90% RPM for a last scan of the engine instruments, then release the brakes and go to MIL or AB.',
   ],
   next: 'takeoff',
-  sources: `${GUIDE_TITLE}: “Taxi” p. 141; “Takeoff” p. 143; the AR/NWS indicator p. 45; the side stick’s Missile Step / NWS button p. 83; the throttle p. 86; engine instruments p. 50. The 90% RPM figures are those of the engine instruments procedure (p. 716). Taxi speeds are not given in the guide.`,
+  sources: `${GUIDE_TITLE}: “Taxi” p. 141; “Takeoff” p. 143; the AR/NWS indicator p. 45; the side stick’s Missile Step / NWS button p. 83; the throttle p. 86; engine instruments p. 50. The 90% RPM figures are those of the Takeoff checklist (p. 716), as in the engine instruments procedure. Taxi speeds are not given in the guide.`,
   initial: { [THROTTLE]: 'idle' },
   steps: [
     {
@@ -49,13 +49,13 @@ const taxi: AircraftProcedure = {
     },
     {
       id: 'idle', section: 'Roll', title: 'Back to IDLE at taxi speed', control: 'Throttle', action: 'When the jet reaches the speed you want, retard the {{throttle|0}} back to IDLE.',
-      expect: 'The jet keeps rolling at taxi speed instead of accelerating further. Use the toe brakes to hold the speed down if it creeps up at this weight.',
-      caution: 'Leaving the throttle off IDLE makes the speed climb gradually, and the jet gets harder to turn.',
+      expect: 'The jet keeps rolling at taxi speed instead of accelerating further. If the speed creeps up, brake gently.',
+      caution: 'Leaving the throttle off IDLE makes the speed climb gradually; steering gets less sensitive as speed rises.',
       evidence: G + ' 141', hints: [THROTTLE], panels: ['sidewall-controls'], do: { control: THROTTLE, to: 'idle' },
     },
     {
-      id: 'taxi-checks', section: 'Taxi', title: 'Check brakes, heading and instruments', control: 'Toe brakes, HUD, flight instruments', action: 'Early in the taxi, press the toe brakes and check the {{AR NWS light|0}}, then check the heading and the flight instruments.',
-      expect: 'The brakes hold, nosewheel steering works, the heading agrees with the direction you are taxiing and the flight instruments work normally. These are the guide’s Taxi checklist items after the throttle.',
+      id: 'taxi-checks', section: 'Taxi', title: 'Check brakes, heading and instruments', control: 'Toe brakes, HUD, flight instruments', action: 'During the taxi, press the toe brakes and check the {{AR NWS light|0}}, then check the heading and the flight instruments.',
+      expect: 'The brakes hold, nosewheel steering works, the heading agrees with the direction you are taxiing and the flight instruments work normally.',
       evidence: G + ' 715', hints: [NWS_LIGHT], panels: ['ar-nws-indicator'], confirm: 'Taxi checks done',
     },
     {
@@ -66,8 +66,8 @@ const taxi: AircraftProcedure = {
     },
     {
       id: 'checks', section: 'Hold short', title: 'Before-takeoff checks', control: 'Before Takeoff checklist', action: 'At the end-of-runway area, or in the queue on the taxiway, stop and do the before-takeoff checks: configuration, fuel, oxygen, arming the ejection seat and the flight controls.',
-      expect: 'They come from their own page, [Before Takeoff](procedure:before-takeoff), and are made just before entering the runway. They also end with the ejection seat armed, so the SEAT NOT ARMED caution is out when you line up.',
-      evidence: G + ' 143', panels: [], confirm: 'Checks done',
+      expect: 'They come from their own page, [Before Takeoff](procedure:before-takeoff), and are made just before entering the runway. They include arming the ejection seat, so the SEAT NOT ARMED caution is out when you line up.',
+      evidence: G + ' 143, 715', panels: [], confirm: 'Checks done',
     },
     {
       id: 'lineup', section: 'Line up', title: 'Line up and hold the brakes', control: 'Toe brakes, rudder pedals', action: 'Enter the runway on the nosewheel steering, line up on the centreline and hold the toe brakes.',
@@ -76,8 +76,8 @@ const taxi: AircraftProcedure = {
       show: { [NWS_LIGHT]: 'on' },
     },
     {
-      id: 'ninety', section: 'Line up', title: 'Check the engine at 90%', control: 'Throttle and engine instruments', action: 'With the brakes held, advance the throttle no further than 90% RPM and scan the {{RPM|0}}, {{FTIT|1}}, {{OIL|2}}, {{HYD PRESS|3}} and the {{HYD/OIL PRESS light|4}}.',
-      expect: 'RPM reads 90%, oil is 25–65 psi, FTIT 935 °C or less, both hydraulic systems 2,850–3,250 psi and HYD/OIL PRESS is out. This is a last check of a single engine before takeoff; if anything looks wrong, do not go.',
+      id: 'ninety', section: 'Line up', title: 'Check the engine at 90%', control: 'Throttle and engine instruments', action: 'Check that the parking brake is disengaged. With the toe brakes held, advance the throttle no further than 90% RPM and scan the {{RPM|0}}, {{FTIT|1}}, {{OIL|2}}, {{HYD PRESS|3}} and the {{HYD/OIL PRESS light|4}}.',
+      expect: 'The parking brake is off, so the toe brakes alone hold the jet. RPM reads 90%, oil is 25–65 psi, FTIT 935 °C or less, both hydraulic systems 2,850–3,250 psi and HYD/OIL PRESS is out. This is a last check of a single engine before takeoff; if anything looks wrong, do not go.',
       evidence: G + ' 50, 143, 716', hints: [RPM, FTIT, OIL, 'hyd-pressure.hyd-a,hyd-pressure.hyd-b', 'right-eyebrow.hyd-oil-press'], panels: ['engine-instruments', 'hyd-pressure', 'right-eyebrow'],
       show: { 'hyd-pressure.hyd-a': '3000', 'hyd-pressure.hyd-b': '3000', 'right-eyebrow.hyd-oil-press': 'off' }, confirm: 'Engine good for takeoff',
       ramp: { to: { [OIL]: 48, [NOZ]: 20, [RPM]: 90, [FTIT]: 830 }, seconds: 4, done: 'The engine is at 90%. Continue.' },
@@ -126,7 +126,7 @@ const afterLanding: AircraftProcedure = {
     },
     {
       id: 'speedbrakes', section: 'After Landing', title: 'Close the speedbrakes', control: 'SPD BRK switch (throttle)', action: 'Move the {{SPD BRK switch|0}} forward to close the speedbrakes, and check the {{SPEED BRAKE indicator|1}}.',
-      expect: 'The indicator reads CLOSED. They were opened for the landing; closing them is part of making the jet safe for ground personnel.',
+      expect: 'The indicator reads CLOSED. Closing them is part of making the jet safe for ground personnel.',
       evidence: G + ' 57, 87, 156, step 3', hints: [SPD_BRK, SPEED_BRAKE], panels: ['throttle:spd-brk', 'landing-gear'], do: { control: SPD_BRK, to: 'fwd' }, confirm: 'CLOSED',
       show: { [SPEED_BRAKE]: 'open' }, after: { [SPEED_BRAKE]: 'closed' },
     },
@@ -138,13 +138,13 @@ const afterLanding: AircraftProcedure = {
     },
     {
       id: 'iff', section: 'After Landing', title: 'IFF MASTER to STBY', control: 'IFF MASTER knob', action: 'Turn the {{IFF MASTER knob|0}} to STBY.',
-      expect: 'The transponder is in standby and no longer replies to interrogations.',
-      caution: 'The guide marks the IFF MASTER knob not implemented in DCS; it stays in the checklist.',
+      expect: 'The transponder is in standby and does not reply to interrogations; the interrogator still works normally.',
+      caution: 'Not implemented in DCS; it stays in the checklist.',
       evidence: G + ' 67–68, 156, step 5', hints: [IFF_MASTER], panels: ['iff'], do: { control: IFF_MASTER, to: 'stby' },
     },
     {
-      id: 'lights', section: 'After Landing', title: 'Landing and taxi light', control: 'LANDING TAXI LIGHTS switch', action: 'Set the {{LANDING TAXI LIGHTS switch|0}} as you need it: TAXI to see the way in, OFF when it is not needed.',
-      expect: 'The checklist says “as required”. Here you taxi on to the parking area, so leave it at TAXI. The Engine Shutdown checklist has no lights step; switching it OFF when parked is this page’s own choice.',
+      id: 'lights', section: 'After Landing', title: 'Landing and taxi light', control: 'LANDING TAXI LIGHTS switch', action: 'Set the {{LANDING TAXI LIGHTS switch|0}} as required: TAXI to see the way in.',
+      expect: 'The checklist leaves the lights as required. You taxi on to the parking area, so leave the switch at TAXI.',
       evidence: G + ' 57, 156, step 6', hints: [LIGHTS], panels: ['landing-gear'], confirm: 'Light set for taxi',
     },
     {
@@ -175,7 +175,7 @@ const afterLanding: AircraftProcedure = {
     {
       id: 'avionics', section: 'Shutdown', title: 'Avionics power OFF', control: 'AVIONICS POWER panel', action: 'On the AVIONICS POWER panel, set the {{INS knob|0}} to OFF, the {{MIDS LVT knob|1}} to OFF and the {{DL|2}}, GPS, UFC, MFD, ST STA and MMC switches to OFF.',
       expect: 'The INS and MIDS are off and the remaining avionics switches are OFF. The INS knob at OFF starts the INU shutdown, so note the time.',
-      caution: 'The guide marks the DL switch not implemented in DCS; it stays in the checklist.',
+      caution: 'Not implemented in DCS; it stays in the checklist.',
       evidence: G + ' 78–79, 157, step 4', hints: ['avionics-power.ins', 'avionics-power.mids', AVIONICS_SWITCHES[0]], panels: ['avionics-power'],
       do: { control: 'avionics-power.ins', to: 'off' }, also: [{ control: 'avionics-power.mids', to: 'off' }, ...AVIONICS_SWITCHES.map(control => ({ control, to: 'off' }))],
     },
@@ -185,7 +185,7 @@ const afterLanding: AircraftProcedure = {
       evidence: G + ' 157, step 5 (note)', panels: [], confirm: '10 seconds passed',
     },
     {
-      id: 'throttle', section: 'Shutdown', title: 'Throttle OFF', control: 'Throttle', action: 'Move the {{throttle|0}} past the cutoff release to OFF.',
+      id: 'throttle', section: 'Shutdown', title: 'Throttle OFF', control: 'Throttle', action: 'Move the {{throttle|0}} to OFF.',
       expect: 'Fuel and ignition stop and the engine starts to run down.',
       evidence: G + ' 86, 157, step 5', hints: [THROTTLE], panels: ['sidewall-controls', 'engine-instruments'], do: { control: THROTTLE, to: 'off' },
       show: { [RPM]: '65', [FTIT]: '480', [OIL]: '40', [NOZ]: '96' },
