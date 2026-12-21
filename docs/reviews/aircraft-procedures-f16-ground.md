@@ -25,7 +25,9 @@ pages: 45; 47; 50; 57; 63-65; 67-68; 73-79; 81-87; 141-143; 155-157; 706; 715-71
 - Which position DCS gives the LANDING TAXI LIGHTS "as required" for a parked jet.
 
 - The guide's Before Takeoff step 14 (p. 715) gives oil 15–65 psi and its Takeoff checklist (p. 716) 25–65 psi; the 90% check here uses 25–65, the figure for that check. Ground idle oil is 15 psi at minimum (p. 50).
-- "Past the cutoff release" is the guide's wording (p. 86); outboard-and-aft is real-aircraft practice the guide does not state.
+- How the throttle is moved to OFF is not in the guide (p. 86 only labels the cutoff release and says OFF stops ignition and fuel); the step says only "to OFF".
+- The lights step: the guide says "as required"; it does not list the switch positions, and the Engine Shutdown checklist has no lights step.
+- "During the taxi" for the brakes, heading and instruments check is the page's own timing; the guide gives none.
 
 ## Gaps
 - The HUD SYM knob (Engine Shutdown step 2) is not drawn on any panel, so its step is a confirm without a ring.
@@ -39,3 +41,5 @@ pages: 45; 47; 50; 57; 63-65; 67-68; 73-79; 81-87; 141-143; 155-157; 706; 715-71
 
 ## Independent SME review
 Fresh-context review of head 51dc89b2: READY, no blockers. Its non-blocking findings (page citations, the missing Taxi checklist items, the incomplete 90% check, overstated wording, the run-down nozzle) are fixed in the next commit, which therefore needs a fresh review before the `sme-passed` label.
+
+Follow-up (PR after #668): the reviewer's non-blocking findings are applied: the parking-brake check in the 90% step, source attributions, reader-facing wording, the IFF STBY wording and the removed unsupported claims.
