@@ -178,16 +178,16 @@ const takeoffPages = (seconds: number, nws: boolean): Pages => {
 const rollScan = (step: string, from: number, to: number, nws: boolean, caption: string, prompt: string): Scan => ({ step, secs: [from, to], ms: (to - from) * 1000, caption, prompt, sample: s => takeoffPages(s, nws) });
 const FRAME0 = takeoffAt(0);
 // The recoveries to Batumi's runway 13 (approach-motion.ts): straight-in, the overhead pattern and the night ILS.
-interface Look { gear?: boolean; nws?: boolean; ehsi?: 'tacan' | 'ils'; night?: boolean; ils?: 'mode' | 'loc' | 'on'; plan?: boolean }
+interface Look { gear?: boolean; nws?: boolean; ehsi?: 'tacan' | 'ils'; night?: boolean; ils?: 'mode' | 'loc' | 'on'; plan?: boolean; brakes?: boolean; transit?: boolean }
 /** How far ahead of a turn the ILS steering circle calls for its bank (s). */
 const STEER_LEAD = 1.5;
 /** One frame of a recovery: the readings, the ground behind the HUD and the lamps (the AoA indexer always, the gear lights with the gear down, NWS once engaged). */
 const recoveryPages = (flight: Flight, seconds: number, o: Look): Pages => {
   const t = Math.round(seconds * 30) / 30, f = flight.at(t);
-  const lit = [...(o.gear ? WHEELS : []), `aoa-indexer.${indexerLight(f.aoa)}`, ...(o.nws ? [NWS_LIT] : [])];
+  const lit = [...(o.gear ? WHEELS : []), `aoa-indexer.${indexerLight(f.aoa)}`, ...(o.nws ? [NWS_LIT] : []), ...(o.transit ? ['landing-gear.gear-handle-light'] : [])];
   const r = { ...approachHud(f), 'hud.alow': 200, ...(o.ehsi ? approachEhsi(f, o.ehsi) : {}), ...(o.ils ? ilsHud(f, o.ils === 'on', flight.at(t + STEER_LEAD).roll) : {}) };
   return {
-    r, lit, x: { 'hud.gear-cues': o.gear ? 'down' : 'none', ...(o.ils ? { 'hud.ils-cues': o.ils } : {}) },
+    r, lit, x: { 'hud.gear-cues': o.gear ? 'down' : 'none', ...(o.ils ? { 'hud.ils-cues': o.ils } : {}), ...(o.brakes ? { 'landing-gear.speed-brake': 'open' } : {}) },
     artwork: { 'hud.ground': takeoffGround({ ...sight(f), approach: o.night ? 'night' : 'day' }) },
     ...(o.plan ? { jet: [f.u, f.v, f.hdg] as [number, number, number] } : {}),
   };
@@ -251,7 +251,7 @@ const straightScenario = (): Scenario => {
   };
 };
 const patternScenario = (): Scenario => {
-  const F = PATTERN, T = F.T, plan: Look = { plan: true }, down: Look = { plan: true, gear: true };
+  const F = PATTERN, T = F.T, plan: Look = { plan: true }, down: Look = { plan: true, gear: true, brakes: true };
   const gearAt = T.breakEnd + 2, spacing = T.breakEnd + 8;
   return {
     initial: recoveryStart(F, plan, { 'landing-gear.speed-brake': 'closed' }),
@@ -259,16 +259,14 @@ const patternScenario = (): Scenario => {
     slew: [],
     scans: [
       flightScan('initial', F, 0, T.breakStart, 7000, 'Watch the run up the runway.', plan),
-      flightScan('break', F, T.breakStart, T.breakEnd, 10000, 'Watch the level break.', plan),
-      flightScan('downwind', F, T.breakEnd, spacing, 6000, 'Watch the gear lights come on downwind.', s => ({ plan: true, gear: s >= gearAt })),
-      flightScan('spacing', F, spacing, T.lead, 6000, 'Watch the speed come back toward the base point.', down),
+      { ...flightScan('break', F, T.breakStart, T.breakEnd, 10000, 'Watch the level break.', { ...plan, brakes: true }), fire: true },
+      { ...flightScan('downwind', F, T.breakEnd, spacing, 6000, 'Watch the gear lights come on downwind.', s => ({ plan: true, brakes: true, gear: s >= gearAt, transit: s < gearAt })), fire: true },
+      { ...flightScan('spacing', F, spacing, T.lead, 6000, 'Watch the speed come back toward the base point.', down), fire: true },
       flightScan('base', F, T.lead, T.base + 10, 8000, 'Watch the nose lower and the turn begin.', down),
       flightScan('final-turn', F, T.base + 10, T.rollout - 2, 10000, 'Watch the runway swing into view.', down),
       flightScan('final', F, T.rollout - 2, T.rollout + 10, 6000, 'Watch the wings roll level on final.', down),
       flightScan('land', F, T.rollout + 10, T.touch + 3, 12000, 'Watch the flare and touchdown.', down),
     ],
-    enter: { break: { x: { 'landing-gear.speed-brake': 'open' } } },
-    moves: { downwind: { 'landing-gear.lg-handle': 'dn', 'landing-gear.lights': 'landing' } },
   };
 };
 const ilsScenario = (): Scenario => {

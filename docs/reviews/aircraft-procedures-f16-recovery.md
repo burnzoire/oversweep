@@ -1,6 +1,6 @@
 # F-16C recovery procedures — review notes
 
-Manual → F-16C → Recovery: overhead pattern entry (8 steps, `pattern-entry`), straight-in approach (19, `straight-in-approach`) and night ILS landing (25, `ils-landing`), all to Batumi runway 13. Issues #450, #448, #449, with the ILS tuning of #446. Source: Eagle Dynamics DCS F-16C Early Access Guide (EN, 16 August 2026); physical PDF pages equal printed pages.
+Manual → F-16C → Recovery: overhead pattern entry (10 steps, `pattern-entry`), straight-in approach (19, `straight-in-approach`) and night ILS landing (25, `ils-landing`), all to Batumi runway 13. Issues #450, #448, #449, with the ILS tuning of #446. Source: Eagle Dynamics DCS F-16C Early Access Guide (EN, 16 August 2026); physical PDF pages equal printed pages.
 
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
@@ -39,12 +39,14 @@ Batumi data (runway 13 heading 124, TACAN 16X BTM, ILS 110.30 runway 13) is the 
 - HUD ILS symbols are drawn from the p. 248 figure; how far the bars and steering circle move per degree is not given. The circle commands level flight under the glideslope until the glideslope bar is within 0.15° of the marker, and left and right only without the glideslope. Left and right it stands off by the bank still to be put on, calling for it 1.5 seconds before the drawn turn. The glideslope bar does not turn with bank. Flashing of AL below the setting is not drawn.
 - The coast off runway 13 is a straight line. The mountains inland, the highways, the town, the village, fields and houses and all night lights are generic, not mapped (`coast-country.ts`), and the day view is drawn in very clear air with a paler runway, a pale outline a few pixels wide at any range and darker grass round it, so that it can be seen from the start of the final approach.
 - The gear-down HUD symbols (2.5° line, AoA bracket) are measured off the p. 152 figure; how the bracket looks on the ground is not shown in the guide.
-- Throttle movements other than the speed brake switch are explained confirms. In the overhead nothing is operated: the gear handle and light switch move by themselves.
+- Throttle movements other than the speed brake switch are explained confirms. In the overhead the reader works the speed brake switch, LG handle, landing light and trim; the before-landing check is a confirm. Stick and throttle are still flown for them.
 - AoA indexer panel: scale assumed from the AR status / NWS indicator; the dimming lever has two drawn positions.
 
 ## Not covered
 
-- The overhead pattern entry is held back from publication (`review-only`) until it is reworked.
+- The overhead pattern entry was reworked (#448) so the reader acts in the pattern instead of watching it; it has not had an aviation SME review since.
+- The speed brakes are drawn open from the break to the touchdown. Page 151 opens them at the break and does not say to close them; leaving them open to landing is an assumption.
+- The red gear handle light is on for the two seconds before the WHEELS lights; the length is illustrative.
 - Radio calls: the scenarios start already cleared; the summaries link the Radio Procedures and airfield pattern articles.
 - Go-around, missed approach and crosswind are notes only. Marker beacons and the ADI’s ILS bars are not shown.
 - The After Landing and Shutdown guide (#438) does not exist yet, so the finishes do not link it.
