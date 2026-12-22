@@ -30,7 +30,7 @@ import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, rocket, studyFrame, stud
 import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre, JDAM_CUED } from './procedure-jdam';
 import { IMPACT_SECS, JSOW_T, ORBIT_SECS, WING_SECS, depotAt, depotAway, impactAt, orbitAt, orbitTtg, podLook, siteAt, siteAway, siteHeld, trimmedFrame, wingAt } from './procedure-jsow';
 import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
-import { FCR_DRIFT, FIX_DRIFT, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
+import { FCR_DRIFT, FIX_DRIFT, HSD_BULL, HSD_BULL_SLEW, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
 import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/takeoff-motion';
 import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
@@ -90,7 +90,7 @@ interface Scenario {
 }
 interface Dial { step: string; control: string; page: string; ok: string[]; /** Positions where the thing looked for shows, but off `ok`. */ seen: string[]; display: 'left' | 'right'; prompt: string; near: string; done: string }
 /** A slew: from page `on` (drawn as `free` while slewed), ending on `done` once the cursor is within `reach` of `target`. Several may run, one per step. */
-interface Slew { /** For a `hud` slew with a `cue`: the HUD readings with it at `at`. */ readings?: (at: [number, number]) => Record<string, number>; /** For a `hud` slew of something other than the mark cue: what is drawn with it at `at`. */ cue?: (at: [number, number]) => Parameters<typeof renderHudCue>[1]; /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean; /** Pages once the target is reached. */ then?: Pages }
+interface Slew { /** For a `hud` slew with a `cue`: the HUD readings with it at `at`. */ readings?: (at: [number, number]) => Record<string, number>; /** For a `hud` slew of something other than the mark cue: what is drawn with it at `at`. */ cue?: (at: [number, number]) => Parameters<typeof renderHudCue>[1]; /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** For an MFD slew whose page changes with the cursor (a readout that follows it): the `free` page with the cursor at `at`, redrawn as it moves. */ page?: (at: [number, number]) => Parameters<typeof renderMfdPage>[2]; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean; /** Pages once the target is reached. */ then?: Pages }
 /**
  * `advance`: the step has no button; it moves on by itself when the playback ends.
  * `hold`: the playback runs only while the reader holds this control (pausing when it is let go, with `holdPrompt`), and its
@@ -421,6 +421,20 @@ const aim9Helmet: Scenario = {
   enter: { look: { x: { 'hmcs-view.display': 'hv-look', 'hud.harm-cues': 'gun-empty' } }, aim: { x: { 'hmcs-view.display': 'hv-on' } } },
   slew: [],
 };
+/** Easing back from 300 to 285 over 30 s: the ETA walks from 10:14:15 to 10:15:00. */
+const timeOverSteerpoint = (): Scenario => {
+  const flying = (t: number): Record<string, number> => ({ 'hud.velocity': Math.round(300 - t / 2), 'hud.mach': +(0.69 - t / 1000).toFixed(2), 'hud.eta': 36855 + 15 * Math.floor(t / 10), 'hud.steerpoint-distance': Math.round(69 - 0.11 * t), 'hud.slant-range': +(69 - 0.11 * t).toFixed(1) });
+  const ded = (t: number) => (t >= 30 ? 'crus-tos-on-time' : t >= 20 ? 'crus-tos-on-20' : t >= 10 ? 'crus-tos-on-10' : 'crus-tos-on');
+  return {
+    initial: { ded: 'tos-cni', x: { ...HUD_NAV, 'hud.ground': 'none', 'hud.tos': 'off' }, r: { ...HUD_CAP, ...levelHud(2), 'hud.altitude': 23000, 'hud.heading': 87, 'hud.steerpoint': 5, 'hud.tos-speed': 285, 'hud.radar-alt': 21500, 'hud.ttg': 590, 'hud.steerpoint-elevation': -5, ...flying(0) } },
+    after: {
+      stpt: { ded: 'tos-stpt' }, 'field-1': { ded: 'tos-stpt-lat' }, 'field-2': { ded: 'tos-stpt-lon' }, 'field-3': { ded: 'tos-stpt-elev' }, field: { ded: 'tos-stpt-tos' }, back: { ded: 'tos-cni' }, crus: { ded: 'crus-rng' }, 'seq-1': { ded: 'crus-home' }, 'seq-2': { ded: 'crus-edr' }, seq: { ded: 'crus-tos' },
+      enable: { ded: 'crus-tos-on', x: { 'hud.tos': 'on' } },
+    },
+    scans: { step: 'slow', secs: [0, 30], ms: 8000, caption: 'of slowing down', prompt: 'Watch the pointer meet the caret and the ETA walk later. Replay it or drag through it below.', sample: t => ({ ded: ded(t), r: flying(t) }) },
+    slew: [],
+  };
+};
 const helmetStart: HelmetState = { head: [0, 0], on: false, mode: 'NAV', ellipse: false, locked: false, cue: 'none' };
 const hmcsLock: Scenario = {
   initial: { left: 'gun-crm' },
@@ -665,6 +679,17 @@ const SCENARIOS: Record<string, Scenario> = {
     // Flying on: the picture moves as each step opens.
     enter: { overfly: { mfd: 'hsd-over' }, 'fly-on': { mfd: 'hsd-on' } },
     slew: [],
+  },
+  'time-over-steerpoint': timeOverSteerpoint(),
+  bullseye: {
+    // A CAP heading 087, bullseye off: the CNI page, the HSD on the right MFD, the jet at bullseye 230, 31.
+    initial: { mfd: 'hsd-bull-off', ded: 'cni-2', x: { ...HUD_NAV, 'hud.bullseye': 'off', 'hud.ground': 'none' }, r: { 'hud.altitude': 25000, 'hud.velocity': 350, 'hud.mach': 0.85, 'hud.steerpoint-azimuth': 15, 'hud.steering-cue': 10, 'hud.heading': HSD_BULL.heading, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.bullseye-bearing': 230, 'hud.bullseye-range': 31, 'hud.steerpoint': 2, 'hud.steerpoint-distance': 26, 'hud.slant-range': 26.1, 'hud.radar-alt': 23600 } },
+    after: {
+      list: { ded: 'list' }, misc: { ded: 'misc' }, bull: { ded: 'bull-off' },
+      on: { ded: 'bull-on', mfd: 'hsd-bull-on', x: { 'hud.bullseye': 'on' } },
+      rtn: { ded: 'cni-2' }, soi: { mfd: 'hsd-bull-soi' },
+    },
+    slew: { step: 'slew', on: 'hsd-bull-soi', free: 'hsd-bull-free', done: 'hsd-bull-call', what: 'called group', ...HSD_BULL_SLEW },
   },
   'hsd-route': {
     // Heading 270, route 1 with steerpoint 2 selected 22 NM ahead: the HSD at 60 NM on the right MFD, the CNI page, the EHSI in NAV.
@@ -1443,6 +1468,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       if (moving) artwork['hud.harm-cues'] = renderHudCue(hudFont, s.cue?.(st.cur) ?? markCue(s.free, st.cur));
       if (moving) Object.assign(readings, s.readings?.(st.cur));
     }
+    if (slewing() && s.page && shown === s.free) artwork[`${slewLeft() ? 'left' : 'right'}-mfd.display`] = renderMfdPage(mfdDisplay, 'display', s.page(st.cur));
     if (frame) {
       const cue = aimCue(frame);
       const { heading, bank, pitch, range } = frame.aircraft;

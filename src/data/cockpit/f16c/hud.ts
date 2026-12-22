@@ -74,15 +74,21 @@ const box = (x0: number, y0: number, x1: number, y1: number) => rel([[x0, y0], [
 export const hudFont = { cap: mm(9.6), pitch: mm(7.9) };
 
 const velocity: HudTape = {
-  at: r(455.8, 207), axis: 'y', per: mm(0.742), from: 0, to: 900, minor: 10, major: 50, label: 100,
-  edge: 0, minorLength: mm(-5), majorLength: mm(-7.8), labelOffset: mm(439.5 - 455.8), labelDiv: 10, labelPad: 2, window: mm(60),
+  at: r(455.8, 207), axis: 'y', per: mm(0.742), from: 0, to: 900, minor: 10, major: 50, label: 50,
+  edge: 0, minorLength: mm(-5), majorLength: mm(-7.8), labelOffset: mm(439.5 - 455.8), labelDiv: 10, labelPad: 2, window: mm(60), labelWindow: mm(57), labelGap: mm(16),
   index: rel([[450, 207], [470, 207]], false),
   box: rel([[407.5, 198.3], [440, 198.3], [445.8, 207], [440, 215.8], [407.5, 215.8]]),
   readout: { at: r(428.3, 207), anchor: 'middle', format: {} },
 };
+/**
+ * CRUS TOS speed caret (p. 109 figure, 1440 x 1077, the HUD at 1.924 times this scale: tapes 461 px apart, 1.43 px a knot):
+ * an open caret pointing at the scale, its apex 2.6 px right of the tick edge, its arms 9.4 px tall reaching 10.9 px out,
+ * relative to the velocity pointer.
+ */
+const TOS_CARET = `M${mm(10.9)} ${mm(-4.7)}L${mm(2.6)} 0L${mm(10.9)} ${mm(4.7)}`;
 const altitude: HudTape = {
-  at: r(695.8, 207), axis: 'y', per: mm(0.0742), from: 0, to: 60000, minor: 100, major: 500, label: 1000,
-  edge: 0, minorLength: mm(4.2), majorLength: mm(8.2), labelOffset: mm(716 - 695.8), labelDiv: 1000, labelPad: 2, labelSuffix: ',0', window: mm(60),
+  at: r(695.8, 207), axis: 'y', per: mm(0.0742), from: 0, to: 60000, minor: 100, major: 500, label: 500,
+  edge: 0, minorLength: mm(4.2), majorLength: mm(8.2), labelOffset: mm(716 - 695.8), labelDiv: 1000, labelPad: 2, labelTenths: ',', window: mm(60), labelGap: mm(16),
   index: rel([[680, 207], [696.7, 207]], false),
   box: rel([[702.5, 208.3], [710, 200], [752.5, 200], [752.5, 216.7], [710, 216.7]]),
   readout: { at: r(732.5, 208.3), anchor: 'middle', format: { comma: true, round: 10 } },
@@ -786,12 +792,13 @@ export const hud: PanelSpec = {
       'The symbology is drawn green over a desaturated blue sky, standing in for the outside view through the combiner.',
       'The gear-down AoA bracket and 2.5° line are measured off the p. 152 figure. The guide labels the bracket\'s ends 11° and 15° AoA; the bracket is drawn shorter than 4° of the attitude scale, as the figure shows it, and moves about the flight path marker in proportion.',
       'Only the NAV symbology in the guide\'s figure is drawn. Not built yet: the vertical velocity scale and bank angle indicator (Scales switch VV/VAH), the ground-track triangle (velocity in GND SPD), the DED and PFL repeaters, the manual bombing reticles, the X over a symbol outside the field of view, flashing fields, the zenith and nadir symbols, and the weapon symbology of other master modes.',
-      'The guide says every 500 ft altitude mark carries a label; the figure shows labels only at whole thousands (09,0 and 08,0, none at 8500), so labels are drawn every 1000 ft. Velocity labels are drawn every 100 kt as the figure shows (30, 40).',
+      'The guide says every 500 ft altitude mark carries a label, and the p. 109 figure shows 23,5 and 22,5 either side of 23,030; the p. 90 figure shows only 09,0 and 08,0, its 8,5 sitting against the readout box. Labels are drawn every 500 ft, a band 16 px either side of the pointer hiding the one against the box (assumed). Velocity labels are drawn every 50 kt: the p. 90 figure shows 30 and 40 with 350 under the readout box, and the p. 109 figure 35 and 25 either side of 300. Labels are hidden in a band 16 px either side of the pointer, so one against the box does not show, and beyond 57 px, so none shows cut at the window edge in the states drawn (assumed; mid-way a label can show part-cut at a band edge).',
       'Tape windows (velocity and altitude ±60 px, heading ±36 px) are taken from the ticks the figure shows; heading labels are hidden within 23 px of the lubber line, under and beside the readout box, as the figure hides the 20 (14 px right of it) and shows the 19 (33 px left).',
       'The attitude bars turn with roll about the flight path marker and are caged to it in azimuth (guide); the roll caret is drawn turning with the bars, and the steering cue rides with the marker without turning. The figure\'s 0.85° bank is too small to check either.',
       'Field order and alignment: the bullseye field is drawn as bearing then range (324 053); the radar altitude and ALOW values are right-aligned, other fields left-aligned. The fuel and home bingo messages that replace the bullseye field are not drawn.',
       'The HUD lettering is set in a fixed-width face at the measured 7.9 px pitch; the sim\'s decimal point is narrower in some fields (0.61, 5.7).',
       'The combiner frame is the two posts and the glass top edge as seen from the seat, made symmetric; the housing at the base of the glass is not named in the guide and is drawn as an outline.',
+      'CRUS TOS (p. 109): the speed caret is measured off the figure (an open caret right of the velocity ticks, 285 kt against 300 on the scale) and the ETA is printed HHMMSS where the time to go was, left-aligned as the figure shows it. The guide does not say which speed the caret reads when the scale is calibrated rather than ground speed; it is driven in the scale\'s own units. Beyond the scale\'s window the caret is clipped (whether it pegs at the edge is not shown).',
       'Cold and dark, the HUD is blank; pick "On" in the Instruments list (or a procedure turns it on).',
     ],
   },
@@ -834,7 +841,8 @@ export const hud: PanelSpec = {
           { indicator: 'alow', at: r(721, 306.7), anchor: 'end', prefix: { text: 'AL', at: r(665.8, 306.7) } },
           { indicator: 'slant-range-source', at: r(665.8, 321.7) },
           { indicator: 'slant-range', at: r(673.7, 321.7), format: { pad: 3, decimals: 1 } },
-          { indicator: 'ttg', at: r(665.8, 336.7), format: { clock: true, pad: 3 } },
+          { indicator: 'ttg', at: r(665.8, 336.7), format: { clock: true, pad: 3 }, when: { indicator: 'tos', pages: ['off'] } },
+          { indicator: 'eta', at: r(665.8, 336.7), format: { time: true }, when: { indicator: 'tos', pages: ['on'] } },
           { indicator: 'steerpoint-distance', at: r(665.8, 352.5), format: { pad: 3 }, prefix: { text: '>', at: r(689.5, 352.5) } },
           { indicator: 'steerpoint', at: r(697.4, 352.5), format: { pad: 3 } },
         ],
@@ -846,6 +854,8 @@ export const hud: PanelSpec = {
         declutter: 'declutter',
         navData: 'nav-data',
         fuelStatus: { id: 'fuel-status', at: r(422.5, 333.3) },
+        bullseye: 'bullseye',
+        speedCaret: { mode: 'tos', indicator: 'tos-speed', art: TOS_CARET },
         cues: harmCues,
         ground: { id: 'ground', pages: { none: '', strike: '', airfield: airfieldGround(), takeoff: takeoffGround({ u: TAKEOFF.start, eye: TAKEOFF.eye, pitch: TAKEOFF.pitchOnGround }) } },
       },
@@ -862,6 +872,7 @@ export const hud: PanelSpec = {
     num('ils-steer-x', 'Command steering (left/right)', '°', 0, [-3, 3, 0.01], 'Bank toward the command steering circle until it sits on the flight path marker.'),
     num('ils-steer-y', 'Command steering (up/down)', '°', 0, [-3, 3, 0.01], 'Bring the flight path marker up or down to the command steering circle with the throttle.'),
     word('fuel-status', 'Fuel message', [{ id: 'none', label: '(bullseye shows)' }, { id: 'fuel', label: 'FUEL' }, { id: 'fuel-home', label: 'FUEL 018' }, { id: 'trp', label: 'TRP FUEL' }], 'none', 'The fuel and home bingo status (p. 92), in the place of the bullseye bearing and range at the bottom left of the HUD: FUEL when the total fuel is below the bingo setting, FUEL and the fuel expected over the home point in hundreds of pounds (018 here) when it is below its limit, and TRP FUEL when fuel is trapped in an external tank.'),
+    word('bullseye', 'Bullseye readout', [{ id: 'on', label: 'Shown: bullseye on' }, { id: 'off', label: 'Removed: bullseye off' }], 'on', 'The ownship\'s bearing and range from the bullseye at the bottom left (p. 357), shown only while bullseye is switched on at the BULL DED page (MISC, 8).'),
     word('fuel-warn', 'Flashing FUEL warning', [{ id: 'none', label: '' }, { id: 'on', label: 'FUEL' }], 'none', 'The FUEL warning that flashes in the centre of the HUD with the voice call “Bingo… bingo” when fuel falls below the bingo setting. WARN RESET on the ICP clears it (p. 118). It flashes here, and stays steady under reduced motion.'),
     word('nav-data', 'Steerpoint symbols', [{ id: 'shown', label: 'Shown' }, { id: 'hidden', label: 'Removed: no navigation data' }], 'shown', 'The steerpoint diamond, steering cue, distance, slant range and time to go. They are removed while the INS is aligning in flight, when it gives no navigation data.'),
     word('declutter', 'Gun declutter', [{ id: 'none', label: '(full symbology)' }, { id: 'gun', label: 'Dogfight / gun: decluttered' }], 'none', 'In the dogfight and gun modes the attitude bars, horizon line and roll indicator give way to the attitude awareness arc (p. 561). This view also drops the flight path marker, steerpoint, heading scale and lower-right fields, as the p. 561 pictures show.'),
@@ -895,6 +906,9 @@ export const hud: PanelSpec = {
     word('slant-range-source', 'Slant range source', P('F', 'L', 'T', 'P', 'B', 'R', 'M'), 'b', 'How the slant range is found: F radar, L laser, T targeting pod, P terrain referenced, B barometric to the steerpoint, R radar altimeter, M manual.'),
     num('slant-range', 'Slant range', 'NM', 19.5, [0, 999.9, 0.1], 'Straight-line range to the target or steerpoint, to a tenth of a nautical mile.'),
     num('ttg', 'Time to go', 's', 175, [0, 5999, 1], 'Time to the selected steerpoint at the present ground speed, minutes and seconds.'),
+    word('tos', 'CRUS TOS mode', [{ id: 'off', label: 'Off: time to go shows' }, { id: 'on', label: 'On: speed caret and ETA' }], 'off', 'With CRUS TOS enabled on the DED (p. 109): a speed caret on the velocity scale at the speed needed to arrive over the next steerpoint with a time over steerpoint on time, and that steerpoint\'s estimated time of arrival in place of the time to go. The caret is removed with the gear down.'),
+    num('tos-speed', 'TOS speed caret', 'kt', 300, [0, 900, 1], 'The speed caret beside the velocity scale, read against the scale: below the pointer, slow down; above it, speed up; on it, on time.'),
+    num('eta', 'Estimated time of arrival', 's', 36000, [0, 86399, 1], 'With CRUS TOS on: the estimated time of arrival over the next steerpoint with a time over steerpoint, at the present ground speed, as HHMMSS (system time), in place of the time to go.'),
     num('steerpoint-distance', 'Distance to steerpoint', 'NM', 19, [0, 999, 1], 'Distance to the selected steerpoint, whole nautical miles (left of the chevron).'),
     num('steerpoint', 'Steerpoint number', '', 4, [1, 999, 1], 'Selected steerpoint number (right of the chevron).'),
   ],
