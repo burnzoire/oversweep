@@ -557,11 +557,11 @@ const dataLine = (brg: string, major: string, minor: string) => brg.padEnd(4) + 
 /**
  * TDOA master (pp. 542, 545): the p. 539 scene as the p. 542 image shows it, a rigid fit of its route symbols and the
  * SA-6 to the p. 539 ones (residuals 0.5-4.9 px): the jet 4.7 NM further back and left, the picture turned 4°
- * anticlockwise. The reader leads; members 2 and 3, both HTS-equipped, fly either side behind (p. 542: 2 at 276, 442
+ * anticlockwise. The reader is member 2; members 1 and 3, both HTS-equipped, fly either side behind (p. 542 draws them as 2 and 3: 1 at 276, 442
  * heading 45° left of the nose, 3 at 385, 442 heading 30° right), at 23,000 ft. The bullseye reads 53 / 059.
  */
 const TDM_ROT = -4, TDM_POS: P = [287.1, 434.4];
-const TDM_FLIGHT: [string, P, string, number][] = [['2', flightAt(TDM_ROT, [276, 442]), '23', -45 - TDM_ROT], ['3', flightAt(TDM_ROT, [385, 442]), '23', 30 - TDM_ROT]];
+const TDM_FLIGHT: [string, P, string, number][] = [['1', flightAt(TDM_ROT, [276, 442]), '23', -45 - TDM_ROT], ['3', flightAt(TDM_ROT, [385, 442]), '23', 30 - TDM_ROT]];
 const TDM_BASE: HadState = { soi: true, fov: 'NORM', rot: TDM_ROT, pos: TDM_POS, members: TDM_FLIGHT, bull: ['53', '059'], routeFrom: true, threats: [{ t: '6', at: SA6, c: 'white' }] };
 /**
  * The ellipse as TDOA ranging closes in: the guide gives only the result (p. 542: 346°, 4 ft by 2 ft, PGM1); the PGM2
@@ -574,7 +574,7 @@ const TD_DATA = {
 /** Once TDOA-ranged the SA-6 is drawn where p. 542 has the +6 (289.5, 245.8), 0.4 NM from its AOA position: the refined fix. */
 const TDM_AT = sceneAt(TDM_ROT, TDM_POS, [289.5, 245.8]);
 const TDM_PLUS: Threat[] = [{ t: '+6', at: TDM_AT, c: 'white' }];
-const tdM = (lock: boolean) => ({ role: 'M' as const, at: TDM_AT, ...(lock ? { lock: ['2', '3'] } : {}) });
+const tdM = (lock: boolean) => ({ role: 'M' as const, at: TDM_AT, ...(lock ? { lock: ['1', '3'] } : {}) });
 const TDM_PAGES: Page[] = [
   had('hadt-not-soi', { ...TDM_BASE, soi: false }),
   had('hadt', { ...TDM_BASE }),
@@ -625,13 +625,13 @@ const TDS_PAGES: Page[] = [
   had('hads-end', { ...TDS_BASE, osb18: 'NO', threats: [{ ...TDS_6, t: '+6' }], cursor: TDS_AT, data: TDS_DATA.pgm1 }),
 ];
 const tdLabels: Record<string, string> = {
-  'hadt-not-soi': 'HAD (TDOA master): not SOI, members 2 and 3',
+  'hadt-not-soi': 'HAD (TDOA master): not SOI, members 1 and 3',
   hadt: 'HAD (TDOA master): SOI, cursor centred',
   'hadt-free': 'HAD (TDOA master): cursor being slewed',
   'hadt-hover': 'HAD (TDOA master): cursor on the SA-6, PGM2',
   'hadt-des': 'HAD (TDOA master): SA-6 designated as the SEAD target',
   'hadt-m': 'HAD: TDOA ranging started, TD-M',
-  'hadt-m-lock': 'HAD: TD-M, lock lines from members 2 and 3, PGM2',
+  'hadt-m-lock': 'HAD: TD-M, lock lines from members 1 and 3, PGM2',
   'hadt-m-pgm1': 'HAD: TD-M, +6 ranged to PGM1, PGM1 at the bottom right',
   'hadt-drop': 'HAD: TDOA ended and the target dropped (TMS aft short)',
   'hadt-keep': 'HAD: TDOA ended, +6 still designated (TMS aft long)',
