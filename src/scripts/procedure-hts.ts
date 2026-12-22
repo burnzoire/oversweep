@@ -90,7 +90,7 @@ interface Scenario {
 }
 interface Dial { step: string; control: string; page: string; ok: string[]; /** Positions where the thing looked for shows, but off `ok`. */ seen: string[]; display: 'left' | 'right'; prompt: string; near: string; done: string }
 /** A slew: from page `on` (drawn as `free` while slewed), ending on `done` once the cursor is within `reach` of `target`. Several may run, one per step. */
-interface Slew { /** For a `hud` slew with a `cue`: the HUD readings with it at `at`. */ readings?: (at: [number, number]) => Record<string, number>; /** For a `hud` slew of something other than the mark cue: what is drawn with it at `at`. */ cue?: (at: [number, number]) => Parameters<typeof renderHudCue>[1]; /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean; /** Pages once the target is reached. */ then?: Pages }
+interface Slew { /** A display other than the MFDs whose cursor is slewed (`hmcs-view.display`): its pages are in `x`. */ panel?: string; /** Moved by dragging that display (or the arrow keys on it), as the head moves, not with the RDR CURSOR switch. */ drag?: boolean; /** What the reader is told to do, in place of the RDR CURSOR prompt. */ prompt?: string; /** For a `hud` slew with a `cue`: the HUD readings with it at `at`. */ readings?: (at: [number, number]) => Record<string, number>; /** For a `hud` slew of something other than the mark cue: what is drawn with it at `at`. */ cue?: (at: [number, number]) => Parameters<typeof renderHudCue>[1]; /** The HUD mark cue is slewed (on the HUD's `harm-cues` pages: `on` caged, `free` while moving, `done` on the target) rather than an MFD cursor; `cur` and `box` are HUD figure pixels. */ hud?: boolean; /** What the prompt calls the thing moved (the cursor, by default). */ noun?: string; /** Whether the thing steered is a cursor (the FCR's, on the left MFD) rather than crosshairs. */ cursor?: boolean; step: string; on: string; free: string; done: string; target: [number, number]; start: [number, number]; reach: number; speed: number; box: [number, number, number, number]; display?: 'left' | 'right'; what?: string; along?: [number, number]; freeOnMove?: boolean; /** Pages once the target is reached. */ then?: Pages }
 /**
  * `advance`: the step has no button; it moves on by itself when the playback ends.
  * `hold`: the playback runs only while the reader holds this control (pausing when it is let go, with `holdPrompt`), and its
@@ -1409,7 +1409,9 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
   const sl = () => slews.find(x => x.step === stepId()) ?? [...slews].reverse().find(x => stepOf(x.step) < step) ?? slews[0];
   const slewLeft = () => sl().display === 'left';
   const dialing = () => !!dialNow() && !finished;
-  const slewing = () => stepId() === sl().step && !finished && (sl().hud ? st.x['hud.harm-cues'] !== sl().done : (slewLeft() ? st.left : st.mfd) === sl().on);
+  const slewPage = (s: Slew) => (s.panel ? st.x[s.panel] : s.display === 'left' ? st.left : st.mfd);
+  const slewing = () => stepId() === sl().step && !finished && (sl().hud ? st.x['hud.harm-cues'] !== sl().done : slewPage(sl()) === sl().on);
+  const onMfd = (s: Slew) => !s.hud && !s.panel;
   const moved = () => sl().noun ?? (!sl().cursor && (sl().display === 'left' || sl().on.startsWith('tgp')) ? 'crosshairs' : 'cursor');
   const lookNow = () => sc.helmet?.looks.find(l => l.step === stepId());
   let looked = false, blind = false;
@@ -1426,13 +1428,14 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     // `freeOnMove`: the `on` page stays until the cursor first leaves its start (e.g. the TGP's CZ appears only once slewed).
     const s = sl(), free = s.freeOnMove && st.cur[0] === s.start[0] && st.cur[1] === s.start[1] ? s.on : s.free;
     const frame = st.scene;
-    const right = slewing() && !slewLeft() ? free : st.mfd;
-    const left = frame ? `fcr-aim-${frame.id}` : slewing() && slewLeft() ? free : st.left;
+    const right = slewing() && onMfd(s) && !slewLeft() ? free : st.mfd;
+    const left = frame ? `fcr-aim-${frame.id}` : slewing() && onMfd(s) && slewLeft() ? free : st.left;
+    const other = s.panel ? (slewing() ? free : st.x[s.panel]) : undefined;
     // The hand-slewed position goes only to a page of that slew; other pages carry their own.
-    const shown = slewLeft() ? left : right;
-    const cursors = [s.on, s.free, s.done].includes(shown) ? { [`${slewLeft() ? 'left' : 'right'}-mfd.display`]: st.cur } : {};
+    const shown = s.panel ? other : slewLeft() ? left : right;
+    const cursors = shown && [s.on, s.free, s.done].includes(shown) ? { [s.panel ?? `${slewLeft() ? 'left' : 'right'}-mfd.display`]: st.cur } : {};
     const off = blinkOff ? st.blink : undefined;
-    const pages: Record<string, string> = { 'right-mfd.display': right, 'left-mfd.display': left, 'ded.display': off?.ded ?? st.ded, ...st.x, ...off?.x };
+    const pages: Record<string, string> = { 'right-mfd.display': right, 'left-mfd.display': left, 'ded.display': off?.ded ?? st.ded, ...st.x, ...off?.x, ...(s.panel && other ? { [s.panel]: other } : {}) };
     const readings = { ...st.r };
     const artwork = { ...st.artwork };
     if (sc.ground) artwork['hud.ground'] = cachedGround(sc.ground, readings);
@@ -1479,28 +1482,69 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     last = now;
     if (!slewing() || (!defl.x && !defl.y)) { raf = 0; return; }
     const speed = (d: number) => Math.sign(d) * Math.abs(d) ** 1.5 * sl().speed;
-    const [x0, y0, x1, y1] = sl().box;
-    st.cur = [Math.min(x1, Math.max(x0, st.cur[0] + speed(defl.x) * dt)), Math.min(y1, Math.max(y0, st.cur[1] - speed(defl.y) * dt))];
-    if (offTarget(st.cur) < sl().reach) {
-      st.cur = [...sl().target];
-      const drawn = sl().cue?.(st.cur);
-      st.r = { ...st.r, ...sl().readings?.(st.cur) };
-      if (drawn) st.artwork = { ...st.artwork, 'hud.harm-cues': renderHudCue(hudFont, { ...drawn, id: sl().done }) };
-      if (sl().hud) st.x = { ...st.x, 'hud.harm-cues': sl().done };
-      else if (slewLeft()) st.left = sl().done; else st.mfd = sl().done;
-      apply(sl().then ?? {});
-      stopSlew();
-      indicate();
-      done(`The ${moved()} ${moved() === 'crosshairs' ? 'are' : 'is'} on the ${sl().what ?? 'radar'}.`);
-      return;
-    }
-    indicate();
+    if (moveTo([st.cur[0] + speed(defl.x) * dt, st.cur[1] - speed(defl.y) * dt])) return;
     raf = requestAnimationFrame(slew);
+  }
+  /** Put the slewed thing at `to` (kept in the slew's box); true once that lands it on the target, which ends the slew. */
+  function moveTo([x, y]: [number, number]) {
+    const [x0, y0, x1, y1] = sl().box;
+    st.cur = [Math.min(x1, Math.max(x0, x)), Math.min(y1, Math.max(y0, y))];
+    if (offTarget(st.cur) >= sl().reach) { indicate(); return false; }
+    st.cur = [...sl().target];
+    const drawn = sl().cue?.(st.cur);
+    st.r = { ...st.r, ...sl().readings?.(st.cur) };
+    if (drawn) st.artwork = { ...st.artwork, 'hud.harm-cues': renderHudCue(hudFont, { ...drawn, id: sl().done }) };
+    if (sl().hud) st.x = { ...st.x, 'hud.harm-cues': sl().done };
+    else if (sl().panel) st.x = { ...st.x, [sl().panel!]: sl().done };
+    else if (slewLeft()) st.left = sl().done; else st.mfd = sl().done;
+    apply(sl().then ?? {});
+    stopSlew();
+    indicate();
+    done(`The ${moved()} ${moved() === 'crosshairs' ? 'are' : 'is'} on the ${sl().what ?? 'radar'}.`);
+    return true;
   }
   const push = (x: number, y: number) => {
     defl.x = x; defl.y = y;
-    if (!raf && slewing() && (x || y)) { last = performance.now(); raf = requestAnimationFrame(slew); }
+    if (!raf && slewing() && !sl().drag && (x || y)) { last = performance.now(); raf = requestAnimationFrame(slew); }
   };
+  /*
+   * A `drag` slew stands for moving the head: it follows the pointer on its display, in the display's own units (its
+   * group's screen transform), and the arrow keys on it, and the RDR CURSOR switch does not move it.
+   */
+  const dragBox = () => { const s = sl(); return s.drag && s.panel ? root.querySelector<HTMLElement>(`[data-proc-panel="${s.panel.split('.')[0]}"]`) : null; };
+  const displayPoint = (box: HTMLElement, e: PointerEvent) => {
+    const m = box.querySelector<SVGGraphicsElement>('[data-art="mfd-display"]')?.getScreenCTM()?.inverse();
+    return m ? new DOMPoint(e.clientX, e.clientY).matrixTransform(m) : null;
+  };
+  let dragFrom: DOMPoint | null = null;
+  root.addEventListener('pointerdown', e => {
+    const box = dragBox();
+    if (!box || !slewing() || !box.contains(e.target as Node)) return;
+    dragFrom = displayPoint(box, e);
+    if (!dragFrom) return;
+    e.preventDefault(); e.stopPropagation();
+    box.setPointerCapture(e.pointerId);
+  }, { capture: true });
+  root.addEventListener('pointermove', e => {
+    const box = dragBox();
+    if (!dragFrom || !box || !slewing()) return;
+    const p = displayPoint(box, e);
+    if (!p) return;
+    const dx = p.x - dragFrom.x, dy = p.y - dragFrom.y;
+    dragFrom = p;
+    if (moveTo([st.cur[0] + dx, st.cur[1] + dy])) dragFrom = null;
+  });
+  const endDrag = () => { dragFrom = null; };
+  root.addEventListener('pointerup', endDrag);
+  root.addEventListener('pointercancel', endDrag);
+  const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  root.addEventListener('keydown', e => {
+    const box = dragBox(), k = ARROWS[e.key];
+    if (!box || !k || !slewing() || !box.contains(e.target as Node)) return;
+    e.preventDefault();
+    const step = Math.max(sl().reach, 0.5);
+    moveTo([st.cur[0] + k[0] * step, st.cur[1] + k[1] * step]);
+  });
   addEventListener('cockpit:analog', e => {
     const d = (e as CustomEvent<{ aircraft: string; panel: string; pad: string; x: number; y: number }>).detail;
     if (d.aircraft === cfg.aircraft && d.panel === 'throttle' && d.pad === 'cursor') push(d.x, d.y);
@@ -1534,10 +1578,16 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     else if (s.type) say(`Press ${keyText(s.type.keys[0])} (key 1 of ${s.type.keys.length}).`);
     else if (s.turn) say(`Turn the ${name(s.turn.control)} to ${s.turn.to}°.`);
     else if (looking()) say('Turn your head: drag the helmet view, or click it and use the arrow keys.');
-    else if (slewing()) say(`Steer the ${moved()} onto the ${sl().what ?? 'radar'}: press and drag on the RDR CURSOR switch.`);
+    else if (slewing()) say(sl().prompt ?? `Steer the ${moved()} onto the ${sl().what ?? 'radar'}: press and drag on the RDR CURSOR switch.`);
     else if (dialing()) say(dialNow()!.ok.includes(dialAt()) ? `${dialNow()!.done} Check the indications, then continue.` : dialNow()!.prompt);
     else if (scanning) say(scanOf()?.prompt ?? 'Watch the HAD: each scan refines the position. Replay it or drag through it below.');
     else say('Check the indications, then confirm.');
+    // A drag slew's display takes the pointer and the arrow keys, so a touch drags it rather than scrolling the page.
+    const box = slewing() ? dragBox() : null;
+    for (const p of panels) {
+      if (p === box) { p.style.touchAction = 'none'; p.tabIndex = 0; p.dataset.dragSlew = ''; }
+      else if (p.dataset.dragSlew !== undefined) { p.style.touchAction = ''; p.removeAttribute('tabindex'); delete p.dataset.dragSlew; }
+    }
     showPad();
     indicate();
   }
@@ -1761,7 +1811,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
       return;
     }
     // The cursor switch while slewing: each arm held is full deflection that way (the joystick refines it).
-    if (slewing() && (key === 'throttle.cursor-ud' || key === 'throttle.cursor-lr')) {
+    if (slewing() && !sl().drag && (key === 'throttle.cursor-ud' || key === 'throttle.cursor-lr')) {
       const on = d.phase === 'press' ? 1 : 0;
       if (key === 'throttle.cursor-ud') push(defl.x, on * (d.position === 'up' ? 1 : d.position === 'down' ? -1 : 0));
       else push(on * (d.position === 'fwd' ? 1 : d.position === 'aft' ? -1 : 0), defl.y);

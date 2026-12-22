@@ -69,11 +69,79 @@ const VIEWS: [string, string, View][] = [
   ['away', 'after the launch', { ...ON, arm: true, seeker: AT_CROSS, bandit: [318, 222] }],
 ];
 
+/**
+ * HMCS alignment on the ground (p. 555, four frames of 440 x 355 px): the view ahead through the HUD with the HUD's
+ * alignment cross and the HMCS crosses over it. Positions are frame pixels from the HUD cross's centre, drawn 3 px to
+ * the mm, so the view spans the frame between the HUD posts. Measured: HUD cross arms 57 px either side, 101 up and 102
+ * down; the coarse cross 28 px either side and up, 65 down, its READY / ALIGNING / ALIGN OK 79 px below it and moving with
+ * it; the DX/DY and DROLL crosses 12 px either way, DROLL 91.5 px under DX/DY; FA DX/DY and FA DROLL fixed 129 px below.
+ * The crosses start where the figures show them (coarse 39 px right and 44 down; DX/DY 23 left and 16 up; DROLL 7 left)
+ * and are slewed onto the HUD cross (`cursor`). The apron, sky, glareshield and posts are an illustration.
+ */
+const A = (v: number) => +(v / 3).toFixed(3);
+const ALIGN_LINE = (x0: number, y0: number, x1: number, y1: number) => `M${A(x0)} ${A(y0)}L${A(x1)} ${A(y1)}`;
+const HUD_ALIGN = ALIGN_LINE(-57, 0, 57, 0) + ALIGN_LINE(0, -101, 0, 102);
+const COARSE = ALIGN_LINE(-28, 0, 28, 0) + ALIGN_LINE(0, -28, 0, 65);
+const SMALL = (dy = 0) => ALIGN_LINE(-11.7, dy, 11.7, dy) + ALIGN_LINE(0, dy - 11.7, 0, dy + 11.7);
+const DROLL_DY = 91.5;
+type Pt2 = [number, number];
+const START = { coarse: [A(38.7), A(44.3)] as Pt2, azel: [A(-22.6), A(-16)] as Pt2, roll: [A(-7), A(DROLL_DY)] as Pt2 };
+const AT_HUD: Pt2 = [0, 0], ROLL_ON: Pt2 = [0, A(DROLL_DY)];
+const alignWord = (t: string, y: number): Word => ({ t, at: [0, A(y)], c: 'green' });
+const apron = () => {
+  const r = (v: number) => +v.toFixed(3), h = r(HALF);
+  const rect = (y0: number, y1: number, fill: string, x0 = -h, x1 = h) => `<rect x="${r(x0)}" y="${r(y0)}" width="${r(x1 - x0)}" height="${r(y1 - y0)}" fill="${fill}" stroke="none"/>`;
+  return rect(-h, A(-49.4), '#52708c') + rect(A(-49.4), h, '#8d8676') + rect(A(-125), A(125), '#25292e', -h, A(-113)) + rect(A(-125), A(125), '#25292e', A(119), h) + rect(A(125), h, '#1d2024');
+};
+interface AlignView { coarse?: [Pt2, string]; azel?: Pt2; roll?: Pt2; hud?: boolean }
+function alignView(id: string, v: AlignView): Page {
+  const paths: string[] = [], words: Word[] = [];
+  let cursor: Page['cursor'];
+  if (v.hud !== false && (v.coarse || v.azel || v.roll)) paths.push(HUD_ALIGN);
+  if (v.coarse) cursor = { d: COARSE, at: v.coarse[0], c: 'green', words: [alignWord(v.coarse[1], 79)] };
+  if (v.azel) { cursor = { d: SMALL() + SMALL(DROLL_DY), at: v.azel, c: 'green' }; words.push(alignWord('FA DX/DY', 129)); }
+  if (v.roll) { paths.push(SMALL()); cursor = { d: SMALL(), at: v.roll, c: 'green' }; words.push(alignWord('FA DROLL', 129)); }
+  return { id, words, paths: paths.length ? [{ d: paths.join(''), c: 'green' }] : [], scene: apron(), ...(cursor ? { cursor } : {}) };
+}
+const ALIGN_VIEWS: [string, string, AlignView][] = [
+  ['align-ground', 'on the ground, looking ahead through the HUD, no alignment symbols', {}],
+  ['align-ready', 'COARSE: the coarse cross off the HUD cross, READY', { coarse: [START.coarse, 'READY'] }],
+  ['align-ready-on', 'COARSE: both crosses lined up, READY', { coarse: [AT_HUD, 'READY'] }],
+  ['align-aligning', 'COARSE: ALIGNING, the crosses held together', { coarse: [AT_HUD, 'ALIGNING'] }],
+  ['align-ok', 'COARSE: ALIGN OK', { coarse: [AT_HUD, 'ALIGN OK'] }],
+  ['align-azel', 'AZ/EL: the DX/DY cross off the HUD cross, FA DX/DY', { azel: START.azel }],
+  ['align-azel-on', 'AZ/EL: the DX/DY cross on the HUD cross', { azel: AT_HUD }],
+  ['align-roll', 'ROLL: the DROLL cross off the lower HUD line, FA DROLL', { roll: START.roll }],
+  ['align-roll-on', 'ROLL: the DROLL cross on the lower HUD line', { roll: ROLL_ON }],
+  ['align-done', 'alignment complete: the alignment symbols gone', {}],
+];
+/**
+ * Slews for the three alignments, in the view's mm: the coarse cross moves with the head (drag the view), the DX/DY
+ * pair and the DROLL cross with RDR CURSOR/ENABLE; DROLL only sideways (a roll error swings it across the lower line).
+ */
+const SLEW_BOX: [number, number, number, number] = [-40, -40, 40, 40];
+export const HMCS_ALIGN_SLEW = {
+  coarse: { start: START.coarse, target: AT_HUD, reach: 1, speed: 14, box: SLEW_BOX },
+  azel: { start: START.azel, target: AT_HUD, reach: 0.8, speed: 10, box: SLEW_BOX },
+  roll: { start: START.roll, target: ROLL_ON, reach: 0.6, speed: 6, box: [-12, ROLL_ON[1], 12, ROLL_ON[1]] as [number, number, number, number] },
+};
+/** Hint boxes in the view's mm about its centre (`#x0 y0 x1 y1`), for `hmcs-view.display#…`. */
+const viewBox = (x0: number, y0: number, x1: number, y1: number) => `#${[x0, y0, x1, y1].map(v => +v.toFixed(3)).join(' ')}`;
+export const HMCS_ALIGN_SPOTS = {
+  hudCross: viewBox(A(-62), A(-106), A(62), A(106)),
+  coarse: viewBox(START.coarse[0] - A(32), START.coarse[1] - A(32), START.coarse[0] + A(32), START.coarse[1] + A(88)),
+  message: viewBox(A(-50), A(70), A(50), A(88)),
+  dxdy: viewBox(START.azel[0] - A(16), START.azel[1] - A(16), START.azel[0] + A(16), START.azel[1] + A(16)),
+  droll: viewBox(START.roll[0] - A(16), START.roll[1] - A(16), START.roll[0] + A(16), START.roll[1] + A(16)),
+  lowerLine: viewBox(A(-8), A(60), A(8), A(102)),
+  fa: viewBox(A(-50), A(120), A(50), A(138)),
+};
+
 export const helmetDisplay: MfdDisplay = {
   opening: mm(W), r: mm(60), inset: mm(2), cap: mm(17), width: mm(11), pitch: mm(15), pad: [mm(3), mm(3)],
-  pages: VIEWS.map(([id, , v]) => view(`hv-${id}`, v)),
+  pages: [...VIEWS.map(([id, , v]) => view(`hv-${id}`, v)), ...ALIGN_VIEWS.map(([id, , v]) => alignView(`hv-${id}`, v))],
 };
-const src = 'DCS F-16C guide pp. 573, 576, 586';
+const src = 'DCS F-16C guide pp. 573, 576, 586; p. 555 (alignment)';
 
 export const hmcsView: PanelSpec = {
   id: 'hmcs-view',
@@ -91,6 +159,7 @@ export const hmcsView: PanelSpec = {
     unresolved: [
       'Only the symbology the helmet-cued AIM-9 procedure needs is drawn: aiming cross, heading, airspeed, altitude, g, ARM, DGFT and the seeker diamond.',
       'The sky, the bandit and where it sits in the view are an illustration; the angular scale of the visor is not modelled.',
+      'Alignment views (p. 555): the crosses, messages and their spacing are measured off the figures; the apron, glareshield and HUD posts behind them are an illustration. Where each cross starts is the figures\' own example of a misaligned helmet. The guide does not show the view once ROLL is accepted: the alignment symbols are drawn gone.',
     ],
   },
   plate: [],
@@ -99,7 +168,7 @@ export const hmcsView: PanelSpec = {
   controls: [],
   indicators: [{
     id: 'display', name: 'Visor view', type: 'display', restPage: 'hv-off', source: src,
-    pages: VIEWS.map(([id, label]) => ({ id: `hv-${id}`, label: `Helmet view: ${label}` })),
+    pages: [...VIEWS, ...ALIGN_VIEWS].map(([id, label]) => ({ id: `hv-${id}`, label: `Helmet view: ${label}` })),
     description: 'What the pilot sees through the visor with the HMCS on: the symbology follows the head, so the aiming cross marks where it points.',
   }],
 };

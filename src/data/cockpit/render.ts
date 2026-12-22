@@ -369,14 +369,7 @@ export function renderMfdPage(d: MfdDisplay, id: string, page?: MfdDisplay['page
     (page.pan ? `<g data-pan="${id}" transform="translate(${n(-at[0])} ${n(-at[1])})">${picture}</g>` : picture) + '</g>' : '';
   if (page?.fills) body += `<path d="${page.fills}" fill="${W}" stroke="none"/>`;
   for (const p of page?.paths ?? []) if (p.fill) body += `<path d="${p.d}" fill="${MFD_COLOURS[p.c]}" stroke="none"/>`;
-  for (const w of page?.words ?? []) {
-    const k0 = w.s ?? 1, pitch = d.pitch * k0, width = d.width * k0, cap = d.cap * k0;
-    const ink = (w.t.length - 1) * pitch + width, x0 = w.a === 'start' ? w.at[0] : w.a === 'end' ? w.at[0] - ink : w.at[0] - ink / 2;
-    const y = w.at[1], colour = MFD_COLOURS[w.c ?? 'white'], fill = w.inv ? MFD_GLASS : colour;
-    if (w.inv) body += `<rect x="${n(x0 - d.pad[0])}" y="${n(y - cap / 2 - d.pad[1])}" width="${n(ink + 2 * d.pad[0])}" height="${n(cap + 2 * d.pad[1])}" fill="${colour}" stroke="none"/>`;
-    const chars = [...w.t].map((c, k) => (c === ' ' ? '' : displayChar(x0 + width / 2 + k * pitch, y, c, cap, width, fill))).join('');
-    body += w.blink ? `<g><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.8s" repeatCount="indefinite"/>${chars}</g>` : chars;
-  }
+  for (const w of page?.words ?? []) body += mfdWord(d, w);
   if (page?.marks) body += `<path d="${page.marks}" fill="none" stroke="${W}" ${sw('medium')}/>`;
   if (page?.fine) body += `<path d="${page.fine}" fill="none" stroke="${W}" ${sw('fine')}/>`;
   if (page?.flash || page?.flashFill) body += `<g><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.8s" repeatCount="indefinite"/>${page.flashFill ? `<path d="${page.flashFill}" fill="${W}" stroke="none"/>` : ''}${page.flash ? `<path d="${page.flash}" fill="none" stroke="${W}" ${sw('medium')}/>` : ''}</g>`;
@@ -384,8 +377,21 @@ export function renderMfdPage(d: MfdDisplay, id: string, page?: MfdDisplay['page
   if (page?.aid) body += `<path data-aid d="${page.aid}" fill="none" stroke="${MFD_AID}" stroke-dasharray="1.2 0.8" ${sw('fine')}/>`;
   if (page?.cursorX && page.cursor) body += `<g data-cursor-x="${id}" transform="translate(${n(page.cursor.at[0])} 0)"><path d="${page.cursorX.d}" fill="none" stroke="${MFD_COLOURS[page.cursorX.c]}" ${sw('medium')}/></g>`;
   if (page?.cursorY && page.cursor) body += `<g data-cursor-y="${id}" transform="translate(0 ${n(page.cursor.at[1])})"><path d="${page.cursorY.d}" fill="none" stroke="${MFD_COLOURS[page.cursorY.c]}" ${sw('medium')}/></g>`;
-  if (page?.cursor && !page.pan) body += `<g data-cursor="${id}" transform="translate(${n(page.cursor.at[0])} ${n(page.cursor.at[1])})"><path d="${page.cursor.d}" fill="none" stroke="${W}" ${sw('medium')}/></g>`;
+  if (page?.cursor && !page.pan) {
+    const cur = page.cursor;
+    body += `<g data-cursor="${id}" transform="translate(${n(cur.at[0])} ${n(cur.at[1])})"><path d="${cur.d}" fill="none" stroke="${MFD_COLOURS[cur.c ?? 'white']}" ${sw('medium')}/>${(cur.words ?? []).map(w => mfdWord(d, w)).join('')}</g>`;
+  }
   return body;
+}
+
+type MfdWord = MfdDisplay['pages'][number]['words'][number];
+function mfdWord(d: MfdDisplay, w: MfdWord) {
+  const k0 = w.s ?? 1, pitch = d.pitch * k0, width = d.width * k0, cap = d.cap * k0;
+  const ink = (w.t.length - 1) * pitch + width, x0 = w.a === 'start' ? w.at[0] : w.a === 'end' ? w.at[0] - ink : w.at[0] - ink / 2;
+  const y = w.at[1], colour = MFD_COLOURS[w.c ?? 'white'], fill = w.inv ? MFD_GLASS : colour;
+  const box = w.inv ? `<rect x="${n(x0 - d.pad[0])}" y="${n(y - cap / 2 - d.pad[1])}" width="${n(ink + 2 * d.pad[0])}" height="${n(cap + 2 * d.pad[1])}" fill="${colour}" stroke="none"/>` : '';
+  const chars = [...w.t].map((c, k) => (c === ' ' ? '' : displayChar(x0 + width / 2 + k * pitch, y, c, cap, width, fill))).join('');
+  return box + (w.blink ? `<g><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.8s" repeatCount="indefinite"/>${chars}</g>` : chars);
 }
 
 /** Pointer along +y = up (nose), turned by its group: a shaft from r0 to the arrow, an arrowhead at r1, and a tail. */
@@ -618,11 +624,13 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
   const ground = h.ground ? `<g data-indicator="${h.ground.id}">${pages(h.ground.id, pg => h.ground!.pages[pg] ?? '', true)}</g>` : '';
   const full = (body: string) => h.declutter
     ? `<g data-indicator="${h.declutter}">${pages(h.declutter, pg => pg === 'none' ? body : '')}</g>` : body;
+  const unlessBlank = (body: string) => h.declutter
+    ? `<g data-indicator="${h.declutter}">${pages(h.declutter, pg => pg === 'blank' ? '' : body)}</g>` : body;
   const boxes = h.boxes.map(d => `<path d="${d}" ${pen}/>`).join('');
   const fuelText = h.fuelStatus ? `<g data-indicator="${h.fuelStatus.id}">${pages(h.fuelStatus.id, pg => pg === 'none' ? '' : hudText(h.fuelStatus!.at[0], h.fuelStatus!.at[1], word(h.fuelStatus!.id, pg), F))}</g>` : '';
-  const on = `<g clip-path="url(#${clip})">` + ground + fixed + full(steerpoint + attitude + rollArt) + cues +
-    tape('velocity', h.velocity) + tape('altitude', h.altitude) + full(heading + boxes + fields(f => !GUN_FIELDS.has(f))) + fuelText + mode +
-    fields(f => GUN_FIELDS.has(f)) + '</g>';
+  const on = `<g clip-path="url(#${clip})">` + ground + unlessBlank(fixed) + full(steerpoint + attitude + rollArt) + cues +
+    unlessBlank(tape('velocity', h.velocity) + tape('altitude', h.altitude)) + full(heading + boxes + fields(f => !GUN_FIELDS.has(f))) +
+    unlessBlank(fuelText + mode + fields(f => GUN_FIELDS.has(f))) + '</g>';
   return `<clipPath id="${clip}"><path d="${h.glass}"/></clipPath>` +
     `<g data-page-of="screen" data-page="on"${pageOf('screen') === 'on' ? '' : ' display="none"'}>${on}</g><g data-page-of="screen" data-page="off"${pageOf('screen') === 'off' ? '' : ' display="none"'}></g>`;
 }

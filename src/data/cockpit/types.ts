@@ -473,8 +473,11 @@ export interface MfdDisplay {
     pan?: boolean;
     /** A teaching overlay that is not on the real display (bearing lines, an error ellipse): drawn dashed in orange. */
     aid?: string;
-    /** A cursor the procedure moves (`cockpit:indicate` `cursors`): white lines about its own origin, starting at `at`. */
-    cursor?: { d: string; at: Pt };
+    /**
+     * A cursor the procedure moves (`cockpit:indicate` `cursors`): lines about its own origin, starting at `at`, white
+     * unless `c` names a colour; `words` (about the same origin) move with it.
+     */
+    cursor?: { d: string; at: Pt; c?: MfdColour; words?: { t: string; at: Pt; c?: MfdColour; s?: number }[] };
     /** Lines that follow the cursor sideways only (the FCR's azimuth scan limits): a path about x 0, in a colour. */
     cursorX?: { d: string; c: MfdColour };
     /** Lines that follow the cursor up and down only (a ground map's horizontal crosshair): a path about y 0, in a colour. */
