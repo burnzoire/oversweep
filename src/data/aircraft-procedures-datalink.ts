@@ -385,7 +385,7 @@ const tdoa: AircraftProcedure = {
     'At PGM1 the symbol gains a + and the position is good enough to bomb.',
     'TMS aft short ends the ranging and drops the target; held, it ends the ranging and keeps it. A supporting jet holds TMS aft or sets OSB 18 to NO.',
   ],
-  sources: `${GUIDE_TITLE}: designation p. 539; TDOA ranging and its master pp. 542; the supporting jet p. 543; the TDOA sub-team and control steps pp. 545–546.`,
+  sources: `${GUIDE_TITLE}: the TNDL STN page p. 461; TDOA and its three-jet minimum p. 529; OSB 18 p. 531; designation p. 539; weapon accuracy p. 540; the ranging jet p. 542; the supporting jet p. 543; the TDOA sub-team and control steps pp. 545–546.`,
   steps: [
     {
       id: 'stn', section: 'Set the sub-team', title: 'Open the TNDL STN page', control: 'ICP LIST, ENTR and DCS switch', action: 'Press {{LIST|0}}, then {{ENTR|1}}, then set the {{DCS switch|2}} to SEQ twice.',
@@ -401,10 +401,10 @@ const tdoa: AircraftProcedure = {
       evidence: G + ' 545', hints: ['icp.key-1', `${DED}@1`], panels: ['icp', 'ded'], type: press(1, 'key-1'), confirm: 'Lead added',
     },
     {
-      id: 'team-rest', section: 'Set the sub-team', title: 'Add members 2 to 4', control: 'ICP DCS switch and keypad', action: 'For each of members 2, 3 and 4, set the {{DCS switch|0}} down, then press {{1|1}}.',
+      id: 'team-rest', section: 'Set the sub-team', title: 'Add members 2 to 4', control: 'ICP DCS switch and keypad', action: 'For each of members 2, 3 and 4, set the {{DCS switch|0}} down until the asterisks are on that member’s T field, passing the track number above, then press {{1|1}}.',
       expect: 'All four are marked T: requests from any of them are accepted with OSB 18 at TM.',
       evidence: G + ' 545', hints: ['icp.dcs-ud', 'icp.key-1'], panels: ['icp', 'ded'],
-      type: { keys: [2, 3, 4].flatMap(() => ['icp.dcs-ud=down', 'icp.key-1']), pages: [2, 3, 4].flatMap(k => [`dl-stn-t${k}`, `dl-stn-t${k}-on`]) },
+      type: { keys: [2, 3, 4].flatMap(() => ['icp.dcs-ud=down', 'icp.dcs-ud=down', 'icp.key-1']), pages: [2, 3, 4].flatMap(k => [`dl-stn-t${k}-stn`, `dl-stn-t${k}`, `dl-stn-t${k}-on`]) },
       confirm: 'Sub-team set',
     },
     {
@@ -459,7 +459,7 @@ const tdoa: AircraftProcedure = {
       do: { control: 'stick.tms-ud', to: 'aft', hold: 600, early: 'That was a short press. Press and hold.' }, after: { [RIGHT]: 'hads-end' }, confirm: 'Support ended',
     },
     {
-      id: 'm-soi', section: 'Lead the ranging', title: 'Your turn to lead', control: 'Stick DMS', action: 'On a later pass you lead, with members 2 and 3 behind you and available. With the HAD on the right MFD, press {{DMS aft|0}}.',
+      id: 'm-soi', section: 'Lead the ranging', title: 'Your turn to lead', control: 'Stick DMS', action: 'On a later pass you lead the ranging, with members 1 and 3 behind you and available, and OSB 18 back at TM. With the HAD on the right MFD, press {{DMS aft|0}}.',
       expect: 'The HAD is the sensor of interest.',
       evidence: G + ' 545', hints: ['stick.dms-ud'], panels: ['stick', 'right-mfd'], show: { [RIGHT]: 'hadt-not-soi', [HUD]: 'none' }, do: { control: 'stick.dms-ud', to: 'aft' }, after: { [RIGHT]: 'hadt' }, confirm: 'HAD is SOI',
     },
@@ -476,16 +476,16 @@ const tdoa: AircraftProcedure = {
     },
     {
       id: 'm-start', section: 'Lead the ranging', title: 'Start TDOA', control: 'Stick TMS', action: 'Press and hold {{TMS left|0}} for more than half a second.',
-      expect: '{{TDOA|1}} shows in the HUD and your request goes to the flight. {{TD-M|2}} shows you are the master.',
+      expect: '{{TDOA|1}} shows in the HUD and your request goes to the flight. {{TD-M|2}} shows you are the master; it appears only if at least two other HTS jets are available.',
       caution: 'A short press of TMS left opens the SEAD DED page and starts nothing.',
       evidence: G + ' 539, 542, 545', hints: ['stick.tms-lr', HUD + HUD_TDOA_SPOT, RIGHT + T.td], panels: ['stick', 'right-mfd', 'hud'],
       do: { control: 'stick.tms-lr', to: 'left', hold: 600, early: 'That was a short press. Press and hold.' }, after: { ...tdoaHud('tdoa'), [RIGHT]: 'hadt-m' }, confirm: 'TD-M',
     },
     {
-      id: 'm-lock', section: 'Lead the ranging', title: 'The others join', control: 'HAD', action: 'Wait for members 2 and 3.',
-      expect: '{{Dashed white lines|0}} join the target to {{members 2 and 3|1}}: their pods are contributing.',
+      id: 'm-lock', section: 'Lead the ranging', title: 'The others join', control: 'HAD', action: 'Wait for members 1 and 3.',
+      expect: '{{Dashed white lines|0}} join the target to {{members 1 and 3|1}}: their pods are contributing.',
       evidence: G + ' 542', hints: [RIGHT + T.masterLocks, RIGHT + T.masterMembers], panels: ['right-mfd'], confirm: 'Both joined',
-      play: { frames: [{ [RIGHT]: 'hadt-m-lock' }], seconds: 3, done: 'Members 2 and 3 are ranging with you. Continue.' },
+      play: { frames: [{ [RIGHT]: 'hadt-m-lock' }], seconds: 3, done: 'Members 1 and 3 are ranging with you. Continue.' },
     },
     {
       id: 'm-ack', section: 'Lead the ranging', title: 'Clear the HUD', control: 'ICP DRIFT C/O and WARN RESET switch', action: 'Move the {{switch|0}} to WARN RESET.',
