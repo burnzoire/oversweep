@@ -456,7 +456,7 @@ export interface MfdDisplay {
   /** Inverse box padding round the ink (x, y). */
   pad: [x: number, y: number];
   /** Words and symbols are drawn in the sim's colours on dark glass; `c` names an `MFD_COLOURS` entry (white when left out). */
-  pages: { id: string; words: { t: string; at: Pt; a?: 'start' | 'middle' | 'end'; inv?: boolean; c?: MfdColour; /** Character size as a fraction of the display's (the TGP's small coordinate block). */ s?: number; blink?: boolean }[];
+  pages: { id: string; words: { t: string; at: Pt; a?: 'start' | 'middle' | 'end'; inv?: boolean; c?: MfdColour; /** Character size as a fraction of the display's (the TGP's small coordinate block). */ s?: number; /** Character pitch and width as a fraction of the display's, height kept (the HSD's condensed bullseye readouts). */ narrow?: number; blink?: boolean }[];
     /** White symbology paths (mm about the screen centre): `marks` medium lines, `fine` thin lines, `fills` solid shapes (drawn under the words). */
     marks?: string; fine?: string; fills?: string;
     /** Symbology that blinks (the AIM-120 target's tail once the missile is active): white medium lines, and a solid `flashFill`. */
@@ -599,6 +599,8 @@ export interface HudDisplay {
   navData?: string;
   /** A display indicator whose pages are `none` (the bullseye bearing and range show) or a fuel message, drawn in the bullseye field's place at `at` (the page's label is the text). */
   fuelStatus?: { id: string; at: Pt };
+  /** A display indicator whose pages are `on` (the bullseye bearing and range show) or `off` (removed: bullseye off at the BULL DED page). */
+  bullseye?: string;
   cues?: { id: string; /** The heading tape shown in place of the usual one while a cue page other than `none` is up (HARM: it sits above the boresight, p. 663). */ heading?: HudTape; pages: { id: string; art: string; /** Keep the usual heading tape on this page (air-to-air cues). */ keepHeading?: boolean; /** Roll the heading tape with the attitude ladder on this page. */ bankHeading?: boolean; /** Art that slides sideways with the `harm-asl` reading (the azimuth steering line and its loft ticks). */ steer?: string; texts: { t: string; at: Pt; anchor?: 'start' | 'middle' | 'end' }[]; flash?: string; /** The outside world behind the glass (an aircraft silhouette, its contrail): SVG markup in the cues' units, drawn under the symbology. */ scene?: string; /** Unpainted boxes round named symbols, two corners each, for hint rings to follow as the symbols move. */ marks?: [string, Pt, Pt][] }[] };
 }
 

@@ -192,6 +192,7 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       if (h.declutter) page(h.declutter);
       if (h.navData) page(h.navData);
       if (h.fuelStatus) page(h.fuelStatus.id);
+      if (h.bullseye) page(h.bullseye);
       if (h.cues) { page(h.cues.id); shift('harm-asl', h.deg, 'x', [-10, 10, 0.1]); }
       for (const f of h.fields) {
         if (ind(f.indicator)?.pages) page(f.indicator);
@@ -244,7 +245,7 @@ export function placementIndicators(p: Placement): string[] {
     case 'tape-window': return [p.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
-    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.navData ? [p.hud.navData] : []), ...(p.hud.fuelStatus ? [p.hud.fuelStatus.id] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
+    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.navData ? [p.hud.navData] : []), ...(p.hud.fuelStatus ? [p.hud.fuelStatus.id] : []), ...(p.hud.bullseye ? [p.hud.bullseye] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
     case 'attitude': return ['pitch', 'roll', ...(p.ball.flag ? ['off-flag'] : []), ...(p.ball.flags ?? []).map(f => f.indicator), ...(p.ball.slides ?? []).map(sl => sl.indicator)];
     default: return [];
   }
@@ -370,7 +371,7 @@ export function renderMfdPage(d: MfdDisplay, id: string, page?: MfdDisplay['page
   if (page?.fills) body += `<path d="${page.fills}" fill="${W}" stroke="none"/>`;
   for (const p of page?.paths ?? []) if (p.fill) body += `<path d="${p.d}" fill="${MFD_COLOURS[p.c]}" stroke="none"/>`;
   for (const w of page?.words ?? []) {
-    const k0 = w.s ?? 1, pitch = d.pitch * k0, width = d.width * k0, cap = d.cap * k0;
+    const k0 = w.s ?? 1, kx = k0 * (w.narrow ?? 1), pitch = d.pitch * kx, width = d.width * kx, cap = d.cap * k0;
     const ink = (w.t.length - 1) * pitch + width, x0 = w.a === 'start' ? w.at[0] : w.a === 'end' ? w.at[0] - ink : w.at[0] - ink / 2;
     const y = w.at[1], colour = MFD_COLOURS[w.c ?? 'white'], fill = w.inv ? MFD_GLASS : colour;
     if (w.inv) body += `<rect x="${n(x0 - d.pad[0])}" y="${n(y - cap / 2 - d.pad[1])}" width="${n(ink + 2 * d.pad[0])}" height="${n(cap + 2 * d.pad[1])}" fill="${colour}" stroke="none"/>`;
@@ -599,7 +600,9 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     const body = ind(f.indicator)?.pages ? pages(f.indicator, pg => flash(hudText(f.at[0], f.at[1], word(f.indicator, pg), F, f.anchor)))
       : `<g data-number="${f.indicator}">${hudText(f.at[0], f.at[1], formatReadout(value(f.indicator), f.format), F, f.anchor)}</g>`;
     const drawn = pre + `<g data-indicator="${f.indicator}">${body}</g>`;
-    if (BULLSEYE_FIELDS.has(f.indicator) && h.fuelStatus) return `<g data-indicator="${h.fuelStatus.id}">${pages(h.fuelStatus.id, pg => pg === 'none' ? drawn : '')}</g>`;
+    const bull = BULLSEYE_FIELDS.has(f.indicator) && h.bullseye ? `<g data-indicator="${h.bullseye}">${pages(h.bullseye, pg => pg === 'on' ? drawn : '')}</g>` : drawn;
+    if (BULLSEYE_FIELDS.has(f.indicator) && h.fuelStatus) return `<g data-indicator="${h.fuelStatus.id}">${pages(h.fuelStatus.id, pg => pg === 'none' ? bull : '')}</g>`;
+    if (bull !== drawn) return bull;
     return NAV_FIELDS.has(f.indicator) ? nav(drawn) : drawn;
   }).join('');
   const mode = `<g data-indicator="velocity-mode">${pages('velocity-mode', pg => hudText(h.velocityMode[0], h.velocityMode[1], word('velocity-mode', pg), F, 'middle'))}</g>`;

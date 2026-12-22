@@ -262,6 +262,17 @@ const FUEL_PAGES: SPage[] = [
   { id: 'crus-home', label: 'CRUS HOME page: home point 12, 3,533 lb over it, optimum altitude 38,968 ft', lines: ['         CRUS {*}HOME{*}', '         HMPT 12^', '         FUEL   3533LBS', '      OPT ALT 38968FT', '         WIND 257°  9KTS'] },
   { id: 'crus-edr', label: 'CRUS EDR page: 44 minutes to bingo, optimum Mach 0.52', lines: ['         CRUS {*}EDR{*}', '         STPT  5^', '      TO BNGO 00:44:09', '      OPT MACH 0.52', '         WIND 257°  9KTS'] },
 ];
+/**
+ * BULL page (MISC, 8), as the p. 357 figure (550 x 207 px, pitch 20.8 px; BULL from col 6) and p. 121 show it: line 1
+ * BULLSEYE between its asterisk cells (cols 5-14), highlighted whole when bullseye is on; line 2 the bullseye point,
+ * steerpoint 25, at cols 13-14 with the up/down arrow at col 16. The guide shows only the on state: off is drawn with
+ * BULLSEYE plain between inverse asterisks, as other DED select fields (HMCS, TCN) show it.
+ */
+const bullLines = (on: boolean) => [`     ${on ? '{*BULLSEYE*}' : '{*}BULLSEYE{*}'}`, '      BULL   25 ^'];
+const BULL_PAGES: SPage[] = [
+  { id: 'bull-off', label: 'BULL page (MISC, 8): bullseye off, steerpoint 25', lines: bullLines(false) },
+  { id: 'bull-on', label: 'BULL page: bullseye on (highlighted), steerpoint 25', lines: bullLines(true) },
+];
 const HTS_PAGES: SPage[] = [
   { id: 'list', label: 'LIST page', lines: LIST_LINES },
   { id: 'misc', label: 'MISC page (LIST, 0)', lines: MISC_LINES },
@@ -717,6 +728,7 @@ export const ded: PanelSpec = {
         ...ALIGN_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...CMDS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...HTS_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...BULL_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...FUEL_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...MAN_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...LASR_PAGES.map(({ id, lines }) => ({ id, lines })),
@@ -743,6 +755,7 @@ export const ded: PanelSpec = {
         ...ALIGN_PAGES.map(({ id, label }) => ({ id, label })),
         ...CMDS_PAGES.map(({ id, label }) => ({ id, label })),
         ...HTS_PAGES.map(({ id, label }) => ({ id, label })),
+        ...BULL_PAGES.map(({ id, label }) => ({ id, label })),
         ...FUEL_PAGES.map(({ id, label }) => ({ id, label })),
         ...MAN_PAGES.map(({ id, label }) => ({ id, label })),
         ...LASR_PAGES.map(({ id, label }) => ({ id, label })),
