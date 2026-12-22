@@ -8,7 +8,7 @@
  * page, sent back with `cockpit:indicate`. Every step changes a display, so
  * each waits for the reader to confirm what it shows.
  */
-import { ACM_FRAME_SECS, acmScanPage } from '../data/cockpit/f16c/mfd-fcr-gun';
+import { ACM_FRAME_SECS, ACM_LOCKS, acmScanPage } from '../data/cockpit/f16c/mfd-fcr-gun';
 import { HMCS_ALIGN_SLEW } from '../data/cockpit/f16c/hmcs-view';
 import { showStep, type Slots } from './procedure-layout';
 import { scrubKeys } from './procedure-player';
@@ -424,12 +424,12 @@ const aim9Helmet: Scenario = {
   slew: [],
 };
 const hmcsAlignment = (): Scenario => {
-  const view = (id: string, hud = false): Pages => ({ x: { 'hmcs-view.display': `hv-align-${id}`, 'hud.harm-cues': hud ? 'hmcs-align' : 'none', 'hud.declutter': hud ? 'blank' : 'nav' } });
+  const view = (id: string, hud = false): Pages => ({ x: { 'hmcs-view.display': `hv-align-${id}`, 'hud.harm-cues': hud ? 'hmcs-align' : 'none', 'hud.declutter': hud ? 'blank' : 'none' } });
   const on = (ded: string, id: string): Pages => ({ ded, ...view(id, true) });
   const off = (ded: string): Pages => ({ ded, ...view('done') });
   const slew = { panel: 'hmcs-view.display', what: 'HUD cross' } as const;
   return {
-    initial: { mfd: 'menu-blank', ded: 'cni', x: { ...HUD_NAV, 'hud.declutter': 'nav', 'hmcs-view.display': 'hv-align-ground' }, r: { ...HUD_CAP, 'hud.altitude': 820, 'hud.velocity': 0, 'hud.mach': 0 } },
+    initial: { mfd: 'menu-blank', ded: 'cni', x: { ...HUD_NAV, 'hud.ground': 'none', 'hmcs-view.display': 'hv-align-ground' }, r: { ...HUD_CAP, 'hud.altitude': 820, 'hud.velocity': 0, 'hud.mach': 0, 'hud.radar-alt': 0, 'hud.steerpoint-azimuth': 6, 'hud.steerpoint-elevation': -1 } },
     after: {
       'align-page': { ded: 'hmcs-align' },
       'coarse-start': on('hmcs-align-coarse', 'ready'),
@@ -450,14 +450,16 @@ const hmcsAlignment = (): Scenario => {
   };
 };
 const radarAcm = (): Scenario => {
+  const start = gunStart();
   const hud = (cue: string): Pages => ({ x: { 'hud.harm-cues': cue, 'hud.declutter': 'gun', 'hud.master-mode': 'dgft' } });
   const quiet: Pages = { left: 'acm-norad', artwork: {}, ...hud('acm-norad') };
-  const sweep = (sub: '20' | '60' | 'slew', t: number): Pages => ({ left: `acm-${sub}`, ...hud(`acm-${sub}`), artwork: { 'left-mfd.display': renderMfdPage(mfdDisplay, 'display', acmScanPage(sub, t)) } });
+  const sweep = (sub: '20' | '60' | 'slew', t: number): Pages => ({ left: `acm-${sub}`, ...hud(`acm-${sub}`), artwork: { 'left-mfd.display': renderMfdPage(mfdDisplay, 'display', acmScanPage(sub, t, sub === 'slew' ? [ACM_LOCKS.slew.az, 0] : undefined)) } });
   const track = (sub: '20' | '60' | 'bore' | 'slew'): Pages => ({ left: `acm-stt-${sub}`, artwork: {}, ...hud(`acm-stt-${sub}`) });
   const search = (step: string, secs: number, sample: (t: number) => Pages, caption: string): Scan => ({ step, secs: [0, secs], ms: secs * 1000, fire: true, caption, prompt: 'Watch the radar search. Replay it or drag through it below.', sample });
   const bore: Pages = { left: 'acm-bore', artwork: {}, ...hud('acm-bore') };
   return {
-    initial: gunStart(),
+    // The bandits' tracks are drawn for a jet heading north.
+    initial: { ...start, r: { ...start.r, 'hud.heading': 360 } },
     after: {
       dgft: { left: 'acm-norad-not-soi', artwork: {}, ...hud('acm-norad') },
       soi: { left: 'acm-norad' },
@@ -1587,6 +1589,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     dragFrom = displayPoint(box, e);
     if (!dragFrom) return;
     e.preventDefault(); e.stopPropagation();
+    box.focus({ preventScroll: true });
     box.setPointerCapture(e.pointerId);
   }, { capture: true });
   root.addEventListener('pointermove', e => {
@@ -1686,6 +1689,7 @@ export function startHtsModel(root: HTMLElement, cfg: Config) {
     const scan = scanOf();
     if (scan?.motion && !player.hidden) st.scene = scan.motion.keyframes[scan.motion.keyframes.length - 1].frame;
     if (scan?.sample && !player.hidden) apply(scan.sample(scan.secs[scan.secs.length - 1], held));
+    if (scan?.pages && !player.hidden) seek(scan.secs[scan.secs.length - 1]);
     timers.splice(0).forEach(clearTimeout);
     stopSlew(); stopPlayer();
     if (to >= cfg.steps.length) { finished = true; render(); complete.focus(); return; }

@@ -779,7 +779,7 @@ const alignCross = (): string => { const [x, y] = HMCS_ALIGN_CROSS; return rel([
  * ACM symbols (pp. 425-427 figures, about 1.57 reference px to a figure px, from the dogfight arc's radius): 10×60's
  * fuselage reference line from the boresight cross down through the foot of the glass; BORE's radar bore cross 85 px
  * (3.3°; the antenna looks 3° down, p. 423) under the boresight, its level arm 30 px either side, its upright from the
- * boresight cross's lower arm to 40 px below the crossing. 30×20 and SLEW add nothing to the HUD (p. 425 for 30×20; SLEW is not shown, assumed). NO RAD
+ * boresight cross's lower arm to 40 px below the crossing. 30×20 adds nothing to the HUD (p. 425). SLEW has a symbol of its own by p. 425, but no figure shows it, so none is drawn. NO RAD
  * goes once the radar transmits; the range and closure stay XXX and 000 until it locks (p. 425).
  */
 const BORE_CROSS_Y = B[1] + 85.4;

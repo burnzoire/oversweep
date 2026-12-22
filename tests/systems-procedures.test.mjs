@@ -23,3 +23,12 @@ test('every MFD page the two scenarios use exists', { skip }, async () => {
   for (const [, id] of script.matchAll(/'(sms-(?:sj|inv)[a-z0-9-]*|acm-norad(?:-not-soi)?)'/g)) assert.ok(pages.has(id), id);
   for (const sub of ['20', '60', 'bore', 'slew']) for (const id of [`acm-${sub}`, `acm-stt-${sub}`]) assert.ok(pages.has(id), id);
 });
+
+test('every indicator page the HTS engine names literally exists', { skip }, async () => {
+  const { f16cCockpit, builtPanels } = await import('../src/data/cockpit/f16c/index.ts');
+  const pages = new Map(builtPanels(f16cCockpit).flatMap(b => b.spec.indicators.filter(i => i.pages).map(i => [`${b.spec.id}.${i.id}`, new Set(i.pages.map(p => p.id))])));
+  const script = await read('src/scripts/procedure-hts.ts');
+  const named = [...script.matchAll(/'([a-z0-9-]+\.[a-z0-9-]+)': (?:\w+ \? '([^']+)' : )?'([^']+)'/g)].flatMap(m => [m[2], m[3]].filter(Boolean).map(id => [m[1], id])).filter(([ref]) => pages.has(ref));
+  assert.ok(named.some(([ref]) => ref === 'hud.declutter'));
+  for (const [ref, id] of named) assert.ok(pages.get(ref).has(id), `${ref}: ${id}`);
+});

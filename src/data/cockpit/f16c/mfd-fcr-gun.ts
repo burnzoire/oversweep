@@ -70,16 +70,16 @@ export interface AcmLock { az: number; el: number; nm: number; heading: number; 
 export const ACM_LOCKS: Record<Exclude<AcmSub, 'norad'>, AcmLock> = {
   20: { az: 6, el: -5, nm: 2.5, heading: 320, kcas: 360, closure: 140 },
   60: { az: 0, el: 30, nm: 2.5, heading: 350, kcas: 330, closure: 60 },
-  bore: { az: 0, el: -3, nm: 4, heading: 200, kcas: 400, closure: 690 },
+  bore: { az: 0, el: -3, nm: 4, heading: 200, kcas: 400, closure: 960 },
   slew: { az: -20, el: 2, nm: 4, heading: 60, kcas: 380, closure: 420 },
 };
 const OWN_FT = 15000;
-/** Aspect in tens of degrees off the bandit's tail, L or R for the side of it the jet is on (p. 405). */
 /** Degrees off the bandit's tail, negative when the jet is on its left. */
 export function acmAspect(az: number, heading: number) {
   const toJet = az + 180, off = ((toJet - heading + 540) % 360) - 180, tail = 180 - Math.abs(off);
   return off > 0 ? tail : -tail;
 }
+/** Aspect in tens of degrees off the bandit's tail, L or R for the side of it the jet is on (p. 405). */
 function aspectOf(az: number, heading: number) {
   const a = acmAspect(az, heading), tens = Math.round(Math.abs(a) / 10);
   return tens >= 18 ? '18' : tens === 0 ? '0' : `${tens}${a > 0 ? 'R' : 'L'}`;
@@ -126,8 +126,6 @@ const ACM_PAGES: [string, string, Page][] = [
   ...(Object.entries(ACM_LOCKS) as [Exclude<AcmSub, 'norad'>, AcmLock][]).map(([sub, l]): [string, string, Page] =>
     [`acm-stt-${sub}`, `ACM ${ACM_LABEL[sub]}: single-target track`, acmPage(`acm-stt-${sub}`, sub, l.az, l.el, true, l)]),
 ];
-/** A hint box round the bandit an ACM sub-mode locks, and one round the antenna carets. */
-export const acmTrack = (sub: Exclude<AcmSub, 'norad'>) => { const l = ACM_LOCKS[sub], [x, y] = scope(l.az, l.nm, sub === 'bore' ? 20 : 10); return fcrBox(x - 18, y - 30, x + 18, y + 20); };
 export const ACM_SPOTS = { azimuth: fcrBox(270, 498, 392, 544), elevation: fcrBox(130, 120, 172, 540), submode: fcrBox(235, 106, 282, 129) };
 
 export const gunFcrPages: Page[] = [...hmcsPages, fcr('gun-crm', { ...BASE, soi: false, scale: 20, cursor: scope(0, 10, 20) }), acm('gun-norad', false), acm('gun-soi', true), ...locked, ...ACM_PAGES.map(([, , p]) => p)];

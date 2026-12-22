@@ -58,7 +58,7 @@ export const hmcsAlignProcedure: AircraftProcedure = {
       hints: ['throttle.enable', MSG], panels: ['throttle:cursor', 'hmcs-view', 'hud'], do: { control: 'throttle.enable', to: 'in' }, confirm: 'ALIGN OK' },
     msel('coarse-accept', 'Coarse alignment', 'Accept COARSE', 'Press {{0 / M-SEL|0}} to accept.',
       'COARSE is no longer highlighted and the {{asterisks|1}} have moved to AZ/EL by themselves.',
-      ['ded.display@0'], ['hmcs-view', 'hud'], 'Asterisks on AZ/EL'),
+      ['ded.display@2'], ['hmcs-view', 'hud'], 'Asterisks on AZ/EL'),
 
     msel('azel-start', 'Azimuth and elevation', 'Start AZ/EL', 'Press {{0 / M-SEL|0}} again.',
       'AZ/EL is highlighted. The {{HUD cross|1}} is back, and the visor shows the {{DX/DY cross|2}} with a DROLL cross below it and FA DX/DY along the bottom.',
@@ -68,7 +68,7 @@ export const hmcsAlignProcedure: AircraftProcedure = {
       hints: ['throttle.cursor-ud', VIEW(HMCS_ALIGN_SPOTS.dxdy)], panels: ['throttle:cursor', 'hmcs-view', 'hud'] },
     msel('azel-accept', 'Azimuth and elevation', 'Accept AZ/EL', 'Press {{0 / M-SEL|0}} to accept.',
       'AZ/EL is no longer highlighted and the {{asterisks|1}} move to ROLL.',
-      ['ded.display@0'], ['hmcs-view', 'hud'], 'Asterisks on ROLL'),
+      ['ded.display@3'], ['hmcs-view', 'hud'], 'Asterisks on ROLL'),
 
     msel('roll-start', 'Roll', 'Start ROLL', 'Press {{0 / M-SEL|0}} again.',
       'ROLL is highlighted. The {{HUD cross|1}} is shown, and the visor has one {{DROLL cross|2}} with FA DROLL under it.',
@@ -78,10 +78,10 @@ export const hmcsAlignProcedure: AircraftProcedure = {
       hints: ['throttle.cursor-lr', VIEW(HMCS_ALIGN_SPOTS.droll)], panels: ['throttle:cursor', 'hmcs-view', 'hud'] },
     msel('roll-accept', 'Roll', 'Accept ROLL', 'Press {{0 / M-SEL|0}} to accept.',
       'ROLL is no longer highlighted and the {{asterisks|1}} are back on COARSE: the alignment is complete.',
-      ['ded.display@0'], ['hmcs-view', 'hud'], 'Alignment complete'),
+      ['ded.display@1'], ['hmcs-view', 'hud'], 'Alignment complete'),
 
     { id: 'rtn', section: 'Finish', title: 'Back to CNI', control: 'ICP DCS switch', action: 'Move the {{DCS switch|0}} left, to RTN.',
-      expect: 'The [CNI page](term:cni-page) is back. As good practice, check the sight on the ground before you rely on it: look at something you can identify and see that the aiming cross sits on it.', evidence: G + ' 553–555',
+      expect: 'The [CNI page](term:cni-page) is back and the helmet sight is ready to use.', evidence: G + ' 553–555',
       hints: ['icp.dcs-lr'], panels: ['icp', 'ded', 'hmcs-view'], do: { control: 'icp.dcs-lr', to: 'rtn' }, confirm: 'CNI' },
   ],
 };

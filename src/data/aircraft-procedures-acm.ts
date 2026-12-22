@@ -1,7 +1,7 @@
 // F-16C radar air combat modes (guide pp. 423-427).
 import type { AircraftProcedure } from './aircraft-procedures';
 import { hudAcmLockSpot, HUD_ACM_SPOTS } from './cockpit/f16c/hud';
-import { ACM_SPOTS, acmTrack } from './cockpit/f16c/mfd-fcr-gun';
+import { ACM_SPOTS } from './cockpit/f16c/mfd-fcr-gun';
 
 type Step = AircraftProcedure['steps'][number];
 const G = 'Eagle Dynamics pp.';
@@ -14,7 +14,7 @@ const tms = (id: string, section: string, title: string, dir: 'fwd' | 'aft' | 'r
   return { id, section, title, control: `TMS ${dir === 'fwd' ? 'forward' : dir}`, action, expect, evidence, hints: [control, ...hints], panels: ['stick:tms', 'left-mfd', 'hud'], do: { control, to: dir }, confirm };
 };
 const reject = (id: string, section: string, expect: string): Step =>
-  tms(id, section, 'Reject and stop radiating', 'aft', 'Press {{TMS aft|0}}.', expect, [SUB], 'NO RAD', G + ' 424');
+  tms(id, section, 'Reject and stop radiating', 'aft', 'Press {{TMS aft|0}}.', expect, [HUD(HUD_ACM_SPOTS.noRad)], 'NO RAD', G + ' 424');
 
 export const acmProcedure: AircraftProcedure = {
   id: 'procedure.dcs-f16c.radar-acm',
@@ -37,13 +37,13 @@ export const acmProcedure: AircraftProcedure = {
     'TMS aft rejects the lock and returns to NO RAD.',
   ],
   next: 'radar-identify',
-  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): sensor of interest and DMS pp. 84, 331; Dogfight mode pp. 330–331; A-A target locator line p. 406; air combat modes pp. 423–427; radar HUD lock symbols p. 564.',
+  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): sensor of interest and DMS pp. 84, 331; Dogfight mode pp. 329–331; A-A target data and locator line pp. 405–406; air combat modes pp. 423–428; radar HUD lock symbols pp. 561–564.',
   steps: [
     { id: 'dgft', section: 'Set up', title: 'Select dogfight', control: 'DOG FIGHT switch', action: 'Slide the {{DOG FIGHT switch|0}} outboard, to DOGFIGHT.',
       expect: 'The radar goes to ACM in its {{30×20 sub-mode|1}}, not radiating. {{NO RAD|2}} shows on the HUD.', evidence: G + ' 423',
       hints: ['throttle.dogfight', SUB, HUD(HUD_ACM_SPOTS.noRad)], panels: ['throttle:dogfight', 'left-mfd', 'hud'], do: { control: 'throttle.dogfight', to: 'dogfight' }, confirm: 'NO RAD' },
-    { id: 'soi', section: 'Set up', title: 'Make the FCR the SOI', control: 'DMS aft (short)', action: 'Press {{DMS aft|0}}, briefly.',
-      expect: 'The {{FCR frame|1}} shows it is the [sensor of interest](term:soi), so TMS now commands the radar.', evidence: G + ' 84, 331, 424',
+    { id: 'soi', section: 'Set up', title: 'Make the FCR the SOI', control: 'DMS aft (short)', action: 'The FCR has no frame yet, so press {{DMS aft|0}}, briefly.',
+      expect: 'The {{FCR frame|1}} shows it is the [sensor of interest](term:soi), so TMS now commands the radar. If it has the frame already, leave DMS alone.', evidence: G + ' 84, 331, 424',
       hints: ['stick.dms-ud', 'left-mfd.display'], panels: ['stick:dms', 'left-mfd'], do: { control: 'stick.dms-ud', to: 'aft' }, confirm: 'FCR is SOI' },
 
     tms('s20', 'Ahead in the HUD: 30×20', 'Search the HUD', 'right', 'The first bandit is called ahead. Press {{TMS right|0}}.',
@@ -56,7 +56,7 @@ export const acmProcedure: AircraftProcedure = {
       [HUD(HUD_ACM_SPOTS.frl), HUD(hudAcmLockSpot('60'))], 'Locked', G + ' 424, 426'),
     reject('off60', 'High over the nose: 10×60', 'The lock is dropped and the radar is quiet again: {{NO RAD|1}}.'),
 
-    tms('bore', 'One aircraft, dead ahead: BORE', 'Point the jet at him', 'fwd', 'It is just ahead with a friendly nearby. Put the nose on it and press {{TMS forward|0}}.',
+    tms('bore', 'One aircraft, dead ahead: BORE', 'Put the bore cross on it', 'fwd', 'It is just ahead with a friendly nearby. Press {{TMS forward|0}}, then fly the radar bore cross onto it.',
       'The antenna stays fixed just below the nose, shown by the {{radar bore cross|1}}, and locks only what is in it, out to 20 NM. The {{target box arc|2}} marks it.',
       [HUD(HUD_ACM_SPOTS.boreCross), HUD(hudAcmLockSpot('bore'))], 'Locked', G + ' 424, 427'),
     reject('off-bore', 'One aircraft, dead ahead: BORE', 'Back to {{NO RAD|1}}.'),
@@ -67,7 +67,7 @@ export const acmProcedure: AircraftProcedure = {
     reject('off-slew', 'Off to one side: SLEW', 'Back to {{NO RAD|1}}.'),
 
     { id: 'out', section: 'Finish', title: 'Leave dogfight', control: 'DOG FIGHT switch', action: 'Return the {{DOG FIGHT switch|0}} to the centre.',
-      expect: 'The jet returns to its earlier master mode and the radar to its {{search picture|1}}.', evidence: G + ' 330–331',
+      expect: 'The jet returns to its earlier master mode and the radar to its {{search picture|1}}.', evidence: G + ' 329–331',
       hints: ['throttle.dogfight', 'left-mfd.display'], panels: ['throttle:dogfight', 'left-mfd', 'hud'], do: { control: 'throttle.dogfight', to: 'center' }, confirm: 'Back to NAV' },
   ],
 };
