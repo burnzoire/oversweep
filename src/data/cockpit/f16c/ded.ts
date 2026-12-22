@@ -50,10 +50,10 @@ const ilsLines = (o: { frq: string; crs: string; on?: 'frq' | 'crs'; edit?: bool
     `BAND X(0)   CRS${field('crs', o.crs, 5)}  `,
   ];
 };
-const cniLines = (t: string, stpt = 4) => [
+const cniLines = (t: string, stpt = 4, time = '14:14:18') => [
   ` UHF  330.50  STPT ^${String(stpt).padStart(3)} `,
   '                257°010 ',
-  ' VHF  147.25   14:14:18 ',
+  ` VHF  147.25   ${time} `,
   '                0:03:50 ',
   ` M   4   1337      ${t}`,
 ];
@@ -66,7 +66,7 @@ const cniTcn = (t: string) => cniLines(t);
  * A field being typed is highlighted whole with its asterisks. The characters typed so far are drawn left to right
  * (the ° . ' marks as they are reached); the guide shows only the finished entry, so partial states are assumed.
  */
-type SField = 'num' | 'lat' | 'lon' | 'elev';
+type SField = 'num' | 'lat' | 'lon' | 'elev' | 'tos';
 interface SData { n: number; lat: string; lon: string; elev: string; tos: string }
 const SP4: SData = { n: 4, lat: "N 35°44.295'", lon: "E037°02.898'", elev: '823FT', tos: '09:01:35' };
 const SP5_EMPTY: SData = { n: 5, lat: "N 00°00.000'", lon: "E000°00.000'", elev: '0FT', tos: '00:00:00' };
@@ -82,9 +82,11 @@ const stptLines = (d: SData, focus?: SField, typed?: string) => {
     '    LAT' + stptField(ed('lat') ? typed! : d.lat, 12, on('lat'), ed('lat')),
     '    LNG' + stptField(ed('lon') ? typed! : d.lon, 12, on('lon'), ed('lon')),
     '   ELEV' + stptField(ed('elev') ? `${typed}FT`.padStart(5) : d.elev.padStart(5), 5, on('elev'), ed('elev'), '  '),
-    '    TOS ' + d.tos,
+    '    TOS' + stptField(ed('tos') ? typed! : d.tos, 8, on('tos'), ed('tos')),
   ];
 };
+/** A time typed as HHMMSS, its colons appearing as each pair is complete. */
+const typedTime = (digits: string) => (digits.match(/.{1,2}/g) ?? []).join(':') + (digits.length % 2 === 0 && digits.length > 0 && digits.length < 6 ? ':' : '');
 /** Hemisphere letter, digits and the marks between them, as far as they are typed (the marks appear once reached). */
 const typedPosition = (hemi: string, digits: string, deg: number) => {
   const gap = deg === 2 ? ' ' : '';
@@ -113,6 +115,47 @@ const stptPages = (): SPage[] => {
   return out;
 };
 const STPT_PAGES = stptPages();
+
+/**
+ * Time over steerpoint states (guide pp. 108-109, 207-208). On the STPT page the TOS of steerpoint 5 (as entered in the
+ * steerpoint procedure) is set to 10:15:00, typed like the other fields (the colons appear as each pair is complete,
+ * assumed). The CRUS TOS page is laid out as the p. 108 figure shows it (550 x 210 px, pitch 20.9 px, first cell centre
+ * x 33): CRUS cols 7-10 with the mode select at 12-16 and the selected steerpoint at 22-23; TIME from col 7, DES TOS
+ * from col 4, #n ETA from col 5, REQ G/S from col 4, times at cols 13-20 and the speed ending at col 19. Its values are
+ * the p. 109 example's: 45 s early at 10:04:25 (ETA 10:14:15, 391 kt required), with steerpoint 5 selected so DES TOS
+ * shows. The jet then slows to the required speed: the later times and ETAs are worked out for a deceleration of about
+ * 1 kt a second from 421 to 390 kt ground speed, 69 NM out, on time 30 s later (illustrative).
+ */
+interface TosData { time: string; eta: string; req: number }
+const crusTosLines = (d: TosData, on: boolean) => [
+  `       CRUS ${on ? '{*TOS*}' : '{*}TOS{*}'}     5^`,
+  `       TIME  ${d.time}`,
+  '    DES TOS  10:15:00',
+  `     #5 ETA  ${d.eta}`,
+  `    REQ G/S   ${String(d.req).padStart(3)}KTS`,
+];
+const TOS_SP5: SData = { ...SP5_EMPTY, lat: SP5_LAT, lon: SP5_LON, elev: SP5_ELEV };
+const TOS_EARLY: TosData = { time: '10:04:25', eta: '10:14:15', req: 391 };
+/** Seconds after 10:04:25 for each slowing state, with its ETA and required ground speed. */
+const TOS_SLOWING: (TosData & { s: number })[] = [
+  { s: 10, time: '10:04:35', eta: '10:14:30', req: 391 },
+  { s: 20, time: '10:04:45', eta: '10:14:44', req: 390 },
+];
+const TOS_ON_TIME: TosData = { time: '10:04:55', eta: '10:15:00', req: 390 };
+const TOS_PAGES: SPage[] = [
+  { id: 'tos-cni', label: 'CNI page, steerpoint 5, system time 10:03:40', lines: cniLines('T 21X', 5, '10:03:40') },
+  { id: 'tos-stpt', label: 'STPT page: steerpoint 5, asterisks on the number, TOS 00:00:00', lines: stptLines(TOS_SP5, 'num') },
+  { id: 'tos-stpt-lat', label: 'STPT page (TOS): asterisks on LAT', lines: stptLines(TOS_SP5, 'lat') },
+  { id: 'tos-stpt-lon', label: 'STPT page (TOS): asterisks on LNG', lines: stptLines(TOS_SP5, 'lon') },
+  { id: 'tos-stpt-elev', label: 'STPT page (TOS): asterisks on ELEV', lines: stptLines(TOS_SP5, 'elev') },
+  { id: 'tos-stpt-tos', label: 'STPT page: asterisks on TOS', lines: stptLines(TOS_SP5, 'tos') },
+  ...[1, 2, 3, 4, 5, 6].map(i => ({ id: `tos-stpt-t${i}`, label: `STPT page: typing the TOS (key ${i} of 6)`, lines: stptLines(TOS_SP5, 'tos', typedTime('101500'.slice(0, i))) })),
+  { id: 'tos-stpt-done', label: 'STPT page: TOS 10:15:00 accepted', lines: stptLines({ ...TOS_SP5, tos: '10:15:00' }, 'tos') },
+  { id: 'crus-tos', label: 'CRUS TOS page: TOS mode off, asterisks on TOS; 45 s early', lines: crusTosLines(TOS_EARLY, false) },
+  { id: 'crus-tos-on', label: 'CRUS TOS page: TOS mode on (highlighted); 45 s early, ETA 10:14:15', lines: crusTosLines(TOS_EARLY, true) },
+  ...TOS_SLOWING.map(d => ({ id: `crus-tos-on-${d.s}`, label: `CRUS TOS page: slowing, ETA ${d.eta}`, lines: crusTosLines(d, true) })),
+  { id: 'crus-tos-on-time', label: 'CRUS TOS page: on time, ETA 10:15:00', lines: crusTosLines(TOS_ON_TIME, true) },
+];
 /**
  * INS page states for the after-start procedure (a Stored Heading alignment at Incirlik), laid out as the guide's INS
  * figure (p. 170) shows them: line 1 elapsed minutes / status, RDY and the selected steerpoint; then LAT, LNG, SALT and
@@ -666,7 +709,8 @@ export const ded: PanelSpec = {
       'The DED font is drawn with a bold monospace face, not the display\'s own dot shapes. The up/down field arrow (CNI line 1) is drawn as two triangles.',
       'The asterisks that bracket the selected field show in the guide as lit boxes with a dark asterisk; they are drawn inverse. The left box on the T-ILS page spills into the next cell in the guide; it is drawn in its own cell.',
       'The TACAN states (T-ILS pages and the two extra CNI pages) follow the guide\'s tuning figures on p. 237. How the display shows a digit as it is typed (here right-aligned and highlighted, as the figure shows 21) and the first asterisk position after the page opens are read from that figure. The ILS side is the figure\'s own (ON, CMD STRG, 108.10, course 0°) and is not part of the TACAN procedure.',
-      'The STPT page states (steerpoint 5, empty and as entered) follow the guide\'s STPT figure (p. 207) and DEST DIR entry figures (pp. 212–213): column places from the figures. The guide does not show a field part-typed, so the characters typed so far are drawn left to right, with the ° . and \' marks added as they are reached, and the elevation as typed digits before FT; that, and whether the asterisks stay on a field after ENTR, are assumed. TOS is left at 00:00:00.',
+      'The STPT page states (steerpoint 5, empty and as entered) follow the guide\'s STPT figure (p. 207) and DEST DIR entry figures (pp. 212–213): column places from the figures. The guide does not show a field part-typed, so the characters typed so far are drawn left to right, with the ° . and \' marks added as they are reached, and the elevation as typed digits before FT; that, and whether the asterisks stay on a field after ENTR, are assumed. TOS is left at 00:00:00 there; the time over steerpoint states type it like the other fields, the colons appearing as each pair of digits is complete (assumed).',
+      'CRUS TOS pages (p. 108 figure; values from the p. 109 example, 45 s early, with steerpoint 5 selected so DES TOS shows): the slowing and on-time values are worked out for an illustrative deceleration, not read off the guide. Whether the CRUS key opens TOS or RNG first with no CRUS mode enabled is not stated (p. 108 says SEQ as necessary).',
       'DLNK pages (pp. 459-465): column places from the figures. The callsign, channels, FL and STNs are the datalink scene\'s. How an STN shows part-typed (digits right-aligned, highlighted with its asterisks) is assumed, as is which fields the DCS switch stops on between FC and the callsign number and between the STNs (the guide\'s steps move from FC to the callsign number, and from one member\'s STN to the next, in one move each).',
       'Cold and dark, the DED is blank; the CNI page is shown when the reader picks it.',
       'The instrument panel around the bezel is not in the figure.',
@@ -724,6 +768,7 @@ export const ded: PanelSpec = {
         // SEAD page (p. 544 figure, 550 x 209 px; grid fitted: pitch 21 px, first cell centre x 55): the designated SEAD target's position, elevation and time on target.
         { id: 'sead', lines: ['   SEAD', ' LAT  N 36°26.2\'', ' LNG  E037°07.7\'', ' ELV  1442FT', ' TOT  00:05:34'] },
         ...STPT_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...TOS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...INS_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...ALIGN_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...CMDS_PAGES.map(({ id, lines }) => ({ id, lines })),
@@ -751,6 +796,7 @@ export const ded: PanelSpec = {
         { id: 'tils-tr-21-edit', label: 'T-ILS: typing 21' }, { id: 'tils-tr-21x', label: 'T-ILS: 21X, beacon DAN' },
         { id: 'cni-aa', label: 'CNI page, air-to-air TACAN range 4.2 NM' }, { id: 'tils-aatr-1y', label: 'T-ILS: A/A TR, channel 1, band Y' }, { id: 'tils-rec-1y', label: 'T-ILS: REC, channel 1, band Y' },
         ...STPT_PAGES.map(({ id, label }) => ({ id, label })),
+        ...TOS_PAGES.map(({ id, label }) => ({ id, label })),
         ...INS_PAGES.map(({ id, label }) => ({ id, label })),
         ...ALIGN_PAGES.map(({ id, label }) => ({ id, label })),
         ...CMDS_PAGES.map(({ id, label }) => ({ id, label })),
