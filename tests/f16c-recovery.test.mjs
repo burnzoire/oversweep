@@ -102,3 +102,11 @@ test('the AoA indexer lights follow the guide\u2019s bands', { skip }, async () 
   const { indexerLight } = await load();
   assert.deepEqual([11, 11.1, 13.9, 14].map(indexerLight), ['low', 'optimal', 'optimal', 'high']);
 });
+
+test('the reader works the speed brakes, gear, light and trim in the overhead', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const text = await readFile(new URL('../src/data/aircraft-procedures-recovery.ts', import.meta.url), 'utf8');
+  const overhead = text.slice(text.indexOf('const patternEntry'), text.indexOf('const icp ='));
+  assert.deepEqual([...overhead.matchAll(/do:\{control:'([^']+)'/g)].map(m => m[1]),
+    ['throttle.spd-brk', 'landing-gear.lg-handle', 'landing-gear.lights', 'stick.trim-ud']);
+});
