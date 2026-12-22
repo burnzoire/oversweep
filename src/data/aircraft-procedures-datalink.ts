@@ -368,6 +368,9 @@ const RIGHT = 'right-mfd.display';
 const T = HADT.spots;
 // The TDOA notice sits where the flight path marker is by default, so the marker is drawn lower (p. 543).
 const tdoaHud = (cue: string) => ({ [HUD]: cue, 'hud.fpm-elevation': '-5.3' });
+// The HAD draws nose-up, so the HUD heading and own bullseye position have to match its two pictures.
+const TDOA_SUPPORT = { 'hud.heading': '145', 'hud.bullseye-bearing': '66', 'hud.bullseye-range': '50' };
+const TDOA_LEAD = { 'hud.heading': '251', 'hud.bullseye-bearing': '59', 'hud.bullseye-range': '53' };
 const press = (k: number, key: 'dcs-ud=down' | 'key-1') => ({ keys: [`icp.${key}`], pages: [`dl-stn-t${k}${key === 'key-1' ? '-on' : ''}`] });
 
 const tdoa: AircraftProcedure = {
@@ -385,13 +388,13 @@ const tdoa: AircraftProcedure = {
     'At PGM1 the symbol gains a + and the position is good enough to bomb.',
     'TMS aft short ends the ranging and drops the target; held, it ends the ranging and keeps it. A supporting jet holds TMS aft or sets OSB 18 to NO.',
   ],
-  sources: `${GUIDE_TITLE}: the TNDL STN page p. 461; TDOA and its three-jet minimum p. 529; OSB 18 p. 531; designation p. 539; weapon accuracy p. 540; the ranging jet p. 542; the supporting jet p. 543; the TDOA sub-team and control steps pp. 545–546.`,
+  sources: `${GUIDE_TITLE}: the TNDL STN page p. 461; TDOA and its three-jet minimum p. 529; OSB 18 p. 533; designation p. 539; weapon accuracy p. 540; the ranging jet p. 542; the supporting jet p. 543; the TDOA sub-team and control steps pp. 545–546.`,
   steps: [
     {
       id: 'stn', section: 'Set the sub-team', title: 'Open the TNDL STN page', control: 'ICP LIST, ENTR and DCS switch', action: 'Press {{LIST|0}}, then {{ENTR|1}}, then set the {{DCS switch|2}} to SEQ twice.',
       expect: 'The TNDL STN page, with the {{track numbers of flight members 1 to 4|3}}. The asterisks are on member 1’s T field.',
       evidence: G + ' 545', hints: ['icp.list', 'icp.entr', 'icp.dcs-lr', `${DED}@1,${DED}@2,${DED}@3,${DED}@4`], panels: ['icp', 'ded'],
-      show: { [DED]: 'dl-cni-4', [RIGHT]: 'hads-pre-no-not-soi', [HUD_ON]: 'on', [HUD]: 'hud-dl-nav', 'hud.fpm-elevation': '-3.42', ...CRUISE },
+      show: { [DED]: 'dl-cni-4', [RIGHT]: 'hads-pre-no-not-soi', [HUD_ON]: 'on', [HUD]: 'hud-dl-nav', 'hud.fpm-elevation': '-3.42', ...CRUISE, ...TDOA_SUPPORT },
       type: { keys: ['icp.list', 'icp.entr', 'icp.dcs-lr=seq', 'icp.dcs-lr=seq'], pages: ['list', 'dl-net-fine', 'dl-tndl-fc', 'dl-stn-t1'] },
       confirm: 'STN page',
     },
@@ -419,7 +422,7 @@ const tdoa: AircraftProcedure = {
     },
     {
       id: 'available', section: 'Support lead', title: 'Accept your sub-team', control: 'Right MFD, OSB 18', action: 'Press {{OSB 18|0}} once, to TM.',
-      expect: 'The label reads TM: requests from your sub-team are accepted. AL accepts them from any flight member.',
+      expect: 'The label reads TM: requests from your sub-team are accepted. AL accepts them from any flight member or donor.',
       evidence: G + ' 545–546', hints: [RIGHT + T.osb18], panels: ['right-mfd'], do: { control: 'right-mfd.osb-18', to: 'in' }, after: { [RIGHT]: 'hads-pre-tm' }, confirm: 'TM set',
     },
     {
@@ -433,7 +436,7 @@ const tdoa: AircraftProcedure = {
       expect: 'The HUD shows {{TDOA|0}} alone: the radar is in front of the pod. A {{dashed cyan line|1}} runs from lead to the SA-6, shown as 6, and a solid white one from you.',
       caution: 'Keep the radar inside the field of regard while the ranging runs. Spacing out from the other jets speeds it up.',
       evidence: G + ' 543, 546', hints: [HUD + HUD_TDOA_SPOT, RIGHT + T.slaveLock], panels: ['hud', 'right-mfd'], confirm: 'Radar in view',
-      play: { frames: [{ ...tdoaHud('tdoa'), [RIGHT]: 'hads-lock' }], seconds: 3, done: 'The radar is in the field of regard. Continue.' },
+      play: { frames: [{ 'hud.heading': '175' }, { 'hud.heading': '205' }, { ...tdoaHud('tdoa'), [RIGHT]: 'hads-lock', 'hud.heading': '235' }], seconds: 3, done: 'The radar is in the field of regard. Continue.' },
     },
     {
       id: 's-ack', section: 'Support lead', title: 'Clear the HUD', control: 'ICP DRIFT C/O and WARN RESET switch', action: 'Move the {{switch|0}} to WARN RESET.',
@@ -459,9 +462,9 @@ const tdoa: AircraftProcedure = {
       do: { control: 'stick.tms-ud', to: 'aft', hold: 600, early: 'That was a short press. Press and hold.' }, after: { [RIGHT]: 'hads-end' }, confirm: 'Support ended',
     },
     {
-      id: 'm-soi', section: 'Lead the ranging', title: 'Your turn to lead', control: 'Stick DMS', action: 'On a later pass you lead the ranging, with members 1 and 3 behind you and available, and OSB 18 back at TM. With the HAD on the right MFD, press {{DMS aft|0}}.',
+      id: 'm-soi', section: 'Lead the ranging', title: 'Your turn to lead', control: 'Stick DMS', action: 'On a later pass you lead the ranging, with members 1 and 3 behind you and available, member 4 off the picture, and OSB 18 back at TM. With the HAD on the right MFD, press {{DMS aft|0}}.',
       expect: 'The HAD is the sensor of interest.',
-      evidence: G + ' 545', hints: ['stick.dms-ud'], panels: ['stick', 'right-mfd'], show: { [RIGHT]: 'hadt-not-soi', [HUD]: 'none' }, do: { control: 'stick.dms-ud', to: 'aft' }, after: { [RIGHT]: 'hadt' }, confirm: 'HAD is SOI',
+      evidence: G + ' 545', hints: ['stick.dms-ud'], panels: ['stick', 'right-mfd'], show: { [RIGHT]: 'hadt-not-soi', [HUD]: 'none', ...TDOA_LEAD }, do: { control: 'stick.dms-ud', to: 'aft' }, after: { [RIGHT]: 'hadt' }, confirm: 'HAD is SOI',
     },
     {
       id: 'm-cursor', section: 'Lead the ranging', title: 'Cursor on the SA-6', control: 'Throttle RDR CURSOR', action: 'Slew the {{cursor|0}} up and left onto the SA-6, shown as 6.',

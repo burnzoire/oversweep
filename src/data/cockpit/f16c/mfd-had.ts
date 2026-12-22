@@ -205,11 +205,11 @@ interface HadState {
    * and its heading in the scene (degrees from scene north; the stalk turns with the picture). No heading: stalk straight up.
    */
   members?: [string, P, string, number?][];
-  /** TDOA Availability at OSB 18 (p. 531 item 24). Default TM. */
+  /** TDOA Availability at OSB 18 (p. 533 item 24). Default TM. */
   osb18?: 'TM' | 'AL' | 'NO';
   /** The ownship's bullseye range and bearing, in place of the p. 539 54 / 054. */
   bull?: [string, string];
-  /** HAD cursor bearing and range from the bullseye (p. 531 item 25), at the left, while the cursor shows. */
+  /** HAD cursor bearing and range from the bullseye (p. 533 item 25), at the left, while the cursor shows. */
   curBull?: string;
   /** Route 1 and route 2 drawn from the steerpoint behind the jet (the p. 542 and p. 543 pictures show it). */
   routeFrom?: boolean;

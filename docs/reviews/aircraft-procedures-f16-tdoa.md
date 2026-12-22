@@ -11,7 +11,7 @@ The reader marks the TDOA sub-team on the TNDL STN page, sets OSB 18, answers le
 ```review-sources
 source: https://www.digitalcombatsimulator.com/upload/iblock/e78/33zl8132hi71d3tv0194vvkzpzl3mrr6/DCS%20F-16C%20Early%20Access%20Guide%20EN.pdf
 sha256: b26f89b715cd130f82798a2e8973a1b7dd52b4366007feb4c7a29677f248e7c5
-pages: 461; 465; 529; 531; 539-546
+pages: 461; 465; 529; 531; 533; 539-546
 ```
 
 Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): p. 539 (designation, TMS left long), p. 542 (master, PGM1, TMS aft), p. 543 (slave, HUD cues, OSB 18), pp. 545–546 (sub-team and control steps).
@@ -33,4 +33,4 @@ Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): p. 539 
 - The two halves are separate passes: you support lead as number 2, then lead the ranging with members 1 and 3.
 - The turn toward the radar is flown for the reader.
 
-Not checked in DCS. The first aviation SME review (of `6762bd44`, 2026-12-22) found two blockers: the DCS sequence on the STN page and the reader’s own flight number drawn as another jet. Both are fixed; not re-reviewed.
+Not checked in DCS. The first aviation SME review (of `6762bd44`, 2026-12-22) found two blockers: the DCS sequence on the STN page and the reader’s own flight number drawn as another jet. Both are fixed, and a second independent review passed `4760f383` (2026-12-22) with no blockers. Its small points, the HUD heading and bullseye among them, were applied afterwards.
