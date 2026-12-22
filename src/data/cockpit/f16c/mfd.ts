@@ -19,6 +19,7 @@ import { smsJdamPageLabels, smsJdamPages } from './mfd-sms-jdam.ts';
 import { smsJsowPageLabels, smsJsowPages } from './mfd-sms-jsow.ts';
 import { smsRocketPageLabels, smsRocketPages } from './mfd-sms-rocket.ts';
 import { smsEmergencyJettisonPageLabels, smsEmergencyJettisonPages } from './mfd-sms-ej.ts';
+import { smsSelectiveJettisonPageLabels, smsSelectiveJettisonPages } from './mfd-sms-sj.ts';
 import { smsWcmdPageLabels, smsWcmdPages } from './mfd-sms-wcmd.ts';
 import { maverickDPageLabels, maverickDPages, maverickPageLabels, maverickPages } from './mfd-maverick.ts';
 
@@ -132,6 +133,7 @@ export const mfdDisplay: MfdDisplay = {
     ...smsJsowPages,
     ...smsRocketPages,
     ...smsEmergencyJettisonPages,
+    ...smsSelectiveJettisonPages,
     ...smsWcmdPages,
     {
       id: 'dte', words: [
@@ -214,6 +216,7 @@ function build(side: 'left' | 'right'): PanelSpec {
       unresolved: [
         'The guide\'s pictures are of one MFD; the left and right units are drawn the same. Which format each shows at power-up depends on the loaded data and is not drawn: procedures pick the page.',
         'The screen is drawn in the sim\'s colours on dark glass (colours sampled off the guide\'s images): white words, highlighted words inverse, cyan aircraft reference symbol; on the HAD magenta range rings, cyan ownship, flight members and bullseye, grey inactive route, threats in their emission-state colour (p. 531: yellow search, red track, red flashing launch, green in memory). The SA-6 is white before it is designated, as the p. 537 image shows it; white is not one of the p. 531 states.',
+        'SMS S-J (p. 369): what is left on the page after a selective jettison is not shown; jettisoned stores are taken off and an empty station is no longer listed. ACM (pp. 423-428): only BORE is pictured; 20, 60 and SLEW leave the azimuth and bar fields blank, and the antenna\'s bar layout and sweep rate while scanning are assumed.',
         'The DTC file name (SEADSTRIKE) and the TNDL INIT REQD advisory are the guide\'s example; they change with the mission.',
         'HAD pages (HTS): the screen is one tactical picture, traced from the p. 539 image (30 NM depressed, the SA-6 designated) and drawn in the states a procedure steps through. The HAD cursor is drawn as the two short bars seen in the p. 537 expanded images; the guide does not show it in the normal field of view. The expanded fields of view are worked out from the guide\'s description (2:1 and 4:1 about the cursor, rings, DEP, the range scale and the bullseye removed, as the p. 537 images show), not traced.',
         'TDOA pages on the HAD (pp. 542-546): the master pages are traced from the p. 542 image and the slave pages from the p. 543 image, both the p. 539 scene from another place (rigid fits of the route symbols). Traced: TD-M / TD-S inverse above OSB 15, the +6 box (34 x 25.5 px, the + small), the white dashed lock lines from the slaves and the cyan dashed one from the master, the slave\'s white assignment line, PGM1 in smaller lettering at the bottom right, the members\' heading stalks, the cursor bearing and range from the bullseye (067 40, about 0.74 of the character size). Assumed: the red line while the range is unknown (described on p. 543, not pictured) runs from the master\'s PPLI circle to the edge; TD-S shows from the moment the message is processed, before the target is in the field of regard; the slave\'s TDOA target number under CNTL (the yellow 6 on p. 543, which the guide does not explain) shows only while no expanded data does; a TDOA-ranged target keeps its + and the master its PGM1 corner after TDOA ranging ends with the target still designated; the corner word goes when the designation is dropped. The ellipse values short of PGM1 and the slave\'s own data are illustrative. On the slave the 6 is drawn where p. 543 has it, about 30 px from the master\'s fix. The designated box is drawn over the range rings, as pp. 539 and 542 show.',
@@ -278,7 +281,7 @@ function build(side: 'left' | 'right'): PanelSpec {
           ...Object.entries(aimFcrLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(smsAaPageLabels).map(([id, label]) => ({ id, label })),
           ...Object.entries(smsBombPageLabels).map(([id, label]) => ({ id, label })),
-          ...Object.entries({ ...smsJdamPageLabels, ...smsJsowPageLabels, ...smsRocketPageLabels, ...smsEmergencyJettisonPageLabels }).map(([id, label]) => ({ id, label })),
+          ...Object.entries({ ...smsJdamPageLabels, ...smsJsowPageLabels, ...smsRocketPageLabels, ...smsEmergencyJettisonPageLabels, ...smsSelectiveJettisonPageLabels }).map(([id, label]) => ({ id, label })),
           ...Object.entries(smsWcmdPageLabels).map(([id, label]) => ({ id, label })),
         ],
         restPage: 'off',

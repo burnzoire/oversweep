@@ -456,7 +456,7 @@ export interface MfdDisplay {
   /** Inverse box padding round the ink (x, y). */
   pad: [x: number, y: number];
   /** Words and symbols are drawn in the sim's colours on dark glass; `c` names an `MFD_COLOURS` entry (white when left out). */
-  pages: { id: string; words: { t: string; at: Pt; a?: 'start' | 'middle' | 'end'; inv?: boolean; c?: MfdColour; /** Character size as a fraction of the display's (the TGP's small coordinate block). */ s?: number; blink?: boolean }[];
+  pages: { id: string; words: { t: string; at: Pt; a?: 'start' | 'middle' | 'end'; inv?: boolean; c?: MfdColour; /** Character size as a fraction of the display's (the TGP's small coordinate block). */ s?: number; /** Character pitch and width as a fraction of the display's, height kept (the HSD's condensed bullseye readouts). */ narrow?: number; blink?: boolean }[];
     /** White symbology paths (mm about the screen centre): `marks` medium lines, `fine` thin lines, `fills` solid shapes (drawn under the words). */
     marks?: string; fine?: string; fills?: string;
     /** Symbology that blinks (the AIM-120 target's tail once the missile is active): white medium lines, and a solid `flashFill`. */
@@ -473,8 +473,11 @@ export interface MfdDisplay {
     pan?: boolean;
     /** A teaching overlay that is not on the real display (bearing lines, an error ellipse): drawn dashed in orange. */
     aid?: string;
-    /** A cursor the procedure moves (`cockpit:indicate` `cursors`): white lines about its own origin, starting at `at`. */
-    cursor?: { d: string; at: Pt };
+    /**
+     * A cursor the procedure moves (`cockpit:indicate` `cursors`): lines about its own origin, starting at `at`, white
+     * unless `c` names a colour; `words` (about the same origin) move with it.
+     */
+    cursor?: { d: string; at: Pt; c?: MfdColour; words?: { t: string; at: Pt; c?: MfdColour; s?: number }[] };
     /** Lines that follow the cursor sideways only (the FCR's azimuth scan limits): a path about x 0, in a colour. */
     cursorX?: { d: string; c: MfdColour };
     /** Lines that follow the cursor up and down only (a ground map's horizontal crosshair): a path about y 0, in a colour. */
@@ -514,8 +517,8 @@ export interface HsiDisplay {
   legends: { text: string; at: Pt; cap: number; width?: number }[];
 }
 
-/** How a numeric readout is printed: `pad` whole digits (zero-filled), `decimals`, thousands `comma`, or `clock` (seconds as m:ss, minutes zero-filled to `pad`). */
-export interface ReadoutFormat { pad?: number; decimals?: number; comma?: boolean; clock?: boolean; /** Rounded to this step first (altitude: 10 ft). */ round?: number }
+/** How a numeric readout is printed: `pad` whole digits (zero-filled), `decimals`, thousands `comma`, `clock` (seconds as m:ss, minutes zero-filled to `pad`) or `time` (seconds of the day as HHMMSS). */
+export interface ReadoutFormat { pad?: number; decimals?: number; comma?: boolean; clock?: boolean; time?: boolean; /** Rounded to this step first (altitude: 10 ft). */ round?: number }
 
 /** A tape scale (HUD velocity, altitude, heading): ticks every `minor`, long ones every `major`, labels every `label` units. */
 export interface HudTape {
@@ -528,8 +531,10 @@ export interface HudTape {
   minor: number; major: number; label: number;
   /** Tick edge offset from the pointer line across the tape, and tick lengths (outward from that edge, signed). */
   edge: number; minorLength: number; majorLength: number;
-  /** Label centre offset across the tape from the pointer line; label text = value / `labelDiv`, `labelPad` digits, with `labelSuffix`. */
-  labelOffset: number; labelDiv: number; labelPad: number; labelSuffix?: string;
+  /** Label centre offset across the tape from the pointer line; label text = value / `labelDiv`, `labelPad` digits. */
+  labelOffset: number; labelDiv: number; labelPad: number;
+  /** Print the tenths of value / `labelDiv` after this separator (altitude 23,5). */
+  labelTenths?: string;
   /** Visible half-length of the tape window along its axis (ticks), and for labels when it differs. */
   window: number; labelWindow?: number;
   /** Labels whose centre is within this distance of the pointer are hidden (they would sit under the readout box). */
@@ -541,7 +546,7 @@ export interface HudTape {
 }
 
 /** A data field on the HUD: a number readout or a word (pages), drawn left-aligned (`start`) or centred at `at` (relative to the boresight). */
-export interface HudField { indicator: string; at: Pt; anchor?: 'start' | 'middle' | 'end'; format?: ReadoutFormat; /** Fixed text drawn before the field (AL, R). */ prefix?: { text: string; at: Pt }; /** Flashes (about 1.25 times a second), held steady under reduced motion. */ blink?: boolean }
+export interface HudField { indicator: string; at: Pt; anchor?: 'start' | 'middle' | 'end'; format?: ReadoutFormat; /** Fixed text drawn before the field (AL, R). */ prefix?: { text: string; at: Pt }; /** Flashes (about 1.25 times a second), held steady under reduced motion. */ blink?: boolean; /** Drawn only while display indicator `indicator` is on one of `pages` (the TOS ETA in time to go's place). */ when?: { indicator: string; pages: string[] } }
 
 /**
  * Head-up display symbology, square-on, in mm relative to the boresight cross
@@ -599,6 +604,14 @@ export interface HudDisplay {
   navData?: string;
   /** A display indicator whose pages are `none` (the bullseye bearing and range show) or a fuel message, drawn in the bullseye field's place at `at` (the page's label is the text). */
   fuelStatus?: { id: string; at: Pt };
+  /** A display indicator whose pages are `on` (the bullseye bearing and range show) or `off` (removed: bullseye off at the BULL DED page). */
+  bullseye?: string;
+  /**
+   * A caret riding the velocity scale at reading `indicator` (in the scale's units), shown while display indicator `mode` is
+   * on page `on` and the gear is up (CRUS TOS). `art` is drawn where the caret sits at the scale's zero, relative to the
+   * scale's pointer (`velocity.at`); it moves with the scale and is clipped to its window.
+   */
+  speedCaret?: { mode: string; indicator: string; art: string };
   cues?: { id: string; /** The heading tape shown in place of the usual one while a cue page other than `none` is up (HARM: it sits above the boresight, p. 663). */ heading?: HudTape; pages: { id: string; art: string; /** Keep the usual heading tape on this page (air-to-air cues). */ keepHeading?: boolean; /** Roll the heading tape with the attitude ladder on this page. */ bankHeading?: boolean; /** Art that slides sideways with the `harm-asl` reading (the azimuth steering line and its loft ticks). */ steer?: string; texts: { t: string; at: Pt; anchor?: 'start' | 'middle' | 'end' }[]; flash?: string; /** The outside world behind the glass (an aircraft silhouette, its contrail): SVG markup in the cues' units, drawn under the symbology. */ scene?: string; /** Unpainted boxes round named symbols, two corners each, for hint rings to follow as the symbols move. */ marks?: [string, Pt, Pt][] }[] };
 }
 
