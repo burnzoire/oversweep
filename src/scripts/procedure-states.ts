@@ -55,7 +55,7 @@ export function startStatesModel(root: HTMLElement, cfg: Config) {
   function indicate() {
     const entries = Object.entries({ ...shown, ...held });
     // A numeric value is a gauge or counter reading, not a page id.
-    const number = ([, v]: [string, string]) => /^\d+$/.test(v);
+    const number = ([, v]: [string, string]) => /^-?\d+(\.\d+)?$/.test(v);
     dispatchEvent(new CustomEvent('cockpit:indicate', { detail: {
       lit: entries.filter(([id, v]) => lamps.has(id) && v !== 'off').map(([id]) => id),
       flash: entries.filter(([id, v]) => lamps.has(id) && v === 'flash').map(([id]) => id),
