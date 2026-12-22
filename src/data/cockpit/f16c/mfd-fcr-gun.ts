@@ -65,7 +65,7 @@ const hmcsPages = [bore('hmcs-bore', HMCS.nose), bore('hmcs-bore-cued', HMCS.cue
  */
 export type AcmSub = 'norad' | '20' | '60' | 'slew' | 'bore';
 const ACM_LABEL: Record<AcmSub, string> = { norad: '20', 20: '20', 60: '60', slew: 'SLEW', bore: 'BORE' };
-interface AcmLock { az: number; el: number; nm: number; heading: number; kcas: number; closure: number }
+export interface AcmLock { az: number; el: number; nm: number; heading: number; kcas: number; closure: number }
 /** Where each sub-mode finds the bandit: in 30×20 ahead and low, in 10×60 high over the nose, in BORE on the bore cross, in SLEW out to the left where the scan was slewed. */
 export const ACM_LOCKS: Record<Exclude<AcmSub, 'norad'>, AcmLock> = {
   20: { az: 6, el: -5, nm: 2.5, heading: 320, kcas: 360, closure: 140 },
@@ -75,10 +75,14 @@ export const ACM_LOCKS: Record<Exclude<AcmSub, 'norad'>, AcmLock> = {
 };
 const OWN_FT = 15000;
 /** Aspect in tens of degrees off the bandit's tail, L or R for the side of it the jet is on (p. 405). */
-function aspectOf(az: number, heading: number) {
+/** Degrees off the bandit's tail, negative when the jet is on its left. */
+export function acmAspect(az: number, heading: number) {
   const toJet = az + 180, off = ((toJet - heading + 540) % 360) - 180, tail = 180 - Math.abs(off);
-  const tens = Math.round(tail / 10);
-  return tens >= 18 ? '18' : tens === 0 ? '0' : `${tens}${off > 0 ? 'R' : 'L'}`;
+  return off > 0 ? tail : -tail;
+}
+function aspectOf(az: number, heading: number) {
+  const a = acmAspect(az, heading), tens = Math.round(Math.abs(a) / 10);
+  return tens >= 18 ? '18' : tens === 0 ? '0' : `${tens}${a > 0 ? 'R' : 'L'}`;
 }
 function acmPage(id: string, sub: AcmSub, ant: number, el: number, soi = true, lock?: AcmLock): Page {
   const bore = sub === 'bore', scale = bore ? 20 : 10;

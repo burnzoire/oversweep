@@ -9,6 +9,7 @@ import { MOMENTS, SCENE_MOTIONS, relativeBearing, sceneFrame, sceneView, type Mo
 import { DT_SHOT, TWS_SHOT, look, type Moment as ShotMoment } from './aim120-multi-scene.ts';
 import { GUN_RADAR, GUN_VISUAL, WINGSPAN_FT, type GunMoment } from './gun-scene.ts';
 import { FCR_SHOT, NP_SHOT, type SrmMoment, type SrmView } from './aim9-scene.ts';
+import { ACM_LOCKS, acmAspect, type AcmLock } from './mfd-fcr-gun.ts';
 
 /**
  * F-16C head-up display (HUD), DCS: the combiner glass between its two posts,
@@ -577,6 +578,18 @@ export function gunCue(id: string, m: GunMoment) {
       { t: nm >= 1 ? `F${nm.toFixed(1).padStart(5, '0')}` : `F ${String(Math.round(m.ft / 100)).padStart(3, '0')}`, at: r(666, 323) },
       { t: String(m.lock.closure).padStart(3, '0'), at: r(690, 338) },
     );
+    art += radarLockArt(m);
+  }
+  const rounds = m.firing
+    ? `<path d="${[0, 1, 2].map(i => rel([[B[0] - 2 + m.bend * 0.04 * i, B[1] + 26 + 22 * i], [B[0] - 2 + m.bend * 0.05 * i - 1, B[1] + 36 + 22 * i]], false)).join('')}" stroke="#ffd9a0" stroke-width="1.1" fill="none"/>`
+    : '';
+  return { id, art, texts, keepHeading: true, ...(m.empty ? {} : { scene: gunTarget(m) + rounds }) };
+}
+/** The radar's lock symbols: the TD arc with its range clock and aspect caret, the T-symbol, the level 5 pipper. */
+function radarLockArt(m: GunMoment): string {
+  let art = '';
+  const level = m.lock?.level ?? 2;
+  if (m.lock) {
     const target = targetOf(m), clock = Math.min(360, (m.ft / 12000) * 360);
     art += arcPath(target, TD_R, 0, clock) + rel([polar(target, TD_R, clock), polar(target, TD_R - 9, clock)], false);
     for (let a = clock + 6; a < 357; a += 14) art += arcPath(target, TD_R, a, Math.min(a + 7, 360));
@@ -591,10 +604,7 @@ export function gunCue(id: string, m: GunMoment) {
     if (pip) art += ringAt(pip, 3, 16);
     if (m.firing) art += ringAt(along(target, tee.across, 9), 2, 12);
   }
-  const rounds = m.firing
-    ? `<path d="${[0, 1, 2].map(i => rel([[B[0] - 2 + m.bend * 0.04 * i, B[1] + 26 + 22 * i], [B[0] - 2 + m.bend * 0.05 * i - 1, B[1] + 36 + 22 * i]], false)).join('')}" stroke="#ffd9a0" stroke-width="1.1" fill="none"/>`
-    : '';
-  return { id, art, texts, keepHeading: true, ...(m.empty ? {} : { scene: gunTarget(m) + rounds }) };
+  return art;
 }
 /** Hint boxes on the gun HUD for one moment. */
 export const gunSpot = (m: GunMoment, part: 'funnel' | 'mrgs' | 'arc' | 'target' | 'range' | 'norad') => {
@@ -782,8 +792,50 @@ const acmSight = (id: string, extra: string, noRad: boolean) => {
   const texts = [...(noRad ? [{ t: 'NO RAD', at: r(B[0], 31), anchor: 'middle' as const }] : []), { t: 'XXX', at: r(666, 323) }, { t: '000', at: r(690, 338) }];
   return { id, art: arc + extra, texts, keepHeading: true };
 };
+/**
+ * ACM single-target track in DGFT: EEGS level 4 (p. 562), as no ACM lock is inside the gun's 4,000 ft. Over a target on
+ * the glass the TD arc (p. 564): past 12,000 ft the arc is whole, its tick at 12 o'clock, and the Max Range Cue's two
+ * parallel lines stand outside it there (the p. 564 figure's 2.5 NM arc puts its tick at 3 o'clock, against the text,
+ * which is followed); the aspect caret outside; the T-symbol where the level 4 gun frames put it. A target off the glass
+ * gets the FCR target locator line and angle instead (p. 406). The range and closure replace XXX and 000 (p. 564 items
+ * 7-8). The sub-mode's own symbol (the fuselage reference line, the radar bore cross) goes once the radar tracks, and
+ * the Max Range Cue's size and spacing are scaled off the figure; both assumed.
+ */
+const MAX_RANGE_CUE = { gap: 1.6, from: 4, to: 9 };
+const ON_GLASS = { az: 10, up: 2, down: 15 };
+/** A locator line pointing up stops at the glass's top edge over the boresight cross. */
+const GLASS_TOP = 30;
+const acmLockCue = (id: string, l: AcmLock) => {
+  const sight = acmSight(id, '', false), ft = l.nm * 6076.1;
+  const at: [number, number] = [B[0] + l.az * DEG, B[1] - l.el * DEG];
+  const onGlass = Math.abs(l.az) <= ON_GLASS.az && l.el <= ON_GLASS.up && -l.el <= ON_GLASS.down;
+  let art = sight.art;
+  const texts = [
+    { t: `F${l.nm.toFixed(1).padStart(5, '0')}`, at: r(666, 323) },
+    { t: String(l.closure).padStart(3, '0'), at: r(690, 338) },
+  ] as { t: string; at: [number, number]; anchor?: 'start' | 'middle' | 'end' }[];
+  if (onGlass) {
+    art += radarLockArt({ ft, at: [at[0] - B[0], at[1] - B[1]], stretch: GUN_RADAR.norad.stretch, bend: 0, roll: 0, g: 1, lock: { level: 4, aspect: acmAspect(l.az, l.heading), closure: l.closure } });
+    if (ft > 12000) art += [-1, 1].map(s => rel([[at[0] + s * MAX_RANGE_CUE.gap, at[1] - TD_R - MAX_RANGE_CUE.from], [at[0] + s * MAX_RANGE_CUE.gap, at[1] - TD_R - MAX_RANGE_CUE.to]], false)).join('');
+  } else {
+    const n = Math.hypot(l.az, l.el), ux = l.az / n, uy = -l.el / n;
+    const L = uy < 0 ? Math.min(91 / K, (B[1] - GLASS_TOP) / -uy) : 91 / K, end: [number, number] = [B[0] + L * ux, B[1] + L * uy];
+    art += rel([B, end], false);
+    const sideways = Math.abs(ux) >= 0.3;
+    texts.push({ t: `F${Math.round(n)}`, at: r(end[0] + (sideways ? 6 * Math.sign(ux) : 6), end[1] + 4), anchor: sideways && ux < 0 ? 'end' : 'start' });
+  }
+  return { ...sight, art, texts };
+};
+/** Hint box on an ACM lock's TD arc, or on its locator line when the target is off the glass. */
+export const hudAcmLockSpot = (sub: keyof typeof ACM_LOCKS) => {
+  const l = ACM_LOCKS[sub], [x, y] = [B[0] + l.az * DEG, B[1] - l.el * DEG];
+  if (Math.abs(l.az) <= ON_GLASS.az && l.el <= ON_GLASS.up && -l.el <= ON_GLASS.down) return hudSpotRef(x - TD_R - 10, y - TD_R - 12, x + TD_R + 10, y + TD_R + 10);
+  return l.az < 0 ? hudSpotRef(B[0] - 120, B[1] - 14, B[0] + 4, B[1] + 14) : l.az > 0 ? hudSpotRef(B[0] - 4, B[1] - 14, B[0] + 120, B[1] + 14) : hudSpotRef(B[0] - 10, GLASS_TOP - 6, B[0] + 40, B[1] + 4);
+};
+export const HUD_ACM_RANGE_SPOT = hudSpotRef(655, 314, 725, 346);
 export const ACM_CUES = [
   acmSight('acm-norad', '', true), acmSight('acm-20', '', false), acmSight('acm-60', FRL, false), acmSight('acm-bore', RADAR_BORE, false), acmSight('acm-slew', '', false),
+  ...(Object.entries(ACM_LOCKS) as [keyof typeof ACM_LOCKS, AcmLock][]).map(([sub, l]) => acmLockCue(`acm-stt-${sub}`, l)),
 ];
 export const HMCS_ALIGN_CUES = [{ id: 'hmcs-align', art: alignCross(), texts: [], keepHeading: true }];
 harmCues.pages.push(...ACM_CUES, ...HMCS_ALIGN_CUES);
@@ -824,6 +876,7 @@ export const hud: PanelSpec = {
       'The FUEL, FUEL 018 and TRP FUEL messages are placed from the description on pp. 92 and 118 and the p. 118 photograph, not traced: the status text takes the bullseye field’s place and the warning is placed in the middle of the glass; its flash rate is assumed (the same as the DED’s).',
       'The symbology is drawn green over a desaturated blue sky, standing in for the outside view through the combiner.',
       'HMCS alignment cross (p. 555) and ACM symbols (pp. 425-427): measured off cockpit photographs and taken onto this figure by the glass and the dogfight arc, so their sizes may be a few per cent off. SLEW\'s HUD symbology is not shown in the guide; none is drawn.',
+      'ACM lock (acm-stt-*): the gun funnel is left off, as on the ACM frames; the Max Range Cue\'s size is scaled off the p. 564 figure, its tick put at 12 o\'clock by the text rather than the figure; the fuselage reference line and radar bore cross are taken off once the radar tracks; and a target outside the glass gets the FCR target locator line. All assumed.',
       'The gear-down AoA bracket and 2.5° line are measured off the p. 152 figure. The guide labels the bracket\'s ends 11° and 15° AoA; the bracket is drawn shorter than 4° of the attitude scale, as the figure shows it, and moves about the flight path marker in proportion.',
       'Only the NAV symbology in the guide\'s figure is drawn. Not built yet: the vertical velocity scale and bank angle indicator (Scales switch VV/VAH), the ground-track triangle (velocity in GND SPD), the DED and PFL repeaters, the manual bombing reticles, the X over a symbol outside the field of view, flashing fields, the zenith and nadir symbols, and the weapon symbology of other master modes.',
       'The guide says every 500 ft altitude mark carries a label; the figure shows labels only at whole thousands (09,0 and 08,0, none at 8500), so labels are drawn every 1000 ft. Velocity labels are drawn every 100 kt as the figure shows (30, 40).',
@@ -927,7 +980,7 @@ export const hud: PanelSpec = {
     num('max-g', 'Maximum G', 'g', 5.7, [-9.9, 9.9, 0.1], 'Highest load factor of the flight; WARN RESET on the ICP resets it to 1.0.'),
     word('align', 'INS alignment cue', [{ id: 'none', label: '(blank)' }, { id: 'align', label: 'ALIGN' }, { id: 'stby', label: 'STBY' }, { id: 'man', label: 'MAN' }, { id: 'nav', label: 'NAV' }], 'none', 'In the place of the maximum G readout while the INS aligns, and gone once the INS knob is in NAV. On the ground: ALIGN, steady once the alignment is usable and flashing once it is complete. In flight: STBY until true heading is attained, then ALIGN with GPS or MAN without it, and NAV when the alignment is complete (pp. 171, 177, 178). While a cue shows, the maximum G is not drawn.'),
     word('harm-cues', 'HARM launch cues', [{ id: 'none', label: '(none)' }, { id: 'amz', label: 'AMZ: loft cues, launch scale, FOV box steady' }, { id: 'mmz', label: 'MMZ: FOV box flashing, in range' }, { id: 'aa-tll', label: 'A-A: target locator line toward a bugged target outside the HUD' }, { id: 'aa-td', label: 'A-A: target designator box on the bugged target' }, ...MRM_CUES.map(c => ({ id: c.id, label: `AIM-120: ${c.id.slice(4)}` })), ...GUN_CUES.map(c => ({ id: c.id, label: `EEGS gun: ${c.id.slice(4)} (funnel, attitude awareness arc${c.id.startsWith('gun-r-') ? ', radar symbols' : ''})` })),  ...CCRP_CUES.map(c => ({ id: c.id, label: `CCRP: ${c.id.slice(5)} (steering line, solution cue, target locator line)` })), ...TGP_CUES.map(c => ({ id: c.id, label: ({ mask: 'TGP mask warning: MASK TGP', tisl: 'TGP laser spot track: TISL box on the detected spot', 'ptr-fire': 'TGP IR pointer firing: flashing P' } as Record<string, string>)[c.id] })), ...ROCKET_CUES.map(c => ({ id: c.id, label: 'Rockets CCIP: pipper and in-range cue' })), ...CCIP_CUES.map(c => ({ id: c.id, label: `CCIP: ${c.id.slice(5)} (bomb fall line, pipper, pull-up anticipation cue)` })), ...POP_CUES.map(c => ({ id: c.id, label: `Pop-up: ${c.id.slice(4)} (pull-up point circle, offset aimpoint triangle, target designator box)` })), ...JDAM_CUES.map(c => ({ id: c.id, label: `JDAM: ${c.id.slice(5)} (steering line, launch zone scale, bearing and distance, target designator box)` })), ...MARK_CUES.map(c => ({ id: c.id, label: `Mark cue: ${c.id.slice(5)} (caged to the flight path marker, slewed, or on the ground point)` })), { id: 'fix-on', label: 'Position fix: steerpoint diamond slewed onto the landmark (no cue)' },
-      ...ACM_CUES.map(c => ({ id: c.id, label: ({ 'acm-norad': 'ACM: NO RAD', 'acm-20': 'ACM 30×20 transmitting (no unique symbol)', 'acm-60': 'ACM 10×60: fuselage reference line', 'acm-bore': 'ACM BORE: radar bore cross', 'acm-slew': 'ACM SLEW transmitting' } as Record<string, string>)[c.id] })), { id: 'hmcs-align', label: 'HMCS alignment cross' }, ...DL_CUES.map(c => ({ id: c.id, label: ({ 'hud-dl-nav': 'Datalink: no PDLT', 'hud-dl-pdlt': 'Datalink: PDLT outside the HUD, dashed target locator line and D angle', 'hud-dl-pdlt-turn': 'Datalink: turning toward the PDLT, the locator line and a smaller D angle', 'hud-dl-pdlt-in': 'Datalink: PDLT octagon over the track, its altitude below', 'hud-dl-mkpt': 'Datalink: MKPT501 DATA (markpoint received)', 'hud-dl-sead': 'Datalink: MKPT107 DATA (SEAD target received)' } as Record<string, string>)[c.id] }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (pp. 405-406). Datalink (pp. 477, 481, 483): the octagon over the primary datalink track (PDLT) designated on the HSD, with its altitude; outside the HUD a dashed locator line toward it and its angle off the nose, prefixed D; MKPT and the steerpoint number over DATA when a markpoint or SEAD target is received. AGM-88: the POS launch cues (pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
+      ...ACM_CUES.map(c => ({ id: c.id, label: ({ 'acm-norad': 'ACM: NO RAD', 'acm-20': 'ACM 30×20 transmitting (no unique symbol)', 'acm-60': 'ACM 10×60: fuselage reference line', 'acm-bore': 'ACM BORE: radar bore cross', 'acm-slew': 'ACM SLEW transmitting', 'acm-stt-20': 'ACM 30×20 lock: TD arc on the bandit, max range cue, F002.5', 'acm-stt-60': 'ACM 10×60 lock: target locator line up to the bandit, F002.5', 'acm-stt-bore': 'ACM BORE lock: TD arc on the bandit, max range cue, F004.0', 'acm-stt-slew': 'ACM SLEW lock: target locator line left to the bandit, F004.0' } as Record<string, string>)[c.id] })), { id: 'hmcs-align', label: 'HMCS alignment cross' }, ...DL_CUES.map(c => ({ id: c.id, label: ({ 'hud-dl-nav': 'Datalink: no PDLT', 'hud-dl-pdlt': 'Datalink: PDLT outside the HUD, dashed target locator line and D angle', 'hud-dl-pdlt-turn': 'Datalink: turning toward the PDLT, the locator line and a smaller D angle', 'hud-dl-pdlt-in': 'Datalink: PDLT octagon over the track, its altitude below', 'hud-dl-mkpt': 'Datalink: MKPT501 DATA (markpoint received)', 'hud-dl-sead': 'Datalink: MKPT107 DATA (SEAD target received)' } as Record<string, string>)[c.id] }))], 'none', 'Weapon and target cues. Mark cue (markpoint HUD sensor option, guide pp. 221-222): a small ring on the ground point it marks, or inside the flight path marker while caged. Air-to-air: the target designator box over the FCR target of interest, with its altitude below, or, when it is outside the HUD, the target locator line from the boresight cross toward it and the angle off the nose (pp. 405-406). Datalink (pp. 477, 481, 483): the octagon over the primary datalink track (PDLT) designated on the HSD, with its altitude; outside the HUD a dashed locator line toward it and its angle off the nose, prefixed D; MKPT and the steerpoint number over DATA when a markpoint or SEAD target is received. AGM-88: the POS launch cues (pp. 663-664): the azimuth steering line, the minimum and maximum loft ticks on it, the HARM launch scale (HLS) staple on the right with a caret for the present range and the loft angle needed (an A prefix inside the missile maneuver zone), the release altitude under it, and the FOV box, which flashes when the missile is in range and the weapon release button is hot.'),
     word('master-mode', 'Master mode', [...P(...MODES), { id: 'mrm4', label: '4 MRM' }, { id: 'mrm3', label: '3 MRM' }, { id: 'mrm2', label: '2 MRM' }, { id: 'mrm1', label: '1 MRM' }, { id: 'srm2', label: '2 SRM' }, { id: 'srm1', label: '1 SRM' }], 'nav', 'Master mode, air-to-air missile type or air-to-ground submode.'),
     num('bullseye-bearing', 'Bullseye bearing', '°', 324, [0, 359, 1], 'Ownship bearing from the bullseye, when bullseye is on and no fuel message shows.'),
     num('bullseye-range', 'Bullseye range', 'NM', 53, [0, 999, 1], 'Ownship range from the bullseye, nautical miles.'),
