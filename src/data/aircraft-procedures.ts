@@ -1,4 +1,6 @@
 // Aircraft procedures can be public while their simulator validation is pending.
+import { selectiveJettisonProcedure } from './aircraft-procedures-selective-jettison';
+import { acmProcedure } from './aircraft-procedures-acm';
 import { hmcsAlignProcedure } from './aircraft-procedures-hmcs-align';
 import { reviewTrainers } from './experiences';
 import { hadSpot, HADH, HADX } from './cockpit/f16c/mfd-had';
@@ -88,7 +90,7 @@ export interface AircraftProcedure {
   addedAt?: string;
   simVersion: string;
   /** Which script drives the cockpit panels. */
-  model: 'hmcs-alignment' | 'iff' | 'datalink' | 'radio' | 'self-protection' | 'fuel' | 'engine' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'hmcs-lock' | 'hmcs-mark' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'jsow' | 'rockets-ccip' | 'ordnance-jettison' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot' | 'ins-align-norm' | 'ins-align-inflight' | 'ins-align-nogps';
+  model: 'selective-jettison' | 'radar-acm' | 'hmcs-alignment' | 'iff' | 'datalink' | 'radio' | 'self-protection' | 'fuel' | 'engine' | 'engine-start' | 'air-setup' | 'gun-radar' | 'gun-visual' | 'aim9-fcr' | 'aim9-tgp' | 'aim9-helmet' | 'aim9-bore' | 'hmcs-lock' | 'hmcs-mark' | 'aim120-two' | 'aim120-tws' | 'fcr-tws' | 'fcr-two' | 'tacan-navigation' | 'steerpoint-entry' | 'before-taxi' | 'before-takeoff' | 'hts' | 'hts-targeting' | 'harm-shot' | 'maverick-pre' | 'maverick-handoff' | 'gbu12-tgp' | 'jdam' | 'cbu87-ccip' | 'cbu105' | 'jsow' | 'rockets-ccip' | 'ordnance-jettison' | 'tgp' | 'markpoints' | 'markpoint-manual' | 'markpoint-hud' | 'markpoint-fcr' | 'markpoint-tgp' | 'fcr-rws' | 'fcr-vsr' | 'fcr-bug' | 'aim120' | 'aim120-bore' | 'fcr-vol' | 'takeoff' | 'straight-in' | 'pattern-entry' | 'ils-landing' | 'unguided-ccip' | 'unguided-ccrp' | 'unguided-popup' | 'unguided-toss' | 'attack-plan' | 'hsd-route' | 'air-refuelling' | 'fix-hud' | 'fix-fcr' | 'acal-ralt' | 'fcr-gm' | 'fcr-gmt' | 'fcr-sea' | 'autopilot' | 'ins-align-norm' | 'ins-align-inflight' | 'ins-align-nogps';
   /** The scenario shown above the steps, and the closing heading. */
   intro: string;
   description: string;
@@ -1161,6 +1163,7 @@ procedures.push(...unguidedProcedures);
 procedures.push(attackPlanProcedure);
 procedures.push(hsdRouteProcedure);
 procedures.push(hmcsAlignProcedure);
+procedures.push(selectiveJettisonProcedure, acmProcedure);
 procedures.push(...navUpdateProcedures);
 procedures.push(...groundRadarProcedures);
 procedures.push(refuelProcedure);

@@ -8,6 +8,7 @@
  * page, sent back with `cockpit:indicate`. Every step changes a display, so
  * each waits for the reader to confirm what it shows.
  */
+import { ACM_FRAME_SECS, acmScanPage } from '../data/cockpit/f16c/mfd-fcr-gun';
 import { HMCS_ALIGN_SLEW } from '../data/cockpit/f16c/hmcs-view';
 import { showStep, type Slots } from './procedure-layout';
 import { scrubKeys } from './procedure-player';
@@ -446,6 +447,30 @@ const hmcsAlignment = (): Scenario => {
       { ...slew, step: 'azel', noun: 'DX/DY cross', on: 'hv-align-azel', free: 'hv-align-azel', done: 'hv-align-azel-on', ...HMCS_ALIGN_SLEW.azel },
       { ...slew, step: 'roll', noun: 'DROLL cross', on: 'hv-align-roll', free: 'hv-align-roll', done: 'hv-align-roll-on', ...HMCS_ALIGN_SLEW.roll },
     ],
+  };
+};
+const radarAcm = (): Scenario => {
+  const hud = (cue: string): Pages => ({ x: { 'hud.harm-cues': cue, 'hud.declutter': 'gun', 'hud.master-mode': 'dgft' } });
+  const quiet: Pages = { left: 'acm-norad', artwork: {}, ...hud('acm-norad') };
+  const sweep = (sub: '20' | '60' | 'slew', t: number): Pages => ({ left: `acm-${sub}`, ...hud(`acm-${sub}`), artwork: { 'left-mfd.display': renderMfdPage(mfdDisplay, 'display', acmScanPage(sub, t)) } });
+  const track = (sub: '20' | '60' | 'bore' | 'slew'): Pages => ({ left: `acm-stt-${sub}`, artwork: {}, ...hud(`acm-stt-${sub}`) });
+  const search = (step: string, secs: number, sample: (t: number) => Pages, caption: string): Scan => ({ step, secs: [0, secs], ms: secs * 1000, fire: true, caption, prompt: 'Watch the radar search. Replay it or drag through it below.', sample });
+  const bore: Pages = { left: 'acm-bore', artwork: {}, ...hud('acm-bore') };
+  return {
+    initial: gunStart(),
+    after: {
+      dgft: { left: 'acm-norad-not-soi', artwork: {}, ...hud('acm-norad') },
+      soi: { left: 'acm-norad' },
+      off20: quiet, off60: quiet, 'off-bore': quiet, 'off-slew': quiet,
+      out: { left: 'gun-crm', artwork: {}, x: { 'hud.harm-cues': 'none', 'hud.declutter': 'none', 'hud.master-mode': 'nav' } },
+    },
+    scans: [
+      search('s20', ACM_FRAME_SECS[20], t => sweep('20', t), 'of one search frame'),
+      search('s60', ACM_FRAME_SECS[60] + 1, t => (t < ACM_FRAME_SECS[60] ? sweep('60', t) : track('60')), 'of the search'),
+      search('bore', 2, t => (t < 1.5 ? bore : track('bore')), 'of the search'),
+      search('slew', ACM_FRAME_SECS.slew + 1, t => (t < ACM_FRAME_SECS.slew ? sweep('slew', t) : track('slew')), 'of the search'),
+    ],
+    slew: [],
   };
 };
 const helmetStart: HelmetState = { head: [0, 0], on: false, mode: 'NAV', ellipse: false, locked: false, cue: 'none' };
@@ -1202,6 +1227,18 @@ Object.assign(SCENARIOS, {
 } satisfies Record<string, Scenario>);
 
 Object.assign(SCENARIOS, {
+  'hmcs-alignment': hmcsAlignment(),
+  'radar-acm': radarAcm(),
+  'selective-jettison': {
+    initial: { left: 'sms-inv-nav', mfd: 'menu-blank', ded: 'cni', x: { ...HUD_NAV, 'hud.ground': 'none' }, r: { ...HUD_CAP, ...levelHud(1), 'hud.altitude': 15000, 'hud.velocity': 420, 'hud.mach': 0.8, 'hud.heading': 90, 'hud.g': 1, 'hud.radar-alt': 13500 } },
+    after: {
+      sj: { left: 'sms-sj', x: { 'hud.master-mode': 'jett' } },
+      st3: { left: 'sms-sj-3a' }, st7a: { left: 'sms-sj-3a-7a' }, st7b: { left: 'sms-sj-3a-7b' }, 'drop-bombs': { left: 'sms-sj-3a-7b-gone' },
+      tank4: { left: 'sms-sj-bombs-gone-4' }, tank6: { left: 'sms-sj-bombs-gone-4-6' }, 'drop-tanks': { left: 'sms-sj-all-gone' },
+      exit: { left: 'sms-inv-nav-all-gone', x: { 'hud.master-mode': 'nav' } },
+    },
+    slew: [],
+  },
   // Rockets in CCIP: a shallower dive on the same ground (mfd-sms-rocket.ts, procedure-strike.ts).
   'rockets-ccip': {
     ground: groundOf,
@@ -1220,7 +1257,6 @@ Object.assign(SCENARIOS, {
     ],
   },
   // Emergency stores jettison: level flight in NAV; the E-J page (mfd-sms-ej.ts) and JETT show while the button is held.
-  'hmcs-alignment': hmcsAlignment(),
   'ordnance-jettison': {
     initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b', 'hud.soi': 'off' }, r: { ...HUD_CAP, ...levelHud(1), 'hud.altitude': 15000, 'hud.velocity': 420, 'hud.mach': 0.8, 'hud.heading': 90, 'hud.g': 1, 'hud.radar-alt': 13500 } },
     after: { press: { left: 'sms-ej', x: { 'hud.master-mode': 'jett' } } },
