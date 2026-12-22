@@ -8,6 +8,7 @@
  * page, sent back with `cockpit:indicate`. Every step changes a display, so
  * each waits for the reader to confirm what it shows.
  */
+import { HMCS_ALIGN_SLEW } from '../data/cockpit/f16c/hmcs-view';
 import { showStep, type Slots } from './procedure-layout';
 import { scrubKeys } from './procedure-player';
 import { startHelmetView, type HelmetView } from './helmet-view';
@@ -420,6 +421,32 @@ const aim9Helmet: Scenario = {
   },
   enter: { look: { x: { 'hmcs-view.display': 'hv-look', 'hud.harm-cues': 'gun-empty' } }, aim: { x: { 'hmcs-view.display': 'hv-on' } } },
   slew: [],
+};
+const hmcsAlignment = (): Scenario => {
+  const view = (id: string, hud = false): Pages => ({ x: { 'hmcs-view.display': `hv-align-${id}`, 'hud.harm-cues': hud ? 'hmcs-align' : 'none', 'hud.declutter': hud ? 'blank' : 'nav' } });
+  const on = (ded: string, id: string): Pages => ({ ded, ...view(id, true) });
+  const off = (ded: string): Pages => ({ ded, ...view('done') });
+  const slew = { panel: 'hmcs-view.display', what: 'HUD cross' } as const;
+  return {
+    initial: { mfd: 'menu-blank', ded: 'cni', x: { ...HUD_NAV, 'hud.declutter': 'nav', 'hmcs-view.display': 'hv-align-ground' }, r: { ...HUD_CAP, 'hud.altitude': 820, 'hud.velocity': 0, 'hud.mach': 0 } },
+    after: {
+      'align-page': { ded: 'hmcs-align' },
+      'coarse-start': on('hmcs-align-coarse', 'ready'),
+      'coarse-accept': off('hmcs-align-azel'),
+      'azel-start': on('hmcs-align-azel-on', 'azel'),
+      'azel-accept': off('hmcs-align-roll'),
+      'roll-start': on('hmcs-align-roll-on', 'roll'),
+      'roll-accept': off('hmcs-align'),
+      rtn: { ded: 'cni' },
+    },
+    scans: [{ step: 'enable', secs: [0, 1, 4], ms: 1500, fire: true, caption: 'of the alignment', prompt: 'Hold your head still until ALIGN OK. Replay it or drag through it below.',
+      pages: [view('aligning', true), view('aligning', true), view('ok', true)] }],
+    slew: [
+      { ...slew, step: 'coarse', drag: true, noun: 'coarse cross', prompt: 'Drag the helmet view until the two crosses cover each other.', on: 'hv-align-ready', free: 'hv-align-ready', done: 'hv-align-ready-on', ...HMCS_ALIGN_SLEW.coarse },
+      { ...slew, step: 'azel', noun: 'DX/DY cross', on: 'hv-align-azel', free: 'hv-align-azel', done: 'hv-align-azel-on', ...HMCS_ALIGN_SLEW.azel },
+      { ...slew, step: 'roll', noun: 'DROLL cross', on: 'hv-align-roll', free: 'hv-align-roll', done: 'hv-align-roll-on', ...HMCS_ALIGN_SLEW.roll },
+    ],
+  };
 };
 const helmetStart: HelmetState = { head: [0, 0], on: false, mode: 'NAV', ellipse: false, locked: false, cue: 'none' };
 const hmcsLock: Scenario = {
@@ -1193,6 +1220,7 @@ Object.assign(SCENARIOS, {
     ],
   },
   // Emergency stores jettison: level flight in NAV; the E-J page (mfd-sms-ej.ts) and JETT show while the button is held.
+  'hmcs-alignment': hmcsAlignment(),
   'ordnance-jettison': {
     initial: { left: 'menu-blank', mfd: 'menu-blank', ded: 'cni', x: { 'hud.screen': 'on', 'hud.master-arm': 'none', 'hud.master-mode': 'nav', 'hud.harm-cues': 'none', 'hud.slant-range-source': 'b', 'hud.soi': 'off' }, r: { ...HUD_CAP, ...levelHud(1), 'hud.altitude': 15000, 'hud.velocity': 420, 'hud.mach': 0.8, 'hud.heading': 90, 'hud.g': 1, 'hud.radar-alt': 13500 } },
     after: { press: { left: 'sms-ej', x: { 'hud.master-mode': 'jett' } } },
