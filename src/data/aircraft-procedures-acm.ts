@@ -29,7 +29,7 @@ export const acmProcedure: AircraftProcedure = {
   model: 'radar-acm',
   intro: 'Scenario: you are on a combat air patrol when the fight closes to visual range. You can see the bandits; now the radar has to lock them without any cursor work on a small screen. The radar is on the left [MFD](term:mfd). The bandits and their positions are illustrative. The panels beside the steps are a teaching simulation, not connected to DCS.',
   description: 'Illustrated DCS F-16C ACM radar sub-modes: 30×20, 10×60, BORE and SLEW, how to command each, and how to reject a lock.',
-  complete: 'Locked four ways, and back to the search radar',
+  complete: 'Locked three ways, and back to the search radar',
   summary: [
     'Dogfight puts the radar in ACM, 30×20, not radiating: NO RAD. Nothing transmits until you ask.',
     'TMS right: 30×20, the HUD and a little below. TMS aft from NO RAD: 10×60, a narrow slice high over the nose. TMS forward: BORE, straight ahead. The cursor switch: SLEW.',
@@ -37,13 +37,13 @@ export const acmProcedure: AircraftProcedure = {
     'TMS aft rejects the lock and returns to NO RAD.',
   ],
   next: 'radar-identify',
-  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): air combat modes pp. 423–427; radar HUD lock symbols p. 564.',
+  sources: 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026): sensor of interest and DMS pp. 84, 331; Dogfight mode pp. 330–331; A-A target locator line p. 406; air combat modes pp. 423–427; radar HUD lock symbols p. 564.',
   steps: [
     { id: 'dgft', section: 'Set up', title: 'Select dogfight', control: 'DOG FIGHT switch', action: 'Slide the {{DOG FIGHT switch|0}} outboard, to DOGFIGHT.',
       expect: 'The radar goes to ACM in its {{30×20 sub-mode|1}}, not radiating. {{NO RAD|2}} shows on the HUD.', evidence: G + ' 423',
       hints: ['throttle.dogfight', SUB, HUD(HUD_ACM_SPOTS.noRad)], panels: ['throttle:dogfight', 'left-mfd', 'hud'], do: { control: 'throttle.dogfight', to: 'dogfight' }, confirm: 'NO RAD' },
     { id: 'soi', section: 'Set up', title: 'Make the FCR the SOI', control: 'DMS aft (short)', action: 'Press {{DMS aft|0}}, briefly.',
-      expect: 'The {{FCR frame|1}} shows it is the [sensor of interest](term:soi), so TMS now commands the radar.', evidence: G + ' 424',
+      expect: 'The {{FCR frame|1}} shows it is the [sensor of interest](term:soi), so TMS now commands the radar.', evidence: G + ' 84, 331, 424',
       hints: ['stick.dms-ud', 'left-mfd.display'], panels: ['stick:dms', 'left-mfd'], do: { control: 'stick.dms-ud', to: 'aft' }, confirm: 'FCR is SOI' },
 
     tms('s20', 'Ahead in the HUD: 30×20', 'Search the HUD', 'right', 'The first bandit is called ahead. Press {{TMS right|0}}.',
@@ -67,7 +67,7 @@ export const acmProcedure: AircraftProcedure = {
     reject('off-slew', 'Off to one side: SLEW', 'Back to {{NO RAD|1}}.'),
 
     { id: 'out', section: 'Finish', title: 'Leave dogfight', control: 'DOG FIGHT switch', action: 'Return the {{DOG FIGHT switch|0}} to the centre.',
-      expect: 'The jet returns to its earlier master mode and the radar to its {{search picture|1}}.', evidence: G + ' 423',
+      expect: 'The jet returns to its earlier master mode and the radar to its {{search picture|1}}.', evidence: G + ' 330–331',
       hints: ['throttle.dogfight', 'left-mfd.display'], panels: ['throttle:dogfight', 'left-mfd', 'hud'], do: { control: 'throttle.dogfight', to: 'center' }, confirm: 'Back to NAV' },
   ],
 };
