@@ -192,6 +192,9 @@ export function readings(spec: PanelSpec): Record<string, Reading> {
       if (h.declutter) page(h.declutter);
       if (h.navData) page(h.navData);
       if (h.fuelStatus) page(h.fuelStatus.id);
+      if (h.bullseye) page(h.bullseye);
+      if (h.speedCaret) { page(h.speedCaret.mode); shift(h.speedCaret.indicator, -h.velocity.per, 'y', [h.velocity.from, h.velocity.to, 1]); }
+      for (const f of h.fields) if (f.when) page(f.when.indicator);
       if (h.cues) { page(h.cues.id); shift('harm-asl', h.deg, 'x', [-10, 10, 0.1]); }
       for (const f of h.fields) {
         if (ind(f.indicator)?.pages) page(f.indicator);
@@ -244,7 +247,7 @@ export function placementIndicators(p: Placement): string[] {
     case 'tape-window': return [p.indicator];
     case 'text-display': case 'mfd-display': case 'blinker': case 'flag-window': case 'led-display': return [p.indicator];
     case 'hsi': return [...HSI_INDICATORS];
-    case 'hud': return [...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.navData ? [p.hud.navData] : []), ...(p.hud.fuelStatus ? [p.hud.fuelStatus.id] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)];
+    case 'hud': return [...new Set([...HUD_INDICATORS, ...(p.hud.declutter ? [p.hud.declutter] : []), ...(p.hud.navData ? [p.hud.navData] : []), ...(p.hud.fuelStatus ? [p.hud.fuelStatus.id] : []), ...(p.hud.bullseye ? [p.hud.bullseye] : []), ...(p.hud.speedCaret ? [p.hud.speedCaret.mode, p.hud.speedCaret.indicator] : []), ...p.hud.fields.flatMap(f => f.when ? [f.when.indicator] : []), ...(p.hud.cues ? [p.hud.cues.id, 'harm-asl'] : []), ...(p.hud.ground ? [p.hud.ground.id] : []), ...(p.hud.approach ? ['gear-cues', 'aoa'] : []), ...(p.hud.ils ? ['ils-cues', 'ils-localizer', 'ils-glideslope', 'ils-steer-x', 'ils-steer-y'] : []), ...p.hud.fields.map(f => f.indicator)])];
     case 'attitude': return ['pitch', 'roll', ...(p.ball.flag ? ['off-flag'] : []), ...(p.ball.flags ?? []).map(f => f.indicator), ...(p.ball.slides ?? []).map(sl => sl.indicator)];
     default: return [];
   }
@@ -386,7 +389,7 @@ export function renderMfdPage(d: MfdDisplay, id: string, page?: MfdDisplay['page
 
 type MfdWord = MfdDisplay['pages'][number]['words'][number];
 function mfdWord(d: MfdDisplay, w: MfdWord) {
-  const k0 = w.s ?? 1, pitch = d.pitch * k0, width = d.width * k0, cap = d.cap * k0;
+  const k0 = w.s ?? 1, kx = k0 * (w.narrow ?? 1), pitch = d.pitch * kx, width = d.width * kx, cap = d.cap * k0;
   const ink = (w.t.length - 1) * pitch + width, x0 = w.a === 'start' ? w.at[0] : w.a === 'end' ? w.at[0] - ink : w.at[0] - ink / 2;
   const y = w.at[1], colour = MFD_COLOURS[w.c ?? 'white'], fill = w.inv ? MFD_GLASS : colour;
   const box = w.inv ? `<rect x="${n(x0 - d.pad[0])}" y="${n(y - cap / 2 - d.pad[1])}" width="${n(ink + 2 * d.pad[0])}" height="${n(cap + 2 * d.pad[1])}" fill="${colour}" stroke="none"/>` : '';
@@ -498,7 +501,10 @@ function hudTape(t: HudTape, font: HudDisplay['font']) {
     ticks += `M${P(a, t.edge)}L${P(a, t.edge + (on(u, t.major) ? t.majorLength : t.minorLength))}`;
     if (on(u, t.label)) {
       const shown = t.axis === 'x' ? ((u % 360) + 360) % 360 : u;
-      const s = String(Math.round(shown / t.labelDiv)).padStart(t.labelPad, '0') + (t.labelSuffix ?? '');
+      const tenths = Math.round((shown / t.labelDiv) * 10);
+      const s = t.labelTenths !== undefined
+        ? String(Math.floor(tenths / 10)).padStart(t.labelPad, '0') + t.labelTenths + (tenths % 10)
+        : String(Math.round(shown / t.labelDiv)).padStart(t.labelPad, '0');
       const [x, y] = t.axis === 'y' ? [t.labelOffset, a] : [a, t.labelOffset];
       labels += hudText(x, y, s, font, 'middle');
     }
@@ -516,7 +522,7 @@ export function renderHudCue(font: HudDisplay['font'], cue: NonNullable<HudDispl
 }
 
 /** The HUD readouts that need the INS's position. */
-const NAV_FIELDS = new Set(['slant-range-source', 'slant-range', 'ttg', 'steerpoint-distance', 'steerpoint']);
+const NAV_FIELDS = new Set(['slant-range-source', 'slant-range', 'ttg', 'eta', 'steerpoint-distance', 'steerpoint']);
 /** The HUD fields still shown when the gun modes declutter it. */
 const GUN_FIELDS = new Set(['g', 'master-arm', 'master-mode']);
 /** The HUD fields a fuel message takes the place of. */
@@ -577,7 +583,7 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
   const steerpoint = nav(shift('steerpoint-azimuth', 'x', D, shift('steerpoint-elevation', 'y', -D, `<path d="M0 ${n(-dm)}L${n(dm)} 0L0 ${n(dm)}L${n(-dm)} 0Z" ${pen}/>`)));
   // Tapes: ticks and labels move inside windows fixed on the HUD; the index and readout box stay put. A HUD only adds light, so
   // the box is an outline and the symbol generator leaves the tape out of it: a mask cuts the box (and a pen's width round it) out.
-  const tape = (id: string, t: HudTape, sfx = '') => {
+  const tape = (id: string, t: HudTape, sfx = '', rider = '') => {
     const [ax, ay] = t.at, deep = 40, along = t.axis === 'y';
     const rect = (a0: number, a1: number) => along ? `M${n(-deep)} ${n(a0)}H${n(deep)}V${n(a1)}H${n(-deep)}Z` : `M${n(a0)} ${n(-deep)}H${n(a1)}V${n(deep)}H${n(a0)}Z`;
     const lw = t.labelWindow ?? t.window, per = along ? t.per : -t.per, ra = t.readout, art = hudTape(t, F);
@@ -587,7 +593,7 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
       `<mask id="${clip}-${id}${sfx}-m" maskUnits="userSpaceOnUse" x="-10000" y="-10000" width="20000" height="20000">` +
       `<rect x="-10000" y="-10000" width="20000" height="20000" fill="#fff"/><path d="${t.box}" fill="#000" stroke="#000" stroke-width="${n(HUD_PEN * 3)}"/></mask>` +
       `<g data-indicator="${id}"><g mask="url(#${clip}-${id}${sfx}-m)"><g transform="translate(${n(ax)} ${n(ay)})">` +
-      `<g clip-path="url(#${clip}-${id}${sfx}-t)">${moving(art.ticks)}</g><g clip-path="url(#${clip}-${id}${sfx}-l)">${moving(art.labels)}</g></g></g>` +
+      `<g clip-path="url(#${clip}-${id}${sfx}-t)">${moving(art.ticks + rider)}</g><g clip-path="url(#${clip}-${id}${sfx}-l)">${moving(art.labels)}</g></g></g>` +
       `<path d="${t.index}" ${pen}/><path d="${t.box}" ${pen}/>` +
       `<g data-number="${id}">${hudText(ra.at[0], ra.at[1], formatReadout(value(id), ra.format), F, ra.anchor)}</g></g>`;
   };
@@ -604,8 +610,11 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     const flash = (t: string) => f.blink && t ? `<g><animate attributeName="opacity" values="1;0" calcMode="discrete" dur="0.8s" repeatCount="indefinite"/>${t}</g>` : t;
     const body = ind(f.indicator)?.pages ? pages(f.indicator, pg => flash(hudText(f.at[0], f.at[1], word(f.indicator, pg), F, f.anchor)))
       : `<g data-number="${f.indicator}">${hudText(f.at[0], f.at[1], formatReadout(value(f.indicator), f.format), F, f.anchor)}</g>`;
-    const drawn = pre + `<g data-indicator="${f.indicator}">${body}</g>`;
-    if (BULLSEYE_FIELDS.has(f.indicator) && h.fuelStatus) return `<g data-indicator="${h.fuelStatus.id}">${pages(h.fuelStatus.id, pg => pg === 'none' ? drawn : '')}</g>`;
+    const shown = pre + `<g data-indicator="${f.indicator}">${body}</g>`;
+    const drawn = f.when ? `<g data-indicator="${f.when.indicator}">${pages(f.when.indicator, pg => f.when!.pages.includes(pg) ? shown : '')}</g>` : shown;
+    const bull = BULLSEYE_FIELDS.has(f.indicator) && h.bullseye ? `<g data-indicator="${h.bullseye}">${pages(h.bullseye, pg => pg === 'on' ? drawn : '')}</g>` : drawn;
+    if (BULLSEYE_FIELDS.has(f.indicator) && h.fuelStatus) return `<g data-indicator="${h.fuelStatus.id}">${pages(h.fuelStatus.id, pg => pg === 'none' ? bull : '')}</g>`;
+    if (bull !== drawn) return bull;
     return NAV_FIELDS.has(f.indicator) ? nav(drawn) : drawn;
   }).join('');
   const mode = `<g data-indicator="velocity-mode">${pages('velocity-mode', pg => hudText(h.velocityMode[0], h.velocityMode[1], word('velocity-mode', pg), F, 'middle'))}</g>`;
@@ -628,9 +637,13 @@ function hud(spec: PanelSpec, h: HudDisplay, value: (id: string) => number, page
     ? `<g data-indicator="${h.declutter}">${pages(h.declutter, pg => pg === 'blank' ? '' : body)}</g>` : body;
   const boxes = h.boxes.map(d => `<path d="${d}" ${pen}/>`).join('');
   const fuelText = h.fuelStatus ? `<g data-indicator="${h.fuelStatus.id}">${pages(h.fuelStatus.id, pg => pg === 'none' ? '' : hudText(h.fuelStatus!.at[0], h.fuelStatus!.at[1], word(h.fuelStatus!.id, pg), F))}</g>` : '';
+  const C = h.speedCaret;
+  const caretArt = C ? shift(C.indicator, 'y', -h.velocity.per, `<path data-hint-target="speed-caret" d="${C.art}" ${pen}/>`) : '';
+  const gearUp = (art: string) => A ? `<g data-indicator="gear-cues">${pages('gear-cues', pg => pg === 'down' ? '' : art)}</g>` : art;
+  const caret = C ? `<g data-indicator="${C.mode}">${pages(C.mode, pg => pg === 'on' ? gearUp(caretArt) : '')}</g>` : '';
   const on = `<g clip-path="url(#${clip})">` + ground + unlessBlank(fixed) + full(steerpoint + attitude + rollArt) + cues +
-    unlessBlank(tape('velocity', h.velocity) + tape('altitude', h.altitude)) + full(heading + boxes + fields(f => !GUN_FIELDS.has(f))) +
-    unlessBlank(fuelText + mode + fields(f => GUN_FIELDS.has(f))) + '</g>';
+    unlessBlank(tape('velocity', h.velocity, '', caret) + tape('altitude', h.altitude)) + full(heading + boxes + fields(f => !GUN_FIELDS.has(f))) + unlessBlank(fuelText + mode +
+    fields(f => GUN_FIELDS.has(f))) + '</g>';
   return `<clipPath id="${clip}"><path d="${h.glass}"/></clipPath>` +
     `<g data-page-of="screen" data-page="on"${pageOf('screen') === 'on' ? '' : ' display="none"'}>${on}</g><g data-page-of="screen" data-page="off"${pageOf('screen') === 'off' ? '' : ' display="none"'}></g>`;
 }
