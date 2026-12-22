@@ -139,7 +139,7 @@ const TOS_EARLY: TosData = { time: '10:04:25', eta: '10:14:15', req: 391 };
 /** Seconds after 10:04:25 for each slowing state, with its ETA and required ground speed. */
 const TOS_SLOWING: (TosData & { s: number })[] = [
   { s: 10, time: '10:04:35', eta: '10:14:30', req: 391 },
-  { s: 20, time: '10:04:45', eta: '10:14:44', req: 390 },
+  { s: 20, time: '10:04:45', eta: '10:14:45', req: 390 },
 ];
 const TOS_ON_TIME: TosData = { time: '10:04:55', eta: '10:15:00', req: 390 };
 const TOS_PAGES: SPage[] = [
