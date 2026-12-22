@@ -90,7 +90,7 @@ const cockpitNode = group('f16c-cockpit', 'Cockpit', cockpit.areas.map(area => g
 
 const systems = group('f16c-systems', 'Systems', [
   cockpitNode,
-  group('f16c-hts', 'HARM Targeting System (HTS)', [{ ...proc('hts'), title: 'Basic HTS' }, proc('hts-targeting'), plan('TDOA', 'Locate a radar by time difference of arrival, working with other HTS-equipped jets.')], `${F16C_HREF}systems/hts/`, 'Find and rank enemy radars on the HAD page and hand them to the HARM.'),
+  group('f16c-hts', 'HARM Targeting System (HTS)', [{ ...proc('hts'), title: 'Basic HTS' }, proc('hts-targeting'), { ...proc('hts-tdoa'), title: 'TDOA ranging' }], `${F16C_HREF}systems/hts/`, 'Find and rank enemy radars on the HAD page and hand them to the HARM.'),
   { ...proc('tgp'), title: 'Targeting pod (TGP / Sniper)' },
   { ...group('f16c-radar', 'Radar (APG-68)', [{ ...proc('radar-rws'), title: 'Basic radar controls (RWS)' }, { ...proc('radar-vsr'), title: 'VSR search' }, { ...proc('radar-bug-lock'), title: 'Bug and lock (SAM, STT)' }, { ...proc('radar-tws'), title: 'TWS: track while scan' }, { ...proc('radar-two-targets'), title: 'Two targets (DT SAM, DTT)' }, proc('radar-acm', 'Dogfight modes (ACM)'), { ...proc('radar-identify'), title: 'Identify contacts (NCTR)' }, { ...proc('radar-ground-map'), title: 'Ground map, expand and DBS' }, { ...proc('radar-gmt'), title: 'Ground moving target' }, { ...proc('radar-sea'), title: 'Sea mode' }], `${F16C_HREF}systems/radar/`, 'The fire control radar: searching for, tracking and identifying aircraft, and mapping the ground.'), article: true },
   { ...proc('rwr'), title: 'Radar warning receiver' },

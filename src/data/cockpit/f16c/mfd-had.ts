@@ -53,12 +53,13 @@ export function clipSeg(a: P, b: P): [P, P] | null {
   return [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy]];
 }
 const inside = ([x, y]: P) => x >= BOX.x0 && x <= BOX.x1 && y >= BOX.y0 && y <= BOX.y1;
-/** A circle as the runs of a 240-gon that fall inside the drawing area. */
-export function clipCircle(c: P, r: number) {
-  const n = 240, pts: P[] = Array.from({ length: n + 1 }, (_, i) => [c[0] + r * Math.sin(2 * Math.PI * i / n), c[1] - r * Math.cos(2 * Math.PI * i / n)]);
+/** A circle as the runs of a 240-gon that fall inside the drawing area and outside any `holes` (x0, y0, x1, y1). */
+export function clipCircle(c: P, r: number, holes: [number, number, number, number][] = []) {
+  const n = holes.length ? 960 : 240, pts: P[] = Array.from({ length: n + 1 }, (_, i) => [c[0] + r * Math.sin(2 * Math.PI * i / n), c[1] - r * Math.cos(2 * Math.PI * i / n)]);
   let d = '', run: P[] = [];
   const flush = () => { if (run.length > 1) d += poly(run); run = []; };
-  for (const p of pts) { if (inside(p)) run.push(p); else flush(); }
+  const free = ([x, y]: P) => holes.every(([x0, y0, x1, y1]) => x < x0 || x > x1 || y < y0 || y > y1);
+  for (const p of pts) { if (inside(p) && free(p)) run.push(p); else flush(); }
   flush();
   return d;
 }
@@ -78,6 +79,10 @@ const S = {
 /** Route 1 (active, white, drawn medium) and route 2 (grey, drawn fine), from off the bottom of the format. */
 const ROUTE1: (P | Sym)[] = [[400.7, 548], S.ip1, S.tgt, S.sp1, [445.5, 100]];
 const ROUTE2: (P | Sym)[] = [[386.7, 530], S.ip2, S.tgt2, S.sp1, S.sp2, [570, 164]];
+/** The steerpoint behind the jet both routes come from, off the p. 539 picture: the circle at the foot of the p. 542 one. */
+const SP0: Sym = { at: [400.7, 548.5], kind: 'circle', r: 6 };
+const ROUTE1_FROM: (P | Sym)[] = [SP0, ...ROUTE1.slice(1)];
+const ROUTE2_FROM: (P | Sym)[] = [SP0, ...ROUTE2.slice(1)];
 /** Ownship (ring centre, fitted to the three magenta rings: 332.2, 421) and the ring radii at 30 NM depressed (10, 20, 30 NM). */
 const OWN: P = [332.5, 421];
 const RINGS = [92.2, 184.4, 276.6];
@@ -195,8 +200,28 @@ interface HadState {
    * the weapon engagement zone about the jet; `handoff`: the designated radar has been handed to the missile (red box).
    */
   harm?: { handoff: boolean; wez: boolean; mode?: 'EOM' };
-  /** The flight's PPLI in place of the p. 539 wingmen: member number, where it is (scene px), altitude (thousands of ft). */
-  members?: [string, P, string][];
+  /**
+   * The flight's PPLI in place of the p. 539 wingmen: member number, where it is (scene px), altitude (thousands of ft),
+   * and its heading in the scene (degrees from scene north; the stalk turns with the picture). No heading: stalk straight up.
+   */
+  members?: [string, P, string, number?][];
+  /** TDOA Availability at OSB 18 (p. 533 item 24). Default TM. */
+  osb18?: 'TM' | 'AL' | 'NO';
+  /** The ownship's bullseye range and bearing, in place of the p. 539 54 / 054. */
+  bull?: [string, string];
+  /** HAD cursor bearing and range from the bullseye (p. 533 item 25), at the left, while the cursor shows. */
+  curBull?: string;
+  /** Route 1 and route 2 drawn from the steerpoint behind the jet (the p. 542 and p. 543 pictures show it). */
+  routeFrom?: boolean;
+  /** A word at the bottom right in place of the HARM POS sub-mode (p. 542: the TDOA master's PGM level). */
+  corner?: string;
+  /**
+   * TDOA ranging (pp. 542-543): TD-M or TD-S above OSB 15; `at` the TDOA target (scene px); `lock` the flight members
+   * with a dashed lock line to it (white from each slave on the master, cyan from the master on a slave); `assign` the
+   * slave's solid white assignment line from the ownship; `red` the master whose solid red line runs along the bearing
+   * to the edge while the range is unknown; `id` the TDOA target's threat number under CNTL on a slave (p. 543).
+   */
+  tdoa?: { role: 'M' | 'S'; at: P; lock?: string[]; assign?: boolean; red?: string; id?: Threat };
 }
 /**
  * Range scales (p. 531 item 6): DEP 15/30/60/120/240 NM, CEN 10/20/40/80/160 NM. Depressed keeps the ownship where
@@ -211,8 +236,12 @@ const SCALES = {
 } as const;
 /** The p. 539 threats: the SA-6 white (as p. 537 draws it before designation; white is not a p. 531 emission colour), the SA-8 green (in HTS memory). */
 const P539_THREATS: Threat[] = [{ t: '6', at: SA6, c: 'white' }, { t: '8', at: SA8, c: 'green' }];
-/** A designated SEAD target's box (p. 539: 34 x 25 px about the symbol; wider for two characters). */
-const desBox = ([x, y]: P, t: string) => { const h = t.length > 1 ? 21 : 17; return poly([[x - h, y - 12.5], [x + h, y - 12.5], [x + h, y + 12.5], [x - h, y + 12.5]], true); };
+/** A designated SEAD target's box (p. 539: 34 x 25 px about the symbol; wider for two characters). A TDOA-ranged +6 keeps the single-character box (p. 542: 34 x 25.5 px). */
+const desHalf = (t: string) => (t.replace('+', '').length > 1 ? 21 : 17);
+const desBox = ([x, y]: P, t: string) => { const h = desHalf(t); return poly([[x - h, y - 12.5], [x + h, y - 12.5], [x + h, y + 12.5], [x - h, y + 12.5]], true); };
+/** A TDOA-ranged threat's number with its small + in front (p. 542: + centred 5 px left of the box centre, the 6 4.5 px right, the + about 0.6 of the character size). */
+const plusWords = (t: string, x: number, y: number, colour: MfdColour, inv?: boolean): Word[] =>
+  [{ ...c(w('+', x - 5, y, undefined, inv), colour), s: 0.6 }, c(w(t.slice(1), x + 4.5, y, undefined, inv), colour)];
 /** Bullseye line-of-sight pointer, swung round its circle by a turn. */
 const bullPointer = (rot: number) => {
   const a = (rot * Math.PI) / 180, [cx, cy] = [133.3, 508.3];
@@ -274,21 +303,33 @@ function had(id: string, s: HadState): Page {
   } else {
     if (!exp) words.push(w(sc.dep, 186, 117.5), w(sc.label, 128.5, 223));
     words.push(w(s.fov, 332.5, 117.5, undefined, exp), w('THRT', 406, 117.5), w('CNTL', 478, 117.5));
-    words.push(L('TM', 330.5), w('MEM', 112, 473.5, 'start'), R('FR', 320.5), R('ON', 337.5), R('GS', 392), R('OF', 408.5), w('T', 548, 464), w('I', 548, 480.5));
+    words.push(L(s.osb18 ?? 'TM', 330.5), w('MEM', 112, 473.5, 'start'), R('FR', 320.5), R('ON', 337.5), R('GS', 392), R('OF', 408.5), w('T', 548, 464), w('I', 548, 480.5));
     if (!exp) marks += RANGE.marks;
   }
   // The bullseye goes in the expanded views (p. 537).
-  words.push(...(exp ? [] : BULL.words), ...hadBottom('HAD'));
+  const bull = s.bull ? [c(w(s.bull[0], 133.5, 508.5), 'cyan'), c(w(s.bull[1], 133.5, 537), 'cyan')] : BULL.words;
+  words.push(...(exp ? [] : bull), ...hadBottom('HAD'));
+  // TD-M / TD-S above OSB 15, inverse (pp. 542-543 images: box 159-215 x 510-530).
+  if (s.tdoa && !s.cntl) words.push(w(`TD-${s.tdoa.role}`, 187, 519.5, undefined, true));
+  // p. 542: smaller lettering than the labels (PGM1 35 px wide).
+  if (s.corner && !s.cntl && !exp) words.push({ ...w(s.corner, 490, 501), s: 0.72 });
   if (!exp) paths.push({ d: BULL.marks, c: 'cyan', pen: 'fine' }, { d: bullPointer(s.rot ?? 0), c: 'cyan', fill: true });
   if (s.soi) fine += FRAME + (exp ? poly([[165, 108], [208, 108]]) + poly([[111, 190], [111, 255]]) : '');
   else words.push(w('NOT SOI', 331, 223));
   if (s.data && !s.cntl) words.push(w(s.data[0], 116.5, 135.5, 'start'), w(s.data[1], 453, 135.5, 'start'));
+  // p. 543: the slave's TDOA target number sits where the PGM level goes (centre 479.5, 137.5) while no data shows.
+  else if (s.tdoa?.id && !s.cntl) words.push(c(w(s.tdoa.id.t, 479.5, 137.5), s.tdoa.id.c));
   // Scene.
   // Range rings magenta; route 1 white, route 2 (not active) grey.
-  if (!exp) paths.push({ d: sc.rings.map(r => clipCircle(sc.own, r)).join(''), c: 'magenta' });
-  marks += routeMarks(ROUTE1, v);
+  // The designated target's box covers the rings (p. 542: the +6 box over the 20 NM ring).
+  const des = s.designated === undefined || s.cntl ? undefined : (s.threats ?? P539_THREATS).find(th => th.t === s.designated);
+  const holes: [number, number, number, number][] = [];
+  if (des) { const [x, y] = tf(v, des.at), h = desHalf(des.t); holes.push([x - h, y - 12.5, x + h, y + 12.5]); }
+  if (!exp) paths.push({ d: sc.rings.map(r => clipCircle(sc.own, r, holes)).join(''), c: 'magenta' });
+  marks += routeMarks(s.routeFrom ? ROUTE1_FROM : ROUTE1, v);
   const nav2 = s.cntl ? s.cntl.nav2 : s.nav2 ?? true;
-  let grey = nav2 ? routeMarks(ROUTE2, v) : '';
+  let grey = nav2 ? routeMarks(s.routeFrom ? ROUTE2_FROM : ROUTE2, v) : '';
+  if (s.routeFrom) marks += symMarks(SP0, v).line;
   for (const sym of Object.values(S) as Sym[]) {
     const m = symMarks(sym, v), route2 = sym === S.tgt2 || sym === S.ip2;
     if (route2) { if (nav2) grey += m.line; } else marks += m.line;
@@ -299,12 +340,13 @@ function had(id: string, s: HadState): Page {
   if (inside([ox, oy])) cyan(poly([[ox, oy - 5], [ox, oy + 22]]) + poly([[ox - 12, oy], [ox + 11, oy]]) + poly([[ox - 4.5, oy + 18], [ox + 4.5, oy + 18]]));
   const fly = (q: P): P => (s.pos ? [q[0] + s.pos[0] - OWN[0], q[1] + s.pos[1] - OWN[1]] : q);
   // The altitude sits where p. 539 prints it under each wingman; the datalink flight's 25 px under the circle.
-  const flight = s.members?.map(([n, at, alt]) => ({ n, at, alt, off: [0, 25] as P }))
-    ?? MEMBERS.map(([n, at, alt]) => ({ n, at, alt: '20', off: [alt[0] - at[0], alt[1] - at[1]] as P }));
+  const flight = s.members?.map(([n, at, alt, hdg]) => ({ n, at, alt, hdg, off: [0, 25] as P }))
+    ?? MEMBERS.map(([n, at, alt]) => ({ n, at, alt: '20', hdg: undefined, off: [alt[0] - at[0], alt[1] - at[1]] as P }));
   for (const m of flight) {
     const [x, y] = tf(v, fly(m.at));
     if (!inside([x, y])) continue;
-    cyan(clipCircle([x, y], 10) + poly([[x, y - 10], [x, y - 22]]));
+    const a = m.hdg === undefined ? 0 : ((m.hdg + GEO.rot) * Math.PI) / 180, sx = Math.sin(a), sy = -Math.cos(a);
+    cyan(clipCircle([x, y], 10) + poly([[x + 10 * sx, y + 10 * sy], [x + 22 * sx, y + 22 * sy]]));
     words.push(c(w(m.n, x, y), 'cyan'), c(w(m.alt, x + m.off[0], y + m.off[1]), 'cyan'));
   }
   // Pre-planned threat rings (p. 531 item 11): yellow, red once the jet is inside one. Shown unless PRE is off (p. 535).
@@ -317,10 +359,33 @@ function had(id: string, s: HadState): Page {
   for (const th of s.threats ?? P539_THREATS) {
     const [x, y] = tf(v, th.at);
     if (!inside([x, y])) continue;
-    if (th.t === s.designated && s.harm?.handoff) { paths.push({ d: desBox([x, y], th.t), c: 'red', fill: true }); words.push(c(w(th.t, x, y, undefined, true), 'red')); }
-    else if (th.t === s.designated) { fills += desBox([x, y], th.t); words.push(w(th.t, x, y, undefined, true)); }
-    else words.push(c(w(th.t, x, y), th.c));
+    const plus = th.t.startsWith('+');
+    if (th.t === s.designated && s.harm?.handoff) { paths.push({ d: desBox([x, y], th.t), c: 'red', fill: true }); words.push(...(plus ? plusWords(th.t, x, y, 'red', true) : [c(w(th.t, x, y, undefined, true), 'red')])); }
+    else if (th.t === s.designated) { fills += desBox([x, y], th.t); words.push(...(plus ? plusWords(th.t, x, y, 'white', true) : [w(th.t, x, y, undefined, true)])); }
+    else words.push(...(plus ? plusWords(th.t, x, y, th.c) : [c(w(th.t, x, y), th.c)]));
   }
+  if (s.tdoa && !s.cntl) {
+    const td = s.tdoa, T = tf(v, td.at), boxed = s.designated !== undefined;
+    const unit = (a: P, b: P): P => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+    // Lines stop at the PPLI circle (r 10) and at the target's box edge, or 10 px short of an unboxed symbol (pp. 542-543 images).
+    const toTarget = (a: P, from: number) => {
+      const u = unit(a, T), h = boxed ? desHalf(s.designated!) : 0;
+      const end = boxed ? Math.min(h / Math.max(Math.abs(u[0]), 1e-6), 12.5 / Math.max(Math.abs(u[1]), 1e-6)) : 10;
+      return clipSeg([a[0] + u[0] * from, a[1] + u[1] * from], [T[0] - u[0] * end, T[1] - u[1] * end]);
+    };
+    const member = (n: string) => { const m = flight.find(f => f.n === n); return m ? tf(v, fly(m.at)) : undefined; };
+    for (const n of td.lock ?? []) {
+      const a = member(n), sg = a && toTarget(a, 10);
+      if (sg) paths.push({ d: poly(sg), c: td.role === 'M' ? 'white' : 'cyan', dash: true });
+    }
+    if (td.assign) { const sg = toTarget([ox, oy], 12); if (sg) paths.push({ d: poly(sg), c: 'white' }); }
+    const r0 = td.red ? member(td.red) : undefined;
+    if (r0) {
+      const u = unit(r0, T), sg = clipSeg([r0[0] + u[0] * 10, r0[1] + u[1] * 10], [r0[0] + u[0] * 2000, r0[1] + u[1] * 2000]);
+      if (sg) paths.push({ d: poly(sg), c: 'red' });
+    }
+  }
+  if (s.curBull && s.soi && !s.designated && !s.cntl && !exp) words.push({ ...w(s.curBull, 114.5, 432, 'start'), s: 0.74 });
   if (s.harm && !s.cntl && !exp) {
     words.push(w(s.harm.mode ?? 'EOM', 490, 500));
     // The WEZ: the jet's reach, drawn ahead of it (screen up) and not turning with the picture; scaled with the range scale.
@@ -475,7 +540,139 @@ const DL_HAD: Page[] = [
   had('had-dl-designated', { soi: true, fov: 'NORM', cursor: SA6, data: DATA, designated: '6', members: DL_FLIGHT }),
 ];
 
-/** Every HAD page, in the order the procedure meets them. Cursor positions are on the p. 539 picture. */
+/* ------------------------------------------------------------ TDOA ranging */
+
+/** Undo a turn: the point drawn at `p` (image px) when the picture is turned `rot` about the ownship. */
+const unturn = (rot: number, [x, y]: P): P => {
+  const a = (-rot * Math.PI) / 180, dx = x - OWN[0], dy = y - OWN[1];
+  return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
+};
+/** A flight member drawn at `p` in a picture turned `rot` (members fly with the jet: positions relative to it). */
+const flightAt = (rot: number, p: P): P => { const [dx, dy] = unturn(rot, p); return [OWN[0] + dx, OWN[1] + dy]; };
+/** The scene point drawn at `p` with the jet at `pos` and the picture turned `rot`. */
+const sceneAt = (rot: number, pos: P, p: P): P => { const [dx, dy] = unturn(rot, p); return [pos[0] + dx, pos[1] + dy]; };
+/** Expanded data line: bearing in cols 1-4, major axis right-aligned to col 11, minor axis to col 19 (p. 539 and p. 542 images). */
+const dataLine = (brg: string, major: string, minor: string) => brg.padEnd(4) + major.padStart(7) + minor.padStart(8);
+
+/**
+ * TDOA master (pp. 542, 545): the p. 539 scene as the p. 542 image shows it, a rigid fit of its route symbols and the
+ * SA-6 to the p. 539 ones (residuals 0.5-4.9 px): the jet 4.7 NM further back and left, the picture turned 4°
+ * anticlockwise. The reader is member 2; members 1 and 3, both HTS-equipped, fly either side behind (p. 542 draws them as 2 and 3: 1 at 276, 442
+ * heading 45° left of the nose, 3 at 385, 442 heading 30° right), at 23,000 ft. The bullseye reads 53 / 059.
+ */
+const TDM_ROT = -4, TDM_POS: P = [287.1, 434.4];
+const TDM_FLIGHT: [string, P, string, number][] = [['1', flightAt(TDM_ROT, [276, 442]), '23', -45 - TDM_ROT], ['3', flightAt(TDM_ROT, [385, 442]), '23', 30 - TDM_ROT]];
+const TDM_BASE: HadState = { soi: true, fov: 'NORM', rot: TDM_ROT, pos: TDM_POS, members: TDM_FLIGHT, bull: ['53', '059'], routeFrom: true, threats: [{ t: '6', at: SA6, c: 'white' }] };
+/**
+ * The ellipse as TDOA ranging closes in: the guide gives only the result (p. 542: 346°, 4 ft by 2 ft, PGM1); the PGM2
+ * step in between is illustrative.
+ */
+const TD_DATA = {
+  pgm2: [dataLine('341°', '0.4NM', '1100FT'), 'PGM2'] as [string, string],
+  pgm1: [dataLine('346°', '4FT', '2FT'), 'PGM1'] as [string, string],
+};
+/** Once TDOA-ranged the SA-6 is drawn where p. 542 has the +6 (289.5, 245.8), 0.4 NM from its AOA position: the refined fix. */
+const TDM_AT = sceneAt(TDM_ROT, TDM_POS, [289.5, 245.8]);
+const TDM_PLUS: Threat[] = [{ t: '+6', at: TDM_AT, c: 'white' }];
+const tdM = (lock: boolean) => ({ role: 'M' as const, at: TDM_AT, ...(lock ? { lock: ['1', '3'] } : {}) });
+const TDM_PAGES: Page[] = [
+  had('hadt-not-soi', { ...TDM_BASE, soi: false }),
+  had('hadt', { ...TDM_BASE }),
+  had('hadt-free', { ...TDM_BASE, free: true }),
+  had('hadt-hover', { ...TDM_BASE, cursor: SA6, data: DATA }),
+  had('hadt-des', { ...TDM_BASE, cursor: SA6, data: DATA, designated: '6' }),
+  had('hadt-m', { ...TDM_BASE, cursor: SA6, data: DATA, designated: '6', tdoa: { ...tdM(false), at: SA6 } }),
+  had('hadt-m-lock', { ...TDM_BASE, cursor: SA6, data: TD_DATA.pgm2, designated: '6', tdoa: { ...tdM(true), at: SA6 } }),
+  had('hadt-m-pgm1', { ...TDM_BASE, threats: TDM_PLUS, cursor: TDM_AT, data: TD_DATA.pgm1, designated: '+6', corner: 'PGM1', tdoa: tdM(true) }),
+  had('hadt-drop', { ...TDM_BASE, threats: TDM_PLUS, cursor: TDM_AT, data: TD_DATA.pgm1 }),
+  had('hadt-keep', { ...TDM_BASE, threats: TDM_PLUS, cursor: TDM_AT, data: TD_DATA.pgm1, designated: '+6', corner: 'PGM1' }),
+];
+
+/**
+ * TDOA slave (pp. 543, 546): the p. 543 image, the same scene seen from member 2 (the reader) with lead (1) the TDOA
+ * master: a rigid fit of the route symbols (residuals under 2 px) puts the jet 11 NM back and 11 NM left of p. 539's
+ * position, the picture turned 19° clockwise. Its 6 is drawn where p. 543 has it (404.5, 295), about 30 px from where the
+ * master's ranging puts the SA-6: each pod's own estimate. Members 1 at 390, 445 (heading 15° right of the nose) and 3
+ * at 438, 483 (heading 90° right), 23,000 ft; bullseye 50 / 066; the cursor's bullseye bearing and range 067 40.
+ * Before the message the jet heads 90° further left, the radar at its 4 o'clock and outside the pod's field of regard
+ * (p. 543 text), so that picture is the same one turned 90° clockwise, with no 6 on it; the flight turns with the jet,
+ * so the members keep their places on the format.
+ */
+const TDS_ROT = 19, TDS_PRE = TDS_ROT + 90, TDS_POS: P = [228.4, 425.7];
+const TDS_AT = sceneAt(TDS_ROT, TDS_POS, [404.5, 295]);
+const tdsFlight = (rot: number): [string, P, string, number][] => [['1', flightAt(rot, [390, 445]), '23', 15 - rot], ['3', flightAt(rot, [438, 483]), '23', 90 - rot]];
+const TDS_FLIGHT = tdsFlight(TDS_ROT), TDS_PRE_FLIGHT = tdsFlight(TDS_PRE);
+const TDS_BASE: HadState = { soi: true, fov: 'NORM', rot: TDS_ROT, pos: TDS_POS, members: TDS_FLIGHT, bull: ['50', '066'], curBull: '067 40', routeFrom: true, threats: [] };
+const TDS_6: Threat = { t: '6', at: TDS_AT, c: 'yellow' };
+const TDS_DATA = {
+  pgm2: [dataLine('352°', '0.3NM', '800FT'), 'PGM2'] as [string, string],
+  pgm1: [dataLine('352°', '6FT', '3FT'), 'PGM1'] as [string, string],
+};
+const tdS = (extra: Partial<NonNullable<HadState['tdoa']>>) => ({ role: 'S' as const, at: TDS_AT, id: TDS_6, ...extra });
+const tdsPages = (osb18: 'TM' | 'AL', sfx: string): Page[] => [
+  had(`hads-red${sfx}`, { ...TDS_BASE, osb18, rot: TDS_PRE, members: TDS_PRE_FLIGHT, tdoa: tdS({ red: '1' }) }),
+  had(`hads-lock${sfx}`, { ...TDS_BASE, osb18, threats: [TDS_6], tdoa: tdS({ lock: ['1'], assign: true }) }),
+  had(`hads-hover${sfx}`, { ...TDS_BASE, osb18, threats: [TDS_6], cursor: TDS_AT, data: TDS_DATA.pgm2, tdoa: tdS({ lock: ['1'], assign: true }) }),
+  had(`hads-pgm1${sfx}`, { ...TDS_BASE, osb18, threats: [{ ...TDS_6, t: '+6' }], cursor: TDS_AT, data: TDS_DATA.pgm1, tdoa: tdS({ lock: ['1'], assign: true }) }),
+];
+const TDS_PAGES: Page[] = [
+  ...(['NO', 'TM', 'AL'] as const).flatMap(o => [
+    had(`hads-pre-${o.toLowerCase()}`, { ...TDS_BASE, osb18: o, rot: TDS_PRE, members: TDS_PRE_FLIGHT }),
+    had(`hads-pre-${o.toLowerCase()}-not-soi`, { ...TDS_BASE, osb18: o, rot: TDS_PRE, members: TDS_PRE_FLIGHT, soi: false }),
+  ]),
+  ...tdsPages('TM', ''),
+  ...tdsPages('AL', '-al'),
+  had('hads-end', { ...TDS_BASE, osb18: 'NO', threats: [{ ...TDS_6, t: '+6' }], cursor: TDS_AT, data: TDS_DATA.pgm1 }),
+];
+const tdLabels: Record<string, string> = {
+  'hadt-not-soi': 'HAD (TDOA master): not SOI, members 1 and 3',
+  hadt: 'HAD (TDOA master): SOI, cursor centred',
+  'hadt-free': 'HAD (TDOA master): cursor being slewed',
+  'hadt-hover': 'HAD (TDOA master): cursor on the SA-6, PGM2',
+  'hadt-des': 'HAD (TDOA master): SA-6 designated as the SEAD target',
+  'hadt-m': 'HAD: TDOA ranging started, TD-M',
+  'hadt-m-lock': 'HAD: TD-M, lock lines from members 1 and 3, PGM2',
+  'hadt-m-pgm1': 'HAD: TD-M, +6 ranged to PGM1, PGM1 at the bottom right',
+  'hadt-drop': 'HAD: TDOA ended and the target dropped (TMS aft short)',
+  'hadt-keep': 'HAD: TDOA ended, +6 still designated (TMS aft long)',
+  'hads-pre-no': 'HAD (TDOA slave): OSB 18 NO',
+  'hads-pre-no-not-soi': 'HAD (TDOA slave): not SOI, OSB 18 NO',
+  'hads-pre-tm': 'HAD (TDOA slave): OSB 18 TM',
+  'hads-pre-tm-not-soi': 'HAD (TDOA slave): not SOI, OSB 18 TM',
+  'hads-pre-al': 'HAD (TDOA slave): OSB 18 AL',
+  'hads-pre-al-not-soi': 'HAD (TDOA slave): not SOI, OSB 18 AL',
+  'hads-red': 'HAD: TD-S, TDOA target outside the field of regard, red line from member 1 (TM)',
+  'hads-lock': 'HAD: TD-S, cyan lock line from member 1, white assignment line (TM)',
+  'hads-hover': 'HAD: TD-S, cursor on the 6, PGM2 (TM)',
+  'hads-pgm1': 'HAD: TD-S, +6 ranged to PGM1 (TM)',
+  'hads-red-al': 'HAD: TD-S, TDOA target outside the field of regard, red line from member 1 (AL)',
+  'hads-lock-al': 'HAD: TD-S, cyan lock line from member 1, white assignment line (AL)',
+  'hads-hover-al': 'HAD: TD-S, cursor on the 6, PGM2 (AL)',
+  'hads-pgm1-al': 'HAD: TD-S, +6 ranged to PGM1 (AL)',
+  'hads-end': 'HAD: TDOA support ended, OSB 18 NO',
+};
+/** Where things are on the TDOA pages (p. 542 / p. 543 px), for hint rings (`hadSpot`) and the cursor slew. */
+export const HADT = {
+  sa6: hadAt('DEP30', TDM_ROT, SA6, TDM_POS),
+  slew: { ...HAD_SLEW, target: local(hadAt('DEP30', TDM_ROT, SA6, TDM_POS)) },
+  slave6: hadAt('DEP30', TDS_ROT, TDS_AT, TDS_POS),
+  slaveSlew: { ...HAD_SLEW, target: local(hadAt('DEP30', TDS_ROT, TDS_AT, TDS_POS)) },
+  spots: {
+    osb18: hadSpot(108, 318, 140, 343),
+    td: hadSpot(155, 506, 219, 533),
+    data: hadSpot(112, 124, 446, 147),
+    pgm: hadSpot(448, 124, 506, 147),
+    corner: hadSpot(468, 491, 512, 511),
+    masterBox: hadSpot(268, 229, 311, 263),
+    masterLocks: hadSpot(265, 255, 395, 445),
+    masterMembers: hadSpot(260, 426, 402, 478),
+    slave6: hadSpot(392, 283, 417, 307),
+    slaveId: hadSpot(468, 126, 491, 149),
+    slaveLock: hadSpot(325, 288, 412, 456),
+    slaveMembers: hadSpot(377, 431, 463, 516),
+    slaveRed: hadSpot(380, 435, 556, 530),
+  },
+};
 export const hadPages: Page[] = [
   had('had-not-soi', { soi: false, fov: 'NORM' }),
   had('had', { soi: true, fov: 'NORM' }),
@@ -487,6 +684,8 @@ export const hadPages: Page[] = [
   thrt,
   ...hadx,
   ...DL_HAD,
+  ...TDM_PAGES,
+  ...TDS_PAGES,
 ];
 export const hadPageLabels: Record<string, string> = {
   'had-not-soi': 'HAD format, not SOI',
@@ -526,4 +725,5 @@ export const hadPageLabels: Record<string, string> = {
   'hadh-free': 'HAD after the turn: cursor being slewed',
   'hadh-des': 'HAD: SA-11 designated and handed off to the AGM-88 (red box), POS EOM, engagement zone drawn',
   'hadh-close': 'HAD: closing on the SA-11, now inside the engagement zone',
+  ...tdLabels,
 };

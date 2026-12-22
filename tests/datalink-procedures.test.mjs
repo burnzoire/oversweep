@@ -16,7 +16,7 @@ test('every datalink indication is a page its display can show', () => {
       for (const [ref, page] of indications(step).flatMap(Object.entries)) {
         const [panel, id] = ref.split('.');
         const indicator = specs.get(panel)?.indicators.find(i => i.id === id);
-        assert.ok(/^\d+$/.test(page) ? indicator : indicator?.pages.some(p => p.id === page), `${guide.slug} ${step.id}: ${ref} ${page}`);
+        assert.ok(/^-?\d+(\.\d+)?$/.test(page) ? indicator : indicator?.pages.some(p => p.id === page), `${guide.slug} ${step.id}: ${ref} ${page}`);
       }
     }
   }

@@ -644,13 +644,15 @@ const tndlLines = (on: TndlField, xmt: string) => {
   ];
 };
 type Stn = [string, string, string, string];
-const stnLines = (stn: Stn, on?: number | 'T1' | 'own', typed?: string) => {
+/** `on`: the field in asterisks (a member's STN, a member's TDOA T field `T<k>`, or OWN #); `team`: members marked T, in the TDOA sub-team (p. 545). */
+const stnLines = (stn: Stn, on?: number | `T${number}` | 'own', typed?: string, team: number[] = []) => {
   const stnField = (k: number) => {
     const v = stn[k - 1];
     if (on === k) return typed !== undefined ? `{*${typed.padStart(5)}*}` : `{*}${v}{*}`;
-    return on === 'T1' && k === 1 ? `{*}${v} ` : ` ${v} `;
+    return on === `T${k}` ? `{*}${v} ` : ` ${v} `;
   };
-  const row = (k: number) => `${k}${on === 'T1' && k === 1 ? '{*} ' : '  '}${stnField(k)}${k + 4}   00000 `;
+  const tField = (k: number) => `${on === `T${k}` ? '{*}' : ' '}${team.includes(k) ? 'T' : ' '}`;
+  const row = (k: number) => `${k}${tField(k)}${stnField(k)}${k + 4}   00000 `;
   return [
     `       TNDL   STN   ${dlStpt(4)}`,
     row(1) + 'OWN',
@@ -689,6 +691,15 @@ const DL_PAGES: SPage[] = [
   ...[1, 2, 3, 4, 5].map(n => ({ id: `dl-stn-4-t${n}`, label: `TNDL STN page: typing member 4's STN (${'01114'.slice(0, n)})`, lines: stnLines(STN_OLD, 4, '01114'.slice(0, n)) })),
   { id: 'dl-stn-4-done', label: 'TNDL STN page: member 4\'s STN 01114 accepted', lines: stnLines(STN_NEW, 4) },
   { id: 'dl-stn-own', label: 'TNDL STN page: asterisks on OWN # (2)', lines: stnLines(STN_NEW, 'own') },
+  // TDOA sub-team (p. 545): the asterisks on each member's T field in turn; a keypad press adds the member (T).
+  ...[1, 2, 3, 4].flatMap(k => {
+    const before = [1, 2, 3, 4].filter(m => m < k), after = [...before, k];
+    return [
+      ...(k > 1 ? [{ id: `dl-stn-t${k}-stn`, label: `TNDL STN page: asterisks on member ${k - 1}'s STN, T on ${before.join(', ')}`, lines: stnLines(STN_NEW, k - 1, undefined, before) }] : []),
+      { id: `dl-stn-t${k}`, label: `TNDL STN page: asterisks on member ${k}'s T field${before.length ? `, T on ${before.join(', ')}` : ''}`, lines: stnLines(STN_NEW, `T${k}`, undefined, before) },
+      { id: `dl-stn-t${k}-on`, label: `TNDL STN page: member ${k} added to the TDOA sub-team (T on ${after.join(', ')})`, lines: stnLines(STN_NEW, `T${k}`, undefined, after) },
+    ];
+  }),
 ];
 
 /**
@@ -733,6 +744,7 @@ export const ded: PanelSpec = {
       'The TACAN states (T-ILS pages and the two extra CNI pages) follow the guide\'s tuning figures on p. 237. How the display shows a digit as it is typed (here right-aligned and highlighted, as the figure shows 21) and the first asterisk position after the page opens are read from that figure. The ILS side is the figure\'s own (ON, CMD STRG, 108.10, course 0°) and is not part of the TACAN procedure.',
       'The STPT page states (steerpoint 5, empty and as entered) follow the guide\'s STPT figure (p. 207) and DEST DIR entry figures (pp. 212–213): column places from the figures. The guide does not show a field part-typed, so the characters typed so far are drawn left to right, with the ° . and \' marks added as they are reached, and the elevation as typed digits before FT; that, and whether the asterisks stay on a field after ENTR, are assumed. TOS is left at 00:00:00 there; the time over steerpoint states type it like the other fields, the colons appearing as each pair of digits is complete (assumed).',
       'CRUS TOS pages (p. 108 figure; values from the p. 109 example, 45 s early, with steerpoint 5 selected so DES TOS shows): the slowing and on-time values are worked out for an illustrative deceleration, not read off the guide. Whether the CRUS key opens TOS or RNG first with no CRUS mode enabled is not stated (p. 108 says SEQ as necessary).',
+      'TDOA sub-team (TNDL STN page, p. 545): the T sits between the member number and its STN, the asterisks round it (cols 1 and 3), as both p. 545 figures show. The pages add members 1 to 4 in order, as the second figure ends with all four marked; the DCS switch Down stops on each member\'s STN field between one T field and the next (the guide steps between them in one move).',
       'DLNK pages (pp. 459-465): column places from the figures. The callsign, channels, FL and STNs are the datalink scene\'s. How an STN shows part-typed (digits right-aligned, highlighted with its asterisks) is assumed, as is which fields the DCS switch stops on between FC and the callsign number and between the STNs (the guide\'s steps move from FC to the callsign number, and from one member\'s STN to the next, in one move each).',
       'Cold and dark, the DED is blank; the CNI page is shown when the reader picks it.',
       'The instrument panel around the bezel is not in the figure.',

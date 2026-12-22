@@ -2,6 +2,8 @@
 // The displays each step shows are in its `show`, `after` and `play`; scripts/procedure-states.ts plays them back.
 import type { AircraftProcedure } from './aircraft-procedures';
 import { DL_SPOTS as S } from './cockpit/f16c/datalink-spots.ts';
+import { HADT } from './cockpit/f16c/mfd-had.ts';
+import { HUD_TDOA_SPOT } from './cockpit/f16c/hud.ts';
 
 const G = 'Eagle Dynamics pp.';
 const GUIDE_TITLE = 'Eagle Dynamics — DCS F-16C Viper Early Access Guide (EN, 16 August 2026)';
@@ -362,4 +364,151 @@ const share: AircraftProcedure = {
   ],
 };
 
-export const datalinkProcedures: AircraftProcedure[] = [setup, tracks, share];
+const RIGHT = 'right-mfd.display';
+const T = HADT.spots;
+// The TDOA notice sits where the flight path marker is by default, so the marker is drawn lower (p. 543).
+const tdoaHud = (cue: string) => ({ [HUD]: cue, 'hud.fpm-elevation': '-5.3' });
+// The HAD draws nose-up, so the HUD heading and own bullseye position have to match its two pictures.
+const TDOA_SUPPORT = { 'hud.heading': '145', 'hud.bullseye-bearing': '66', 'hud.bullseye-range': '50' };
+const TDOA_LEAD = { 'hud.heading': '251', 'hud.bullseye-bearing': '59', 'hud.bullseye-range': '53' };
+const press = (k: number, key: 'dcs-ud=down' | 'key-1') => ({ keys: [`icp.${key}`], pages: [`dl-stn-t${k}${key === 'key-1' ? '-on' : ''}`] });
+
+const tdoa: AircraftProcedure = {
+  ...common('hts-tdoa'),
+  addedAt: '2026-12-22T00:00:00Z',
+  title: 'F-16C — TDOA ranging with the HTS',
+  objective: 'Set your TDOA sub-team, support your lead’s time-difference-of-arrival ranging of a radar, then range one yourself to PGM1.',
+  intro: `Scenario: you are Viper 1-2 on a [SEAD](term:sead) sortie in a flight of four, the datalink set up and synchronised, an [HTS](term:hts) pod on your jet and on your flight members’. TDOA (time difference of arrival) ranging compares when each jet’s pod hears the same radar, and needs at least three of them. First you support lead, who has picked an SA-6. Later you lead the ranging yourself. ${PANELS_NOTE}`,
+  description: 'Illustrated DCS F-16C HTS TDOA ranging: set the TDOA sub-team, accept a TDOA request, turn to support it, then designate a radar and range it with other jets to PGM1.',
+  complete: 'Supported lead’s ranging, and ranged a radar to PGM1 yourself',
+  summary: [
+    'TDOA needs three HTS jets keeping the radar inside each pod’s field of regard, the half circle ahead.',
+    'Mark your sub-team with T on the TNDL STN page. OSB 18 on the HAD chooses whose requests you accept: NO, TM (sub-team) or AL (all).',
+    'To start a ranging: designate the radar on the HAD, then hold TMS left. TD-M shows you are the master; TD-S that you are supporting.',
+    'At PGM1 the symbol gains a + and the position is good enough to bomb.',
+    'TMS aft short ends the ranging and drops the target; held, it ends the ranging and keeps it. A supporting jet holds TMS aft or sets OSB 18 to NO.',
+  ],
+  sources: `${GUIDE_TITLE}: the TNDL STN page p. 461; TDOA and its three-jet minimum p. 529; OSB 18 p. 533; designation p. 539; weapon accuracy p. 540; the ranging jet p. 542; the supporting jet p. 543; the TDOA sub-team and control steps pp. 545–546.`,
+  steps: [
+    {
+      id: 'stn', section: 'Set the sub-team', title: 'Open the TNDL STN page', control: 'ICP LIST, ENTR and DCS switch', action: 'Press {{LIST|0}}, then {{ENTR|1}}, then set the {{DCS switch|2}} to SEQ twice.',
+      expect: 'The TNDL STN page, with the {{track numbers of flight members 1 to 4|3}}. The asterisks are on member 1’s T field.',
+      evidence: G + ' 545', hints: ['icp.list', 'icp.entr', 'icp.dcs-lr', `${DED}@1,${DED}@2,${DED}@3,${DED}@4`], panels: ['icp', 'ded'],
+      show: { [DED]: 'dl-cni-4', [RIGHT]: 'hads-pre-no-not-soi', [HUD_ON]: 'on', [HUD]: 'hud-dl-nav', 'hud.fpm-elevation': '-3.42', ...CRUISE, ...TDOA_SUPPORT },
+      type: { keys: ['icp.list', 'icp.entr', 'icp.dcs-lr=seq', 'icp.dcs-lr=seq'], pages: ['list', 'dl-net-fine', 'dl-tndl-fc', 'dl-stn-t1'] },
+      confirm: 'STN page',
+    },
+    {
+      id: 'team-1', section: 'Set the sub-team', title: 'Add member 1', control: 'ICP keypad', action: 'Press the {{1 key|0}}.',
+      expect: 'A {{T|1}} appears beside member 1. Any key from 1 to 9 adds or removes it.',
+      evidence: G + ' 545', hints: ['icp.key-1', `${DED}@1`], panels: ['icp', 'ded'], type: press(1, 'key-1'), confirm: 'Lead added',
+    },
+    {
+      id: 'team-rest', section: 'Set the sub-team', title: 'Add members 2 to 4', control: 'ICP DCS switch and keypad', action: 'For each of members 2, 3 and 4, set the {{DCS switch|0}} down until the asterisks are on that member’s T field, passing the track number above, then press {{1|1}}.',
+      expect: 'All four are marked T: requests from any of them are accepted with OSB 18 at TM.',
+      evidence: G + ' 545', hints: ['icp.dcs-ud', 'icp.key-1'], panels: ['icp', 'ded'],
+      type: { keys: [2, 3, 4].flatMap(() => ['icp.dcs-ud=down', 'icp.dcs-ud=down', 'icp.key-1']), pages: [2, 3, 4].flatMap(k => [`dl-stn-t${k}-stn`, `dl-stn-t${k}`, `dl-stn-t${k}-on`]) },
+      confirm: 'Sub-team set',
+    },
+    {
+      id: 'rtn', section: 'Set the sub-team', title: 'Return to CNI', control: 'ICP DCS switch', action: 'Set the {{DCS switch|0}} left, to RTN.',
+      expect: 'The [CNI page](term:cni-page) is back.',
+      evidence: G + ' 545', hints: ['icp.dcs-lr'], panels: ['icp', 'ded'], do: { control: 'icp.dcs-lr', to: 'rtn' }, after: { [DED]: 'dl-cni-4' }, confirm: 'Back to CNI',
+    },
+    {
+      id: 's-soi', section: 'Support lead', title: 'Take the HAD', control: 'Stick DMS', action: 'With the [HAD](term:had) on the right [MFD](term:mfd), press {{DMS aft|0}}.',
+      expect: 'The HAD is the sensor of interest. {{OSB 18|1}} reads NO: you will not take part in anyone’s ranging.',
+      evidence: G + ' 546', hints: ['stick.dms-ud', RIGHT + T.osb18], panels: ['stick', 'right-mfd'], do: { control: 'stick.dms-ud', to: 'aft' }, after: { [RIGHT]: 'hads-pre-no' }, confirm: 'HAD is SOI',
+    },
+    {
+      id: 'available', section: 'Support lead', title: 'Accept your sub-team', control: 'Right MFD, OSB 18', action: 'Press {{OSB 18|0}} once, to TM.',
+      expect: 'The label reads TM: requests from your sub-team are accepted. AL accepts them from any flight member or donor.',
+      evidence: G + ' 545–546', hints: [RIGHT + T.osb18], panels: ['right-mfd'], do: { control: 'right-mfd.osb-18', to: 'in' }, after: { [RIGHT]: 'hads-pre-tm' }, confirm: 'TM set',
+    },
+    {
+      id: 'request', section: 'Support lead', title: 'Lead asks for help', control: 'HUD and HAD', action: 'Wait for lead’s request.',
+      expect: 'You hear "Data". The [HUD](term:hud) shows {{TDOA-->|0}}: the radar is outside your pod’s field of regard, and you must turn right. {{TD-S|1}} shows you are supporting, and a {{red line|2}} runs from lead toward the radar until your pod can range it.',
+      evidence: G + ' 543', hints: [HUD + HUD_TDOA_SPOT, RIGHT + T.td, RIGHT + T.slaveRed], panels: ['hud', 'right-mfd'], confirm: 'Turn right',
+      play: { frames: [{ ...tdoaHud('tdoa-r'), [RIGHT]: 'hads-red' }], seconds: 2, done: 'Lead’s request is in. Continue.' },
+    },
+    {
+      id: 'turn', section: 'Support lead', title: 'Turn toward the radar', control: 'Side stick', action: 'Turn right until the arrow goes. The turn is flown for you.',
+      expect: 'The HUD shows {{TDOA|0}} alone: the radar is in front of the pod. A {{dashed cyan line|1}} runs from lead to the SA-6, shown as 6, and a solid white one from you.',
+      caution: 'Keep the radar inside the field of regard while the ranging runs. Spacing out from the other jets speeds it up.',
+      evidence: G + ' 543, 546', hints: [HUD + HUD_TDOA_SPOT, RIGHT + T.slaveLock], panels: ['hud', 'right-mfd'], confirm: 'Radar in view',
+      play: { frames: [{ 'hud.heading': '175' }, { 'hud.heading': '205' }, { ...tdoaHud('tdoa'), [RIGHT]: 'hads-lock', 'hud.heading': '235' }], seconds: 3, done: 'The radar is in the field of regard. Continue.' },
+    },
+    {
+      id: 's-ack', section: 'Support lead', title: 'Clear the HUD', control: 'ICP DRIFT C/O and WARN RESET switch', action: 'Move the {{switch|0}} to WARN RESET.',
+      expect: 'TDOA leaves the HUD. The ranging carries on.',
+      evidence: G + ' 543', hints: ['icp.drift-warn'], panels: ['icp', 'hud'], do: { control: 'icp.drift-warn', to: 'warn-reset' }, after: { [HUD]: 'none' }, confirm: 'HUD clear',
+    },
+    {
+      id: 's-cursor', section: 'Support lead', title: 'Watch the quality', control: 'Throttle RDR CURSOR', action: 'Slew the {{cursor|0}} up and right onto the {{6|1}}.',
+      expect: '{{The data along the top|2}} shows the error ellipse and the position quality, {{PGM2|3}} so far.',
+      evidence: G + ' 543', hints: ['throttle.cursor-ud', RIGHT + T.slave6, RIGHT + T.data, RIGHT + T.pgm], panels: ['throttle', 'right-mfd'],
+      do: { control: 'throttle.cursor-ud', to: 'up' }, also: [{ control: 'throttle.cursor-lr', to: 'fwd' }], after: { [RIGHT]: 'hads-hover' }, confirm: 'PGM2',
+    },
+    {
+      id: 's-pgm1', section: 'Support lead', title: 'Wait for PGM1', control: 'HAD', action: 'Hold the radar in view and watch the quality.',
+      expect: 'The quality reaches {{PGM1|1}} and the symbol becomes {{+6|0}}.',
+      evidence: G + ' 543', hints: [RIGHT + T.slave6, RIGHT + T.pgm], panels: ['right-mfd'], confirm: '+6 shown',
+      play: { frames: [{ [RIGHT]: 'hads-pgm1' }], seconds: 3, done: 'PGM1. Continue.' },
+    },
+    {
+      id: 's-end', section: 'Support lead', title: 'Stop supporting', control: 'Stick TMS', action: 'Press and hold {{TMS aft|0}}.',
+      expect: '{{OSB 18|1}} goes back to NO and your support ends. Cycling OSB 18 to NO does the same.',
+      evidence: G + ' 543, 546', hints: ['stick.tms-ud', RIGHT + T.osb18], panels: ['stick', 'right-mfd'],
+      do: { control: 'stick.tms-ud', to: 'aft', hold: 600, early: 'That was a short press. Press and hold.' }, after: { [RIGHT]: 'hads-end' }, confirm: 'Support ended',
+    },
+    {
+      id: 'm-soi', section: 'Lead the ranging', title: 'Your turn to lead', control: 'Stick DMS', action: 'On a later pass you lead the ranging, with members 1 and 3 behind you and available, member 4 off the picture, and OSB 18 back at TM. With the HAD on the right MFD, press {{DMS aft|0}}.',
+      expect: 'The HAD is the sensor of interest.',
+      evidence: G + ' 545', hints: ['stick.dms-ud'], panels: ['stick', 'right-mfd'], show: { [RIGHT]: 'hadt-not-soi', [HUD]: 'none', ...TDOA_LEAD }, do: { control: 'stick.dms-ud', to: 'aft' }, after: { [RIGHT]: 'hadt' }, confirm: 'HAD is SOI',
+    },
+    {
+      id: 'm-cursor', section: 'Lead the ranging', title: 'Cursor on the SA-6', control: 'Throttle RDR CURSOR', action: 'Slew the {{cursor|0}} up and left onto the SA-6, shown as 6.',
+      expect: '{{The data along the top|1}} shows the radar’s position quality, {{PGM2|2}}.',
+      evidence: G + ' 545', hints: ['throttle.cursor-ud', RIGHT + T.data, RIGHT + T.pgm], panels: ['throttle', 'right-mfd'],
+      do: { control: 'throttle.cursor-ud', to: 'up' }, also: [{ control: 'throttle.cursor-lr', to: 'aft' }], after: { [RIGHT]: 'hadt-hover' }, confirm: 'On the SA-6',
+    },
+    {
+      id: 'm-designate', section: 'Lead the ranging', title: 'Designate it', control: 'Stick TMS', action: 'Press {{TMS forward|0}}.',
+      expect: 'A {{box|1}} surrounds the 6: it is the SEAD target.',
+      evidence: G + ' 539, 545', hints: ['stick.tms-ud', RIGHT + T.masterBox], panels: ['stick', 'right-mfd'], do: { control: 'stick.tms-ud', to: 'fwd' }, after: { [RIGHT]: 'hadt-des' }, confirm: 'Designated',
+    },
+    {
+      id: 'm-start', section: 'Lead the ranging', title: 'Start TDOA', control: 'Stick TMS', action: 'Press and hold {{TMS left|0}} for more than half a second.',
+      expect: '{{TDOA|1}} shows in the HUD and your request goes to the flight. {{TD-M|2}} shows you are the master; it appears only if at least two other HTS jets are available.',
+      caution: 'A short press of TMS left opens the SEAD DED page and starts nothing.',
+      evidence: G + ' 539, 542, 545', hints: ['stick.tms-lr', HUD + HUD_TDOA_SPOT, RIGHT + T.td], panels: ['stick', 'right-mfd', 'hud'],
+      do: { control: 'stick.tms-lr', to: 'left', hold: 600, early: 'That was a short press. Press and hold.' }, after: { ...tdoaHud('tdoa'), [RIGHT]: 'hadt-m' }, confirm: 'TD-M',
+    },
+    {
+      id: 'm-lock', section: 'Lead the ranging', title: 'The others join', control: 'HAD', action: 'Wait for members 1 and 3.',
+      expect: '{{Dashed white lines|0}} join the target to {{members 1 and 3|1}}: their pods are contributing.',
+      evidence: G + ' 542', hints: [RIGHT + T.masterLocks, RIGHT + T.masterMembers], panels: ['right-mfd'], confirm: 'Both joined',
+      play: { frames: [{ [RIGHT]: 'hadt-m-lock' }], seconds: 3, done: 'Members 1 and 3 are ranging with you. Continue.' },
+    },
+    {
+      id: 'm-ack', section: 'Lead the ranging', title: 'Clear the HUD', control: 'ICP DRIFT C/O and WARN RESET switch', action: 'Move the {{switch|0}} to WARN RESET.',
+      expect: 'TDOA leaves the HUD. The ranging carries on.',
+      evidence: G + ' 542', hints: ['icp.drift-warn'], panels: ['icp', 'hud'], do: { control: 'icp.drift-warn', to: 'warn-reset' }, after: { [HUD]: 'none' }, confirm: 'HUD clear',
+    },
+    {
+      id: 'm-pgm1', section: 'Lead the ranging', title: 'Wait for PGM1', control: 'HAD', action: 'Watch the {{quality|0}} at the top.',
+      expect: 'It reaches PGM1. The symbol becomes {{+6|1}} and {{PGM1|2}} shows at the bottom right: the pod has fixed the position in three dimensions.',
+      evidence: G + ' 542', hints: [RIGHT + T.pgm, RIGHT + T.masterBox, RIGHT + T.corner], panels: ['right-mfd'], confirm: 'PGM1',
+      play: { frames: [{ [RIGHT]: 'hadt-m-pgm1' }], seconds: 3, done: 'PGM1. Continue.' },
+    },
+    {
+      id: 'm-end', section: 'Lead the ranging', title: 'End it, keep the target', control: 'Stick TMS', action: 'Press and hold {{TMS aft|0}}.',
+      expect: 'The ranging ends and the supporting jets are told. The {{+6|1}} stays designated for the attack.',
+      caution: 'A short press would end the ranging and drop the designation too.',
+      evidence: G + ' 542, 545', hints: ['stick.tms-ud', RIGHT + T.masterBox], panels: ['stick', 'right-mfd'],
+      do: { control: 'stick.tms-ud', to: 'aft', hold: 600, early: 'That was a short press, which would drop the target. Press and hold.' }, after: { [RIGHT]: 'hadt-keep' }, confirm: 'Target kept',
+    },
+  ],
+};
+
+export const datalinkProcedures: AircraftProcedure[] = [setup, tracks, share, tdoa];
