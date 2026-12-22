@@ -421,6 +421,20 @@ const aim9Helmet: Scenario = {
   enter: { look: { x: { 'hmcs-view.display': 'hv-look', 'hud.harm-cues': 'gun-empty' } }, aim: { x: { 'hmcs-view.display': 'hv-on' } } },
   slew: [],
 };
+/** Easing back from 300 to 285 over 30 s: the ETA walks from 10:14:15 to 10:15:00. */
+const timeOverSteerpoint = (): Scenario => {
+  const flying = (t: number): Record<string, number> => ({ 'hud.velocity': Math.round(300 - t / 2), 'hud.mach': +(0.69 - t / 1000).toFixed(2), 'hud.eta': Math.round(36855 + 1.5 * t), 'hud.steerpoint-distance': Math.round(69 - 0.11 * t), 'hud.slant-range': +(69 - 0.11 * t).toFixed(1) });
+  const ded = (t: number) => (t >= 30 ? 'crus-tos-on-time' : t >= 20 ? 'crus-tos-on-20' : t >= 10 ? 'crus-tos-on-10' : 'crus-tos-on');
+  return {
+    initial: { ded: 'tos-cni', x: { ...HUD_NAV, 'hud.ground': 'none', 'hud.tos': 'off' }, r: { ...HUD_CAP, ...levelHud(2), 'hud.altitude': 23000, 'hud.heading': 87, 'hud.steerpoint': 5, 'hud.tos-speed': 285, 'hud.radar-alt': 21500, ...flying(0) } },
+    after: {
+      stpt: { ded: 'tos-stpt' }, field: { ded: 'tos-stpt-tos' }, back: { ded: 'tos-cni' }, crus: { ded: 'crus-rng' }, seq: { ded: 'crus-tos' },
+      enable: { ded: 'crus-tos-on', x: { 'hud.tos': 'on' } },
+    },
+    scans: { step: 'slow', secs: [0, 30], ms: 8000, caption: 'of slowing down', prompt: 'Watch the pointer meet the caret and the ETA walk later. Replay it or drag through it below.', sample: t => ({ ded: ded(t), r: flying(t) }) },
+    slew: [],
+  };
+};
 const helmetStart: HelmetState = { head: [0, 0], on: false, mode: 'NAV', ellipse: false, locked: false, cue: 'none' };
 const hmcsLock: Scenario = {
   initial: { left: 'gun-crm' },
@@ -666,6 +680,7 @@ const SCENARIOS: Record<string, Scenario> = {
     enter: { overfly: { mfd: 'hsd-over' }, 'fly-on': { mfd: 'hsd-on' } },
     slew: [],
   },
+  'time-over-steerpoint': timeOverSteerpoint(),
   bullseye: {
     // A CAP heading 087, bullseye off: the CNI page, the HSD on the right MFD, the jet at bullseye 230, 31.
     initial: { mfd: 'hsd-bull-off', ded: 'cni-2', x: { ...HUD_NAV, 'hud.bullseye': 'off', 'hud.ground': 'none' }, r: { 'hud.altitude': 25000, 'hud.velocity': 350, 'hud.mach': 0.85, 'hud.heading': HSD_BULL.heading, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.bullseye-bearing': 230, 'hud.bullseye-range': 31, 'hud.steerpoint': 2, 'hud.steerpoint-distance': 26, 'hud.slant-range': 26.1, 'hud.radar-alt': 23600 } },
