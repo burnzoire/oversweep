@@ -10,7 +10,7 @@ Like HSD and route management. States: bullseye off and on, the HSD cursor at re
 BULL DED page (off, on); HSD bullseye pages (`hsd-bull-*`) with symbol, ownship readout and cursor readout; `hud.bullseye` on/off.
 
 ## Sources
-Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): pp. 121, 356–360, 373.
+Eagle Dynamics, DCS F-16C Viper Early Access Guide (EN, 16 August 2026): pp. 121, 356–361, 373.
 
 ## Illustrative and assumed
 The positions, route, heading, altitude and speed; the look of the BULL page with bullseye off; which way the cursor switch moves the HSD cursor.
