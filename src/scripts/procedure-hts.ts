@@ -30,7 +30,7 @@ import { BOMB_HUD, BOMB_X, ccip, ccrp, groundOf, popup, rocket, studyFrame, stud
 import { JDAM_SLEW, STEER_END, jdamPre, jdamVis, visBeforeFrame, visSlewFrame, wcmdPre, JDAM_CUED } from './procedure-jdam';
 import { IMPACT_SECS, JSOW_T, ORBIT_SECS, WING_SECS, depotAt, depotAway, impactAt, orbitAt, orbitTtg, podLook, siteAt, siteAway, siteHeld, trimmedFrame, wingAt } from './procedure-jsow';
 import { FPM_AT, GROUND, HUD_FRAME, MIDPOINT } from '../data/cockpit/f16c/hud-ground';
-import { FCR_DRIFT, FIX_DRIFT, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
+import { FCR_DRIFT, FIX_DRIFT, HSD_BULL, HSD_BULL_SLEW, HSD_HEADING, JET, NAV_TO_3, SPT, bearingRange } from '../data/cockpit/f16c/mfd-hsd';
 import { mfdDisplay } from '../data/cockpit/f16c/mfd';
 import { T as TO_T, TAKEOFF, takeoffAt, takeoffHud } from '../data/cockpit/f16c/takeoff-motion';
 import { takeoffGround } from '../data/cockpit/f16c/takeoff-ground';
@@ -665,6 +665,16 @@ const SCENARIOS: Record<string, Scenario> = {
     // Flying on: the picture moves as each step opens.
     enter: { overfly: { mfd: 'hsd-over' }, 'fly-on': { mfd: 'hsd-on' } },
     slew: [],
+  },
+  bullseye: {
+    // A CAP heading 087, bullseye off: the CNI page, the HSD on the right MFD, the jet at bullseye 230, 31.
+    initial: { mfd: 'hsd-bull-off', ded: 'cni-2', x: { ...HUD_NAV, 'hud.bullseye': 'off', 'hud.ground': 'none' }, r: { 'hud.altitude': 25000, 'hud.velocity': 350, 'hud.mach': 0.85, 'hud.heading': HSD_BULL.heading, 'hud.roll': 0, 'hud.fpm-azimuth': 0, 'hud.bullseye-bearing': 230, 'hud.bullseye-range': 31, 'hud.steerpoint': 2, 'hud.steerpoint-distance': 26, 'hud.slant-range': 26.1, 'hud.radar-alt': 23600 } },
+    after: {
+      list: { ded: 'list' }, misc: { ded: 'misc' }, bull: { ded: 'bull-off' },
+      on: { ded: 'bull-on', mfd: 'hsd-bull-on', x: { 'hud.bullseye': 'on' } },
+      rtn: { ded: 'cni-2' }, soi: { mfd: 'hsd-bull-soi' },
+    },
+    slew: { step: 'slew', on: 'hsd-bull-soi', free: 'hsd-bull-free', done: 'hsd-bull-call', what: 'called group', ...HSD_BULL_SLEW },
   },
   'hsd-route': {
     // Heading 270, route 1 with steerpoint 2 selected 22 NM ahead: the HSD at 60 NM on the right MFD, the CNI page, the EHSI in NAV.
