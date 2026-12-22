@@ -691,6 +691,28 @@ const DL_PAGES: SPage[] = [
   { id: 'dl-stn-own', label: 'TNDL STN page: asterisks on OWN # (2)', lines: stnLines(STN_NEW, 'own') },
 ];
 
+/**
+ * HMCS DISPLAY and HMCS ALIGN pages (MISC, RCL; guide pp. 553-555), laid out on the 24-cell grid as the p. 553 and p. 554
+ * figures (550 x 209 px, pitch 20.9 px, first cell centre x 33) show them: the title from col 6, the steerpoint and the
+ * up/down arrow at cols 21 and 23, the fields from col 2 with their asterisk cells either side. An alignment in progress
+ * highlights its whole field with the asterisks, as the p. 555 figures show it.
+ */
+type HmcsAlign = 'COARSE' | 'AZ/EL' | 'ROLL';
+const hmcsAlignLines = (on: HmcsAlign, running = false) => [
+  '      HMCS ALIGN     1 ^',
+  ...(['COARSE', 'AZ/EL', 'ROLL'] as const).map(f => (f !== on ? `  ${f}` : running ? ` {*${f}*}` : ` {*}${f}{*}`)),
+  '',
+];
+const HMCS_PAGES: SPage[] = [
+  { id: 'hmcs-display', label: 'HMCS DISPLAY page: HUD and cockpit blanking on, declutter LVL1, RWR display on', lines: ['      HMCS DISPLAY   1 ^', '  {HUD BLNK}', '  {CKPT BLNK}', '  DECLUTTER{*} LVL1{*}', '  RWR DSPLY  ON'] },
+  { id: 'hmcs-align', label: 'HMCS ALIGN page: asterisks on COARSE', lines: hmcsAlignLines('COARSE') },
+  { id: 'hmcs-align-coarse', label: 'HMCS ALIGN page: COARSE alignment running (highlighted)', lines: hmcsAlignLines('COARSE', true) },
+  { id: 'hmcs-align-azel', label: 'HMCS ALIGN page: asterisks on AZ/EL', lines: hmcsAlignLines('AZ/EL') },
+  { id: 'hmcs-align-azel-on', label: 'HMCS ALIGN page: AZ/EL alignment running (highlighted)', lines: hmcsAlignLines('AZ/EL', true) },
+  { id: 'hmcs-align-roll', label: 'HMCS ALIGN page: asterisks on ROLL', lines: hmcsAlignLines('ROLL') },
+  { id: 'hmcs-align-roll-on', label: 'HMCS ALIGN page: ROLL alignment running (highlighted)', lines: hmcsAlignLines('ROLL', true) },
+];
+
 export const ded: PanelSpec = {
   id: 'ded',
   title: 'Data entry display (DED)',
@@ -782,6 +804,7 @@ export const ded: PanelSpec = {
         ...NAV_UPDATE_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...RADIO_PAGES.map(({ id, lines }) => ({ id, lines })),
         ...DL_PAGES.map(({ id, lines }) => ({ id, lines })),
+        ...HMCS_PAGES.map(({ id, lines }) => ({ id, lines })),
       ],
     } },
   ],
@@ -809,7 +832,8 @@ export const ded: PanelSpec = {
         ...MARK_PAGES.map(({ id, label }) => ({ id, label })),
         ...NAV_UPDATE_PAGES.map(({ id, label }) => ({ id, label })),
         ...RADIO_PAGES.map(({ id, label }) => ({ id, label })),
-        ...DL_PAGES.map(({ id, label }) => ({ id, label }))],
+        ...DL_PAGES.map(({ id, label }) => ({ id, label })),
+        ...HMCS_PAGES.map(({ id, label }) => ({ id, label }))],
       restNote: 'blank',
       description: 'Five lines of 24 characters. The CNI page (communications, navigation, IFF) is the home page: UHF and VHF frequencies or channels, the selected steerpoint number, the wind direction (magnetic) and speed, the system time (Zulu), the hack time when one is set, the IFF/transponder modes and Mode 3 code (not implemented in DCS), and the TACAN channel and band. The ICP override buttons and, from the CNI page, the priority function keys call up other pages; DCS RTN returns to CNI. The STPT page (key 4) shows the selected steerpoint\'s position, elevation and time over steerpoint, and edits them. The T-ILS page (key 1) sets the TACAN mode, channel and band and the ILS frequency and course. Asterisks mark the field that new data goes into.',
       source: src,
